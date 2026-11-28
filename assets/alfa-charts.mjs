@@ -1455,6 +1455,8 @@ function exitReplay() {
   paper.stop();
   sessionLevels.replayBoundary=null;
   document.body.classList.remove('replay-mode');
+  document.body.classList.remove('replay-more-open');
+  $('replay-more')?.setAttribute('aria-expanded', 'false');
   const bar = $('replay-bar');
   if (bar) bar.hidden = true;
   try { $('live').disabled = false; } catch {}
@@ -2997,6 +2999,10 @@ $('replay-timeline')?.addEventListener('input', () => {
 });
 $('replay-restart').addEventListener('click', restartReplay);
 $('replay-stop').addEventListener('click', exitReplay);
+$('replay-more')?.addEventListener('click', () => {
+  const open = document.body.classList.toggle('replay-more-open');
+  $('replay-more').setAttribute('aria-expanded', String(open));
+});
 $('paper-toggle').addEventListener('click',()=>paper.toggle());
 $('research-toggle').addEventListener('click',()=>research.toggle());
 $('replay-speed').addEventListener('change',()=>{ const playing=!!replayTimer;pauseReplay();if(playing)playReplay(); });
