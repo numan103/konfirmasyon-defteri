@@ -1251,3 +1251,9 @@ body.chart-first.chart-full .legend{position:absolute;top:0;left:0;right:0;z-ind
   #replay-timeline{flex:1 1 60px;min-width:48px}
   body.replay-mode .mobile-draw-fab{top:auto!important;bottom:calc(124px + env(safe-area-inset-bottom))!important}
 }
+@media(max-width:932px) and (max-height:500px) and (orientation:landscape){
+  body.replay-mode .market-legend{padding-left:calc(28px + env(safe-area-inset-left))}
+  body.replay-mode .chart-panel{grid-template-rows:minmax(0,1fr) 46px 48px}
+  body.replay-mode .mobile-market-strip{grid-row:3}
+  body.replay-mode #replay-bar:not([hidden]){bottom:calc(54px + env(safe-area-inset-bottom))}
+}
