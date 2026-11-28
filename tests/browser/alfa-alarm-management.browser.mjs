@@ -50,6 +50,11 @@ const openManager = async () => {
   await page.click('#alarm-toggle');
   await page.waitForFunction(() => !!document.querySelector('#alarm-form'), null, { timeout: 5000 });
 };
+const openAdvanced = async () => {
+  if (await page.evaluate(() => document.querySelector('#alarm-advanced')?.open === true)) return;
+  await page.click('#alarm-advanced-toggle');
+  await page.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
+};
 const close = async () => {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'), null, { timeout: 5000 });
@@ -123,6 +128,7 @@ try {
     await openManager();
     await page.click('[data-edit-alarm="pct-config"]');
     await page.waitForFunction(() => document.querySelector('#alarm-add')?.textContent.includes('güncelle'), null, { timeout: 5000 });
+    await openAdvanced();
     assert.equal(await page.inputValue('#alarm-cond'), 'pctUp');
     assert.equal(await page.inputValue('#alarm-pct'), '2');
     assert.equal(await page.inputValue('#alarm-note'), 'configurable');

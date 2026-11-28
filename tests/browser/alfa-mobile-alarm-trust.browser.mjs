@@ -19,17 +19,21 @@ const browser = await chromium.launch({
 const errors = [];
 let step = 'boot';
 
-const targetSelectors = [
-  '#alarm-close-x', '#alarm-cond', '#alarm-price', '#alarm-pct', '#alarm-note',
-  '#alarm-sound', '#alarm-repeat', '#alarm-volume', '#alarm-test-sound',
-  '#alarm-telegram', '#alarm-webhook', '#alarm-permission', '#alarm-add',
-  '#alarm-history', '#alarm-close'
+const primarySelectors = [
+  '#alarm-close-x', '#alarm-symbol', '#alarm-cond', '#alarm-price', '#alarm-repeat',
+  '#alarm-add', '#alarm-history', '#alarm-close'
 ];
-const targetBoxes = page => page.evaluate(selectors => selectors.map(selector => {
+const advancedSelectors = [
+  '#alarm-pct', '#alarm-note', '#alarm-sound', '#alarm-volume', '#alarm-test-sound',
+  '#alarm-telegram', '#alarm-webhook', '#alarm-permission'
+];
+const targetSelectors = [...primarySelectors, ...advancedSelectors];
+const targetBoxes = (page, selectors = targetSelectors) => page.evaluate(items => items.map(selector => {
   const el = document.querySelector(selector), r = el?.getBoundingClientRect();
+  const painted = el?.checkVisibility ? el.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : true;
   return { selector, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0,
-    display: el ? getComputedStyle(el).display : 'missing' };
-}), targetSelectors);
+    display: !el ? 'missing' : painted ? getComputedStyle(el).display : 'collapsed' };
+}), selectors);
 
 const assertTargets = (label, targets) => {
   for (const item of targets) {
@@ -77,7 +81,8 @@ try {
   await page.waitForSelector('#alarm-scope', { state: 'visible', timeout: 5000 });
   const dialogState = await page.evaluate(() => {
     const scope = document.querySelector('#alarm-scope'), quick = document.querySelector('#alarm-scope .alarm-scope-quick');
-    const form = document.querySelector('#alarm-form');
+    const form = document.querySelector('#alarm-form'), toggle = document.querySelector('#alarm-advanced-toggle');
+    const toggleRect = toggle?.getBoundingClientRect();
     return {
       dialogClass: document.querySelector('dialog[open]')?.className || '',
       scopeText: scope?.textContent || '',
@@ -85,7 +90,9 @@ try {
       quickDisplay: quick ? getComputedStyle(quick).display : 'missing',
       scopeBottom: scope?.getBoundingClientRect().bottom || 0,
       formTop: form?.getBoundingClientRect().top || Infinity,
-      describedBy: form?.getAttribute('aria-describedby')
+      describedBy: form?.getAttribute('aria-describedby'),
+      advancedOpen: document.querySelector('#alarm-advanced')?.open === true,
+      advancedToggle: toggleRect ? { w: Math.round(toggleRect.width), h: Math.round(toggleRect.height) } : null
     };
   });
   assert.match(dialogState.dialogClass, /alarm-dialog/);
@@ -99,7 +106,16 @@ try {
   assert.match(dialogState.quickText, /Yalnızca bu sekme açıkken/);
   assert.match(dialogState.quickText, /7\/24 sunucu alarmı değildir/);
   assert.ok(dialogState.scopeBottom <= dialogState.formTop + 1, 'scope card must stay above the form');
-  assertTargets('alarm dialog', await targetBoxes(page));
+  assert.equal(dialogState.advancedOpen, false, 'advanced settings must start collapsed on phones');
+  assert.ok(dialogState.advancedToggle && dialogState.advancedToggle.w >= 44 && dialogState.advancedToggle.h >= 44,
+    `advanced toggle too small: ${JSON.stringify(dialogState.advancedToggle)}`);
+  assertTargets('alarm primary controls', await targetBoxes(page, primarySelectors));
+  for (const item of await targetBoxes(page, advancedSelectors)) {
+    assert.equal(item.display, 'collapsed', `${item.selector} must start collapsed`);
+  }
+  await page.click('#alarm-advanced-toggle');
+  await page.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
+  assertTargets('alarm advanced controls', await targetBoxes(page, advancedSelectors));
   const reachable = [];
   for (const selector of ['#alarm-close-x', '#alarm-test-sound', '#alarm-permission', '#alarm-add']) {
     await page.locator(selector).scrollIntoViewIfNeeded();
@@ -153,7 +169,10 @@ try {
   assert.notEqual(landscapeQuick.display, 'none');
   assert.ok(landscapeQuick.h >= 44, `landscape warning card too short: ${landscapeQuick.h}`);
   assert.match(landscapeQuick.text, /Yalnızca bu sekme açıkken/);
-  assertTargets('landscape alarm dialog', await targetBoxes(lp));
+  assertTargets('landscape alarm primary', await targetBoxes(lp, primarySelectors));
+  await lp.click('#alarm-advanced-toggle');
+  await lp.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
+  assertTargets('landscape alarm advanced', await targetBoxes(lp, advancedSelectors));
   const landscapeOverflow = await lp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(landscapeOverflow <= 1, `landscape horizontal overflow: ${landscapeOverflow}px`);
   await lp.screenshot({ path: path.join(shotDir, 'phase9-13-after-landscape.png'), fullPage: false });

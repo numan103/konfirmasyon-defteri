@@ -28,6 +28,11 @@ const catalogue = async () => {
 };
 const add = async type => { await page.locator(`[data-add="${type}"]`).click(); };
 const close = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]')); };
+const openAlarmAdvanced = async () => {
+  if (await page.evaluate(() => document.querySelector('#alarm-advanced')?.open === true)) return;
+  await page.click('#alarm-advanced-toggle');
+  await page.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
+};
 const shot = async name => { if (output) { await fs.mkdir(output, { recursive: true }); await page.screenshot({ path: path.join(output, name + '.png') }); } };
 try {
   await page.goto(origin + '/alfa-charts.html?debug=1'); await ready();
@@ -194,6 +199,7 @@ try {
     assert.equal(await page.locator('#alarm-repeat option').count(), 3);
     assert.equal(await page.locator('#alarm-telegram').count(), 1);
     assert.equal(await page.locator('#alarm-webhook').count(), 1);
+    await openAlarmAdvanced();
     await page.selectOption('#alarm-cond', 'pctUp');
     await page.selectOption('#alarm-sound', 'chime');
     await page.selectOption('#alarm-repeat', 'three');
@@ -221,6 +227,7 @@ try {
     });
     await page.click('#alarm-toggle');
     await page.waitForFunction(() => !!document.querySelector('#alarm-form'));
+    await openAlarmAdvanced();
     await page.fill('#alarm-price', '12345');
     await page.fill('#alarm-note', 'quota test');
     await page.click('#alarm-add');

@@ -71,12 +71,15 @@ const layout = page => page.evaluate(() => {
     const node = document.querySelector(selector), r = node?.getBoundingClientRect();
     if (!r) return null;
     return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
-      top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) };
+      top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+      visible: (node.checkVisibility ? node.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : true) &&
+        getComputedStyle(node).display !== 'none' };
   };
   const dialog = document.querySelector('dialog[open]');
   const visible = selector => {
-    const node = document.querySelector(selector);
-    return !!node && node.getClientRects().length > 0 && getComputedStyle(node).display !== 'none';
+    const node = document.querySelector(selector), r = node?.getBoundingClientRect(), style = node ? getComputedStyle(node) : null;
+    const painted = node?.checkVisibility ? node.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : true;
+    return !!node && !!r && r.width > 0 && r.height > 0 && style.display !== 'none' && style.visibility !== 'hidden' && painted;
   };
   const target = selector => {
     const node = document.querySelector(selector), r = node?.getBoundingClientRect();
@@ -235,7 +238,7 @@ try {
     }, null, { timeout: 5000 });
     assert.equal((await stored(page)).length, before);
     assert.equal(await page.locator('#alarm-form').count(), 1);
-    const status = await page.locator('#status').textContent();
+    const status = await page.locator('#connection').textContent();
     assert.doesNotMatch(status, /Alarm eklendi/);
     await page.evaluate(() => window.__restoreAlarmStorage());
     await closeDialog(page);

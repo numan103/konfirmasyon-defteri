@@ -60,7 +60,9 @@ const measure = page => page.evaluate(() => {
   };
   const display = selector => {
     const node = document.querySelector(selector);
-    return node ? getComputedStyle(node).display : 'missing';
+    if (!node) return 'missing';
+    const painted = node.checkVisibility ? node.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true }) : true;
+    return painted ? getComputedStyle(node).display : 'collapsed';
   };
   const open = selector => document.querySelector(selector)?.open === true;
   return {
