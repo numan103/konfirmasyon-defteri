@@ -19,6 +19,15 @@ test('the shared refactor design system is scoped to the four pilot pages', () =
   assert.deepEqual([...new Set(scoped)].sort(), ['defter', 'eduplans', 'home', 'portfoy'],
     'only home, portfolio, check list and Alfa Edu get the pilot design');
   assert.match(css, /background-image:\s*none/, 'pilot pages must drop decorative gradients');
+  for (const selector of [
+    'body[data-page="home"] #morning-checkin .mc-card',
+    '.eg-brand-name',
+    '.hg-fill',
+    '.ap2-form-preview',
+    '.new-corner',
+  ]) {
+    assert.ok(css.includes(selector), `pilot override for ${selector} must flatten decorative gradients`);
+  }
   assert.match(css, /font-variant-numeric:\s*tabular-nums/, 'financial numbers must use aligned digits');
   assert.match(css, /\.alfa-icon/, 'pilot icons use the Lucide-style icon class');
   const icons = (html.match(/class="alfa-icon"/g) || []).length;

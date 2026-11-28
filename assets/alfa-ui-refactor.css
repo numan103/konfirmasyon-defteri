@@ -1,0 +1,216 @@
+/* Alfa Traders UI Refactor — shared design system for the four pilot pages. */
+:root {
+  --alfa-bg: #101318;
+  --alfa-panel: #191E26;
+  --alfa-line: #303640;
+  --alfa-accent: #B89A64;
+  --alfa-text: #EDEAE3;
+  --alfa-text-2: #B9BEC7;
+  --alfa-text-3: #868D98;
+  --alfa-font: 'Inter', system-ui, sans-serif;
+  --alfa-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) {
+  --bg: var(--alfa-bg);
+  --bg-2: #141920;
+  --card: var(--alfa-panel);
+  --card-2: #202630;
+  --border: var(--alfa-line);
+  --text: var(--alfa-text);
+  --text-2: var(--alfa-text-2);
+  --text-3: var(--alfa-text-3);
+  --acc: var(--alfa-accent);
+  --acc-2: #D7BC8B;
+  --acc-soft: rgba(184, 154, 100, .14);
+  --pc: var(--alfa-accent);
+  --pc-soft: rgba(184, 154, 100, .14);
+  --nav-bg: rgba(16, 19, 24, .96);
+  --panel-alt: var(--alfa-panel);
+  --input-bg: #141920;
+  --seg-bg: #141920;
+  --body-grad: var(--alfa-bg);
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-red: transparent;
+  --radius: 10px;
+  --shadow: none;
+  --menu-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+  background: var(--alfa-bg);
+  background-image: none;
+  font-family: var(--alfa-font);
+  color: var(--text);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .navbar {
+  background: var(--alfa-panel);
+  border-bottom: 1px solid var(--alfa-line);
+  box-shadow: none;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .nav-link,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .mnav-link {
+  color: var(--text-2);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .nav-link.on,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .mnav-link.on {
+  color: var(--alfa-accent);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .panel,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .mc-card,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eg-brand,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-form-preview,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .new-corner,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .new-corner--inline,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-donut-panel,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-chart-panel,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplan,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans-hero,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-gate-teaser {
+  background: var(--alfa-panel);
+  background-image: none;
+  border: 1px solid var(--alfa-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .panel .panel,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-layout .panel {
+  background: #141920;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .btn,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-btn-ghost {
+  background: transparent;
+  border: 1px solid var(--alfa-line);
+  box-shadow: none;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .btn.solid,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-btn-primary,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .mc-save {
+  background: var(--alfa-accent);
+  border-color: var(--alfa-accent);
+  color: #101318;
+  box-shadow: none;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .seg button.on,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-tabs button.on,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .edu-access-tabs button[aria-pressed="true"] {
+  border-color: var(--alfa-accent);
+  background: var(--acc-soft);
+  color: var(--alfa-accent);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-hd-title,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eg-brand-name,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .cat-h2,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans h1,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans h2,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans h3 {
+  font-family: var(--alfa-font);
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .tv-tk .p,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .tv-tk .c,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-donut-center-val,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-chart-change,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) #ap2-chart-start,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) #ap2-chart-duration,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) #ap2-chart-cum,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplan-price,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplan-level,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) #edu-open-count,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) #edu-package-count,
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .cat-h2 .n {
+  font-family: var(--alfa-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+body[data-page="home"] .home-hero h1 {
+  background: none;
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+}
+
+body[data-page="home"] .home-logo svg { color: var(--alfa-accent); }
+
+body[data-page="home"] #morning-checkin .mc-card,
+body[data-page="home"] #morning-checkin .mc-chip-btn {
+  background: var(--alfa-panel);
+  background-image: none;
+  border-color: var(--alfa-line);
+  border-radius: 10px;
+  box-shadow: var(--menu-shadow);
+  backdrop-filter: none;
+}
+
+body[data-page="home"] #morning-checkin .mc-save,
+body[data-page="home"] #morning-checkin .mc-editor-done {
+  background: var(--alfa-accent);
+  background-image: none;
+  color: #101318;
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eg-brand-name {
+  background: none;
+  color: var(--alfa-text);
+  -webkit-text-fill-color: var(--alfa-text);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .hg-fill {
+  background: var(--alfa-accent);
+  background-image: none;
+}
+
+body[data-page="home"] .home-focus {
+  background: var(--alfa-panel);
+  background-image: none;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+body[data-page="home"] .home-status .hs-link { background: var(--alfa-accent); color: #101318; }
+body[data-page="home"] .home-status .hs-link:hover { background: #D7BC8B; }
+body[data-page="home"] .home-status .hs-badge.admin { border-color: var(--alfa-line); background: var(--acc-soft); }
+
+.alfa-edu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--alfa-text-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .18em;
+}
+
+.alfa-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--alfa-accent);
+}
+
+:is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .alfa-icon {
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+@media (max-width: 680px) {
+  :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .wrap { padding: 12px; }
+  :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .ap2-layout,
+  :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans-hero { grid-template-columns: 1fr; }
+  :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .panel,
+  :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplan { border-radius: 8px; }
+}

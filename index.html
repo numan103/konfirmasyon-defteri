@@ -84,12 +84,13 @@
 <!-- AYNA:BASLA -->
 <link rel="stylesheet" href="/ayna/ayna-core.css?v=10">
 <!-- AYNA:BITIR -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/shared-documents.js?v=1"></script>
 <script src="/assets/portfolio-recovery.js?v=1"></script>
 <link rel="stylesheet" href="/assets/my-portfolio.css?v=6">
 <script type="module" src="/assets/my-portfolio.mjs?v=5"></script>
+<link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=1">
 <style>
   #home-diary-link:not([hidden]) { display:block; }
   #page-portfoy.ap2-viewer #ap2-add,
@@ -6227,7 +6228,7 @@
     <div class="tv-search"><svg class="s-ico" width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input type="text" placeholder="Sembol ara (BTC, XAU, ETH…)" data-i18n-ph="tv.searchPh" id="tv-search-in" autocomplete="off"><div class="tv-sug" id="tv-sug"></div></div>
   </div>
   <div class="home-ticker" id="home-ticker">
-    <span class="ht-lbl" data-i18n="ticker.label">📖 Günün Dersi</span>
+    <span class="ht-lbl"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg><span data-i18n="ticker.label">Günün Dersi</span></span>
     <span class="tq" id="ticker-text">Yükleniyor...</span>
     <span class="ta" id="ticker-author"></span>
   </div>
@@ -6439,7 +6440,7 @@
     </script>
     <div class="home-wrap">
       <div class="home-hero">
-        <div class="home-logo"><svg viewBox="0 0 32 32" fill="none"><path d="M8.5 26 16 6.5 23.5 26" stroke="#7b78f5" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 18.6h8" stroke="#7b78f5" stroke-width="2.5" stroke-linecap="round"/><path d="M9.6 22.8 14.9 17.5l4.7-4.9" stroke="#4ade80" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.9 17.5l1.8-1.9" stroke="#4ade80" stroke-width="2.3" stroke-linecap="round"/></svg></div>
+        <div class="home-logo"><svg viewBox="0 0 32 32" fill="none"><path d="M8.5 26 16 6.5 23.5 26" stroke="currentColor" stroke-width="2.9" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 18.6h8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M9.6 22.8 14.9 17.5l4.7-4.9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" opacity=".72"/><path d="M14.9 17.5l1.8-1.9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" opacity=".72"/></svg></div>
         <h1>Alfa Traders</h1>
         <p class="home-sub">Trader'lar için disiplin, analiz ve öğrenme platformu</p>
         <div class="home-status" id="home-status"></div>
@@ -6693,10 +6694,10 @@
     </script>
   </div>
   <div id="page-defter" class="hidden">
-    <div class="eg-brand"><span class="eg-brand-ico">✅</span><span class="eg-brand-name" data-i18n="pg.defter.t">Alfa-Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i><span class="eg-brand-sub" data-i18n="pg.defter.s">Her işlem öncesi kriterleri puanla, kararını ver.</span></div>
+    <div class="eg-brand"><span class="eg-brand-ico"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="eg-brand-name" data-i18n="pg.defter.t">Alfa-Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i><span class="eg-brand-sub" data-i18n="pg.defter.s">Her işlem öncesi kriterleri puanla, kararını ver.</span></div>
   <div class="ai-wrap panel" id="ai-wrap">
     <div class="ai-head" id="ai-head" role="button" tabindex="0" aria-expanded="false">
-      <span class="ai-title" data-i18n="pg.defter.aiT">🧠 Yapay Zeka ile Kişisel Checklist</span>
+      <span class="ai-title"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2"/><path d="M3 12h2"/><path d="M3 18h2"/><path d="m9 6 1 1 2-2"/><path d="m9 12 1 1 2-2"/><path d="m9 18 1 1 2-2"/><path d="M15 6h6"/><path d="M15 12h6"/><path d="M15 18h6"/></svg><span data-i18n="pg.defter.aiT">Kişisel Checklist</span></span>
       <span class="ai-sub" id="ai-sub" data-i18n="pg.defter.aiS">Profili doldur → öneri üret → checklist'e uygula</span>
       <span class="ai-caret" id="ai-caret">▾</span>
     </div>
@@ -6738,7 +6739,7 @@
       <span class="ai-lbl" data-i18n="pg.defter.aiLbl3">Problemlerin — işaretle, AI dönütüne işler</span>
       <div class="chiprow" id="ai-problems"></div>
       <div class="actions" style="justify-content:flex-start;">
-        <button class="btn solid" id="ai-gen" data-i18n="pg.defter.aiGen">🤖 Öneri Üret</button>
+        <button class="btn solid" id="ai-gen"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span data-i18n="pg.defter.aiGen">Öneri Üret</span></button>
         <span id="ai-status" class="hint" style="margin:0;align-self:center;"></span>
       </div>
       <div id="ai-result"></div>
@@ -6746,7 +6747,7 @@
   </div>
   <div class="ai-banner hidden" id="ai-banner">
     <div>
-      <strong data-i18n="pg.defter.aiBan">🧠 AI Profili aktif</strong>
+      <strong><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span data-i18n="pg.defter.aiBan">Checklist profili aktif</span></strong>
       <span class="ai-banner-name" id="ai-banner-name"></span>
     </div>
     <div class="ai-banner-acts">
@@ -7282,6 +7283,7 @@
     </div>
   </div>
   <div id="page-eduplans" class="hidden">
+    <div class="alfa-edu-head"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg><span>ALFA EDU</span></div>
     <div class="eduplans" id="eduplans-root"></div>
   </div>
   <div id="page-edustudio" class="hidden">
@@ -8628,13 +8630,13 @@
       <div id="ap2-panel-alpha" role="tabpanel" aria-labelledby="ap2-tab-alpha">
       <div class="ap2-hd">
         <div class="ap2-hd-t">
-          <h2 class="ap2-hd-title">💼 Portföy Yönetimi</h2>
+          <h2 class="ap2-hd-title"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Portföy Yönetimi</h2>
           <p class="ap2-hd-sub">Pozisyonların, hedge'ler ve büyüme — tek panelde.</p>
         </div>
         <div class="ap2-hd-actions">
           <input type="search" id="ap2-search" class="ap2-search" placeholder="Sembol / not ara…" autocomplete="off">
           <button type="button" class="ap2-btn-primary" id="ap2-add">＋ Yeni Enstrüman</button>
-           <button type="button" class="ap2-btn-ghost" id="ap2-reset" style="display:none;color:var(--red,#f87171);border-color:var(--red,#f87171);">🗑 Veriyi Sıfırla</button>
+           <button type="button" class="ap2-btn-ghost" id="ap2-reset" style="display:none;color:var(--red,#f87171);border-color:var(--red,#f87171);"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>Veriyi Sıfırla</button>
         </div>
       </div>
       <div id="ap2-empty" class="data-empty">Henüz pozisyon yok — sağ üstteki <b>＋ Yeni Enstrüman</b> ile başla.</div>
@@ -8646,7 +8648,7 @@
           <div id="ap2-grid" class="ap2-grid"></div>
           <div class="ap2-ideas" id="ap2-ideas">
             <div class="ap2-ideas-head">
-              <h4>💡 Potansiyel Portföy Değerlendirmeleri</h4>
+              <h4><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 22h4"/><path d="M15.1 14.5A6 6 0 1 0 9 14.5c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1.1-2Z"/></svg>Potansiyel Portföy Değerlendirmeleri</h4>
               <button type="button" class="ap2-btn-ghost" id="ap2-idea-add">+ Not Ekle</button>
             </div>
             <div id="ap2-idea-list" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -8667,7 +8669,7 @@
           </div>
           <div class="ap2-chart-panel" id="ap2-chart-panel">
             <div class="ap2-chart-header">
-              <span class="ap2-chart-title">📈 Büyüme</span>
+              <span class="ap2-chart-title"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>Büyüme</span>
               <span class="ap2-chart-change" id="ap2-chart-change"></span>
             </div>
             <div class="ap2-chart-range" id="ap2-chart-range">
@@ -8694,7 +8696,7 @@
       </div>
       <div class="ap2-monthly" id="ap2-monthly">
         <div class="ap2-monthly-head" id="ap2-monthly-head">
-          <span style="font-size:13px;font-weight:700;color:var(--text)">📊 Aylık Performans</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text)"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Aylık Performans</span>
           <span class="ap2-monthly-this" id="ap2-monthly-this"></span>
           <span class="ap2-monthly-caret" id="ap2-monthly-caret">▾</span>
         </div>
@@ -8702,7 +8704,7 @@
       </div>
       <div id="ap2-public-teaser" class="ap2-gate-teaser" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div style="font-size:14px;font-weight:800;color:#f8fafc">📊 Portföy</div>
+          <div style="font-size:14px;font-weight:800;color:#f8fafc"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>Portföy</div>
         </div>
         <div class="ap2-sum-row" id="ap2-pt-cards"></div>
         <div class="ap2-gate-teaser-chart" id="ap2-pt-chart"></div>
@@ -33371,7 +33373,7 @@ loadSfx();
     'tv.searchPh': { tr: 'Sembol ara (BTC, XAU, ETH…)', en: 'Search symbol (BTC, XAU, ETH…)' },
     'tv.terminal': { tr: '📉 Trading Terminali', en: '📉 Trading Terminal' },
     'tv.alfaCharts': { tr: '📈 ALFA CHARTS', en: '📈 ALFA CHARTS' },
-    'ticker.label': { tr: '📖 Günün Dersi', en: '📖 Lesson of the Day' },
+    'ticker.label': { tr: 'Günün Dersi', en: 'Lesson of the Day' },
     'ticker.loading': { tr: 'Yükleniyor...', en: 'Loading...' },
     'fab.b': { tr: 'Websitesi Hakkında', en: 'Rate the Website' },
     'fab.main': { tr: 'Yorum Yap', en: 'Leave a Review' },
@@ -33630,7 +33632,7 @@ loadSfx();
     'pg.trading.openTv': { tr: 'TradingView\'da aç', en: 'Open on TradingView' },
     'pg.defter.t': { tr: 'Alfa-Check List', en: 'Alfa-Check List' },
     'pg.defter.s': { tr: 'Her işlem öncesi kriterleri puanla, kararını ver.', en: 'Score the criteria before every trade and make your decision.' },
-    'pg.defter.aiT': { tr: '🧠 Yapay Zeka ile Kişisel Checklist', en: '🧠 Personal Checklist with AI' },
+    'pg.defter.aiT': { tr: 'Kişisel Checklist', en: 'Personal Checklist' },
     'pg.defter.aiS': { tr: 'Profili doldur → öneri üret → checklist\'e uygula', en: 'Fill your profile → generate suggestions → apply to checklist' },
     'pg.defter.aiMkt': { tr: 'Piyasa', en: 'Market' },
     'pg.defter.aiMkt1': { tr: 'Kripto (Spot)', en: 'Crypto (Spot)' },
@@ -33655,8 +33657,8 @@ loadSfx();
     'pg.defter.aiLbl1': { tr: 'Kullandığın konsept / araçlar', en: 'Concepts / tools you use' },
     'pg.defter.aiLbl2': { tr: 'Duygusal zayıflıkların', en: 'Your emotional weaknesses' },
     'pg.defter.aiLbl3': { tr: 'Problemlerin — işaretle, AI dönütüne işler', en: 'Your problems — mark them, they feed into AI feedback' },
-    'pg.defter.aiGen': { tr: '🤖 Öneri Üret', en: '🤖 Generate Suggestions' },
-    'pg.defter.aiBan': { tr: '🧠 AI Profili aktif', en: '🧠 AI Profile active' },
+    'pg.defter.aiGen': { tr: 'Öneri Üret', en: 'Generate Suggestions' },
+    'pg.defter.aiBan': { tr: 'Checklist profili aktif', en: 'Checklist profile active' },
     'pg.defter.aiExit': { tr: 'Kendi ayarlarıma dön', en: 'Back to my own settings' },
     'pg.defter.pairPh': { tr: 'PAIR ADI (ör. EUR)', en: 'PAIR NAME (e.g. EUR)' },
     'pg.defter.emoT': { tr: 'Duygusal Durum', en: 'Emotional State' },
