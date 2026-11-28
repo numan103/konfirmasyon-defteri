@@ -30,6 +30,7 @@ if (-not (Test-Path $Playwright)) {
 $webSuites = @(
   'alfa-chart-scope',
   'alfa-drawings',
+  'alfa-object-tree-actions',
   'alfa-multichart',
   'alfa-multichart-layouts',
   'alfa-indicator-pane',
