@@ -316,13 +316,15 @@ try {
     await page.reload(); await ready();
     assert.equal(await page.locator('#drawing-favs').count(), 0);
     await page.click('#drawing-favorites-edit');
-    await page.click('.tool-flyout [data-favorite=trend]');
-    assert.equal(await page.locator('.tool-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
+    await page.waitForSelector('.favorites-flyout .favorites-empty');
+    await page.click('.favorites-flyout [data-action="edit-all"]');
+    await page.click('.tool-flyout:not(.favorites-flyout) [data-favorite=trend]');
+    assert.equal(await page.locator('.tool-flyout:not(.favorites-flyout) [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     assert.deepEqual(await state(() => JSON.parse(localStorage.getItem('alfa-draw-fav:v1'))), ['trend']);
     await page.reload(); await ready();
     await page.click('#drawing-favorites-edit');
-    assert.equal(await page.locator('.tool-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.favorites-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
   });
   await test('searchable venue picker, bounded TXT import and scoped watchlist persistence', async () => {

@@ -173,6 +173,15 @@ h1 span{display:block;font-size:8px;letter-spacing:2.6px;color:#99a7c2;margin-to
 .tool-row>[data-favorite]{width:30px;height:30px;padding:6px;border:0;background:transparent;color:#7888a4}
 .tool-row>[data-favorite][aria-pressed=true]{color:#e8c77f}
 .tool-row>[data-favorite] .ui-icon{width:15px;height:15px}
+/* Compact one-click favorites overlay: scrolls in place, never reflows the plot. */
+.tool-flyout.favorites-flyout{width:208px;max-height:min(280px,calc(100dvh - 20px));padding:6px;scrollbar-width:thin;scrollbar-color:#374157 transparent}
+.favorites-flyout .menu-heading{padding:5px 6px 6px;font-size:8px;letter-spacing:1px}
+.favorites-flyout .tool-row{gap:2px}
+.favorites-flyout .tool-row>[data-tool]{gap:8px;min-height:28px;padding:5px 6px;font-size:11px}
+.favorites-flyout .tool-row>[data-favorite]{width:22px;height:22px;padding:3px}
+.favorites-flyout .favorites-empty{margin:0;padding:10px 6px;color:var(--muted);font-size:10px;line-height:1.5}
+.favorites-flyout .favorites-edit-all{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:6px;border:1px solid #33425e;border-radius:6px;background:#202b3e;color:#bcd2ff;font-size:10px}
+.favorites-flyout .favorites-edit-all .ui-icon{width:14px;height:14px}
 /* TradingView-style symbol tabs and multi-chart layouts */
 #chart-tabs{display:flex;gap:4px;align-items:center;min-width:0;max-width:280px;overflow-x:auto;scrollbar-width:none}
 #chart-tabs::-webkit-scrollbar,#multi-tabs::-webkit-scrollbar{display:none}
@@ -1013,14 +1022,14 @@ body.chart-first .drawing-space.toolbar-dragging{opacity:.9;box-shadow:0 18px 44
 body.chart-first .drawing-space[hidden]{display:none}
 body.chart-first #timeframes{gap:0;padding:0 2px}
 body.chart-first #timeframes button{padding:5px 3px;min-width:25px}
-body.chart-first .drawing-rail-grip{display:flex;align-items:center;justify-content:center;width:30px;height:34px;flex:none;padding:6px;border:0;border-right:1px solid #2c3a52;background:transparent;color:#8fa1bd;cursor:grab;touch-action:none}
+body.chart-first .drawing-rail-grip{display:flex;align-items:center;justify-content:center;width:28px;height:32px;flex:none;padding:6px;border:0;border-right:1px solid #2c3a52;background:transparent;color:#8fa1bd;cursor:grab;touch-action:none}
 body.chart-first .drawing-rail-grip:active{cursor:grabbing}
 body.chart-first .drawing-rail-grip .ui-icon{width:15px;height:15px}
 body.chart-first #drawing-tools{flex-direction:row;gap:2px;overflow:visible}
-body.chart-first .drawing-all-tools{width:34px;height:34px;padding:7px;border-right:1px solid #2c3a52;flex:none}
-body.chart-first #drawing-tools>button{width:34px;height:34px;padding:7px}
+body.chart-first .drawing-all-tools{width:32px;height:32px;padding:6px;border-right:1px solid #2c3a52;flex:none}
+body.chart-first #drawing-tools>button{width:32px;height:32px;padding:6px}
 body.chart-first .rail-actions{flex-direction:row;border:0;padding:0;margin:0;gap:2px}
-body.chart-first .rail-actions>button{width:34px;height:34px;padding:7px}
+body.chart-first .rail-actions>button{width:32px;height:32px;padding:6px}
 body.chart-first .session-boxes-side{display:none}
 body.chart-first #study-legend{max-height:min(22vh,150px);width:min(100%,520px)}
 body.chart-first .selection-toolbar{z-index:13}

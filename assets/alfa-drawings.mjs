@@ -5,6 +5,7 @@ import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
 import { ObjectTree } from './alfa-object-tree.mjs?v=2';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
+const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
 export const TOOL_GROUPS = [
   { id: 'lines', name: 'Çizgiler ve oklar', tools: ['trend', 'horizontal', 'vertical', 'ray', 'arrow'] },
@@ -149,7 +150,7 @@ export class DrawingEngine {
   buildUI() {
     this.renderToolbars();
     $('drawing-all-tools').onclick = e => this.openToolMenu(Object.keys(TOOLS), 'Tüm çizim araçları', e.currentTarget);
-    $('drawing-favorites-edit').onclick = e => this.openToolMenu(Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t)), 'Favori araçlar', e.currentTarget);
+    $('drawing-favorites-edit').onclick = e => this.openFavoritesMenu(e.currentTarget);
     $('drawing-undo').onclick = () => { this.cancel(); if (this.ready && this.history.undo()) this.changed(); };
     $('drawing-redo').onclick = () => { this.cancel(); if (this.ready && this.history.redo()) this.changed(); };
     $('drawing-manage').onclick = () => { this.manager.hidden = !this.manager.hidden; this.updatePanel(); };
@@ -190,10 +191,16 @@ export class DrawingEngine {
     this.favs = Object.keys(TOOLS).filter(t => this.favs.includes(t));
     this.saveFavs(); this.renderToolbars();
     this.flyout?.querySelectorAll('[data-favorite]').forEach(b => b.setAttribute('aria-pressed', String(this.favs.includes(b.dataset.favorite))));
+    // The phone sheet and the compact favorites menu both mirror this single
+    // global list; neither keeps a second persisted copy.
+    document.dispatchEvent(new CustomEvent('alfa-drawings-favorites-changed'));
+    if (this.flyout?.classList.contains('favorites-flyout') && this.favoritesAnchor) {
+      this.openFavoritesMenu(this.favoritesAnchor);
+    }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
   toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
-    ...document.querySelectorAll('#mobile-all-tools [data-tool]')]; }
+    ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
       const label = toolNames[tool] || TOOLS[tool][1];
@@ -220,6 +227,56 @@ export class DrawingEngine {
     }
     this.toolbar.append(make('ruler', false), make('delete', false));
   }
+  placeToolMenu(menu, anchor) {
+    (document.fullscreenElement || document.body).append(menu);
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 10)) + 'px';
+    this.flyout = menu;
+    menu.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation(); this.closeToolMenu(); anchor.focus();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const buttons = [...menu.querySelectorAll('button')], index = buttons.indexOf(document.activeElement);
+        buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+      }
+    });
+    menu.querySelector('button')?.focus();
+  }
+  openFavoritesMenu(anchor) {
+    if (!this.ready) return;
+    this.favoritesAnchor = anchor;
+    this.closeToolMenu();
+    const menu = document.createElement('div'); menu.className = 'tool-flyout favorites-flyout';
+    menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Favori çizim araçları');
+    const heading = document.createElement('div'); heading.className = 'menu-heading';
+    heading.textContent = 'FAVORİLER · TEK TIK';
+    menu.append(heading);
+    if (!this.favs.length) {
+      const empty = document.createElement('p'); empty.className = 'favorites-empty';
+      empty.textContent = 'Henüz favori araç yok. Tümünü düzenle ile ekleyebilirsiniz.';
+      menu.append(empty);
+    }
+    for (const tool of this.favs) {
+      const row = document.createElement('div'); row.className = 'tool-row';
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = tool;
+      b.innerHTML = icon(tool) + `<span>${toolNames[tool] || TOOLS[tool][1]}</span>`;
+      b.title = `${toolNames[tool] || TOOLS[tool][1]} · tek tıkla seç`;
+      b.setAttribute('aria-pressed', String(tool === this.tool));
+      b.addEventListener('click', () => this.setTool(tool));
+      const star = document.createElement('button'); star.type = 'button'; star.dataset.favorite = tool;
+      star.setAttribute('aria-label', `${toolNames[tool] || TOOLS[tool][1]} favorilerden çıkar`);
+      star.setAttribute('aria-pressed', 'true'); star.title = 'Favorilerden çıkar';
+      star.innerHTML = icon('star'); star.onclick = () => this.toggleFav(tool);
+      row.append(b, star); menu.append(row);
+    }
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'favorites-edit-all';
+    edit.dataset.action = 'edit-all'; edit.innerHTML = icon('settings') + '<span>Tümünü düzenle</span>';
+    edit.setAttribute('aria-label', 'Tüm favori araçları düzenle');
+    edit.onclick = () => this.openToolMenu(menuTools(), 'Favori araçlar', anchor);
+    menu.append(edit);
+    this.placeToolMenu(menu, anchor);
+  }
   openToolMenu(tools, title, anchor) {
     if (!this.ready) return;
     this.closeToolMenu();
@@ -238,20 +295,7 @@ export class DrawingEngine {
       star.innerHTML = icon('star'); star.onclick = () => this.toggleFav(tool);
       row.append(b, star); menu.append(row);
     }
-    (document.fullscreenElement || document.body).append(menu);
-    const r = anchor.getBoundingClientRect();
-    menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 10)) + 'px';
-    this.flyout = menu;
-    menu.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        e.preventDefault(); e.stopPropagation(); this.closeToolMenu(); anchor.focus();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const buttons = [...menu.querySelectorAll('button')], index = buttons.indexOf(document.activeElement);
-        buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
-      }
-    });
-    menu.querySelector('button')?.focus();
+    this.placeToolMenu(menu, anchor);
   }
   closeToolMenu() {
     this.flyout?.remove(); this.flyout = null;
