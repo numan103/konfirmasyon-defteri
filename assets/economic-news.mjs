@@ -4,6 +4,7 @@ const panel = document.getElementById('economic-news');
 if (panel) {
   const trigger = panel.querySelector('#economic-news-trigger');
   const popup = panel.querySelector('#economic-news-popover');
+  const scrim = panel.querySelector('.econ-news-scrim');
   const list = panel.querySelector('[data-econ-list]');
   const status = panel.querySelector('[data-econ-status]');
   const summary = panel.querySelector('[data-econ-summary]');
@@ -98,6 +99,7 @@ if (panel) {
   function setOpen(open, returnFocus = false) {
     clearTimeout(closeTimer);
     popup.hidden = !open;
+    if (scrim) scrim.hidden = !open;
     trigger.setAttribute('aria-expanded', String(open));
     if (open) { load(); mountWidget(); }
     else {
@@ -122,7 +124,9 @@ if (panel) {
       if (!pinned && !popup.contains(document.activeElement)) setOpen(false);
     }, 220);
   });
-  panel.querySelector('[data-econ-close]').addEventListener('click', () => setOpen(false, true));
+  panel.querySelectorAll('[data-econ-close]').forEach(control => {
+    control.addEventListener('click', () => setOpen(false, control.classList.contains('econ-news-close')));
+  });
   document.addEventListener('pointerdown', event => {
     if (!popup.hidden && !panel.contains(event.target)) setOpen(false);
   });
@@ -167,5 +171,6 @@ if (panel) {
   paint();
   // Always start closed, including when an older version saved an open preference.
   popup.hidden = true;
+  if (scrim) scrim.hidden = true;
   trigger.setAttribute('aria-expanded', 'false');
 }

@@ -57,8 +57,8 @@
 <link rel="stylesheet" href="/assets/mentor-before-after.css?v=1">
 <script type="module" src="/assets/mentor-before-after.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/edu-feedback.css?v=4">
-<link rel="stylesheet" href="/assets/economic-news.css?v=2">
-<script type="module" src="/assets/economic-news.mjs?v=2"></script>
+<link rel="stylesheet" href="/assets/economic-news.css?v=3">
+<script type="module" src="/assets/economic-news.mjs?v=3"></script>
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=2">
   <script type="module" src="/assets/morning-checkin.mjs?v=4"></script>
   <link rel="stylesheet" href="/assets/daily-tasks.css?v=2">
@@ -6236,6 +6236,7 @@
     <button type="button" class="econ-news-trigger" id="economic-news-trigger" aria-controls="economic-news-popover" aria-expanded="false" data-i18n-title="econ.title" data-i18n-aria="econ.title" title="Bugünün Haberleri" aria-label="Bugünün Haberleri">
       <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
     </button>
+    <button type="button" class="econ-news-scrim" data-econ-close data-i18n-aria="econ.close" aria-label="Takvimi kapat" hidden></button>
     <div id="economic-news-popover" class="econ-news-popover" role="region" aria-labelledby="economic-news-heading" hidden>
       <div class="econ-news-head"><strong id="economic-news-heading" data-i18n="econ.title">📅 Bugünün Haberleri</strong><button type="button" class="econ-news-close" data-econ-close data-i18n-aria="econ.close" aria-label="Takvimi kapat">✕</button></div>
       <p class="econ-news-summary" data-econ-summary>Ajanda · Beklenti · Gerçekleşen</p>
