@@ -398,3 +398,134 @@ No drawing-engine model, persistence key, order/trading or analytics calculation
 4. Group buttons mirror the armed tool via `data-tool`; automation must exclude `[data-group]` when selecting a concrete tool.
 5. Shared CSS/JS changed the mobile shell. The risk was checked by Mobile QA, landscape suite and full nightly; all passed without retries.
 6. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
+
+# UX Polish 3 — Watchlist and symbol search (desktop + mobile)
+
+Date: 2026-11-28  
+Status: **READY FOR REVIEW** — watchlist/search UX polish only. Release gate is unchanged: `BLOCKED / NO-GO`.  
+Base: detached `b821556`. Local verification origin: `http://127.0.0.1:8832` (`alfa-charts.html?debug=1`, anonymous Chrome/Playwright).
+
+## Scope and guardrails
+
+Made Watchlist and Symbol Search faster, simpler and chart-first without rewriting either engine:
+
+- Desktop search: compact dialog, focused query, grouped venue/quote filters, quick access derived only from the active symbol and starred flags, separated symbol/venue/market columns, no unsupported source presented as supported, and modal close after selection.
+- Desktop Watchlist: clearer title/list hierarchy, readable rows, active row state, separated star and row menu, secondary overflow for settings/import/export/share, and a narrower panel so the chart keeps more width.
+- Phone/landscape: primary actions in the header, secondary actions in overflow, visible list switch and search controls with 44px targets, no overlap with the market strip, and sheet close after a symbol pick with timeframe unchanged.
+- Unchanged: watchlist/search engines, providers, localStorage/cloud schemas, multi-chart pane rules, drawing/indicator symbol isolation, UX Polish 1/2 behavior and `docs/alfa-charts-release-readiness.md` (`BLOCKED / NO-GO`).
+- No push, merge, staging rebuild, production deploy, framework addition or provider addition.
+- Shared code touched: `assets/alfa-charts.mjs` closes the phone watchlist sheet after a pick, guarded by `isMobile`. This is called out as a cross-surface risk below.
+
+## Findings and fixes
+
+| Finding | Surface | Root cause | Fix |
+|---|---|---|---|
+| Search dialog was large (`618×657`), filters were ungrouped, and recents/favorites were not discoverable from existing data. Results did not visibly separate symbol, exchange and market. | web | Picker layout treated every control as primary and rendered quick access without a dedicated surface. | Compact `558×620` dialog with grouped `Filtreler / Borsa / Karşılık` controls, quick chips from active/starred symbols only, labeled result columns, and close-on-select. |
+| Right panel consumed `248px`; title/list/symbol text was `12/10/11px`; four controls crowded each row; settings/import sat in the primary action strip. | web | Legacy panel width and flat action hierarchy predated the chart-first requirement. | `220px` panel, `14/11/12px` hierarchy, explicit active row, star + row menu only, and `#watch-more` overflow preserving all original IDs/features. |
+| Phone sheet bottom `776` overlapped the market strip top `768` by `8px`; `#watch-list`/`#watch-filter` were hidden; a symbol pick left the sheet open. | mobile (shared `onSelect`) | Phone sheet offset and legacy hidden-control rules, plus a selection callback that never returned to the chart. | Sheet bottom `764`, overlap `0`, visible `44px` list/filter controls, and mobile-only sheet close after pick. Timeframe unchanged. |
+| Landscape kept the sheet clear of the strip but hid list/filter controls. | mobile | The same legacy hidden-control rule applied to landscape. | Visible `44px` list/filter controls, no horizontal overflow, strip overlap still `0`. |
+| Existing smoke suites still asserted the old `>=240px` panel width; transition/timing waits sampled intermediate frames under full-run load. | shared tests | Stale assertions and fixed sleeps, not product regressions. | Aligned width guards to `200–220px` and replaced fixed sleeps with settled-state waits. |
+
+## Before / after screenshots
+
+| Surface | Before | After |
+|---|---|---|
+| Desktop symbol search | <img src="ux-polish/watchlist-desktop-search-before.png" width="420" alt="Desktop symbol search before polish"> | <img src="ux-polish/watchlist-desktop-search-after.png" width="420" alt="Desktop symbol search after polish"> |
+| Desktop Watchlist | <img src="ux-polish/watchlist-desktop-panel-before.png" width="420" alt="Desktop watchlist before polish"> | <img src="ux-polish/watchlist-desktop-panel-after.png" width="420" alt="Desktop watchlist after polish"> |
+| Phone Watchlist | <img src="ux-polish/watchlist-phone-before.png" width="260" alt="Phone watchlist before polish"> | <img src="ux-polish/watchlist-phone-after.png" width="260" alt="Phone watchlist after polish"> |
+| Landscape Watchlist | <img src="ux-polish/watchlist-landscape-before.png" width="420" alt="Landscape watchlist before polish"> | <img src="ux-polish/watchlist-landscape-after.png" width="420" alt="Landscape watchlist after polish"> |
+
+## Measurements
+
+| Metric | Before | After |
+|---|---:|---:|
+| Desktop search dialog | 618×657 | 558×620 |
+| Desktop chart width | 1192px | 1220px |
+| Desktop watchlist width | 248px | 220px |
+| Desktop title / list / symbol font | 12 / 10 / 11px | 14 / 11 / 12px |
+| Desktop row controls | `watch-row`, `watch-flag`, `watch-star`, `watch-remove` | `watch-row.watch-row-active`, `watch-star`, `watch-row-menu` |
+| Quick chips offered | 0 | `BTCUSDT`, `ETHUSDT` |
+| Grouped filters / labeled result columns | no / no | yes / yes |
+| Phone sheet bottom vs strip top | 776 vs 768 (8px overlap) | 764 vs 768 (0px overlap) |
+| Phone list / filter controls | hidden | 160×44 / 140×44 |
+| Phone overflow control | absent | 44×44 |
+| Landscape list / filter controls | hidden | 369×44 / 385×44 |
+| Landscape strip overlap / horizontal overflow | 0 / 0 | 0 / 0 |
+
+Desktop `stripOverlap: 900` in the raw evidence JSON is a measurement artifact because the desktop strip is `0×0`; it is intentionally ignored. Raw data: `.qa-reports/ux-polish3/before/measurements.json` and `.qa-reports/ux-polish3/after/measurements.json`.
+
+## Tests
+
+All final browser runs used `-MaxAttempts 1` (no retries).
+
+| Check | Command / suite | Result |
+|---|---|---|
+| Test-first red state | `e27df77` before product fixes | Expected failures on the new UX assertions |
+| Syntax | `node --check` for changed JS/test scripts | PASS |
+| Cache versions | `node --test tests/cache-busting.test.mjs` | 1 pass, 0 fail |
+| New UX regression | `node tests/browser/alfa-watchlist-ux.browser.mjs` | 7/7 PASS, `pageErrors: []` |
+| Existing watchlist suites | `alfa-mobile-watchlist-pro`, `alfa-watchlist-tv`, `alfa-watchlist-flows` | PASS |
+| Other focused suites | `alfa-workspace`, `alfa-mobile-shell`, `alfa-desktop-streamline` | PASS |
+| Evidence capture | `node scripts/alfa-watchlist-ux-evidence.mjs` | exit 0, 4 screenshots per phase + measurements |
+| Unit | `node --test tests/*.test.mjs` (via nightly) | **1239 pass, 0 fail** |
+| Web QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **37/37 pass, 0 fail, retried=0** |
+| Mobile QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **13/13 pass, 0 fail, retried=0** |
+| Full nightly | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **47/47 pass, 0 fail, retried=0** |
+
+Final QA reports:
+
+- `.qa-reports/web-20261128-155849/`
+- `.qa-reports/mobile-20261128-161532/`
+- `.qa-reports/all-20261128-161810/`
+
+Intermediate full runs exposed three stale/timing-only issues: old panel-width assertions in `alfa-feature-discovery`, `alfa-trust-touch` and `alfa-capability-pwa`; a 180ms fixed wait in `alfa-drawing-ux`; and a price-scale measurement before 3D bars settled in `alfa-mobile-shell`. They were fixed in test-only commits. One `alfa-chart-time` embed timeout and one `alfa-watchlist-ux` data timeout passed on clean focused reruns and were absent from the final gates. No failing test was deleted to obtain green.
+
+## Commits
+
+| Commit | Description |
+|---|---|
+| `e27df77` | `test(ux): add watchlist and symbol search regressions` |
+| `6c0ed2d` | `fix(ux): compact grouped chart-first symbol search` |
+| `d3a86ad` | `fix(ux): chart-first desktop watchlist hierarchy and row actions` |
+| `3af63d5` | `fix(ux): chart-first phone watchlist sheet and list controls` |
+| `1d89d81` | `test(qa): align desktop smoke with chart-first watchlist width` |
+| `2020754` | `test(qa): wait for settled FAB theme colors` |
+| `7b19d37` | `test(qa): align mobile suites with chart-first watchlist width` |
+| `8b61151` | `test(qa): wait for bars before price scale measurement` |
+| final docs commit | UX Polish 3 report and committed before/after screenshots |
+
+Final cache versions: CSS `?v=77`, entrypoint `alfa-charts.mjs?v=128`, watchlist import `alfa-watchlist.mjs?v=19`. `tests/cache-busting.test.mjs` guards current and stale versions.
+
+## Changed files
+
+- `alfa-charts.html` — watchlist/picker markup, overflow menu and cache versions.
+- `assets/alfa-watchlist.mjs` — picker grouping/quick access, overflow menu, row menu and context actions.
+- `assets/alfa-charts.css` — compact dialog/grouped filters, `220px` panel, row/overflow styling and phone/landscape sheet rules.
+- `assets/alfa-charts.mjs` — watchlist import version and mobile-only sheet close after symbol pick.
+- `scripts/alfa-qa-run.ps1` — registers `alfa-watchlist-ux` in Web QA and Mobile QA.
+- `tests/browser/alfa-watchlist-ux.browser.mjs` — new deterministic 7-test desktop/phone/landscape suite.
+- `scripts/alfa-watchlist-ux-evidence.mjs` — before/after screenshots and layout measurements.
+- `tests/browser/alfa-mobile-watchlist-pro.browser.mjs`, `tests/browser/alfa-watchlist-tv.browser.mjs`, `tests/browser/alfa-workspace.browser.mjs` — stale selectors aligned to the overflow/row-menu redesign.
+- `tests/browser/alfa-feature-discovery.browser.mjs`, `tests/browser/alfa-trust-touch.browser.mjs`, `tests/browser/alfa-capability-pwa.browser.mjs` — chart-first width assertions.
+- `tests/browser/alfa-drawing-ux.browser.mjs`, `tests/browser/alfa-mobile-shell.browser.mjs` — settled-state waits under full-run load.
+- `tests/cache-busting.test.mjs` — updated current/stale version guards.
+- `docs/ux-polish/watchlist-*.png` — committed before/after evidence.
+
+No watchlist/search engine, provider, localStorage/cloud schema, order or analytics calculation file was modified.
+
+## Remaining issues / risks
+
+1. `assets/alfa-charts.mjs` is shared code: the new `onSelect` close is guarded by `isMobile`, but it is exercised by all three final gates because desktop, phone and landscape use the same selection path.
+2. Row flag and remove actions moved into the existing row/right-click menu. They remain reachable, but automation must use `[data-watch-action="flag"]` / `[data-watch-action="remove"]` instead of the removed row buttons.
+3. Quick access is intentionally derived from active/starred state; no new recents key is persisted. A symbol that is neither active nor starred is not offered as a quick chip.
+4. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
+
+## Kısa Türkçe rapor
+
+- **Bulgu:** Masaüstünde arama penceresi ve izleme paneli grafikten gereksiz yer alıyordu; telefonda liste sayfası çubuğu kapatıyor, liste/arama kontrolleri gizliydi.
+- **Yüzey:** web + mobile; sembol seçimi geri çağrısı paylaşılan kodda.
+- **Kök neden:** Eski panel genişliği ve düz aksiyon hiyerarşisi, telefon sayfası ofseti ve gizli kontrol kuralları.
+- **Regresyon testi:** `tests/browser/alfa-watchlist-ux.browser.mjs` — 7/7 PASS.
+- **Düzeltme:** `6c0ed2d`, `d3a86ad`, `3af63d5`; test hizalamaları `1d89d81`, `2020754`, `7b19d37`, `8b61151`.
+- **Doğrulama:** Web QA 37/37, Mobile QA 13/13, nightly 47/47, unit 1239/1239; hepsi `MaxAttempts 1`, retry yok.
+- **Risk:** Paylaşılan `onSelect` mobil kapanışı tüm gate’lerde doğrulandı; bayrak/silme artık satır menüsünde. Push, merge veya deploy yapılmadı; çıkış kapısı `BLOCKED / NO-GO`.
