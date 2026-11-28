@@ -191,7 +191,14 @@ try {
     assert.ok(dark.bg.length === 3 && dark.bg.every(v => v <= 90), `dark FAB must use the dark palette: ${dark.bg}`);
     assert.ok(dark.fg.length === 3 && dark.fg.every(v => v >= 180), `dark FAB needs a light icon: ${dark.fg}`);
     await phone.evaluate(() => document.body.classList.add('mobile-light'));
-    await phone.waitForTimeout(180); // button colors transition for 120ms
+    // Button colors transition; wait for the settled theme instead of a fixed
+    // delay so a loaded QA runner cannot sample an intermediate frame.
+    await phone.waitForFunction(() => {
+      const button = document.querySelector('#mobile-draw-fab-button');
+      const parse = value => (value.match(/\d+/g) || []).slice(0, 3).map(Number);
+      const style = getComputedStyle(button);
+      return parse(style.backgroundColor).every(v => v >= 200) && parse(style.color).every(v => v <= 90);
+    }, null, { timeout: 3000 });
     const light = await colors();
     assert.ok(light.bg.length === 3 && light.bg.every(v => v >= 200), `light theme FAB must adapt: ${light.bg}`);
     assert.ok(light.fg.length === 3 && light.fg.every(v => v <= 90), `light theme FAB needs a dark icon: ${light.fg}`);
