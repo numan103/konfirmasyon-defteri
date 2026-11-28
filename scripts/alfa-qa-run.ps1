@@ -60,7 +60,8 @@ $webSuites = @(
   'alfa-feature-discovery',
   'alfa-watchlist-tv',
   'alfa-watchlist-flows',
-  'alfa-ux-corrections'
+  'alfa-ux-corrections',
+  'alfa-ux-polish'
 )
 $mobileSuites = @(
   'alfa-mobile-shell',
