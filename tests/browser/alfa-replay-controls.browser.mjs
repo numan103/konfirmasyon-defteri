@@ -14,7 +14,7 @@ const candles = Array.from({ length: COUNT }, (_, i) => {
 });
 
 const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
-const page = await browser.newPage({ viewport: { width: 1440, height: 950 } });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 await page.addInitScript(() => {
@@ -35,6 +35,30 @@ await page.route('**/api/v3/klines?**', async route => {
   if (hasEnd) rows = rows.filter(row => row[0] <= end);
   if (!hasStart) rows = rows.slice(-1000);
   await route.fulfill({ contentType: 'application/json', body: JSON.stringify(rows) });
+});
+
+const panelLayout = () => page.evaluate(() => {
+  const panel = document.getElementById('right-panel');
+  panel.scrollTop = panel.scrollHeight;
+  const bar = document.getElementById('replay-bar').getBoundingClientRect();
+  const visible = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
+  const blocked = [...panel.querySelectorAll('button')].filter(visible).map(button => {
+    const r = button.getBoundingClientRect();
+    const cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
+    const hit = document.elementFromPoint(cx, cy);
+    const overlap = Math.max(0, Math.min(r.right, bar.right) - Math.max(r.left, bar.left)) *
+      Math.max(0, Math.min(r.bottom, bar.bottom) - Math.max(r.top, bar.top));
+    return { id: button.id || button.textContent.trim().slice(0, 28),
+      top: Math.round(r.top), bottom: Math.round(r.bottom), hit: hit?.id || hit?.className || hit?.tagName || null,
+      blockedByBar: (!!hit && document.getElementById('replay-bar').contains(hit)) || overlap > 0 };
+  }).filter(item => item.blockedByBar);
+  return { blocked, scrollable: panel.scrollHeight > panel.clientHeight + 1,
+    paddingBottom: getComputedStyle(panel).paddingBottom, barTop: Math.round(bar.top),
+    barBottom: Math.round(bar.bottom) };
+});
+const assertPanelLayout = label => panelLayout().then(layout => {
+  assert.equal(layout.scrollable, true, `${label}: right panel must scroll inside itself`);
+  assert.deepEqual(layout.blocked, [], `${label}: replay dock blocks right-panel controls ${JSON.stringify(layout)}`);
 });
 
 try {
@@ -78,6 +102,10 @@ try {
   assert.equal(await page.evaluate(() => window.__alfaDebug.history.length), paused, 'pause must stop the replay clock');
   await page.click('#paper-toggle');
   assert.equal(await page.evaluate(() => document.getElementById('paper-panel').hidden), false, 'paper trading panel must open for backtesting');
+  await assertPanelLayout('paper trading replay');
+  await page.click('#paper-panel [data-filter="lab"]');
+  await page.waitForFunction(() => document.getElementById('strategy-lab')?.getClientRects().length > 0, null, { timeout: 5000 });
+  await assertPanelLayout('strategy lab replay');
   await page.click('#replay-stop');
   await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
 
@@ -86,6 +114,7 @@ try {
   await page.click('#tester-replay');
   await page.waitForFunction(() => document.body.classList.contains('replay-mode'), { timeout: 30000 });
   assert.equal(await page.locator('#replay-bar').isVisible(), true, 'tester entry must go straight into a usable replay session');
+  await assertPanelLayout('tester entry replay');
   await page.click('#replay-stop');
   await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
   assert.deepEqual(errors, []);
