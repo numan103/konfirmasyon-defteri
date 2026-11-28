@@ -44,6 +44,7 @@ $webSuites = @(
   'alfa-open-interest',
   'alfa-workspace',
   'alfa-alarm-management',
+  'alfa-alarm-ux',
   'alfa-workspace-persistence',
   'alfa-cloud-settings-flow',
   'alfa-cloud-resolution',
@@ -76,6 +77,7 @@ $mobileSuites = @(
   'alfa-mobile-drawing-pro',
   'alfa-mobile-watchlist-pro',
   'alfa-watchlist-ux',
+  'alfa-alarm-ux',
   'alfa-mobile-alarm-trust',
   'alfa-drawing-ux'
 )
