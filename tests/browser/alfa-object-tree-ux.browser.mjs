@@ -12,6 +12,7 @@ const shotDir = path.resolve(arg('shots') || '.qa-reports/shots');
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 const page = await context.newPage();
 const errors = [], results = [];
+let baselineSeed;
 await seedBareWatchlist(page);
 page.on('pageerror', error => errors.push(error.message));
 
@@ -30,6 +31,9 @@ const ensureTree = async () => {
   if (await page.locator('#drawing-manager').isHidden()) await page.click('#drawing-manage');
   await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === false, null, { timeout: 5000 });
 };
+const openAdvanced = async () => {
+  if (!(await page.locator('#drawing-advanced').evaluate(n => n.open))) await page.locator('#drawing-advanced summary').click();
+};
 const closeTree = async () => {
   if (await page.locator('#drawing-manager').isVisible()) await page.click('#drawing-close');
   await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === true, null, { timeout: 5000 });
@@ -38,10 +42,9 @@ const row = id => page.locator(`#drawing-objects [data-object-id="${id}"]`);
 const rowAction = (id, action) => row(id).locator(`[data-object-action="${action}"]`).first();
 const reset = async () => {
   await closeTree();
-  const clone = await doc();
-  await state(value => { const d = window.__alfaDebug.drawings; d.history.commit(structuredClone(value)); d.selection.clear(); d.primary = null; d.refresh(); }, clone);
-  await page.fill('#drawing-search', '');
+  await state(value => { const d = window.__alfaDebug.drawings; d.history.commit(structuredClone(value)); d.selection.clear(); d.primary = null; d.refresh(); }, baselineSeed);
   await ensureTree();
+  await page.fill('#drawing-search', '');
 };
 const makeDrawing = async (type, pointIndex) => {
   await closeTree();
@@ -91,6 +94,7 @@ try {
       hidden: i === 4, locked: i === 5, group: i < 2 ? 'Destek bandı' : undefined })) });
     d.selection.clear(); d.primary = null; d.refresh(); });
   await ensureTree();
+  baselineSeed = await doc();
 
   await test('real drawing creation appears in a readable typed object-tree row', async () => {
     assert.ok(created, 'real chart drawing must be created before seeding');
@@ -100,7 +104,7 @@ try {
     assert.equal(await first.getAttribute('data-object-type'), 'horizontal');
     assert.equal(await first.locator('[data-object-type-badge]').count(), 1);
     assert.match(await first.locator('[data-object-type-badge]').textContent(), /Yatay/i);
-    assert.equal(await first.locator('button[data-object-action]').count(), 3);
+    assert.equal(await first.locator('button[data-object-action]').count(), 4);
     assert.ok((await first.boundingBox()).height >= 36);
     const labels = await page.locator('.object-tree-tools button').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-tree-action')));
     assert.deepEqual(labels, ['select-all', 'group', 'ungroup', 'front', 'back', 'remove']);
@@ -162,7 +166,7 @@ try {
     assert.match(await page.locator('#drawing-property-type').textContent(), /Fibonacci/i);
     assert.equal(await page.locator('#drawing-fib-fields').isVisible(), true);
     assert.equal(await page.locator('#drawing-position-fields').isVisible(), false);
-    await page.locator('#drawing-advanced summary').click();
+    await openAdvanced();
     assert.equal(await page.locator('#drawing-advanced').evaluate(n => n.open), true);
     assert.equal(await page.locator('#drawing-corner-radius').isVisible(), true);
   });
@@ -182,7 +186,7 @@ try {
   await test('style changes apply one undoable commit and survive reload', async () => {
     await reset();
     await rowAction('ux5-2', 'select').click();
-    await page.locator('#drawing-advanced summary').click();
+    await openAdvanced();
     await page.locator('#drawing-corner-radius').fill('12');
     await page.locator('#drawing-settings > button[type=submit]').click();
     assert.equal((await drawing('ux5-2')).cornerRadius, 12);
@@ -217,6 +221,7 @@ try {
 
   await test('right panel modes open/close objects without widening the chart', async () => {
     await reset();
+    await closeTree();
     const before = await page.locator('#chart').boundingBox();
     await page.click('#right-mode-objects');
     await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === false, null, { timeout: 5000 });
@@ -228,8 +233,9 @@ try {
     }));
     assert.equal(hidden.watch, 'none');
     assert.equal(hidden.script, 'none');
-    await page.click('#right-mode-watch');
+    await page.click('#drawing-close');
     await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === true, null, { timeout: 5000 });
+    assert.equal(await page.locator('#right-panel').getAttribute('data-mode'), 'watch');
     assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#right-watchlist')).display), 'none');
   });
 

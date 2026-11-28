@@ -261,6 +261,7 @@ try {
     const d = await lastDrawing();
     await page.locator('#drawing-manage').click();
     await page.locator(`#drawing-objects [data-object-id="${d.id}"]`).click();
+    await page.locator('#drawing-advanced summary').click();
     await page.locator('#drawing-line-style').selectOption('dashed');
     await page.locator('#drawing-corner-radius').fill('12');
     await page.locator('#drawing-fill-color').fill('#123456');
