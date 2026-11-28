@@ -43,6 +43,7 @@ $webSuites = @(
   'alfa-history-navigation',
   'alfa-open-interest',
   'alfa-workspace',
+  'alfa-alarm-management',
   'alfa-workspace-persistence',
   'alfa-cloud-settings-flow',
   'alfa-cloud-resolution',
