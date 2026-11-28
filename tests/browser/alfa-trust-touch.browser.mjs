@@ -155,7 +155,8 @@ try {
     return { toolbar: box('.toolbar'), chart: box('#chart'), watchlist: box('#watchlist') };
   });
   assert.equal(desktop.toolbar.display, 'flex');
-  assert.ok(desktop.chart.w >= 1100 && desktop.watchlist.w >= 240);
+  // UX Polish 3: chart-first desktop shell keeps a narrower, usable panel.
+  assert.ok(desktop.chart.w >= 1180 && desktop.watchlist.w >= 200 && desktop.watchlist.w <= 220);
   assert.deepEqual(desktopErrors, []);
   await desktopContext.close();
 
