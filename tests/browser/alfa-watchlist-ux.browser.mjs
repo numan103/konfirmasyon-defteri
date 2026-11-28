@@ -22,6 +22,8 @@ const ready = page => page.waitForFunction(() => window.__alfaDebug?.ready === t
   null, { timeout: 45000 });
 const seed = () => {
   if (!/^https?:$/.test(location.protocol)) return;
+  if (sessionStorage.getItem('__uxPolish3Seeded')) return;
+  sessionStorage.setItem('__uxPolish3Seeded', '1');
   localStorage.setItem('alfa-watchlist:tv-migrated:v1:guest', '1');
   localStorage.setItem('alfa-watchlist:v1:guest', JSON.stringify({
     version: 2, name: 'İzleme listesi', symbols: ['BTCUSDT', 'ETHUSDT'], activeListId: 'main',
@@ -161,6 +163,8 @@ try {
     });
     await desktop.waitForFunction(() => window.__alfaDebug.multiState.open &&
       window.__alfaDebug.multiState.panes.length === 2, null, { timeout: 8000 });
+    const beforeClick = await desktop.evaluate(() => structuredClone(window.__alfaDebug.multiState));
+    const inactiveBefore = beforeClick.panes.find(p => p.id !== beforeClick.active);
     await desktop.click('#watch-rows [data-symbol="BTCUSDT"]');
     await desktop.waitForFunction(() => {
       const s = window.__alfaDebug.multiState;
@@ -168,7 +172,8 @@ try {
     }, null, { timeout: 8000 });
     const multi = await desktop.evaluate(() => structuredClone(window.__alfaDebug.multiState));
     assert.equal(multi.panes.length, 2, 'watchlist selection must not add panes');
-    assert.ok(multi.panes.some(p => p.id !== multi.active && p.symbol === 'ETHUSDT'), 'inactive pane must keep its symbol');
+    assert.equal(multi.panes.find(p => p.id === inactiveBefore.id)?.symbol, inactiveBefore.symbol,
+      'watchlist selection must leave the inactive pane untouched');
     await desktop.click('#multi-exit');
     await desktop.waitForFunction(() => !window.__alfaDebug.multiState.open);
   });
@@ -220,28 +225,29 @@ try {
     await desktop.click('#watch-add');
     await desktop.waitForSelector('#symbol-query', { state: 'visible' });
     await desktop.selectOption('#symbol-venue', 'OANDA');
-    await desktop.fill('#symbol-query', 'XAG');
-    await desktop.waitForFunction(() => !!document.querySelector('#symbol-results [data-add-symbol="OANDA:XAGUSD"]'), null, { timeout: 8000 });
-    await desktop.click('#symbol-results [data-add-symbol="OANDA:XAGUSD"]');
+    await desktop.selectOption('#symbol-quote', '');
+    await desktop.fill('#symbol-query', 'AUD');
+    await desktop.waitForFunction(() => !!document.querySelector('#symbol-results [data-add-symbol="OANDA:AUDUSD"]'), null, { timeout: 8000 });
+    await desktop.click('#symbol-results [data-add-symbol="OANDA:AUDUSD"]');
     await desktop.click('#symbols-close');
-    await desktop.waitForFunction(() => window.__alfaDebug.watchlist.allSymbols().includes('OANDA:XAGUSD'));
+    await desktop.waitForFunction(() => window.__alfaDebug.watchlist.allSymbols().includes('OANDA:AUDUSD'));
     assert.equal(await desktop.locator('dialog[open]').count(), 0, 'selection must not leave a modal open');
 
     const beforeOrder = await desktop.evaluate(() => [...window.__alfaDebug.watchlist.symbols]);
-    assert.deepEqual(beforeOrder, ['BTCUSDT', 'ETHUSDT', 'OANDA:XAGUSD']);
+    assert.deepEqual(beforeOrder, ['BTCUSDT', 'ETHUSDT', 'OANDA:AUDUSD']);
     await desktop.locator('#watch-rows [data-symbol="ETHUSDT"]').dragTo(desktop.locator('#watch-rows [data-symbol="BTCUSDT"]'),
       { targetPosition: { x: 8, y: 2 } });
     await desktop.waitForFunction(() => window.__alfaDebug.watchlist.symbols[0] === 'ETHUSDT', null, { timeout: 6000 });
 
-    await desktop.locator('#watch-rows [data-symbol="OANDA:XAGUSD"]').click({ button: 'right' });
+    await desktop.locator('#watch-rows [data-symbol="OANDA:AUDUSD"]').click({ button: 'right' });
     await desktop.waitForSelector('#watch-context-menu [data-watch-action="remove"]');
     await desktop.click('#watch-context-menu [data-watch-action="remove"]');
-    await desktop.waitForFunction(() => !window.__alfaDebug.watchlist.allSymbols().includes('OANDA:XAGUSD'));
+    await desktop.waitForFunction(() => !window.__alfaDebug.watchlist.allSymbols().includes('OANDA:AUDUSD'));
 
     await desktop.reload();
     await ready(desktop);
     assert.deepEqual(await desktop.evaluate(() => [...window.__alfaDebug.watchlist.symbols]), ['ETHUSDT', 'BTCUSDT']);
-    assert.equal(await desktop.evaluate(() => window.__alfaDebug.watchlist.allSymbols().includes('OANDA:XAGUSD')), false);
+    assert.equal(await desktop.evaluate(() => window.__alfaDebug.watchlist.allSymbols().includes('OANDA:AUDUSD')), false);
     assert.equal(await desktop.evaluate(() => document.getElementById('watchlist-title').textContent), 'Spot ana');
   });
 

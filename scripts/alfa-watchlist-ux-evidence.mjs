@@ -19,6 +19,8 @@ const ready = page => page.waitForFunction(() => window.__alfaDebug?.ready === t
   null, { timeout: 45000 });
 const seed = () => {
   if (!/^https?:$/.test(location.protocol)) return;
+  if (sessionStorage.getItem('__uxPolish3Seeded')) return;
+  sessionStorage.setItem('__uxPolish3Seeded', '1');
   localStorage.setItem('alfa-watchlist:tv-migrated:v1:guest', '1');
   localStorage.setItem('alfa-watchlist:v1:guest', JSON.stringify({
     version: 2, name: 'İzleme listesi', symbols: ['BTCUSDT', 'ETHUSDT'], activeListId: 'main',

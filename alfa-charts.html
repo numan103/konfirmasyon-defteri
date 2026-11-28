@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=75">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=76">
 </head>
 <body>
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
@@ -185,9 +185,9 @@
       <aside id="watchlist" aria-label="İzleme listesi">
         <div id="right-panel" class="right-panel">
         <section id="right-watchlist" class="right-panel-section right-watchlist">
-        <div class="watch-head"><h2><span id="watchlist-title">İzleme listesi</span> <small id="watch-count">4</small></h2><div class="watch-head-actions"><button id="watch-mobile-close" class="icon-button" type="button" aria-label="Listeyi kapat" title="Kapat"><span data-icon="close"></span></button><button id="watch-list-add" type="button" title="Yeni liste oluştur">+ Liste</button><button id="watch-settings" class="icon-button" type="button" aria-label="Liste ayarları" title="Liste ayarları ve sınıflandırma"><span data-icon="settings"></span></button><button id="watch-add" class="icon-button" type="button" aria-label="Listeye parite ekle" title="Parite ekle"><span data-icon="plus"></span></button></div></div>
+        <div class="watch-head"><h2><span id="watchlist-title">İzleme listesi</span> <small id="watch-count">4</small></h2><div class="watch-head-actions"><button id="watch-mobile-close" class="icon-button" type="button" aria-label="Listeyi kapat" title="Kapat"><span data-icon="close"></span></button><button id="watch-list-add" type="button" title="Yeni liste oluştur">+ Liste</button><button id="watch-add" class="icon-button" type="button" aria-label="Listeye parite ekle" title="Parite ekle"><span data-icon="plus"></span></button><button id="watch-more" class="icon-button" type="button" aria-label="Diğer işlemler" aria-expanded="false" aria-controls="watch-overflow" title="Diğer işlemler"><span data-icon="grip"></span></button></div>
+          <div id="watch-overflow" class="watch-overflow" role="menu" hidden><button id="watch-settings" type="button" role="menuitem"><span data-icon="settings"></span>Liste ayarları</button><button id="watch-import" type="button" role="menuitem"><span data-icon="upload"></span>İçe aktar</button><button id="watch-export" type="button" role="menuitem"><span data-icon="download"></span>Dışa aktar</button><button id="watch-share" type="button" role="menuitem"><span data-icon="link"></span>Bağlantı kopyala</button></div></div>
         <div class="watch-lists"><select id="watch-list" aria-label="İzleme listesi seç"></select><label class="watch-filter"><span data-icon="search"></span><input id="watch-filter" type="search" placeholder="Listede ara" aria-label="Listede ara" autocomplete="off"></label></div>
-        <div class="watch-actions"><button id="watch-import" type="button" title="Sembol listesini içe aktar"><span data-icon="upload"></span>İçe aktar</button><button id="watch-export" class="icon-button" type="button" aria-label="Listeyi TXT olarak dışa aktar" title="TXT dışa aktar"><span data-icon="download"></span></button><button id="watch-share" class="icon-button" type="button" aria-label="Liste bağlantısını kopyala" title="Liste bağlantısı"><span data-icon="link"></span></button></div>
         <div class="watch-columns"><span>Sembol</span><span>Son fiyat</span></div>
         <div id="watch-rows"></div>
         <div class="quote"><span id="quote-symbol">BTC / USDT</span><strong id="last-price">—</strong><span id="quote-change">Son mum değişimi</span><small id="price-time">Henüz veri yok</small></div>
@@ -413,6 +413,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=126"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=127"></script>
 </body>
 </html>

@@ -23,14 +23,21 @@ export class ChartWatchlist {
     this.pickerFilters = { query: '', venue: '', market: '', quote: '' };
     this.catalogState = 'loading'; this.account();
     $('watch-add').onclick = () => this.openPicker();
-    $('watch-import').onclick = () => this.openImport();
-    $('watch-export').onclick = () => this.export();
-    $('watch-share').onclick = () => this.share();
-    $('watch-settings').onclick = () => this.openSettings();
+    // UX Polish 3: import/export/settings/share live in one secondary menu so
+    // the primary header stays about the active list and adding symbols.
+    $('watch-more').onclick = () => this.toggleWatchOverflow();
+    $('watch-import').onclick = () => { this.closeWatchOverflow(); this.openImport(); };
+    $('watch-export').onclick = () => { this.closeWatchOverflow(); this.export(); };
+    $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
+    $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
     $('watch-list-add').onclick = () => this.openSettings();
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
     $('watch-filter').oninput = e => { this.search = e.target.value; this.render(); };
     $('symbol').onchange = e => this.select(e.target.value);
+    document.addEventListener('pointerdown', event => {
+      if (!$('watch-overflow')?.hidden && !event.target.closest?.('#watch-overflow, #watch-more')) this.closeWatchOverflow();
+    }, { signal: this.abort.signal });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') this.closeWatchOverflow(); }, { signal: this.abort.signal });
     $('watch-rows').addEventListener('contextmenu', event => {
       const row = event.target.closest?.('[data-symbol]');
       event.preventDefault();
@@ -41,6 +48,18 @@ export class ChartWatchlist {
     this.start();
   }
   key() { return watchlistKey(this.owner); }
+  toggleWatchOverflow() {
+    const menu = $('watch-overflow');
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    $('watch-more')?.setAttribute('aria-expanded', String(!menu.hidden));
+  }
+  closeWatchOverflow() {
+    const menu = $('watch-overflow');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('watch-more')?.setAttribute('aria-expanded', 'false');
+  }
   get symbols() { return activeList(this.doc)?.symbols || []; }
   set symbols(value) {
     const list = activeList(this.doc);
@@ -216,12 +235,11 @@ export class ChartWatchlist {
     const info = this.info(ref), venue = esc(info.venue), kind = esc((info.marketType || '').toUpperCase() || 'Spot');
     const flag = this.doc.flags[ref] || {}, color = FLAG_COLORS.includes(flag.color) ? flag.color : '';
     const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><small data-watch-change="${esc(ref)}">—</small></span>` : '';
-    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
+    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
       <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
       ${quote}</button>
-      ${this.settings.showFlags ? `<button type="button" class="watch-flag" data-watch-flag="${esc(ref)}"${color ? ` style="--flag-color:${color}"` : ''} aria-label="${esc(ref)} renk bayrağı" title="Renk bayrağı: ${color || 'yok'}">${icon('list')}</button>` : ''}
       <button type="button" class="watch-star${flag.starred ? ' on' : ''}" data-watch-star="${esc(ref)}" aria-pressed="${!!flag.starred}" aria-label="${esc(ref)} favorisi" title="Favori / klasik listelerde üste al">${icon('star')}</button>
-      <button type="button" class="watch-remove" data-remove-symbol="${esc(ref)}" aria-label="${esc(ref)} listeden çıkar" title="Listeden çıkar · ${kind}">${icon('close')}</button></div>`;
+      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button></div>`;
   }
   render() {
     const selected = this.getSelected();
@@ -263,9 +281,12 @@ export class ChartWatchlist {
       b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.symbol));
       b.addEventListener('focus', () => this.onHover?.(b.dataset.symbol));
     });
-    $('watch-rows').querySelectorAll('[data-remove-symbol]').forEach(b => b.onclick = () => this.remove(b.dataset.removeSymbol));
     $('watch-rows').querySelectorAll('[data-watch-star]').forEach(b => b.onclick = () => this.toggleStar(b.dataset.watchStar));
-    $('watch-rows').querySelectorAll('[data-watch-flag]').forEach(b => b.onclick = () => this.cycleFlag(b.dataset.watchFlag));
+    $('watch-rows').querySelectorAll('[data-watch-row-menu]').forEach(b => b.onclick = event => {
+      event.stopPropagation();
+      const rect = b.getBoundingClientRect();
+      this.openRowMenu(b.dataset.watchRowMenu, rect.right, rect.bottom);
+    });
     $('watch-rows').querySelectorAll('[data-watch-group]').forEach(b => b.onclick = () => {
       const key = b.dataset.watchGroup;
       if (this.settings.collapsedGroups[key]) delete this.settings.collapsedGroups[key];
@@ -362,7 +383,10 @@ export class ChartWatchlist {
       ${sections.length ? '<button type="button" data-watch-action="section:none" role="menuitem">Bölümden çıkar</button>' : ''}
       <button type="button" data-watch-action="open" role="menuitem">Bu grafikte aç</button>
       <button type="button" data-watch-action="split" role="menuitem">Yeni panede böl</button>
-      <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>`;
+      <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>
+      <button type="button" data-watch-action="star" role="menuitem">Favoriyi aç / kapat</button>
+      <button type="button" data-watch-action="flag" role="menuitem">Renk bayrağı</button>
+      <button type="button" data-watch-action="remove" role="menuitem">Listeden çıkar</button>`;
     document.body.append(menu);
     const x = Math.min(clientX, window.innerWidth - menu.offsetWidth - 8);
     const y = Math.min(clientY, window.innerHeight - menu.offsetHeight - 8);
@@ -383,6 +407,9 @@ export class ChartWatchlist {
       }
       else if (action === 'split') this.onSplit?.(ref);
       else if (action === 'transfer') this.onTransfer?.(ref);
+      else if (action === 'star') this.toggleStar(ref);
+      else if (action === 'flag') this.cycleFlag(ref);
+      else if (action === 'remove') this.remove(ref);
     });
     const outside = event => { if (!menu.contains(event.target)) this.closeRowMenu(); };
     const escape = event => { if (event.key === 'Escape') this.closeRowMenu(); };
