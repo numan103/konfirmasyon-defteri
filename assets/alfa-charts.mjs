@@ -2687,41 +2687,49 @@ function openAlarmManager(editingId = null) {
   const opts = (map, selected) => Object.entries(map).map(([value, label]) =>
     `<option value="${escapeHTML(value)}" ${value === selected ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('');
   const muted = loadMuted();
-  const rows = mine.length ? mine.map(a => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #242f42;">
-    <span style="flex:1"><strong>${escapeHTML(alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · devre dışı' : a.triggered ? ' · tetiklendi' : a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}<br><small>${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></span>
-    <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle">✎</button>
-    <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled !== false ? '⏸' : '▶'}</button>
-    <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
-    <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene">▶</button>
-    <button data-del-alarm="${escapeHTML(a.id)}">Sil</button></div>`).join('')
-    : '<p style="color:#8e9eb6">Bu sembolde alarm yok. Koşulları, sesi ve bildirim kanalını aşağıdan seçebilirsin.</p>';
-  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat Alarmları · ${symbol}</h3><p>Tarayıcı bildirimi, özel ses, Telegram ve webhook</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
-    <aside id="alarm-scope" class="chart-scope-note" role="note" aria-label="Alarmın çalışma kapsamı"><p class="alarm-scope-quick">Yalnızca bu sekme açıkken · 7/24 sunucu alarmı değildir.</p><strong>Bu grafiğe bağlı yerel alarm · ${escapeHTML(symbol)}</strong>
+  const rows = mine.length ? mine.map(a => `<div class="alarm-row" data-alarm-id="${escapeHTML(a.id)}">
+    <div class="alarm-row-main"><span class="alarm-row-title"><strong>${escapeHTML(alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · devre dışı' : a.triggered ? ' · tetiklendi' : a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}</span>
+      <small class="alarm-row-meta">${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></div>
+    <div class="alarm-row-actions" role="group" aria-label="${escapeHTML(symbol)} alarm işlemleri">
+      <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle" aria-label="Düzenle">✎</button>
+      <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled !== false ? '⏸' : '▶'}</button>
+      <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
+      <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene" aria-label="Sesi dene">▶</button>
+      <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">Sil</button>
+    </div></div>`).join('')
+    : '<p class="alarm-empty">Bu sembolde alarm yok. Koşulu ve fiyatı seçerek ilk alarmı oluşturabilirsin.</p>';
+  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat alarmı · ${escapeHTML(symbol)}</h3><p>Hızlı koşul kurulumu · yerel kayıt</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+    <aside id="alarm-scope" class="chart-scope-note alarm-scope" role="note" aria-label="Alarmın çalışma kapsamı"><p class="alarm-scope-quick"><strong>Yalnızca bu sekme açıkken çalışır · 7/24 sunucu alarmı değildir.</strong></p>
+      <details id="alarm-scope-details"><summary>Çalışma sınırlarını oku</summary><strong>Bu grafiğe bağlı yerel alarm · ${escapeHTML(symbol)}</strong>
       <p>Bu grafik açık ve canlı veri alırken yalnızca seçili sembolün alarmları kontrol edilir. Sembolü değiştirince önceki sembol bu grafikte izlenmez.</p>
       <p>Sekme/cihaz kapalıyken, bağlantı yokken veya Replay sırasında çalışmaz. Tarayıcı arka plandaki sekmeyi duraklatabilir. <strong>7/24 sunucu alarmı değildir.</strong></p>
-      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></aside>
-    <form id="alarm-form" class="chart-settings-form" aria-describedby="alarm-scope">
-      <fieldset><legend>KOŞUL</legend><div class="setting-grid">
+      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></details></aside>
+    <form id="alarm-form" class="chart-settings-form alarm-form" aria-describedby="alarm-scope">
+      <fieldset class="alarm-primary"><legend>HIZLI KURULUM</legend><div class="alarm-primary-grid">
+        <label>Sembol<input id="alarm-symbol" type="text" value="${escapeHTML(symbol)}" readonly aria-readonly="true"></label>
         <label>Koşul<select id="alarm-cond">${opts(ALARM_CONDITIONS, 'above')}</select></label>
         <label>Fiyat<input id="alarm-price" type="number" step="any" placeholder="Fiyat"></label>
-        <label>Yüzde (%)<input id="alarm-pct" type="number" min="0.01" max="100" step="0.01" value="1"></label>
-        <label>Not<input id="alarm-note" maxlength="120" placeholder="Not (opsiyonel)"></label>
-      </div></fieldset>
-      <fieldset><legend>BİLDİRİM</legend><div class="setting-grid">
-        <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
         <label>Tekrar<select id="alarm-repeat">${opts(ALARM_REPEATS, settings.repeat)}</select></label>
-        <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
-        <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
-        <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
-        <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
-      </div><small id="alarm-permission-hint">Tarayıcı bildirimi için izin, Telegram için Alfa Charts oturumu gerekir. Webhook hedefi tarayıcıdan gelen HTTPS isteğine izin vermelidir.</small></fieldset>
-      <div class="settings-actions"><button id="alarm-permission" type="button">Bildirim izni ver</button><button id="alarm-add" type="submit">Alarm ekle</button></div>
-      <p id="alarm-save-error" class="form-error" role="alert" hidden style="color:#ef5350;margin:8px 0"></p>
+      </div><div class="alarm-primary-actions"><span class="alarm-primary-hint">Sembol: açık grafik · kayıt: bu cihaz</span>
+        <button id="alarm-add" class="apply" type="submit">Alarm oluştur</button></div>
+        <p id="alarm-save-error" class="form-error" role="alert" hidden></p>
+      </fieldset>
+      <details id="alarm-advanced" class="alarm-advanced"><summary id="alarm-advanced-toggle"><span>Gelişmiş ayarlar</span><small>Ses, bildirim, not, yüzde ve kanallar</small></summary>
+        <div class="alarm-advanced-body"><div class="setting-grid">
+          <label>Yüzde (%)<input id="alarm-pct" type="number" min="0.01" max="100" step="0.01" value="1"></label>
+          <label>Not<input id="alarm-note" maxlength="120" placeholder="Not (opsiyonel)"></label>
+          <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
+          <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
+          <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
+          <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
+          <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
+        </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir.</small>
+        <button id="alarm-permission" type="button">Bildirim izni ver</button></div></details>
     </form>
-    <div id="alarm-list">${rows}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap;">
-      <button id="alarm-history" type="button" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Tetikleme geçmişi (${loadAlarmHistory().length})</button>
-      <button id="alarm-close" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Kapat</button>
+    <div id="alarm-list" class="alarm-list"><div class="alarm-list-head"><strong>Kayıtlı alarmlar</strong><span>${mine.length} alarm · ${escapeHTML(symbol)}</span></div>${rows}</div>
+    <div class="alarm-footer">
+      <button id="alarm-history" type="button">Tetikleme geçmişi (${loadAlarmHistory().length})</button>
+      <button id="alarm-close" type="button">Kapat</button>
     </div>`, 'alarm-dialog');
   const box = m.box;
   m.overlay.setAttribute('aria-label', 'Fiyat alarmları');
@@ -2749,6 +2757,8 @@ function openAlarmManager(editingId = null) {
   box.querySelector('#alarm-close-x').onclick = m.close;
   box.querySelector('#alarm-test-sound').onclick = () => { const s = currentSettings(); playAlarmSound(s.sound, s.volume); };
   box.querySelector('#alarm-permission').onclick = async () => {
+    const advanced = box.querySelector('#alarm-advanced');
+    if (advanced) advanced.open = true;
     try {
       const permission = await Notification.requestPermission();
       box.querySelector('#alarm-permission-hint').textContent = permission === 'granted' ? 'Bildirim izni verildi; alarmın çalışma kapsamı değişmez.' : 'Bildirim izni verilmedi. Diğer kanallar yalnızca kendi izinleri ve bağlantı koşulları uygunsa gönderim yapabilir.';
