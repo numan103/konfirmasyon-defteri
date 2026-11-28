@@ -181,6 +181,37 @@ try {
     await closeTools(phone);
   });
 
+  await test('five phone favorites form balanced rows instead of one orphan card', async () => {
+    const fiveFavs = ['trend', 'horizontal', 'fibonacci', 'brush', 'rectangle'];
+    const context = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await context.addInitScript({ content: `localStorage.setItem('alfa-draw-fav:v1', ${JSON.stringify(JSON.stringify(fiveFavs))})` });
+    try {
+      const page = await context.newPage();
+      page.on('pageerror', error => errors.push(`five-favs: ${error.message}`));
+      await page.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
+      await ready(page);
+      await openTools(page);
+      const layout = await page.evaluate(() => {
+        const box = document.querySelector('#mobile-frequent-tools');
+        const buttons = [...box.querySelectorAll('[data-tool]')].map(button => {
+          const r = button.getBoundingClientRect();
+          return { tool: button.dataset.tool, y: Math.round(r.y), w: Math.round(r.width) };
+        });
+        const ys = [...new Set(buttons.map(button => button.y))];
+        return { columns: getComputedStyle(box).gridTemplateColumns.split(' ').length,
+          counts: ys.map(y => buttons.filter(button => button.y === y).length),
+          minWidth: Math.min(...buttons.map(button => button.w)), tools: buttons.map(button => button.tool) };
+      });
+      assert.deepEqual(layout.tools, fiveFavs, 'favorite order must stay unchanged');
+      assert.equal(layout.counts.length, 2, `five favorites should use two rows: ${JSON.stringify(layout)}`);
+      assert.ok(layout.counts.every(count => count >= 2), `no favorite should sit alone: ${JSON.stringify(layout)}`);
+      assert.ok(layout.minWidth >= 100, `favorite targets should use the wider grid: ${JSON.stringify(layout)}`);
+    } finally {
+      await context.close();
+    }
+  });
+
   await test('phone FAB follows the active theme and never overlaps the watchlist or pair strip', async () => {
     const colors = async () => phone.evaluate(() => {
       const button = document.querySelector('#mobile-draw-fab-button');

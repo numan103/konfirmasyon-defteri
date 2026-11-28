@@ -1055,6 +1055,9 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   #watchlist .watch-item,#watchlist .watch-row{min-height:48px}
   #watchlist .watch-row{padding-right:104px}
 }
+@media(max-width:600px){
+  .mobile-frequent-tools{grid-template-columns:repeat(3,minmax(0,1fr));max-height:112px}
+}
 
 /* FAZ 9: prominent local-alarm scope card and thumb-sized alarm controls. */
 @media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){
