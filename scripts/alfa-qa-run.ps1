@@ -31,6 +31,7 @@ $webSuites = @(
   'alfa-chart-scope',
   'alfa-drawings',
   'alfa-object-tree-actions',
+  'alfa-object-tree-ux',
   'alfa-multichart',
   'alfa-multichart-layouts',
   'alfa-indicator-pane',
@@ -78,6 +79,7 @@ $mobileSuites = @(
   'alfa-mobile-watchlist-pro',
   'alfa-watchlist-ux',
   'alfa-alarm-ux',
+  'alfa-object-tree-ux',
   'alfa-mobile-alarm-trust',
   'alfa-drawing-ux'
 )
