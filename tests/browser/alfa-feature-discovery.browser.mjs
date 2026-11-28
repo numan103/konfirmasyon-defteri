@@ -163,7 +163,9 @@ try {
   });
   assert.equal(desktop.toolbar.display, 'flex');
   assert.equal(desktop.multiToggle.display, 'flex', 'desktop multi toggle must remain visible');
-  assert.ok(desktop.chart.w >= 1100 && desktop.watchlist.w >= 240);
+  // UX Polish 3: the right panel is deliberately narrower so the chart keeps
+  // more room; keep a usable panel floor while guarding the chart-first width.
+  assert.ok(desktop.chart.w >= 1180 && desktop.watchlist.w >= 200 && desktop.watchlist.w <= 220);
   assert.deepEqual(desktopErrors, []);
   await desktopContext.close();
 
