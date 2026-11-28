@@ -28,7 +28,7 @@ const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 let step = 'boot';
 
-const boxes = selectors => page.evaluate(list => list.map(selector => {
+const boxes = (selectors, target = page) => target.evaluate(list => list.map(selector => {
   const el = document.querySelector(selector), r = el?.getBoundingClientRect();
   return { selector, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0,
     display: el ? getComputedStyle(el).display : 'missing' };
@@ -43,10 +43,15 @@ const assertTargets = (label, targets) => {
 };
 
 const watchTargets = [
-  '#watch-mobile-close', '#watch-add', '#watch-settings', '#watch-list-add',
-  '#watch-import', '#watch-export', '#watch-share',
-  '.watch-item>.watch-star', '.watch-item>.watch-flag', '.watch-item>.watch-remove'
+  '#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more',
+  '.watch-item>.watch-star', '.watch-item>.watch-row-menu'
 ];
+const overflowTargets = ['#watch-settings', '#watch-import', '#watch-export', '#watch-share'];
+const openWatchOverflow = async target => {
+  if (await target.evaluate(() => document.getElementById('watch-overflow')?.hidden === false)) return;
+  await target.click('#watch-more');
+  await target.waitForFunction(() => document.getElementById('watch-overflow')?.hidden === false, null, { timeout: 3000 });
+};
 const pickerTargets = [
   '#symbols-close', '#symbol-query', '#symbol-venue', '#symbol-quote', '#catalog-retry',
   '#symbol-results .symbol-result [data-open-symbol]', '#symbol-results .symbol-result [data-add-symbol]'
@@ -77,8 +82,13 @@ try {
     if (!r) return { selector, ok: false };
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { selector, ok: hit?.closest('button,summary') === el || el.contains(hit) };
-  }), ['#watch-mobile-close', '#watch-add', '#watch-settings', '#watch-list-add', '#watch-import', '#watch-export', '#watch-share']);
+  }), ['#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more']);
   assert.ok(reachable.every(x => x.ok), `unreachable watchlist controls: ${JSON.stringify(reachable.filter(x => !x.ok))}`);
+  assert.equal(await page.locator('#watch-overflow').isVisible(), false, 'secondary watchlist actions must start collapsed');
+  await openWatchOverflow(page);
+  assertTargets('portrait watchlist overflow', await boxes(overflowTargets));
+  await page.click('#watch-more');
+  await page.waitForFunction(() => document.getElementById('watch-overflow')?.hidden === true, null, { timeout: 3000 });
   await page.screenshot({ path: path.join(shotDir, 'phase8-10-after-sheet.png'), fullPage: false });
 
   step = 'symbol-picker';
@@ -109,8 +119,9 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('menu-open'), null, { timeout: 5000 });
   await page.click('#menu-watchlist');
   await page.waitForFunction(() => document.querySelector('.workspace')?.classList.contains('no-list') === false, null, { timeout: 5000 });
+  await openWatchOverflow(page);
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#watch-import')).display), 'flex',
-    'import must be reachable from the phone watchlist');
+    'import must be reachable from the phone watchlist overflow');
   await page.click('#watch-import');
   await page.waitForSelector('#watchlist-source', { state: 'visible', timeout: 5000 });
   assertTargets('import dialog', await boxes(importTargets));
@@ -151,6 +162,12 @@ try {
   }
   const overflow = await lp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `landscape horizontal overflow: ${overflow}px`);
+  await openWatchOverflow(lp);
+  for (const item of await boxes(overflowTargets, lp)) {
+    assert.notEqual(item.display, 'missing', `landscape overflow: missing ${item.selector}`);
+    assert.notEqual(item.display, 'none', `landscape overflow: hidden ${item.selector}`);
+    assert.ok(item.w >= 44 && item.h >= 44, `landscape overflow: small target ${item.selector} ${item.w}x${item.h}`);
+  }
   await lp.screenshot({ path: path.join(shotDir, 'phase8-13-after-landscape.png'), fullPage: false });
   await landscape.close();
 

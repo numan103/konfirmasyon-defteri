@@ -351,6 +351,8 @@ try {
     assert.match(await page.locator('[data-open-symbol="OKX:ETHUSDT.P"] .venue-badge').textContent(), /OKX · PERP/);
     await close();
     assert.equal(await state(() => window.__alfaDebug.watchlist.symbols.includes('XRPUSDT')), true);
+    await page.click('#watch-more');
+    await page.waitForFunction(() => document.getElementById('watch-overflow')?.hidden === false, null, { timeout: 3000 });
     await page.click('#watch-import');
     await page.fill('#watchlist-source', 'BINANCE:BTCUSDT,BINANCE:DOGEUSDT,BYBIT:BTCUSDT,BINANCE:BTCUSDT.P,OKX:XAUTUSDT,CBOE:VIX,CRYPTOCAP:TOTAL,OANDA:EURUSD,<img onerror=alert(1)>');
     await page.click('#watchlist-preview');
