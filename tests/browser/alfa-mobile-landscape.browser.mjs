@@ -65,6 +65,7 @@ const replayLayout = () => page.evaluate(() => {
     Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
     Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
   const chart = document.getElementById('chart')?.getBoundingClientRect();
+  const chartRect = rect(document.getElementById('chart'));
   const bar = rect(document.getElementById('replay-bar'));
   const home = rect(document.getElementById('chart-home'));
   const title = document.getElementById('market-title');
@@ -76,7 +77,7 @@ const replayLayout = () => page.evaluate(() => {
   return {
     replayMode: document.body.classList.contains('replay-mode'),
     viewport: { w: innerWidth, h: innerHeight },
-    home, title: titleRect, bar, strip: rect(document.querySelector('.mobile-market-strip')), axis,
+    home, title: titleRect, bar, chart: chartRect, strip: rect(document.querySelector('.mobile-market-strip')), axis,
     homeTitleOverlap: overlap(home, titleRect),
     titleHitId: titleHit?.id || null,
     barStripOverlap: overlap(bar, rect(document.querySelector('.mobile-market-strip'))),
@@ -90,6 +91,8 @@ const assertReplayLayout = (label, m) => {
   assert.notEqual(m.titleHitId, 'chart-home', `${label}: back button intercepts the replay title`);
   assert.equal(m.barStripOverlap, 0, `${label}: replay dock covers the bottom strip ${JSON.stringify(m)}`);
   assert.equal(m.barAxisOverlap, 0, `${label}: replay dock covers chart axes ${JSON.stringify(m)}`);
+  assert.ok(m.chart.h >= 300, `${label}: replay chart too small ${m.chart.h}px`);
+  assert.ok(m.strip.h >= 44 && m.strip.h <= 56, `${label}: bottom strip lost thumb targets ${JSON.stringify(m)}`);
   assert.ok(m.horizontalOverflow <= 1, `${label}: horizontal overflow ${m.horizontalOverflow}px`);
 };
 
