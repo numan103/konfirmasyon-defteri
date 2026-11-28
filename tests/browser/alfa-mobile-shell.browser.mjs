@@ -339,6 +339,9 @@ try {
   assert.equal((await read()).shareOpen, true);
   await page.click('#mobile-share-close');
   await page.waitForFunction(() => !document.body.classList.contains('share-open'));
+  // The 3D switch can clear history while market data reloads; wait for bars
+  // before measuring price-scale coordinates.
+  await page.waitForFunction(() => window.__alfaDebug?.history?.length > 0, null, { timeout: 10000 });
 
   const grip = await page.$('#price-scale-grip');
   assert.ok(grip, 'price scale grip must exist');
