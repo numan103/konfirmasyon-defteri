@@ -34,9 +34,17 @@ body{margin:0}
 .paper-dialog label{display:block;margin:10px 0}
 .paper-dialog input,.paper-dialog select,.paper-dialog textarea{display:block;width:100%;padding:7px;background:#10141c;color:inherit;border:1px solid #30394b;border-radius:5px}
 .paper-error{color:#ffb74d}
-#paper-panel.tester-active{width:min(760px,calc(100vw - 32px));max-height:58vh}
+#paper-panel.tester-active{width:min(760px,calc(100vw - 32px));max-height:58vh;overflow:hidden;display:flex;flex-direction:column}
 .strategy-tester[hidden],#paper-list[hidden]{display:none}
 .strategy-lab[hidden]{display:none}
+#paper-panel.tester-active .strategy-lab,#paper-panel.tester-active .strategy-tester{flex:1;min-height:0;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.lab-tabs{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:4px 0;margin-bottom:6px;border-bottom:1px solid #30394b;background:#151b26f2;backdrop-filter:blur(4px)}
+.lab-tabs button{flex:1;min-width:0;padding:4px 6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab-tabs button[aria-pressed=true]{color:var(--accent);background:#253454;border-color:#435985}
+.lab-section{scroll-margin-top:42px;padding:6px 0 10px}
+#lab-methodology,#lab-filters{border:1px solid #30394b;border-radius:7px;padding:5px 10px;margin:6px 0}
+#lab-methodology summary,#lab-filters summary{cursor:pointer;color:#aab6ca;font-size:11px}
+#lab-methodology[open],#lab-filters[open]{padding-bottom:10px}
 .lab-warning{border-left:3px solid #e9ad50;background:#382e1c;padding:10px}
 .lab-template-form{display:grid;gap:8px;margin:16px 0;max-width:600px}
 .lab-template-form textarea{min-height:80px;padding:8px;background:#10141c;color:inherit;border:1px solid #30394b;border-radius:5px}
@@ -1102,7 +1110,7 @@ body.chart-first.chart-full .legend{position:absolute;top:0;left:0;right:0;z-ind
   #replay-bar button,#replay-bar select{padding:4px 8px;min-width:0;font-size:12px}
   .replay-primary,.replay-secondary{gap:4px}
   .replay-secondary{display:none;padding-left:4px}
-  body.replay-more-open .replay-secondary{display:flex}
+  body.replay-more-open .replay-secondary{display:flex;position:absolute;left:0;right:0;bottom:calc(100% + 4px);flex-wrap:wrap;justify-content:center;padding:6px;border:1px solid #3a4a68;border-radius:10px;background:#151b26f5;box-shadow:0 8px 24px #0009}
   #replay-more{display:grid;place-items:center;width:36px;height:34px;flex:none;font-size:16px}
   #replay-timeline{flex:1 1 60px;min-width:48px}
   body.replay-mode .mobile-draw-fab{top:auto!important;bottom:calc(124px + env(safe-area-inset-bottom))!important}

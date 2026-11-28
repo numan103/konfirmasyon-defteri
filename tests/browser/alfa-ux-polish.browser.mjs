@@ -110,7 +110,12 @@ try {
     const resized = await rect(page, '#paper-panel');
     assert.ok(resized.w < paper.w - 40, `resize handle must narrow the panel, got ${resized.w}px`);
 
-    const beforeLab = await page.evaluate(() => JSON.stringify(window.__alfaDebug.paper.serialize()));
+    const stableState = () => page.evaluate(() => {
+      const state = window.__alfaDebug.paper.serialize();
+      if (state.labSnapshot) delete state.labSnapshot.capturedAt;
+      return state;
+    });
+    const beforeLab = await stableState();
     await page.click('#paper-panel [data-filter="lab"]');
     await page.waitForFunction(() => document.querySelectorAll('#strategy-lab .tester-metrics > div').length >= 6);
     const labPanel = await rect(page, '#paper-panel');
@@ -127,8 +132,7 @@ try {
       const n = document.querySelector('#strategy-lab');
       return n.scrollHeight > n.clientHeight + 40;
     }), true, 'lab content scrolls inside the panel');
-    assert.equal(await page.evaluate(() => JSON.stringify(window.__alfaDebug.paper.serialize())), beforeLab,
-      'layout changes must not alter paper/lab state');
+    assert.deepEqual(await stableState(), beforeLab, 'layout changes must not alter paper/lab state');
     await context.close();
   }
 

@@ -87,23 +87,34 @@ export class StrategyLab{
     try{this.renderReport();}catch(error){this.report=null;this.root.replaceChildren(el('p','Lab analizi üretilemedi: '+error.message));}
   }
   renderReport(){
+    const scrollTop=this.root.scrollTop;
+    this.ui??={filtersOpen:true,methodologyOpen:false,tab:'lab-overview'};
     const active=this.activeSource(),collection=this.doc.filters.scope==='saved'?savedLabSources(localStorage,this.paper.ownerId,active):{sources:[active],warnings:[]};
     this.sources=collection.sources;
     const report=analyzeLab(this.sources,{filters:this.doc.filters,groupBy:this.doc.groupBy});this.report=report;
     const m=report.summary,names=new Map();
     for(const source of this.sources)for(const s of source.analytics.strategies||[])names.set(s.id,s.name);
-    this.root.replaceChildren(el('h3','ALFA Strategy Lab · Manuel Strateji Araştırması'));
-    this.root.append(el('p','Gerçekleşmiş Paper sonuçları · Net R · Cumulative R hesap bakiyesi değildir. İlişkiler nedensellik veya gelecek başarı kanıtı değildir.'));
-    this.root.append(el('p',`n=${m.totalTrades} · ${report.sampleWarning}. <30 düşük, 30–99 sınırlı, 100+ daha güçlü örneklem: bunlar istatistiksel kesinlik eşikleri değildir. Çoklu filtre denemeleri seçim yanlılığı yaratabilir.`,'lab-warning'));
-    this.root.append(el('p',`Sonradan değerlendirme: ${report.retrospective} · Etiketsiz: ${report.unlabelled}. “İşlem öncesi” görünümü yalnızca o zamana kaydedilmiş etiket sürümlerini kullanır. Kullanıcının bilgisinin doğruluğunu garanti etmez.`));
-    if(!this.reliable)this.root.append(el('p','Gözlem zamanı kaydı doğrulanamadı; yeni etiketler geriye dönük olarak saklanır.','lab-warning'));
-    const cards=el('div',null,'tester-metrics');
-    for(const [label,value] of [['Total Trades',m.totalTrades],['Win Rate',fmt(m.winRate)+'%'],['Avg Win R',fmt(m.averageWinR)],
-      ['Avg Loss R',fmt(m.averageLossR)],['Expectancy',fmt(m.expectancy)],['Profit Factor',pf(m)],
-      ['Total Net R',fmt(m.totalNetR)],['Max Drawdown R',fmt(m.maximumDrawdown)],['Longest Losing Streak',m.longestLossStreak]]){
-      const card=el('div');card.append(el('small',label),el('strong',String(value)));cards.append(card);
+    const tabs=el('nav',null,'lab-tabs');tabs.id='lab-tabs';tabs.setAttribute('aria-label','Strategy Lab bölümleri');
+    for(const [id,label] of [['lab-overview','Özet'],['lab-filters','Filtreler'],['lab-research','Araştırma'],['lab-trades','İşlemler'],['lab-tools','Araçlar']]){
+      const button=el('button',label);button.type='button';button.dataset.labTab=id;
+      button.setAttribute('aria-pressed',String(id===this.ui.tab));
+      button.onclick=()=>{
+        this.ui.tab=id;
+        tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+        this.root.querySelector('#'+id)?.scrollIntoView({block:'start'});
+      };
+      tabs.append(button);
     }
-    this.root.append(cards);
+    const overview=el('section',null,'lab-section');overview.id='lab-overview';
+    const methodology=el('details');methodology.id='lab-methodology';
+    methodology.append(el('summary','Metodoloji ve örneklem uyarıları'));
+    methodology.append(el('p',`n=${m.totalTrades} · ${report.sampleWarning}. <30 düşük, 30–99 sınırlı, 100+ daha güçlü örneklem: bunlar istatistiksel kesinlik eşikleri değildir. Çoklu filtre denemeleri seçim yanlılığı yaratabilir.`,'lab-warning'));
+    methodology.append(el('p',`Sonradan değerlendirme: ${report.retrospective} · Etiketsiz: ${report.unlabelled}. “İşlem öncesi” görünümü yalnızca o zamana kaydedilmiş etiket sürümlerini kullanır. Kullanıcının bilgisinin doğruluğunu garanti etmez.`));
+    if(!this.reliable)methodology.append(el('p','Gözlem zamanı kaydı doğrulanamadı; yeni etiketler geriye dönük olarak saklanır.','lab-warning'));
+    methodology.open=!!this.ui.methodologyOpen;
+    methodology.ontoggle=()=>{this.ui.methodologyOpen=methodology.open;};
+    const filterBox=el('details');filterBox.id='lab-filters';
+    filterBox.append(el('summary','Gelişmiş filtreler'));
     const filters=el('div',null,'tester-filters');
     const selectFilter=(key,options,label=labels[key])=>{
       const wrap=el('label',label),select=el('select');select.dataset.labFilter=key;
@@ -131,47 +142,65 @@ export class StrategyLab{
       wrap.append(input);filters.append(wrap);
     }
     const reset=el('button','Lab filtrelerini temizle');reset.dataset.labReset='1';reset.onclick=()=>this.commit({...this.serialize(),filters:{scope:this.doc.filters.scope||'active'}});filters.append(reset);
-    this.root.append(filters);
-    for(const warning of collection.warnings)this.root.append(el('p',warning,'lab-warning'));
-    this.root.append(el('p',`Kaynak genelinde hariç: Open ${report.excluded.open} · Ambiguous ${report.excluded.ambiguous} · Diğer ${report.excluded.inactive} · Geçersiz ${report.excluded.invalid} · Duplicate ${report.excluded.duplicates} · Çakışma ${report.excluded.conflicts}`));
+    filterBox.append(filters);
+    for(const warning of collection.warnings)filterBox.append(el('p',warning,'lab-warning'));
     if(this.doc.filters.scope==='saved'){
-      this.root.append(el('p','Diğer oturumlar son kaydedildikleri replay saatinin snapshot’ıdır; yeniden açıp kaydetmek günceller. Eski kayıtlara sonuç uydurulmaz. Aktif oturumun güncel state’i her snapshot’ın yerini alır.'));
-      this.root.append(this.paper.tester.table(['Replay Session','Symbol','TF','Kayıtlı replay saati UTC'],this.sources.map(s=>[
+      filterBox.append(el('p','Diğer oturumlar son kaydedildikleri replay saatinin snapshot’ıdır; yeniden açıp kaydetmek günceller. Eski kayıtlara sonuç uydurulmaz. Aktif oturumun güncel state’i her snapshot’ın yerini alır.'));
+      filterBox.append(this.paper.tester.table(['Replay Session','Symbol','TF','Kayıtlı replay saati UTC'],this.sources.map(s=>[
         s.context.sessionId,s.context.symbol,s.context.timeframe,new Date(s.clock*1000).toISOString()])));
     }
+    filterBox.open=!!this.ui.filtersOpen;
+    filterBox.ontoggle=()=>{this.ui.filtersOpen=filterBox.open;};
+    const research=el('section',null,'lab-section');research.id='lab-research';
+    research.append(el('p',`Kaynak genelinde hariç: Open ${report.excluded.open} · Ambiguous ${report.excluded.ambiguous} · Diğer ${report.excluded.inactive} · Geçersiz ${report.excluded.invalid} · Duplicate ${report.excluded.duplicates} · Çakışma ${report.excluded.conflicts}`));
     const charts=el('div',null,'tester-charts');
     charts.append(lineChart('Cumulative Net R',m.curve.map(p=>p.cumulativeNetR)),lineChart('Drawdown (R)',m.curve.map(p=>p.drawdown)),
       barChart('R Distribution',report.histogram.map(b=>({label:fmt(b.from)+'–'+fmt(b.to),count:b.count}))),
       cohortChart('Strategy Comparison · Expectancy R',report.cohorts.strategyId.map(r=>({...r,value:names.get(r.value)||r.value})),'expectancy'),
       cohortChart('Expectancy by Session',report.cohorts.session,'expectancy'),cohortChart('Expectancy by HTF Bias',report.cohorts.htfBias,'expectancy'),
       cohortChart('Win Rate by Setup Type',report.cohorts.setupType,'winRate'));
-    this.root.append(charts);
+    research.append(charts);
     const compare=el('label','Karşılaştırma koşulu '),group=el('select');group.dataset.labGroup='1';
     for(const key of ['strategyId','session','htfBias','displacement','direction','symbol','timeframe','setupType','entryModel','rrTarget'])
       group.append(option(key,labels[key]));
-    group.value=this.doc.groupBy;group.onchange=()=>this.commit({...this.serialize(),groupBy:group.value});compare.append(group);this.root.append(compare);
+    group.value=this.doc.groupBy;group.onchange=()=>this.commit({...this.serialize(),groupBy:group.value});compare.append(group);research.append(compare);
     const comparison=this.paper.tester.table(['Koşul','n','Win Rate','Avg Win R','Avg Loss R','Expectancy','PF','Net R','Max DD','Loss Streak','Örneklem'],
       report.cohorts[this.doc.groupBy].map(r=>{const s=r.summary;return [names.get(r.value)||r.value,s.totalTrades,fmt(s.winRate)+'%',fmt(s.averageWinR),
         fmt(s.averageLossR),fmt(s.expectancy),pf(s),fmt(s.totalNetR),fmt(s.maximumDrawdown),s.longestLossStreak,r.sampleWarning];}));
-    comparison.id='lab-comparison';this.root.append(comparison);
-    this.excursions.render(names);
-    this.root.append(el('h4','Paper Trade etiketleri · aktif replay'));
+    comparison.id='lab-comparison';research.append(comparison);
+    const trades=el('section',null,'lab-section');trades.id='lab-trades';
+    trades.append(el('h4','Paper Trade etiketleri · aktif replay'));
     const table=this.paper.tester.table(['Trade','Strategy / Setup','Session / HTF','Displacement','Yön / Symbol / TF','Net R','Etiket zamanı','Etiketle'],
       this.state.trades.map(t=>{
         const o=observationFor(t,this.doc,active.clock),button=el('button','Lab etiketleri');button.dataset.labTag=t.id;button.onclick=()=>this.tagDialog(t);
         return [t.id.slice(0,8),(names.get(o?.strategyId||t.strategyId)||t.strategyId||'Custom')+' / '+(o?.values.setupType||'—'),`${o?.values.session||'—'} / ${o?.values.htfBias||'—'}`,
           o?.values.displacement||'—',`${t.direction} / ${t.symbol} / ${t.timeframe}`,fmt(t.netR),o?.provenance||'Etiketsiz',button];
       }));
-    table.id='lab-trades';this.root.append(table);
-    this.templateForm();
-    this.root.append(el('h4','Alternatif RR senaryoları · gerçekleşmiş sonuçlardan AYRI'));
-    this.root.append(el('p','2R / 2.5R / 3R: yalnızca aktif oturumun filtrelenmiş kapanmış işlemleri ve mevcut replay saatine kadar gerçek OHLC. Orijinal SL düzenlemeleri ve manuel kapanış korunur, TP hedefi değiştirilir, çakışma SL-first. Yeterli yol yoksa sonuç yok. Arşiv OHLC içermez; diğer oturumu açın. En fazla 200 işlem/istek; daha büyük kümeleri filtreleyin.'));
+    table.id='lab-trades';trades.append(table);
+    const tools=el('section',null,'lab-section');tools.id='lab-tools';
+    tools.append(el('h4','Alternatif RR senaryoları · gerçekleşmiş sonuçlardan AYRI'));
+    tools.append(el('p','2R / 2.5R / 3R: yalnızca aktif oturumun filtrelenmiş kapanmış işlemleri ve mevcut replay saatine kadar gerçek OHLC. Orijinal SL düzenlemeleri ve manuel kapanış korunur, TP hedefi değiştirilir, çakışma SL-first. Yeterli yol yoksa sonuç yok. Arşiv OHLC içermez; diğer oturumu açın. En fazla 200 işlem/istek; daha büyük kümeleri filtreleyin.'));
     const run=el('button','Gerçek OHLC ile RR senaryolarını hesapla');run.dataset.labScenarios='1';run.onclick=()=>this.runScenarios();
     const cancel=el('button','Senaryo hesabını iptal et');cancel.onclick=()=>{this.epoch++;this.scenarios=null;this.root.querySelector('#lab-scenarios').replaceChildren(el('p','İptal edildi; sonuç gösterilmiyor.'));};
-    this.root.append(run,cancel);
-    const results=el('div');results.id='lab-scenarios';this.root.append(results);
+    tools.append(run,cancel);
+    const results=el('div');results.id='lab-scenarios';tools.append(results);
+    this.root.replaceChildren(tabs,overview,methodology,filterBox,research,trades,tools);
+    overview.append(el('h3','ALFA Strategy Lab · Manuel Strateji Araştırması'));
+    overview.append(el('p','Gerçekleşmiş Paper sonuçları · Net R · Cumulative R hesap bakiyesi değildir. İlişkiler nedensellik veya gelecek başarı kanıtı değildir.'));
+    const cards=el('div',null,'tester-metrics');
+    for(const [label,value] of [['Total Trades',m.totalTrades],['Win Rate',fmt(m.winRate)+'%'],['Avg Win R',fmt(m.averageWinR)],
+      ['Avg Loss R',fmt(m.averageLossR)],['Expectancy',fmt(m.expectancy)],['Profit Factor',pf(m)],
+      ['Total Net R',fmt(m.totalNetR)],['Max Drawdown R',fmt(m.maximumDrawdown)],['Longest Losing Streak',m.longestLossStreak]]){
+      const card=el('div');card.append(el('small',label),el('strong',String(value)));cards.append(card);
+    }
+    overview.append(cards);
+    const beforeExcursions=[...this.root.children];
+    this.excursions.render(names);
+    for(const node of [...this.root.children])if(!beforeExcursions.includes(node))research.append(node);
+    this.templateForm(tools);
+    this.root.scrollTop=Math.min(scrollTop,this.root.scrollHeight);
   }
-  templateForm(){
+  templateForm(container){
     const form=el('form',null,'lab-template-form');form.id='lab-template-form';form.append(el('h4','Yeni strateji şablonu'));
     const name=el('input');name.name='templateName';name.maxLength=60;name.placeholder='Şablon / strateji adı';name.required=true;
     const fields=el('textarea');fields.name='templateFields';fields.maxLength=1800;fields.placeholder='Kullanıcı tanımlı alan adları (her satıra bir alan, en fazla 30)';
@@ -188,7 +217,7 @@ export class StrategyLab{
         this.commit(next,a);
       }catch(error){this.paper.message(error.message);}
     };
-    this.root.append(form);
+    container.append(form);
   }
   tagDialog(trade){
     if(!this.context||this.paper.owner()!==this.paper.ownerId)return;
