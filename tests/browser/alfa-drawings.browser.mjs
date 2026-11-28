@@ -117,6 +117,25 @@ try {
     assert.equal(await debug(() => window.__alfaDebug.history.length), 1000);
     assert.match(await page.locator('#drawing-status').textContent(), /Misafir/);
   });
+  await test('Desktop group button mirrors the armed tool and flyout favorite state', async () => {
+    const group = '#drawing-tools [data-group="lines"]';
+    await page.click(group);
+    await page.click('.tool-flyout [data-tool="ray"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'ray');
+    assert.equal(await page.getAttribute(group, 'data-tool'), 'ray');
+    assert.equal(await page.getAttribute(group, 'aria-pressed'), 'true');
+    await page.click(group);
+    assert.equal(await page.getAttribute('.tool-flyout [data-tool="ray"]', 'aria-pressed'), 'true');
+    const star = page.locator('.tool-flyout [data-favorite="ray"]');
+    const original = await star.getAttribute('aria-pressed');
+    await star.click();
+    assert.equal(await star.getAttribute('aria-pressed'), String(original !== 'true'));
+    assert.equal(await debug(() => window.__alfaDebug.drawings.favs.includes('ray')), original !== 'true');
+    await star.click();
+    assert.equal(await star.getAttribute('aria-pressed'), original);
+    await page.keyboard.press('Escape');
+    await page.click('#drawing-tools [data-tool="cursor"]');
+  });
   let horizontal, trend, fib, long;
   await test('Horizontal Line draws and moves with a real pointer drag', async () => {
     horizontal = await create('horizontal', [[.3, .52]]);
@@ -526,6 +545,27 @@ try {
     assert.equal(await count(), before + 1, 'a single brush tap must not add a drawing');
     assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'brush', 'brush must stay armed after a single tap');
     await page.locator('#drawing-tools [data-tool=cursor]').click();
+  });
+  await test('Drawings visibility toggle persists across reload', async () => {
+    const reloadReady = async () => {
+      const title = (await page.locator('#market-title').textContent()).trim();
+      await page.reload();
+      await page.waitForFunction(value => window.__alfaDebug?.ready && window.__alfaDebug.drawings.ready &&
+        document.getElementById('market-title')?.textContent.trim() === value, title, { timeout: 45000 });
+    };
+    await page.evaluate(() => localStorage.setItem('alfa-drawings-visible:v1', '1'));
+    await reloadReady();
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'true');
+    await page.click('#drawings-toggle');
+    assert.equal(await page.evaluate(() => localStorage.getItem('alfa-drawings-visible:v1')), '0');
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), 'none');
+    await reloadReady();
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), 'none');
+    await page.click('#drawings-toggle');
+    assert.equal(await page.evaluate(() => localStorage.getItem('alfa-drawings-visible:v1')), '1');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), '');
   });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: results.length, tests: results, pageErrors: errors, persistence: 'Guest/local only; authenticated live database NOT verified' }, null, 2));
