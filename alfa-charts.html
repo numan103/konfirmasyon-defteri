@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=78">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=79">
 </head>
 <body>
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
@@ -183,7 +183,11 @@
         <div id="multi-grid" class="multi-grid" data-layout="1"></div>
       </section>
       <aside id="watchlist" aria-label="İzleme listesi">
-        <div id="right-panel" class="right-panel">
+        <div id="right-panel" class="right-panel" data-mode="watch">
+        <nav id="right-panel-modes" aria-label="Sağ panel görünümü">
+          <button id="right-mode-watch" type="button" aria-pressed="true">İzleme</button>
+          <button id="right-mode-objects" type="button" aria-pressed="false">Nesneler</button>
+        </nav>
         <section id="right-watchlist" class="right-panel-section right-watchlist">
         <div class="watch-head"><h2><span id="watchlist-title">İzleme listesi</span> <small id="watch-count">4</small></h2><div class="watch-head-actions"><button id="watch-mobile-close" class="icon-button" type="button" aria-label="Listeyi kapat" title="Kapat"><span data-icon="close"></span></button><button id="watch-list-add" type="button" title="Yeni liste oluştur">+ Liste</button><button id="watch-add" class="icon-button" type="button" aria-label="Listeye parite ekle" title="Parite ekle"><span data-icon="plus"></span></button><button id="watch-more" class="icon-button" type="button" aria-label="Diğer işlemler" aria-expanded="false" aria-controls="watch-overflow" title="Diğer işlemler"><span data-icon="grip"></span></button></div>
           <div id="watch-overflow" class="watch-overflow" role="menu" hidden><button id="watch-settings" type="button" role="menuitem"><span data-icon="settings"></span>Liste ayarları</button><button id="watch-import" type="button" role="menuitem"><span data-icon="upload"></span>İçe aktar</button><button id="watch-export" type="button" role="menuitem"><span data-icon="download"></span>Dışa aktar</button><button id="watch-share" type="button" role="menuitem"><span data-icon="link"></span>Bağlantı kopyala</button></div></div>
@@ -215,92 +219,117 @@
       </aside>
     </div>
     <aside id="drawing-manager" aria-label="Çizim yönetimi" hidden>
-      <div class="drawing-manager-head"><strong>Nesne ağacı <small id="drawing-tree-count">0</small></strong><button id="drawing-close" type="button" aria-label="Nesne ağacını kapat">✕</button></div>
-      <label class="tree-search"><input id="drawing-search" placeholder="Nesne veya klasör ara" aria-label="Nesne ağacında ara" autocomplete="off"></label>
-      <div class="object-tree-tools">
-        <button id="tree-select-all" type="button" title="Tüm çizimleri seç (Ctrl+A)" aria-label="Tüm çizimleri seç"><span data-icon="check"></span></button>
-        <button id="tree-group" type="button" title="Klasörde grupla (Ctrl+G)" aria-label="Seçimi klasörde grupla"><span data-icon="folder"></span></button>
-        <button id="tree-ungroup" type="button" title="Klasörden çıkar (Ctrl+Shift+G)" aria-label="Seçimi klasörden çıkar"><span data-icon="layers"></span></button>
-        <button id="tree-front" type="button" title="Öne getir" aria-label="Seçimi öne getir"><span data-icon="front"></span></button>
-        <button id="tree-back" type="button" title="Arkaya gönder" aria-label="Seçimi arkaya gönder"><span data-icon="back"></span></button>
-        <button id="tree-remove" type="button" title="Seçili çizimleri sil (Delete)" aria-label="Seçili çizimleri sil"><span data-icon="delete"></span></button>
+      <div class="drawing-manager-head">
+        <div><span class="manager-kicker">Nesne yönetimi</span><strong>Nesne ağacı <small id="drawing-tree-count">0</small></strong></div>
+        <button id="drawing-close" type="button" aria-label="Grafiğe dön ve nesne ağacını kapat" title="Grafiğe dön"><span aria-hidden="true">←</span><span class="manager-back-label">Grafiğe dön</span></button>
       </div>
-      <p id="tree-selection-status" role="status"></p>
+      <label class="tree-search" data-tree-action="search"><input id="drawing-search" placeholder="Nesne veya klasör ara" aria-label="Nesne ağacında ara" autocomplete="off"></label>
+      <div class="tree-controls">
+        <div class="object-tree-tools">
+          <button id="tree-select-all" type="button" data-tree-action="select-all" title="Tüm çizimleri seç (Ctrl+A)" aria-label="Tüm çizimleri seç"><span data-icon="check"></span></button>
+          <button id="tree-group" type="button" data-tree-action="group" title="Klasörde grupla (Ctrl+G)" aria-label="Seçimi klasörde grupla"><span data-icon="folder"></span></button>
+          <button id="tree-ungroup" type="button" data-tree-action="ungroup" title="Klasörden çıkar (Ctrl+Shift+G)" aria-label="Seçimi klasörden çıkar"><span data-icon="layers"></span></button>
+          <button id="tree-front" type="button" data-tree-action="front" title="Öne getir" aria-label="Seçimi öne getir"><span data-icon="front"></span></button>
+          <button id="tree-back" type="button" data-tree-action="back" title="Arkaya gönder" aria-label="Seçimi arkaya gönder"><span data-icon="back"></span></button>
+          <button id="tree-remove" type="button" data-tree-action="remove" title="Seçili çizimleri sil (Delete)" aria-label="Seçili çizimleri sil"><span data-icon="delete"></span></button>
+        </div>
+        <p id="tree-selection-status" role="status" data-tree-bulk-summary></p>
+      </div>
+      <div class="tree-section-head"><span>Nesneler</span><small>Üstteki önde · Ctrl+tık çoklu seç</small></div>
       <p id="drawing-empty">Bu sembolde çizim yok. Soldan bir araç seçin.</p>
       <div id="drawing-objects" role="tree" aria-multiselectable="true" aria-label="Çizim nesneleri"></div>
       <details class="tree-indicators"><summary>İndikatörler <span id="tree-study-count">0</span></summary><div id="drawing-studies"></div></details>
-      <div class="drawing-current-title" id="drawing-selected-name"></div>
-      <form id="drawing-settings" hidden>
-        <label>Renk <input id="drawing-color" type="color" data-edit></label>
-        <label>Çizgi kalınlığı <input id="drawing-width" type="number" min="1" max="6" step="1" data-edit></label>
-        <fieldset id="drawing-style-fields">
-          <legend>Stil · TradingView benzeri</legend>
-          <div class="style-grid">
-            <label>Çizgi tipi
-              <select id="drawing-line-style" data-edit>
-                <option value="solid">Düz</option><option value="dashed">Kesikli</option><option value="dotted">Noktalı</option>
-              </select>
-            </label>
-            <label>Köşe yuvarlaklığı <input id="drawing-corner-radius" type="number" min="0" max="40" step="1" data-edit></label>
-            <label>Dolgu rengi <input id="drawing-fill-color" type="color" data-edit></label>
-            <label>Dolgu opaklığı <input id="drawing-fill-opacity" type="range" min="0" max="1" step="0.01" data-edit></label>
-          </div>
-          <label><input id="drawing-show-labels" type="checkbox" data-edit> Fiyat / metin etiketlerini göster</label>
-        </fieldset>
-        <label id="drawing-text-row" hidden>Metin <textarea id="drawing-text" maxlength="500" data-edit></textarea></label>
-        <label id="drawing-font-row" hidden>Metin boyutu <input id="drawing-font-size" type="number" min="8" max="48" step="1" data-edit></label>
-        <fieldset id="drawing-fib-fields" hidden>
-          <legend>Fibonacci</legend>
-          <label>Seviyeler (virgülle ayırın; ondalık: nokta)
-            <textarea id="fib-levels" rows="3" data-edit></textarea>
-          </label>
-          <small>0 = ikinci uç, 1 = ilk uç. 0.886 derin düzeltme; 1.272 / 1.618 / 2.618 extension seviyeleridir.</small>
-          <button id="fib-advanced-toggle" type="button" data-edit>Gelişmiş seviyeleri ekle</button>
-          <label><input id="fib-reverse" type="checkbox" data-edit> Ters çevir</label>
-          <label><input id="fib-prices" type="checkbox" data-edit> Fiyatları göster</label>
-          <label>Şablon adı <input id="fib-template-name" maxlength="60" data-edit></label>
-          <button id="fib-template-save" type="button" data-edit>Mevcut stili şablon kaydet</button>
-          <small>Şablonlar bu hesap/sembolde saklanır.</small>
-          <label>Kayıtlı şablon <select id="fib-templates" data-edit></select></label>
-          <button id="fib-template-load" type="button">Şablonu uygula</button>
-        </fieldset>
-        <fieldset id="drawing-coordinate-fields" hidden>
-          <legend>Koordinatlar · UTC saniye</legend>
-          <small>Zaman UTC epoch saniye olarak girilir; ondalık değerler korunur. Fiyat grafik ölçeğindedir. Kilitleme ve doğrulama kuralları geçerlidir.</small>
-          <div id="drawing-anchors"></div>
-        </fieldset>
-        <fieldset id="drawing-position-fields" hidden>
-          <legend>Pozisyon · yalnızca analiz</legend>
-          <label>Entry <input id="position-entry" type="number" min="0" step="any" data-edit></label>
-          <label>Stop Loss <input id="position-stop" type="number" min="0" step="any" data-edit></label>
-          <label>Take Profit <input id="position-target" type="number" min="0" step="any" data-edit></label>
-          <label>Risk tutarı <input id="position-risk-amount" type="number" min="0" step="any" data-edit></label>
-          <label>Pozisyon büyüklüğü <input id="position-size" type="number" min="0" step="any" data-edit></label>
-          <label>Hesap riski % <input id="position-account-risk" type="number" min="0" max="100" step="any" data-edit></label>
-          <output id="position-stats"></output>
-          <fieldset id="drawing-dynamic-fields">
-            <legend>Canlı fiyat renkleri</legend>
-            <label><input id="drawing-dynamic-colors" type="checkbox" data-edit> Fiyat hareket ettikçe alan rengini değiştir</label>
+      <section id="drawing-properties" data-properties-panel aria-label="Nesne özellikleri">
+        <header class="properties-head"><span>Özellikler</span><strong id="drawing-selected-name"></strong><span id="drawing-property-type" data-property-type>—</span></header>
+        <p id="drawing-property-hint">Ağaçtan veya grafikten bir nesne seçin.</p>
+        <form id="drawing-settings" hidden>
+          <fieldset class="property-primary" data-property-group="style">
+            <legend>Hızlı stil</legend>
             <div class="style-grid">
-              <label>Kâr / TP rengi <input id="drawing-profit-color" type="color" data-edit></label>
-              <label>Zarar / SL rengi <input id="drawing-loss-color" type="color" data-edit></label>
+              <label>Renk <input id="drawing-color" type="color" data-edit></label>
+              <label>Çizgi kalınlığı <input id="drawing-width" type="number" min="1" max="6" step="1" data-edit></label>
+              <label>Çizgi tipi
+                <select id="drawing-line-style" data-edit>
+                  <option value="solid">Düz</option><option value="dashed">Kesikli</option><option value="dotted">Noktalı</option>
+                </select>
+              </label>
+              <label><input id="drawing-show-labels" type="checkbox" data-edit> Etiketleri göster</label>
             </div>
-            <small>Entry→TP bölgesi kâr, Entry→SL bölgesi zarar rengine döner; fiyat TP veya SL'ye ulaştığında tüm alan o renkle vurgulanır.</small>
           </fieldset>
-          <small>Risk yüzdesi fiyat mesafesidir; hesap bakiyesi riski değildir. Varsayılan hedef 2.5R. Stop/TP değişince RR serbest hesaplanır.</small>
-        </fieldset>
-        <button type="submit" data-edit>Tamam</button>
-        <div class="drawing-buttons">
-          <button id="drawing-hide" type="button">Gizle</button>
-          <button id="drawing-lock" type="button">Kilitle</button>
-          <button id="drawing-copy" type="button">Kopyala</button>
-          <button id="drawing-remove" type="button">Sil</button>
-        </div>
-      </form>
-      <button id="drawing-clear-all" type="button">Tüm çizimleri temizle</button>
-      <button id="drawing-export" type="button">JSON dışa aktar (yedek)</button>
-      <button id="drawing-cloud-retry" type="button" disabled>Bulut kaydını yeniden dene</button>
-      <a href="/?page=home">Hesap girişi için siteye dön</a>
+          <label id="drawing-text-row" hidden>Metin <textarea id="drawing-text" maxlength="500" data-edit></textarea></label>
+          <label id="drawing-font-row" hidden>Metin boyutu <input id="drawing-font-size" type="number" min="8" max="48" step="1" data-edit></label>
+          <fieldset id="drawing-fib-fields" hidden data-property-group="fibonacci">
+            <legend>Fibonacci</legend>
+            <label>Seviyeler (virgülle ayırın; ondalık: nokta)
+              <textarea id="fib-levels" rows="3" data-edit></textarea>
+            </label>
+            <small>0 = ikinci uç, 1 = ilk uç. 0.886 derin düzeltme; 1.272 / 1.618 / 2.618 extension seviyeleridir.</small>
+            <button id="fib-advanced-toggle" type="button" data-edit>Gelişmiş seviyeleri ekle</button>
+            <label><input id="fib-reverse" type="checkbox" data-edit> Ters çevir</label>
+            <label><input id="fib-prices" type="checkbox" data-edit> Fiyatları göster</label>
+          </fieldset>
+          <fieldset id="drawing-position-fields" hidden data-property-group="position">
+            <legend>Pozisyon · yalnızca analiz</legend>
+            <label>Entry <input id="position-entry" type="number" min="0" step="any" data-edit></label>
+            <label>Stop Loss <input id="position-stop" type="number" min="0" step="any" data-edit></label>
+            <label>Take Profit <input id="position-target" type="number" min="0" step="any" data-edit></label>
+            <output id="position-stats"></output>
+            <small>Risk yüzdesi fiyat mesafesidir; hesap bakiyesi riski değildir. Varsayılan hedef 2.5R.</small>
+          </fieldset>
+          <details id="drawing-advanced" data-property-group="advanced">
+            <summary>Gelişmiş ayarlar <small>İnce stil · şablon · koordinat</small></summary>
+            <fieldset id="drawing-style-fields" data-property-group="style-advanced">
+              <legend>İnce stil</legend>
+              <div class="style-grid">
+                <label>Köşe yuvarlaklığı <input id="drawing-corner-radius" type="number" min="0" max="40" step="1" data-edit></label>
+                <label>Dolgu rengi <input id="drawing-fill-color" type="color" data-edit></label>
+                <label>Dolgu opaklığı <input id="drawing-fill-opacity" type="range" min="0" max="1" step="0.01" data-edit></label>
+              </div>
+            </fieldset>
+            <fieldset id="fib-template-fields" hidden data-property-group="fibonacci-templates">
+              <legend>Fibonacci şablonları</legend>
+              <label>Şablon adı <input id="fib-template-name" maxlength="60" data-edit></label>
+              <button id="fib-template-save" type="button" data-edit>Mevcut stili şablon kaydet</button>
+              <small>Şablonlar bu hesap/sembolde saklanır.</small>
+              <label>Kayıtlı şablon <select id="fib-templates" data-edit></select></label>
+              <button id="fib-template-load" type="button">Şablonu uygula</button>
+            </fieldset>
+            <fieldset id="drawing-coordinate-fields" hidden data-property-group="coordinates">
+              <legend>Koordinatlar · UTC saniye</legend>
+              <small>Zaman UTC epoch saniye olarak girilir; ondalık değerler korunur. Fiyat grafik ölçeğindedir. Kilitleme ve doğrulama kuralları geçerlidir.</small>
+              <div id="drawing-anchors"></div>
+            </fieldset>
+            <fieldset id="drawing-dynamic-fields" hidden data-property-group="position-advanced">
+              <legend>Canlı fiyat renkleri</legend>
+              <label><input id="drawing-dynamic-colors" type="checkbox" data-edit> Fiyat hareket ettikçe alan rengini değiştir</label>
+              <div class="style-grid">
+                <label>Kâr / TP rengi <input id="drawing-profit-color" type="color" data-edit></label>
+                <label>Zarar / SL rengi <input id="drawing-loss-color" type="color" data-edit></label>
+              </div>
+              <small>Entry→TP bölgesi kâr, Entry→SL bölgesi zarar rengine döner; fiyat TP veya SL'ye ulaştığında tüm alan o renkle vurgulanır.</small>
+            </fieldset>
+            <fieldset id="position-risk-fields" hidden data-property-group="position-advanced">
+              <legend>Risk ve pozisyon</legend>
+              <label>Risk tutarı <input id="position-risk-amount" type="number" min="0" step="any" data-edit></label>
+              <label>Pozisyon büyüklüğü <input id="position-size" type="number" min="0" step="any" data-edit></label>
+              <label>Hesap riski % <input id="position-account-risk" type="number" min="0" max="100" step="any" data-edit></label>
+            </fieldset>
+          </details>
+          <button type="submit" data-edit>Tamam</button>
+          <div class="drawing-buttons">
+            <button id="drawing-hide" type="button">Gizle</button>
+            <button id="drawing-lock" type="button">Kilitle</button>
+            <button id="drawing-copy" type="button">Kopyala</button>
+            <button id="drawing-remove" type="button">Sil</button>
+          </div>
+        </form>
+      </section>
+      <div class="manager-footer">
+        <button id="drawing-clear-all" type="button">Tüm çizimleri temizle</button>
+        <button id="drawing-export" type="button">JSON dışa aktar (yedek)</button>
+        <button id="drawing-cloud-retry" type="button" disabled>Bulut kaydını yeniden dene</button>
+        <a href="/?page=home">Hesap girişi için siteye dön</a>
+      </div>
     </aside>
     <div id="replay-bar" hidden aria-label="Bar Replay kontrolleri">
       <div class="replay-primary" role="group" aria-label="Replay ana kontroller">
@@ -413,6 +442,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=129"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=130"></script>
 </body>
 </html>

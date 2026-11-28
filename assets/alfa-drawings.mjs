@@ -2,7 +2,7 @@ import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocu
 import { renderDrawing } from './alfa-drawings-render.mjs?v=9';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
 import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
-import { ObjectTree } from './alfa-object-tree.mjs?v=2';
+import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
@@ -23,6 +23,7 @@ export class DrawingEngine {
     this.market = 'BTCUSDT'; this.tool = 'cursor'; this.selected = null; this.history = new DrawingHistory();
     this.magnet = false; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
+    this.propertyDrafts = new Map(); this.propertyDraftId = null;
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.classList.add('drawing-overlay'); this.svg.setAttribute('aria-label', 'Fiyat ve zaman koordinatlı çizimler');
     host.append(this.svg);
@@ -708,27 +709,74 @@ export class DrawingEngine {
       return row;
     }));
   }
+  propertyFieldKey(el) {
+    if (el.id) return el.id;
+    const anchor = el.closest('[data-anchor]');
+    if (!anchor) return null;
+    return `anchor-${anchor.dataset.anchor}-${el.dataset.time !== undefined ? 'time' : 'price'}`;
+  }
+  capturePropertyDraft(id) {
+    const form = $('drawing-settings');
+    if (!id || form.hidden) return;
+    const values = {};
+    form.querySelectorAll('[data-edit], [data-time], [data-price]').forEach(el => {
+      const key = this.propertyFieldKey(el);
+      if (key) values[key] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    this.propertyDrafts.set(id, values);
+  }
+  restorePropertyDraft(id) {
+    const draft = this.propertyDrafts.get(id);
+    if (!draft) return false;
+    $('drawing-settings').querySelectorAll('[data-edit], [data-time], [data-price]').forEach(el => {
+      const key = this.propertyFieldKey(el);
+      if (!key || !(key in draft)) return;
+      if (el.type === 'checkbox') el.checked = !!draft[key]; else el.value = draft[key];
+    });
+    return true;
+  }
   updatePanel() {
     this.tree?.render();
     $('drawing-empty').hidden = !!this.history.doc.drawings.length;
-    const d = this.current(), form = $('drawing-settings');
-    form.hidden = !d || this.selection.size !== 1;
+    const d = this.current(), form = $('drawing-settings'), single = !!d && this.selection.size === 1;
+    const nextId = single ? d.id : null;
+    // Switching selection must not discard unsaved form values. Snapshot the
+    // previous object before the shared form is repopulated for the next one.
+    if (this.propertyDraftId && this.propertyDraftId !== nextId) this.capturePropertyDraft(this.propertyDraftId);
+    this.propertyDraftId = nextId;
+    form.hidden = !single;
     $('drawing-selected-name').textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d ? d.name || toolNames[d.type] : '';
-    if (!d || this.selection.size !== 1) { this.renderCoordinateEditor(null); return; }
+    $('drawing-property-type').textContent = single ? toolNames[d.type] : this.selection.size > 1 ? `${this.selection.size} nesne` : '—';
+    $('drawing-property-hint').hidden = single;
+    if (!single) { this.renderCoordinateEditor(null); return; }
     this.renderCoordinateEditor(d);
     const style = normalizeStyle(d);
-    $('drawing-color').value = style.color; $('drawing-width').value = style.width;
-    $('drawing-line-style').value = style.lineStyle; $('drawing-fill-color').value = style.fillColor;
-    $('drawing-fill-opacity').value = style.fillOpacity; $('drawing-corner-radius').value = style.cornerRadius;
-    $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
-    $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
+    if (!this.restorePropertyDraft(d.id)) {
+      $('drawing-color').value = style.color; $('drawing-width').value = style.width;
+      $('drawing-line-style').value = style.lineStyle; $('drawing-fill-color').value = style.fillColor;
+      $('drawing-fill-opacity').value = style.fillOpacity; $('drawing-corner-radius').value = style.cornerRadius;
+      $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
+      $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
+      $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
+      if (d.type === 'fibonacci') {
+        $('fib-levels').value = d.levels.join(', ');
+        $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
+        $('fib-template-name').value = '';
+      }
+      if (isPosition(d)) {
+        $('position-entry').value = d.points[0].price; $('position-stop').value = d.points[1].price; $('position-target').value = d.target;
+        $('position-risk-amount').value = d.riskAmount ?? '';
+        $('position-size').value = d.positionSize ?? '';
+        $('position-account-risk').value = d.accountRiskPercent ?? '';
+      }
+    }
     $('drawing-dynamic-fields').hidden = !isPosition(d);
     $('drawing-text-row').hidden = !['text', 'label'].includes(d.type); $('drawing-font-row').hidden = !['text', 'label'].includes(d.type);
-    $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
+    $('fib-template-fields').hidden = d.type !== 'fibonacci';
     $('drawing-position-fields').hidden = !isPosition(d);
+    $('position-risk-fields').hidden = !isPosition(d);
     if (d.type === 'fibonacci') {
-      $('fib-levels').value = d.levels.join(', '); $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
       const hasAdvanced = EXTENSION_LEVELS.every(n => d.levels.includes(n));
       $('fib-advanced-toggle').textContent = hasAdvanced ? 'Gelişmiş seviyeleri kaldır' : 'Gelişmiş seviyeleri ekle';
       $('fib-templates').replaceChildren();
@@ -737,13 +785,7 @@ export class DrawingEngine {
       });
       $('fib-template-load').disabled = d.locked || !this.history.doc.templates.length;
     }
-    if (isPosition(d)) {
-      $('position-entry').value = d.points[0].price; $('position-stop').value = d.points[1].price; $('position-target').value = d.target;
-      $('position-risk-amount').value = d.riskAmount ?? '';
-      $('position-size').value = d.positionSize ?? '';
-      $('position-account-risk').value = d.accountRiskPercent ?? '';
-      this.showLiveStats(d);
-    }
+    if (isPosition(d)) this.showLiveStats(d);
     form.querySelectorAll('[data-edit]').forEach(el => { el.disabled = d.locked; });
     $('drawing-lock').textContent = d.locked ? 'Kilidi aç' : 'Kilitle';
     $('drawing-hide').textContent = d.hidden ? 'Göster' : 'Gizle';
@@ -799,6 +841,7 @@ export class DrawingEngine {
       d.dynamicColors = $('drawing-dynamic-colors').checked; d.profitColor = $('drawing-profit-color').value; d.lossColor = $('drawing-loss-color').value;
     }
     this.commit(next);
+    this.propertyDrafts.delete(d.id);
     return true;
   }
   toggleAdvancedFibLevels() {

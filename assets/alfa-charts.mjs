@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=25';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=26';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=19';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
@@ -18,7 +18,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=4';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=11';
 import { initMultiChart } from './alfa-multichart.mjs?v=10';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=4';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=5';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -2889,6 +2889,7 @@ rightPanel = initRightPanel({
   alarmLabel: alarm => alarmConditionLabel(alarm),
   openAlarms: () => openAlarmManager(),
   openObjectTree: () => { drawings.manager.hidden = false; drawings.updatePanel(); },
+  closeObjectTree: () => { drawings.manager.hidden = true; },
   getDrawings: () => drawings.history.doc.drawings || [],
   runScript: runUserStudy,
   storageKey: SCRIPT_CODE_KEY,

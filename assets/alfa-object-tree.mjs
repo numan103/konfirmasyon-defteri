@@ -1,5 +1,8 @@
 import { icon } from './alfa-chart-ui.mjs?v=5';
 const $ = id => document.getElementById(id);
+const shortTypes = { horizontal: 'Yatay', vertical: 'Dikey', trend: 'Trend', ray: 'Işın', arrow: 'Ok',
+  rectangle: 'Dikdörtgen', brush: 'Fırça', fibonacci: 'Fibonacci', text: 'Metin', label: 'Etiket',
+  long: 'Long', short: 'Short', ruler: 'Ölçüm' };
 export class ObjectTree {
   constructor(engine, names) {
     this.engine = engine; this.names = names; this.collapsed = new Set(); this.abort = new AbortController();
@@ -26,16 +29,32 @@ export class ObjectTree {
   }
   row(drawing, level, ordered) {
     const e = this.engine, row = document.createElement('div'); row.className = 'object-tree-row' + (drawing.hidden ? ' object-hidden' : '');
-    row.dataset.objectId = drawing.id; row.setAttribute('role', 'treeitem'); row.tabIndex = 0;
+    row.dataset.objectId = drawing.id; row.dataset.objectType = drawing.type;
+    const states = [];
+    if (drawing.hidden) states.push('hidden');
+    if (drawing.locked) states.push('locked');
+    if (drawing.group) states.push('grouped');
+    if (e.selection.has(drawing.id)) states.push('selected');
+    row.dataset.objectState = states.join(' ');
+    row.setAttribute('role', 'treeitem'); row.tabIndex = 0;
     row.setAttribute('aria-selected', String(e.selection.has(drawing.id))); row.setAttribute('aria-level', level);
     row.setAttribute('aria-label', (drawing.name || this.names[drawing.type]) + (drawing.hidden ? ' · gizli' : '') + (drawing.locked ? ' · kilitli' : ''));
     const name = document.createElement('button'); name.type = 'button'; name.className = 'object-label'; name.dataset.objectAction = 'select';
     name.innerHTML = icon(drawing.type);
-    const text = document.createElement('span'); text.textContent = drawing.name || this.names[drawing.type]; name.append(text);
+    const text = document.createElement('span'); text.className = 'object-name';
+    const title = document.createElement('strong'); title.textContent = drawing.name || this.names[drawing.type];
+    const type = document.createElement('small'); type.className = 'object-type'; type.dataset.objectTypeBadge = '';
+    type.textContent = shortTypes[drawing.type] || this.names[drawing.type] || drawing.type;
+    text.append(title, type); name.append(text);
     name.title = 'Ctrl: çoklu seç · Shift: aralık · çift tık: adlandır';
     name.onclick = event => { event.stopPropagation(); this.select(drawing.id, event, ordered); };
     name.ondblclick = event => { event.stopPropagation(); e.rename(drawing.id); };
     row.append(name);
+    const badges = [drawing.hidden ? 'Gizli' : '', drawing.locked ? 'Kilitli' : '', drawing.group ? 'Grup' : ''].filter(Boolean);
+    if (badges.length) {
+      const state = document.createElement('span'); state.className = 'object-state'; state.dataset.objectStateBadge = '';
+      state.textContent = badges.join(' · '); row.append(state);
+    }
     for (const [action, glyph, label] of [['hide', drawing.hidden ? 'eyeOff' : 'eye', 'Göster/gizle'], ['lock', drawing.locked ? 'lock' : 'unlock', 'Kilitle/aç'], ['remove', 'delete', 'Sil']]) {
       const b = this.button(glyph, `${drawing.name || this.names[drawing.type]} · ${label}`, action, action === 'remove' && drawing.locked);
       b.onclick = event => { event.stopPropagation(); e.action(action, [drawing.id]); };
@@ -82,7 +101,10 @@ export class ObjectTree {
     list.replaceChildren(fragment); list.scrollTop = scroll;
     $('drawing-tree-count').textContent = e.history.doc.drawings.length;
     const selected = e.history.doc.drawings.filter(d => e.selection.has(d.id)), locked = selected.filter(d => d.locked).length;
-    $('tree-selection-status').textContent = selected.length ? `${selected.length} seçili${locked ? ` · ${locked} kilitli` : ''}` : 'Ctrl+tık: çoklu seç · üstteki nesne önde';
+    const status = selected.length ? `${selected.length} seçili${locked ? ` · ${locked} kilitli` : ''}` : 'Ctrl+tık: çoklu seç · üstteki nesne önde';
+    $('tree-selection-status').textContent = status;
+    $('tree-selection-status').dataset.treeBulkSummary = selected.length
+      ? `${status} · grupla / öne-arkaya al / sil` : 'Seçim yok';
     for (const id of ['tree-group', 'tree-ungroup', 'tree-front', 'tree-back', 'tree-remove']) $(id).disabled = !e.ready || !selected.length || selected.every(d => d.locked);
     $('tree-select-all').disabled = !e.ready || !e.history.doc.drawings.length;
     if (focusId && focused && !focused.isConnected) {

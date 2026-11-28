@@ -12,11 +12,11 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 78, 'alfa-charts.mjs': 129 },
+  'alfa-charts.html': { 'alfa-charts.css': 79, 'alfa-charts.mjs': 130 },
   'assets/alfa-charts.mjs': {
-    'alfa-right-panel.mjs': 4,
+    'alfa-right-panel.mjs': 5,
     'alfa-charts-data.mjs': 15,
-    'alfa-drawings.mjs': 25,
+    'alfa-drawings.mjs': 26,
     'alfa-watchlist.mjs': 19,
     'alfa-chart-studies.mjs': 16,
     'alfa-mtf.mjs': 5,
@@ -27,6 +27,7 @@ const expected = {
     'alfa-research.mjs': 6,
     'alfa-research-model.mjs': 4
   },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3 },
   'assets/alfa-watchlist.mjs': {
     'alfa-charts-data.mjs': 15,
     'alfa-watchlist-model.mjs': 13
@@ -52,10 +53,10 @@ const expected = {
 };
 
 const stale = [
-  'alfa-charts.mjs?v=128', 'alfa-charts.mjs?v=127', 'alfa-charts.mjs?v=126', 'alfa-charts.mjs?v=125', 'alfa-charts.mjs?v=124', 'alfa-charts.mjs?v=123', 'alfa-charts.mjs?v=122', 'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
-  'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
+  'alfa-charts.mjs?v=129', 'alfa-charts.mjs?v=128', 'alfa-charts.mjs?v=127', 'alfa-charts.mjs?v=126', 'alfa-charts.mjs?v=125', 'alfa-charts.mjs?v=124', 'alfa-charts.mjs?v=123', 'alfa-charts.mjs?v=122', 'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
+  'alfa-charts.css?v=78', 'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',
-  'alfa-drawings.mjs?v=24', 'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
+  'alfa-drawings.mjs?v=25', 'alfa-drawings.mjs?v=24', 'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
   'alfa-chart-studies.mjs?v=15', 'alfa-chart-studies.mjs?v=14',
   'alfa-watchlist.mjs?v=18', 'alfa-watchlist.mjs?v=17', 'alfa-watchlist.mjs?v=16', 'alfa-watchlist.mjs?v=15', 'alfa-watchlist.mjs?v=14', 'alfa-watchlist.mjs?v=13',
   'alfa-watchlist-model.mjs?v=12', 'alfa-watchlist-model.mjs?v=11', 'alfa-watchlist-model.mjs?v=10',
@@ -70,7 +71,8 @@ const stale = [
   'alfa-research.mjs?v=5', 'alfa-research.mjs?v=4',
   'alfa-research-sync.mjs?v=5', 'alfa-research-sync.mjs?v=4',
   'alfa-research-transport.mjs?v=3', 'alfa-research-transport.mjs?v=2',
-  'alfa-right-panel.mjs?v=3'
+  'alfa-right-panel.mjs?v=4', 'alfa-right-panel.mjs?v=3',
+  'alfa-object-tree.mjs?v=2', 'alfa-object-tree.mjs?v=1'
 ];
 
 test('anonymous quote modules are cache-busted at every import hop', () => {

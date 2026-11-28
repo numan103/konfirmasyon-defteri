@@ -93,7 +93,7 @@ const measure = page => page.evaluate(() => {
     watchlist: rect('#watchlist'),
     manager: rect('#drawing-manager'),
     tree: rect('#drawing-objects'),
-    properties: rect('#drawing-settings') || rect('#drawing-selected-name'),
+    properties: rect('#drawing-properties'),
     chartVisibleBehindPanel: (() => {
       const c = document.querySelector('#chart')?.getBoundingClientRect(), m = document.querySelector('#drawing-manager')?.getBoundingClientRect();
       if (!c || !m || getComputedStyle(document.querySelector('#drawing-manager')).display === 'none') return null;
@@ -106,7 +106,8 @@ const measure = page => page.evaluate(() => {
     typeBadges: document.querySelectorAll('[data-object-type]').length,
     stateBadges: document.querySelectorAll('[data-object-state]').length,
     bulkLabels: [...document.querySelectorAll('.object-tree-tools button')].map(b => b.getAttribute('aria-label') || b.title),
-    propertiesOpen: document.querySelector('#drawing-settings')?.hidden === false,
+    propertiesOpen: document.querySelector('#drawing-properties')?.hidden === false &&
+      !!document.querySelector('#drawing-properties')?.getClientRects().length,
     advancedOpen: document.querySelector('#drawing-advanced')?.open === true,
     horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - window.innerWidth)
   };
