@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 
 export function initRightPanel({
   getSymbol, getInterval, getBars, getAlarms, alarmLabel,
-  openAlarms, openObjectTree, getDrawings, runScript, storageKey
+  openAlarms, openObjectTree, getDrawings, runScript, storageKey, onReset
 }) {
   const code = $('script-code');
   const output = $('script-output');
@@ -65,9 +65,13 @@ export function initRightPanel({
   $('right-object-open').addEventListener('click', openObjectTree);
   $('script-run').addEventListener('click', execute);
   $('script-reset').addEventListener('click', () => {
+    // A run started before the reset must never repaint the chart afterwards.
+    ++lastRun;
     code.value = DEFAULT_SCRIPT;
     saveCode(code.value);
+    currentResult = null;
     setOutput('Örnek script geri yüklendi.', 'ok');
+    onReset?.();
   });
   code.value = readSavedCode();
 

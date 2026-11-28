@@ -12,8 +12,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 119 },
+  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 120 },
   'assets/alfa-charts.mjs': {
+    'alfa-right-panel.mjs': 4,
     'alfa-charts-data.mjs': 15,
     'alfa-drawings.mjs': 24,
     'alfa-watchlist.mjs': 17,
@@ -51,7 +52,7 @@ const expected = {
 };
 
 const stale = [
-  'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
+  'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
   'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',
   'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
@@ -68,7 +69,8 @@ const stale = [
   'alfa-research-model.mjs?v=3', 'alfa-research-model.mjs?v=2',
   'alfa-research.mjs?v=5', 'alfa-research.mjs?v=4',
   'alfa-research-sync.mjs?v=5', 'alfa-research-sync.mjs?v=4',
-  'alfa-research-transport.mjs?v=3', 'alfa-research-transport.mjs?v=2'
+  'alfa-research-transport.mjs?v=3', 'alfa-research-transport.mjs?v=2',
+  'alfa-right-panel.mjs?v=3'
 ];
 
 test('anonymous quote modules are cache-busted at every import hop', () => {

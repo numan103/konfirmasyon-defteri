@@ -18,7 +18,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=4';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=11';
 import { initMultiChart } from './alfa-multichart.mjs?v=10';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=3';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=4';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -84,6 +84,7 @@ const syncGate = syncSession ? createMessageGate({
 hydrateIcons();
 let studiesUI = null, watchlist = null, publicStudies = null, multiChart = null, rightPanel = null, pricePrecisionKey = '';
 const scriptState = { runs: 0, lastResult: null, error: null };
+let scriptGeneration = 0;
 const SCRIPT_CODE_KEY = 'alfa-script-code:v1';
 const CHART_SHARE_ENDPOINT = '/api/edu-shared?kind=chart';
 const SHARE_BRANDING = 'A · alfa charts';
@@ -2819,14 +2820,17 @@ studiesUI = new ChartStudies({ indicators, catalog: INDICATOR_CATALOG, managers:
 async function runUserStudy(code) {
   const allBars = seriesBars?.length ? seriesBars : history;
   const bars = allBars.slice(-600);
+  const generation = scriptGeneration;
   try {
     const result = await runSandboxedScript({ code, bars, startIndex: Math.max(0, allBars.length - bars.length) });
+    if (generation !== scriptGeneration) return result;
     paintCustomScript(result, bars);
     scriptState.runs += 1;
     scriptState.lastResult = result;
     scriptState.error = null;
     return result;
   } catch (error) {
+    if (generation !== scriptGeneration) throw error;
     scriptState.error = error.message;
     scriptState.lastResult = { ok: false, error: error.message };
     clearCustomScriptSeries();
@@ -2843,7 +2847,13 @@ rightPanel = initRightPanel({
   openObjectTree: () => { drawings.manager.hidden = false; drawings.updatePanel(); },
   getDrawings: () => drawings.history.doc.drawings || [],
   runScript: runUserStudy,
-  storageKey: SCRIPT_CODE_KEY
+  storageKey: SCRIPT_CODE_KEY,
+  onReset: () => {
+    ++scriptGeneration;
+    clearCustomScriptSeries();
+    scriptState.lastResult = null;
+    scriptState.error = null;
+  }
 });
 function openScriptEditor() {
   if (workspace.classList.contains('no-list')) toggleList(true);
