@@ -81,7 +81,7 @@ try {
       toolsInSheet: document.querySelector('#mobile-tools-sheet')?.contains(document.querySelector('#drawing-tools')),
       toolButtonCount: document.querySelectorAll('#drawing-tools button').length,
       allToolGroups: document.querySelectorAll('#mobile-all-tools [data-group]').length,
-      allToolButtons: document.querySelectorAll('#mobile-all-tools [data-tool]').length,
+      allToolButtons: document.querySelectorAll('#mobile-all-tools [data-tool]:not([data-group])').length,
       chartLoadingHidden: document.querySelector('#chart-loading')?.hidden === true,
       dataState: document.querySelector('#chart-data-state')?.dataset.state || '',
       menuButtons: document.querySelectorAll('#mobile-menu-sheet .menu-grid button').length,
