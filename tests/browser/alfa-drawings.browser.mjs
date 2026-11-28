@@ -111,6 +111,9 @@ async function handleDrag(id, handle, dx, dy) {
   await page.mouse.down(); await page.mouse.move(p.x + dx, p.y + dy, { steps: 10 }); await page.mouse.up();
 }
 const test = async (name, fn) => { await fn(); results.push({ name, passed: true }); console.log('PASS', name); };
+const openAdvanced = async () => {
+  if (!(await page.locator('#drawing-advanced').evaluate(n => n.open))) await page.locator('#drawing-advanced summary').click();
+};
 try {
   await page.goto(origin + '/alfa-charts.html?debug=1');
   await waitMarket('BTCUSDT', '1H');
@@ -199,6 +202,7 @@ try {
   });
   await test('Fibonacci settings add/remove levels, reverse, style and persist a template', async () => {
     await page.locator('#drawing-manage').click();
+    await openAdvanced();
     await page.locator('#fib-levels').fill('0, 0.382, 0.618, 0.705, 1, 1.618');
     await page.locator('#drawing-color').fill('#ffcc00');
     await page.locator('#drawing-width').fill('3');
@@ -261,7 +265,7 @@ try {
     const d = await lastDrawing();
     await page.locator('#drawing-manage').click();
     await page.locator(`#drawing-objects [data-object-id="${d.id}"]`).click();
-    await page.locator('#drawing-advanced summary').click();
+    await openAdvanced();
     await page.locator('#drawing-line-style').selectOption('dashed');
     await page.locator('#drawing-corner-radius').fill('12');
     await page.locator('#drawing-fill-color').fill('#123456');
