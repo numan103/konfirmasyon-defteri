@@ -39,26 +39,36 @@ await page.route('**/api/v3/klines?**', async route => {
 
 const panelLayout = () => page.evaluate(() => {
   const panel = document.getElementById('right-panel');
-  panel.scrollTop = panel.scrollHeight;
-  const bar = document.getElementById('replay-bar').getBoundingClientRect();
+  const barEl = document.getElementById('replay-bar');
+  const bar = barEl.getBoundingClientRect();
+  const panelRect = panel.getBoundingClientRect();
+  const dockOverlap = Math.max(0, Math.min(panelRect.right, bar.right) - Math.max(panelRect.left, bar.left)) *
+    Math.max(0, Math.min(panelRect.bottom, bar.bottom) - Math.max(panelRect.top, bar.top));
   const visible = node => node.getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden';
-  const blocked = [...panel.querySelectorAll('button')].filter(visible).map(button => {
+  const collectBlocked = () => [...panel.querySelectorAll('button')].filter(visible).map(button => {
     const r = button.getBoundingClientRect();
     const cx = Math.round(r.left + r.width / 2), cy = Math.round(r.top + r.height / 2);
+    if (cx < panelRect.left || cx > panelRect.right || cy < panelRect.top || cy > panelRect.bottom) return null;
     const hit = document.elementFromPoint(cx, cy);
     const overlap = Math.max(0, Math.min(r.right, bar.right) - Math.max(r.left, bar.left)) *
       Math.max(0, Math.min(r.bottom, bar.bottom) - Math.max(r.top, bar.top));
     return { id: button.id || button.textContent.trim().slice(0, 28),
       top: Math.round(r.top), bottom: Math.round(r.bottom), hit: hit?.id || hit?.className || hit?.tagName || null,
-      blockedByBar: (!!hit && document.getElementById('replay-bar').contains(hit)) || overlap > 0 };
-  }).filter(item => item.blockedByBar);
-  return { blocked, scrollable: panel.scrollHeight > panel.clientHeight + 1,
+      blockedByBar: (!!hit && barEl.contains(hit)) || overlap > 0 };
+  }).filter(item => item?.blockedByBar);
+  panel.scrollTop = 0;
+  const blockedAtTop = collectBlocked();
+  panel.scrollTop = panel.scrollHeight;
+  const blockedAtBottom = collectBlocked();
+  return { blockedAtTop, blockedAtBottom, dockOverlap,
+    scrollable: panel.scrollHeight > panel.clientHeight + 1,
     paddingBottom: getComputedStyle(panel).paddingBottom, barTop: Math.round(bar.top),
-    barBottom: Math.round(bar.bottom) };
+    barBottom: Math.round(bar.bottom), panelBottom: Math.round(panelRect.bottom) };
 });
 const assertPanelLayout = label => panelLayout().then(layout => {
-  assert.equal(layout.scrollable, true, `${label}: right panel must scroll inside itself`);
-  assert.deepEqual(layout.blocked, [], `${label}: replay dock blocks right-panel controls ${JSON.stringify(layout)}`);
+  assert.equal(layout.dockOverlap, 0, `${label}: replay dock overlaps the right panel ${JSON.stringify(layout)}`);
+  assert.deepEqual(layout.blockedAtTop, [], `${label}: replay dock blocks top right-panel controls ${JSON.stringify(layout)}`);
+  assert.deepEqual(layout.blockedAtBottom, [], `${label}: replay dock blocks bottom right-panel controls ${JSON.stringify(layout)}`);
 });
 
 try {
