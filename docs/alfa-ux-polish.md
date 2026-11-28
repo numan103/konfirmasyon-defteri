@@ -653,3 +653,129 @@ No alarm API, storage, notification engine, provider, order or analytics calcula
 - **Düzeltme:** `496e40a` ürün değişikliği; `de64323` ve `1630a23` test hizalamaları/güçlendirmeleri.
 - **Doğrulama:** Web QA 38/38, Mobile QA 14/14, nightly 48/48, unit 1239/1239; hepsi `MaxAttempts 1`, retry yok. Masaüstü penceresi `620×765 → 580×572`, oluşturma y`803 → 464`; telefon oluşturma y`1367 → 553`, yatay y`1176 → 346`.
 - **Risk:** Paylaşılan kod tüm gate’lerde doğrulandı; dış Telegram/webhook gönderimi yapılmadı, yalnızca anonim hata yolları denendi. Push, merge veya deploy yapılmadı; çıkış kapısı `BLOCKED / NO-GO`.
+
+---
+
+# UX Polish 5 — Object Tree, Properties ve sağ panel
+
+Status: **READY FOR REVIEW** — object-tree/properties/right-panel polish only. Release gate unchanged: `BLOCKED / NO-GO`.  
+Base: detached `1ed2a72` (UX Polish 4 complete). Local verification origin: `http://127.0.0.1:8832` (`alfa-charts.html?debug=1`, anonymous Chrome/Playwright).
+
+## Scope and guardrails
+
+Simplified desktop and phone object management without touching the drawing engine, document schema, storage keys or replay/undo semantics:
+
+- Object Tree: typed rows with separate name and type, explicit hidden/locked/grouped state badges, 40px desktop / 44px touch rows, grouped bulk controls with a readable selection summary, bounded scrollable list, stable top-of-list z-order hint.
+- Properties: dedicated `#drawing-properties` section with a visual separator, type label, quick style fields first, one collapsed `#drawing-advanced` details block for fine style/templates/coordinates/risk, and per-object unsaved-form drafts so switching selection does not lose edits.
+- Right panel: explicit `İzleme / Nesneler` mode switch. Objects mode hides alarm/data/script sections without changing chart width; every manager exit returns the panel to watch mode. Manager moved to the far right so `1132px` of the desktop chart stays visible.
+- Preserved: every existing control ID, `alfa-drawings:v1:*` storage, global palette, per-symbol documents, Fibonacci template flow, right-click/star actions, keyboard shortcuts and all UX Polish 1–4 invariants.
+- Not performed: push, merge, staging rebuild/deploy or production deploy. No real account/order data was used.
+- Shared code touched: `assets/alfa-charts.mjs`, `assets/alfa-charts.css`, `assets/alfa-drawings.mjs`, `assets/alfa-object-tree.mjs`, `assets/alfa-right-panel.mjs` and `alfa-charts.html`. This is called out as a cross-surface risk; all three final gates cover it.
+
+## Findings and fixes
+
+| Finding | Surface | Root cause | Fix |
+|---|---|---|---|
+| Manager covered `330px` of the chart at x`850–1180` and mixed tree/form in one scroll surface. | web | Absolute overlay was anchored beside the right rail and had no mode concept. | Manager is `300px` at x`1132–1432`; chart stays visible to x`1132`; tree and properties are distinct sections inside the same scrollable sheet. |
+| Rows showed only a name plus tiny icon buttons (`24×26` desktop, `28×44` touch), with hidden/locked only in `aria-label`. | web + mobile | One-line generic row rendered state implicitly. | Typed two-line rows, explicit `data-object-type`, `data-object-state`, visible Turkish type/state badges, `40px`/`44px` rows and `44×44` touch targets. |
+| Six bulk icon buttons had no action metadata or readable state summary. | web + mobile | Static toolbar with only `id`/title. | `data-tree-action` on every bulk control, `data-tree-bulk-summary` on the live status, and a section hint for Ctrl/Shift selection. |
+| Selecting a second object discarded unsaved style/coordinate edits from the first. | shared | The single shared form was repopulated from the document on every `updatePanel()`. | Per-object draft snapshots captured on selection change and restored on return; a successful apply clears that object’s draft and still produces one undo step. |
+| All fine-style, template, coordinate and risk controls crowded the first properties screen; selected form extended to y`1222` outside the `y64–834` panel. | web + mobile | Every field was primary. | Primary quick style first, advanced controls behind closed `#drawing-advanced`; form remains reachable by scrolling inside the panel. |
+| No clear right-panel hierarchy or return path from the manager. | web | Stacked sections plus a floating overlay only. | `İzleme / Nesneler` mode nav; objects mode hides other sections; `Grafiğe dön` and a hidden-attribute observer restore watch mode. |
+| Existing suites expected advanced controls to be visible on open and clicked an already-open details toggle. | shared tests | Stale assertions from the pre-collapse layout, not product regressions. | Suites now open `#drawing-advanced` only when closed; all control-count, template, coordinate and trust assertions were kept. |
+
+## Before / after screenshots
+
+| Surface | Before | After |
+|---|---|---|
+| Desktop object tree | <img src="ux-polish/object-tree-desktop-before.png" width="420" alt="Desktop object tree before polish"> | <img src="ux-polish/object-tree-desktop-after.png" width="420" alt="Desktop object tree after polish"> |
+| Desktop properties | <img src="ux-polish/properties-desktop-before.png" width="420" alt="Desktop properties before polish"> | <img src="ux-polish/properties-desktop-after.png" width="420" alt="Desktop properties after polish"> |
+| Phone object tree | <img src="ux-polish/object-tree-phone-before.png" width="260" alt="Phone object tree before polish"> | <img src="ux-polish/object-tree-phone-after.png" width="260" alt="Phone object tree after polish"> |
+| Landscape object tree | <img src="ux-polish/object-tree-landscape-before.png" width="420" alt="Landscape object tree before polish"> | <img src="ux-polish/object-tree-landscape-after.png" width="420" alt="Landscape object tree after polish"> |
+
+## Measurements
+
+| Metric | Before | After |
+|---|---:|---:|
+| Desktop manager x / width | 850 / 330px | 1132 / 300px |
+| Desktop chart visible left of manager | 850px | 1132px |
+| Desktop tree row height | 34px | 46px |
+| Desktop row target minimum | 24×26px | 28×30px |
+| Phone / landscape row target minimum | 28×44px | 44×44px |
+| Typed / state-badged rows | 0 / 0 | 6 / 6 |
+| Desktop tree scroll (client / content) | 238 / 238 | 278 / 311 |
+| Phone tree scroll (client / content) | 321 / 334 | 270 / 346 |
+| Landscape tree scroll (client / content) | 148 / 334 | 125 / 346 |
+| No-selection properties panel | absent | `270×65` at y`590`, visually separated |
+| Selected properties panel | form y`571–1222` (outside manager) | section y`590–937`, scrollable inside manager |
+| Advanced controls visible on open | all | 0 until `#drawing-advanced` is opened |
+| Right-panel modes | none | `İzleme / Nesneler`, chart width stays `1220px` |
+| Horizontal overflow (desktop / phone / landscape) | 0 / 0 / 0 | 0 / 0 / 0 |
+
+Raw data: `.qa-reports/ux-polish5/before/measurements.json` and `.qa-reports/ux-polish5/after/measurements.json`.
+
+## Tests
+
+All final browser runs used `-MaxAttempts 1` (no retries).
+
+| Check | Command / suite | Result |
+|---|---|---|
+| Test-first red state | `728692a` before product fixes | Expected failure: missing `data-object-type` on tree rows |
+| Syntax | `node --check` for changed JS/test scripts | PASS |
+| Cache versions | `node --test tests/cache-busting.test.mjs` | PASS; CSS `?v=79`, entry `?v=130`, drawings `?v=26`, object tree `?v=3`, right panel `?v=5` |
+| New UX regression | `node tests/browser/alfa-object-tree-ux.browser.mjs` | **11/11 PASS**, `pageErrors: []` |
+| Evidence capture | `node scripts/alfa-object-tree-ux-evidence.mjs` | exit 0, 4 screenshots per phase + measurements |
+| Existing focused suites | `alfa-object-tree-actions` 9/9, `alfa-drawings` 23/23, `alfa-right-panel-editor`, `alfa-mobile-drawing-pro` | PASS |
+| Unit | `node --test tests/*.test.mjs` | **1239 pass, 0 fail** |
+| Web QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **39/39 pass, 0 fail, retried=0** |
+| Mobile QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **15/15 pass, 0 fail, retried=0** |
+| Full nightly | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **49/49 pass, 0 fail, retried=0** |
+
+The first nightly attempt was interrupted by the background test server’s 3600s lifetime (`ERR_CONNECTION_REFUSED` after 34 packages); the server was restarted and the full nightly rerun passed 49/49 with no retries. Final QA reports: `.qa-reports/web-20261128-220654/`, `.qa-reports/mobile-20261128-221307/`, `.qa-reports/all-20261128-222242/`.
+
+The new suite covers real drawing creation → tree row, chart/selected-state sync, row hide/lock/copy/delete with undo, multi-select bulk actions and z-order, type-specific properties, collapsed advanced, unsaved settings across selection changes, one undoable style commit plus reload persistence, long-list scrolling, panel mode/return, phone `44px` targets and landscape bounds. Symbol/interval scope and reload persistence are additionally covered by `alfa-drawings`. No failing test was deleted to obtain green.
+
+## Commits
+
+| Commit | Description |
+|---|---|
+| `728692a` | `test(ux): add object tree and properties regressions` (red state) |
+| `0f12d6c` | `fix(ux): clarify object tree, properties and right panel modes` |
+| `0689a49` | `test(ux): align manager suites with collapsed advanced settings` |
+| `54600b9` | `test(ux): open advanced properties only when collapsed` |
+| final docs commit | UX Polish 5 report and committed before/after screenshots |
+
+## Changed files
+
+- `alfa-charts.html` — mode nav, restructured manager/property markup, CSS/entrypoint cache versions.
+- `assets/alfa-charts.css` — manager placement, typed rows, section separation, collapsed advanced, mode switching and phone/landscape target rules.
+- `assets/alfa-charts.mjs` — right-panel `closeObjectTree` wiring and module versions.
+- `assets/alfa-drawings.mjs` — per-object property drafts, type/status labels, field scoping and version bumps.
+- `assets/alfa-object-tree.mjs` — typed/state rows, badges and bulk summary metadata.
+- `assets/alfa-right-panel.mjs` — mode switch and manager-exit observer.
+- `scripts/alfa-qa-run.ps1` — registers `alfa-object-tree-ux` in Web QA and Mobile QA.
+- `tests/browser/alfa-object-tree-ux.browser.mjs` — new deterministic 11-test suite.
+- `scripts/alfa-object-tree-ux-evidence.mjs` — before/after screenshots and measurements.
+- `tests/browser/alfa-drawings.browser.mjs`, `tests/browser/alfa-mobile-drawing-pro.browser.mjs` — stale advanced-control interactions aligned without weakening assertions.
+- `tests/cache-busting.test.mjs` — current/stale cache guards updated.
+- `docs/ux-polish/object-tree-*.png`, `docs/ux-polish/properties-desktop-*.png` — committed before/after evidence.
+
+No drawing engine, model, store, palette, alarm, replay or order file was modified.
+
+## Remaining issues / risks
+
+1. `assets/alfa-charts.mjs` and `assets/alfa-charts.css` are shared across surfaces. The manager and mode changes are exercised by desktop, phone and landscape in all three final gates, but remain cross-surface changes.
+2. Fine style, templates, coordinates and advanced risk controls now start inside `#drawing-advanced`; automation and users must open the details element. The original controls and validation paths are unchanged.
+3. Unsaved drafts live only in the current page session; a hard reload before `Tamam` still restores the persisted document. This is intentional and was not expanded into a new storage schema.
+4. In objects mode the manager overlays the right-panel mode nav; `Grafiğe dön` is the visible return path and is wired to restore watch mode. Chart width does not change in either mode.
+5. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
+
+## Kısa Türkçe rapor
+
+- **Bulgu:** Nesne ağacında tip/durum ayrımı yoktu, satır ve bulk hedefleri küçüktü, özellik formu ağaçla aynı yüzeyde taşıyordu ve sağ panelde net bir nesne/izleme geçişi yoktu.
+- **Yüzey:** shared (web + mobile); ana dosyalar `assets/alfa-drawings.mjs`, `assets/alfa-object-tree.mjs`, `assets/alfa-right-panel.mjs`, `assets/alfa-charts.css`.
+- **Kök neden:** Tek satırlık jenerik ağaç, tek paylaşımlı form ve yüzen panel modu olmayan sağ panel; seçim değişince form değerleri sıfırlanıyordu.
+- **Regresyon testi:** `tests/browser/alfa-object-tree-ux.browser.mjs` — 11/11 PASS; kırmızı durum `728692a`.
+- **Düzeltme:** `0f12d6c` ürün değişikliği; `0689a49` ve `54600b9` test hizalamaları.
+- **Doğrulama:** Web QA 39/39, Mobile QA 15/15, nightly 49/49, unit 1239/1239; hepsi `MaxAttempts 1`, retry yok. Masaüstü paneli x`850 → 1132`, görünür grafik `850 → 1132px`; satır yüksekliği `34 → 46px`, dokunmatik hedefler `44×44`, tip/durum rozetleri `0 → 6`.
+- **Risk:** Paylaşılan kod üç gate’te de doğrulandı; gelişmiş alanlar artık kapalı bir bölümde, seçim öncesi kaydedilmemiş form değerleri sayfa oturumuna özel. Push, merge veya deploy yapılmadı; çıkış kapısı `BLOCKED / NO-GO`.
