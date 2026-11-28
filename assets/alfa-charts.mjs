@@ -204,7 +204,8 @@ if (isMobile) {
     const entry = SHEETS.find(item => item.className === className);
     entry?.toggle?.setAttribute('aria-expanded', 'true');
     $(entry?.sheetId)?.setAttribute('aria-hidden', 'false');
-    if (className === 'tools-open') syncMobileTools();
+    // Every entry starts at the favorites-first root; a category is a drill-down.
+    if (className === 'tools-open') renderMobileTools();
     if (className === 'timeframes-open') renderMobileTimeframes();
     if (className === 'menu-open') { syncMobileStatus(); syncFeatureMenu(); }
     if (className === 'share-open') syncShareCapabilities();
@@ -219,6 +220,9 @@ if (isMobile) {
   };
   const toolLabel = tool => MOBILE_TOOL_LABELS[tool] || TOOLS[tool]?.[1] || tool;
   const allTools = $('mobile-all-tools');
+  const frequentToolsBox = $('mobile-frequent-tools');
+  const frequentHead = $('mobile-frequent-head');
+  const frequentCount = $('mobile-frequent-count');
   const toolsTitle = $('mobile-tools-title');
   const toolsSectionTitle = $('mobile-tools-section-title');
   const toolsCount = $('mobile-tools-count');
@@ -228,6 +232,10 @@ if (isMobile) {
     if (!mobileToolsReady || !allTools) return;
     let active = 'cursor', ready = false;
     try { active = drawings.tool || 'cursor'; ready = !!drawings.ready; } catch {}
+    frequentToolsBox?.querySelectorAll('button[data-tool]').forEach(button => {
+      button.disabled = !ready;
+      button.setAttribute('aria-pressed', String(button.dataset.tool === active));
+    });
     allTools.querySelectorAll('button[data-tool]:not([data-group])').forEach(button => {
       button.disabled = !ready;
       button.setAttribute('aria-pressed', String(button.dataset.tool === active));
@@ -243,6 +251,22 @@ if (isMobile) {
       }
       button.setAttribute('aria-pressed', String(group.tools.includes(active)));
     });
+  }
+  function renderFrequentTools() {
+    if (!frequentToolsBox) return;
+    frequentToolsBox.replaceChildren();
+    let favs = [];
+    try { favs = drawings?.favs?.slice() || []; } catch {}
+    if (frequentCount) frequentCount.textContent = favs.length ? `${favs.length} araç` : 'Favori yok';
+    if (!favs.length) {
+      const empty = document.createElement('p');
+      empty.className = 'mobile-frequent-empty';
+      empty.textContent = 'Favori araç yok · Uzun basılan araç favorilere eklenir';
+      frequentToolsBox.append(empty);
+    } else {
+      favs.forEach(tool => frequentToolsBox.append(makeMobileToolButton(tool)));
+    }
+    syncMobileTools();
   }
   function makeMobileToolButton(tool) {
     const button = document.createElement('button');
@@ -264,6 +288,8 @@ if (isMobile) {
   function renderMobileTools(group = null) {
     if (!allTools) return;
     allTools.replaceChildren();
+    if (frequentHead) frequentHead.hidden = !!group;
+    if (frequentToolsBox) frequentToolsBox.hidden = !!group;
     if (toolsBack) toolsBack.hidden = !group;
     if (toolsTitle) toolsTitle.textContent = group ? group.name : 'Çizim araçları';
     if (toolsSectionTitle) toolsSectionTitle.textContent = group ? 'Araçlar' : 'Kategoriler';
@@ -288,10 +314,12 @@ if (isMobile) {
     syncMobileTools();
   }
   renderMobileTools();
-  queueMicrotask(() => { mobileToolsReady = true; syncMobileTools(); });
+  // The drawing engine is constructed later in the module; render favorites
+  // after evaluation so its persisted list is available on first paint.
+  queueMicrotask(() => { mobileToolsReady = true; renderFrequentTools(); syncMobileTools(); });
   toolsBack?.addEventListener('click', () => renderMobileTools());
+  document.addEventListener('alfa-drawings-favorites-changed', renderFrequentTools);
 
-  $('mobile-tools-slot')?.append($('drawing-tools'));
   toolsToggle?.addEventListener('click', () => {
     if (document.body.classList.contains('tools-open')) closeSheets();
     else openSheet('tools-open');
@@ -2426,7 +2454,7 @@ function toggleList(show) {
   $('menu-watchlist')?.setAttribute('aria-pressed', String(show));
 }
 $('list-toggle').addEventListener('click', () => toggleList(workspace.classList.contains('no-list')));
-toggleList(!matchMedia('(max-width:600px)').matches);
+toggleList(!matchMedia('(max-width:600px), (max-width:932px) and (max-height:500px) and (orientation:landscape)').matches);
 if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
 $('fullscreen').addEventListener('click', async () => {
   try {

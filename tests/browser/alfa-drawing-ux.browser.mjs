@@ -191,10 +191,12 @@ try {
     assert.ok(dark.bg.length === 3 && dark.bg.every(v => v <= 90), `dark FAB must use the dark palette: ${dark.bg}`);
     assert.ok(dark.fg.length === 3 && dark.fg.every(v => v >= 180), `dark FAB needs a light icon: ${dark.fg}`);
     await phone.evaluate(() => document.body.classList.add('mobile-light'));
+    await phone.waitForTimeout(180); // button colors transition for 120ms
     const light = await colors();
     assert.ok(light.bg.length === 3 && light.bg.every(v => v >= 200), `light theme FAB must adapt: ${light.bg}`);
     assert.ok(light.fg.length === 3 && light.fg.every(v => v <= 90), `light theme FAB needs a dark icon: ${light.fg}`);
     await phone.evaluate(() => document.body.classList.remove('mobile-light'));
+    await phone.waitForTimeout(180);
 
     const strip = await rect(phone, '#mobile-market-strip');
     const fab = await rect(phone, '#mobile-draw-fab');

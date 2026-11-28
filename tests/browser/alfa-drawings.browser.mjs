@@ -64,7 +64,9 @@ async function selectTool(type, target = page, touch = false) {
       await target.locator('#menu-tools').tap();
       await target.waitForFunction(() => document.body.classList.contains('tools-open'), null, { timeout: 5000 });
     }
-    const direct = target.locator(`#mobile-all-tools [data-tool="${type}"]`);
+    // Group buttons also carry data-tool for their mirrored icon; exclude them
+    // so the root view does not look like the tool is already reachable.
+    const direct = target.locator(`#mobile-all-tools [data-tool="${type}"]:not([data-group])`);
     if (!(await direct.count())) {
       await target.locator(`#mobile-all-tools [data-group="${groups[type]}"]`).tap();
       await direct.waitFor({ state: 'visible' });
