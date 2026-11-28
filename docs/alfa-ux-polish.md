@@ -529,3 +529,127 @@ No watchlist/search engine, provider, localStorage/cloud schema, order or analyt
 - **Düzeltme:** `6c0ed2d`, `d3a86ad`, `3af63d5`; test hizalamaları `1d89d81`, `2020754`, `7b19d37`, `8b61151`.
 - **Doğrulama:** Web QA 37/37, Mobile QA 13/13, nightly 47/47, unit 1239/1239; hepsi `MaxAttempts 1`, retry yok.
 - **Risk:** Paylaşılan `onSelect` mobil kapanışı tüm gate’lerde doğrulandı; bayrak/silme artık satır menüsünde. Push, merge veya deploy yapılmadı; çıkış kapısı `BLOCKED / NO-GO`.
+
+# UX Polish 4 — Local alarm creation and management (desktop + mobile)
+
+Date: 2026-11-28  
+Status: **READY FOR REVIEW** — local alarm UX polish only. Release gate is unchanged: `BLOCKED / NO-GO`.  
+Base: detached `d5b9574` (UX Polish 3 complete). Local verification origin: `http://127.0.0.1:8832` (`alfa-charts.html?debug=1`, anonymous Chrome/Playwright).
+
+## Scope and guardrails
+
+Simplified local alarm creation/management without changing the alarm engine, storage schema or notification logic:
+
+- Desktop: compact `580px` modal; primary symbol, condition, price, repeat and create; secondary sound, permission, Telegram, webhook, note, volume, test sound and percentage behind one advanced section; short visible local-scope warning; full trust text still available in a collapsed details block; clearer saved-list heading and grouped row actions.
+- Mobile: basics first, advanced collapsible, `44×44` primary/row/footer targets, `16px` text inputs so focus does not zoom, price/create reachable in a keyboard-sized viewport, no portrait/landscape horizontal overflow, and no change to chart menu/FAB hit targets when the dialog closes.
+- Preserved: all existing control IDs, `alfa-alarms:v1:*` / settings / history / mute keys, six condition values, sound/repeat options, notification API paths and Telegram/webhook error strings. `aria-describedby="alarm-scope"` remains on the form.
+- Not performed: push, merge, staging rebuild, production deploy, framework/provider addition, push notification or external Telegram/webhook delivery.
+- Shared code touched: `assets/alfa-charts.mjs` (dialog markup and manager wiring) and `assets/alfa-charts.css` (desktop + phone/landscape rules). This is called out as a cross-surface risk below; all three final gates cover it.
+
+## Findings and fixes
+
+| Finding | Surface | Root cause | Fix |
+|---|---|---|---|
+| Desktop dialog was `620×765`, the scope card occupied `191px`, and the create button sat at y`803`. | web | Every field was treated as primary in a flat form. | Primary-first `580×572` dialog with a `542×193` two-column primary grid; create moved to y`464`; scope card reduced to `75px`. |
+| Sound, percentage, note, volume, test sound, Telegram, webhook and permission crowded the first screen. | web + mobile | Legacy fieldset layout exposed all secondary controls immediately. | One `#alarm-advanced` details section, closed by default; all original controls and option counts remain reachable after `#alarm-advanced-toggle`. |
+| Phone create was at y`1367` and price at y`636`; landscape create was at y`1176` and price at y`461`. | mobile | Long trust card plus vertically stacked fields pushed primary actions far below the fold. | Phone create y`553` / price y`500`; landscape four-column grid with create y`346` / price y`296`; both remain inside the viewport. |
+| Full scope text was visually heavy, but removing it would break the trust contract. | shared | The long explanation was rendered in full on first open. | Short visible warning (`Yalnızca bu sekme açıkken · 7/24 sunucu alarmı değildir`) plus `#alarm-scope-details` containing the unchanged full text; form still points to `#alarm-scope`. |
+| Saved alarms had an unlabeled list and mixed inline actions. | web + mobile | No list hierarchy and no grouped action region. | `.alarm-list-head` with count/symbol, `.alarm-row` with metadata, and grouped edit/toggle/mute/test/delete buttons; phone/landscape row and footer targets are `44×44`. |
+| Existing alarm suites required all advanced controls to be visible on open. | shared tests | Stale assertions from the pre-collapse layout, not product regressions. | Suites now open `#alarm-advanced` before interacting; trust text and control-count assertions were kept, not weakened. |
+| Channel failures needed an anonymous, no-delivery proof. | shared tests | Earlier checks covered denied browser permission and absence of external writes, but not explicit error feedback. | New intercepted failure test asserts `Alarm webhook’u gönderilemedi` after a mocked `500`, and `Telegram alarmı için giriş gerekli` for the guest with no token; no real delivery request left the browser. |
+
+## Before / after screenshots
+
+| Surface | Before | After |
+|---|---|---|
+| Desktop alarm manager | <img src="ux-polish/alarm-desktop-before.png" width="420" alt="Desktop alarm dialog before polish"> | <img src="ux-polish/alarm-desktop-after.png" width="420" alt="Desktop alarm dialog after polish"> |
+| Desktop advanced settings | not grouped | <img src="ux-polish/alarm-desktop-advanced-after.png" width="420" alt="Desktop advanced alarm settings after polish"> |
+| Phone alarm manager | <img src="ux-polish/alarm-phone-before.png" width="260" alt="Phone alarm dialog before polish"> | <img src="ux-polish/alarm-phone-after.png" width="260" alt="Phone alarm dialog after polish"> |
+| Phone advanced settings | not grouped | <img src="ux-polish/alarm-phone-advanced-after.png" width="260" alt="Phone advanced alarm settings after polish"> |
+| Phone keyboard-sized viewport | create below the fold (y`1367`) | <img src="ux-polish/alarm-phone-keyboard-after.png" width="260" alt="Phone alarm price and create visible with keyboard-sized viewport"> |
+| Landscape alarm manager | <img src="ux-polish/alarm-landscape-before.png" width="420" alt="Landscape alarm dialog before polish"> | <img src="ux-polish/alarm-landscape-after.png" width="420" alt="Landscape alarm dialog after polish"> |
+
+## Measurements
+
+| Metric | Before | After |
+|---|---:|---:|
+| Desktop dialog | 620×765 | 580×572 |
+| Desktop create button y | 803 | 464 |
+| Desktop scope card height | 191px | 75px |
+| Phone price / create y | 636 / 1367 | 500 / 553 |
+| Phone scope card height | 219px | 103px |
+| Landscape price / create y | 461 / 1176 | 296 / 346 |
+| Landscape scope card height | 157px | 92px |
+| Advanced controls visible on open | 8 | 0 (8 reachable after toggle) |
+| Phone text inputs | crowded small fields | 16px, no focus zoom |
+| Phone advanced toggle / create | absent / 82×44 | 362×44 / 132×44 |
+| Phone / landscape horizontal overflow | 0 / 0 | 0 / 0 |
+| Chart menu and drawing FAB after dialog close | reachable | reachable, unchanged geometry |
+
+Raw data: `.qa-reports/ux-polish4/before/measurements.json` and `.qa-reports/ux-polish4/after/measurements.json`. The keyboard-sized check uses a `390×480` viewport and asserts that price and create stay within it.
+
+## Tests
+
+All final browser runs used `-MaxAttempts 1` (no retries).
+
+| Check | Command / suite | Result |
+|---|---|---|
+| Test-first red state | `5f63e48` before product fixes | Expected failure: `desktop: missing primary condition` |
+| Syntax | `node --check` for changed JS/test scripts | PASS |
+| Cache versions | `node --test tests/cache-busting.test.mjs` | PASS; CSS `?v=78`, entry `?v=129`, watchlist `?v=19` |
+| New UX regression | `node tests/browser/alfa-alarm-ux.browser.mjs` | **8/8 PASS**, `pageErrors: []` |
+| Evidence capture | `node scripts/alfa-alarm-ux-evidence.mjs` | exit 0, 4 screenshots per phase + measurements |
+| Existing alarm suites | `alfa-alarm-management` 8/8, `alfa-workspace`, `alfa-chart-scope`, `alfa-mobile-alarm-trust` | PASS |
+| Unit | `node --test tests/*.test.mjs` (via final gates) | **1239 pass, 0 fail** |
+| Web QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **38/38 pass, 0 fail, retried=0** |
+| Mobile QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1` | **14/14 pass, 0 fail, retried=0** |
+| Full nightly | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **48/48 pass, 0 fail, retried=0** |
+
+Final QA reports:
+
+- `.qa-reports/web-20261128-171901/`
+- `.qa-reports/mobile-20261128-172524/`
+- `.qa-reports/all-20261128-172846/`
+
+The new UX suite covers create, condition/price/repeat edit, enable/disable, delete, reload persistence, storage-failure rollback with no false success, open-tab scope text, denied notification permission, intercepted channel failures, desktop/mobile list parity, phone targets/keyboard access and landscape bounds. No failing test was deleted to obtain green.
+
+## Commits
+
+| Commit | Description |
+|---|---|
+| `5f63e48` | `test(ux): add alarm experience regressions` (red state) |
+| `496e40a` | `fix(ux): compact primary-first alarm dialog with collapsed advanced` |
+| `de64323` | `test(qa): align alarm suites with collapsed advanced settings` |
+| `1630a23` | `test(qa): assert honest alarm channel failures` |
+| final docs commit | UX Polish 4 report and committed before/after screenshots |
+
+## Changed files
+
+- `alfa-charts.html` — CSS/entrypoint cache versions.
+- `assets/alfa-charts.mjs` — primary-first alarm dialog markup, grouped rows, advanced/trust collapse and permission wiring.
+- `assets/alfa-charts.css` — compact desktop form, collapsed sections, list hierarchy and phone/landscape target rules.
+- `scripts/alfa-qa-run.ps1` — registers `alfa-alarm-ux` in Web QA and Mobile QA.
+- `tests/browser/alfa-alarm-ux.browser.mjs` — new deterministic 8-test desktop/phone/landscape suite.
+- `scripts/alfa-alarm-ux-evidence.mjs` — before/after screenshots and layout measurements.
+- `tests/browser/alfa-alarm-management.browser.mjs`, `tests/browser/alfa-workspace.browser.mjs`, `tests/browser/alfa-chart-scope.browser.mjs`, `tests/browser/alfa-mobile-alarm-trust.browser.mjs` — stale advanced-control assertions aligned without weakening trust checks.
+- `tests/cache-busting.test.mjs` — updated current/stale version guards.
+- `docs/ux-polish/alarm-*.png` — committed before/after evidence.
+
+No alarm API, storage, notification engine, provider, order or analytics calculation file was modified.
+
+## Remaining issues / risks
+
+1. `assets/alfa-charts.mjs` and `assets/alfa-charts.css` are shared across surfaces. The compact dialog is exercised by desktop, phone and landscape in all three final gates, but it remains a cross-surface change.
+2. Advanced controls now start inside `#alarm-advanced`; automation must open the details element before interacting. The full trust text remains present in `#alarm-scope-details` and is not removed.
+3. No real Telegram or webhook delivery was performed. Guest/no-token and intercepted `500` error paths were asserted anonymously; external provider behavior is unchanged and unverified by design.
+4. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
+
+## Kısa Türkçe rapor
+
+- **Bulgu:** Alarm penceresi tüm alanları aynı anda gösteriyordu; masaüstü gereksiz yere uzundu, telefonda ve yatay ekranda fiyat/oluştur aşağıda kalıyordu, güven metni alanı kaplıyordu ve liste/düzenleme ayrımı zayıftı.
+- **Yüzey:** shared (web + mobile); anahtar dosyalar `assets/alfa-charts.mjs` ve `assets/alfa-charts.css`.
+- **Kök neden:** Düz alan hiyerarşisi ve uzun kapsam kartı, ikincil ayarları birinci ekrana sıkıştırmıştı.
+- **Regresyon testi:** `tests/browser/alfa-alarm-ux.browser.mjs` — 8/8 PASS; kırmızı durum `5f63e48`.
+- **Düzeltme:** `496e40a` ürün değişikliği; `de64323` ve `1630a23` test hizalamaları/güçlendirmeleri.
+- **Doğrulama:** Web QA 38/38, Mobile QA 14/14, nightly 48/48, unit 1239/1239; hepsi `MaxAttempts 1`, retry yok. Masaüstü penceresi `620×765 → 580×572`, oluşturma y`803 → 464`; telefon oluşturma y`1367 → 553`, yatay y`1176 → 346`.
+- **Risk:** Paylaşılan kod tüm gate’lerde doğrulandı; dış Telegram/webhook gönderimi yapılmadı, yalnızca anonim hata yolları denendi. Push, merge veya deploy yapılmadı; çıkış kapısı `BLOCKED / NO-GO`.
