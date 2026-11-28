@@ -557,6 +557,9 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
 #watch-rows{flex-shrink:0}
 .symbol-dialog{width:min(560px,calc(100vw - 24px))}
 .symbol-dialog .dialog-content{max-height:min(620px,70dvh);overflow:auto}
+.chart-dialog.symbol-dialog .dialog-content{display:flex;flex-direction:column;overflow:hidden}
+.chart-dialog.symbol-dialog #symbol-results{flex:1 1 auto;min-height:0;max-height:none;overflow:auto}
+.chart-dialog.symbol-dialog .menu-note{flex:none;margin:0 0 2px;padding:0 8px}
 .symbol-dialog .dialog-header{padding-bottom:8px}
 .symbol-dialog .study-search{margin:0 0 10px}
 .symbol-search-primary input{font-size:13px!important}

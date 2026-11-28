@@ -55,6 +55,32 @@ const targets = (label, items, min = 44) => {
     assert.ok(item.w >= min && item.h >= min, `${label}: small target ${item.selector} ${item.w}x${item.h}`);
   }
 };
+const pickerLayout = page => page.evaluate(() => {
+  const rect = el => {
+    if (!el) return null;
+    const b = el.getBoundingClientRect();
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom), left: Math.round(b.left), right: Math.round(b.right) };
+  };
+  const dialog = document.querySelector('.symbol-dialog');
+  const content = document.querySelector('.symbol-dialog .dialog-content');
+  const results = document.querySelector('#symbol-results');
+  const note = [...document.querySelectorAll('.symbol-dialog .menu-note')].at(-1);
+  return {
+    viewport: { w: innerWidth, h: innerHeight },
+    dialog: rect(dialog), content: rect(content), results: rect(results), note: rect(note),
+    contentScrollable: content ? content.scrollHeight > content.clientHeight + 1 : false,
+    resultsScrollable: results ? results.scrollHeight > results.clientHeight + 1 : false
+  };
+});
+const assertPickerLayout = (label, m) => {
+  assert.ok(m.dialog && m.content && m.results && m.note, `${label}: picker geometry incomplete`);
+  assert.ok(m.dialog.top >= 0 && m.dialog.left >= 0 && m.dialog.bottom <= m.viewport.h + 1 &&
+    m.dialog.right <= m.viewport.w + 1, `${label}: dialog outside viewport ${JSON.stringify(m)}`);
+  assert.equal(m.resultsScrollable, true, `${label}: result list must scroll inside itself`);
+  assert.ok(m.note.bottom <= m.content.bottom + 1, `${label}: footer outside scroll content ${JSON.stringify(m)}`);
+  assert.ok(m.note.bottom <= m.dialog.bottom + 1, `${label}: footer outside dialog ${JSON.stringify(m)}`);
+  assert.ok(m.note.bottom <= m.viewport.h + 1, `${label}: footer outside viewport ${JSON.stringify(m)}`);
+};
 const openPhoneWatchlist = async page => {
   await page.click('#mobile-menu-open');
   await page.waitForFunction(() => document.body.classList.contains('menu-open'), null, { timeout: 5000 });
@@ -74,6 +100,9 @@ try {
   await test('desktop symbol search is compact, grouped and separated', async () => {
     await desktop.click('#watch-add');
     await desktop.waitForSelector('#symbol-query', { state: 'visible', timeout: 5000 });
+    await desktop.waitForFunction(() => document.querySelectorAll('#symbol-results .symbol-result').length > 0,
+      null, { timeout: 10000 });
+    assertPickerLayout('1440x900 picker', await pickerLayout(desktop));
     const metrics = await desktop.evaluate(() => {
       const box = document.querySelector('.symbol-dialog .dialog-content').getBoundingClientRect();
       return { w: Math.round(box.width), h: Math.round(box.height), vh: innerHeight,
@@ -303,6 +332,9 @@ try {
     if (await phone.evaluate(() => document.querySelector('.workspace').classList.contains('no-list'))) await openPhoneWatchlist(phone);
     await phone.click('#watch-add');
     await phone.waitForSelector('#symbol-query', { state: 'visible' });
+    await phone.waitForFunction(() => document.querySelectorAll('#symbol-results .symbol-result').length > 0,
+      null, { timeout: 10000 });
+    assertPickerLayout('390x844 picker', await pickerLayout(phone));
     await phone.fill('#symbol-query', 'XAG');
     await phone.selectOption('#symbol-venue', 'OANDA');
     await phone.click('#symbols-close');
@@ -327,6 +359,25 @@ try {
     assert.match(new URL(phone.url()).search, /symbol=BTCUSDT.*interval=15m|interval=15m.*symbol=BTCUSDT/);
   });
   await phoneContext.close();
+
+  await test('symbol picker footer stays visible at 1280x720', async () => {
+    const context = await seeded({ viewport: { width: 1280, height: 720 } });
+    try {
+      const page = await context.newPage();
+      page.on('pageerror', error => errors.push(`1280: ${error.message}`));
+      await page.goto(`${origin}/alfa-charts.html?debug=1&symbol=BTCUSDT&interval=15m`, { waitUntil: 'domcontentloaded' });
+      await ready(page);
+      await page.click('#watch-add');
+      await page.waitForSelector('#symbol-query', { state: 'visible', timeout: 5000 });
+      await page.waitForFunction(() => document.querySelectorAll('#symbol-results .symbol-result').length > 0,
+        null, { timeout: 10000 });
+      assertPickerLayout('1280x720 picker', await pickerLayout(page));
+      await page.click('#symbols-close');
+      await page.waitForFunction(() => !document.querySelector('dialog[open].symbol-dialog'));
+    } finally {
+      await context.close();
+    }
+  });
 
   const landscapeContext = await seeded({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 },
     deviceScaleFactor: 2, isMobile: true, hasTouch: true });
