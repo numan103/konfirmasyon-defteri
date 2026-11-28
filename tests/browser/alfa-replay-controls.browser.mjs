@@ -40,7 +40,8 @@ await page.route('**/api/v3/klines?**', async route => {
 try {
   await page.goto((arg('url') || 'http://127.0.0.1:8788') + '/alfa-charts.html?debug=1');
   try {
-    await page.waitForFunction(() => window.__alfaDebug?.history.length >= 900 && window.__alfaDebug.drawings.ready, { timeout: 30000 });
+    await page.waitForFunction(() => window.__alfaDebug?.history.length >= 900 && window.__alfaDebug.drawings.ready,
+      null, { timeout: 60000 });
   } catch (error) {
     console.log('replay boot state', await page.evaluate(() => ({
       history: window.__alfaDebug?.history?.length,

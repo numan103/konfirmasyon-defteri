@@ -17,7 +17,10 @@ const step=async(delta=1)=>{
   await page.waitForFunction(c=>window.__alfaDebug.replayClock!==c,clock);
 };
 const tester=async()=>page.locator('#paper-panel [data-filter="tester"]').click();
-const paper=async()=>page.locator('#paper-panel [data-filter="all"]').first().click();
+const paper=async()=>{
+  await page.locator('#paper-panel [data-filter="paper"]').click();
+  await page.locator('#paper-panel .paper-subnav [data-filter="all"]').click();
+};
 async function create(strategyId,direction){
   const price=await page.evaluate(()=>window.__alfaDebug.history.at(-1).close);
   await page.locator('#paper-panel [data-action="new"]').click();
