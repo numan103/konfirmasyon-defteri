@@ -1931,7 +1931,11 @@ function openTfPicker() {
 }
 renderTimeframes();
 watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => symbol,
-  onSelect: next => setActiveSymbol(next),
+  // Phones return to the chart after a pick; the timeframe is untouched.
+  onSelect: next => {
+    setActiveSymbol(next);
+    if (isMobile) toggleList(false);
+  },
   onHover: ref => prefetchMarket(ref, interval),
   getAccessToken: marketAccessToken,
   getLegacyCloud: owner => { try { return cloudSettings?.legacyWatchlist(owner) || null; } catch { return null; } },

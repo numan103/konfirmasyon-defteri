@@ -567,7 +567,7 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
 .study-tree-row>.object-label{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drawing-current-title{font-size:11px;color:#b4c9ed;padding:7px 0;overflow-wrap:anywhere}
 .object-tree-row:focus-visible{outline-offset:-2px}
-@media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){#symbol-search{width:26px;height:27px;padding:4px}#symbol-search .ui-icon{width:15px}.watch-remove{opacity:1}.selection-toolbar{max-width:calc(100% - 80px);overflow-x:auto;left:8px;right:auto;white-space:nowrap}.selection-toolbar>button{flex-shrink:0}#drawing-manager{width:310px}.object-tree-row>.object-label{font-size:10px}.import-file{flex-direction:column;align-items:flex-start}.import-file input{max-width:100%}.symbol-filters{gap:5px}.symbol-filters label{font-size:10px}.watchlist-import-dialog .dialog-content{padding:16px}.import-options{gap:5px}.import-options label{font-size:10px}}
+@media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){#symbol-search{width:26px;height:27px;padding:4px}#symbol-search .ui-icon{width:15px}.selection-toolbar{max-width:calc(100% - 80px);overflow-x:auto;left:8px;right:auto;white-space:nowrap}.selection-toolbar>button{flex-shrink:0}#drawing-manager{width:310px}.object-tree-row>.object-label{font-size:10px}.import-file{flex-direction:column;align-items:flex-start}.import-file input{max-width:100%}.symbol-filters{gap:5px}.symbol-filters label{font-size:10px}.watchlist-import-dialog .dialog-content{padding:16px}.import-options{gap:5px}.import-options label{font-size:10px}}
 @media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){.watch-head{padding:14px 12px 10px}.watch-head-actions>#watch-list-add{font-size:8px;padding:0 5px}.watch-lists{padding:0 8px 8px}.watch-group-head{padding:7px 9px}.watchlist-settings-dialog .dialog-content{padding:16px}.watch-settings-row label{min-width:100%}.watch-settings-buttons button{flex:1 1 45%}}
 
 /* TradingView-style phone shell: fixed viewport, compact top bar, dockable tools. */
@@ -767,7 +767,7 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   .mobile-tf-row svg,.menu-grid svg{fill:none}
   .mobile-tf-row [data-tf-fav][aria-pressed=true] svg{fill:currentColor}
   #watch-mobile-close{display:flex}
-  #watchlist{left:8px;right:8px;top:auto;bottom:calc(68px + env(safe-area-inset-bottom));width:auto;max-height:62dvh;z-index:50;border:1px solid #3a4a68;border-radius:16px;box-shadow:0 18px 60px #000b;transform:translateY(115%);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease}
+  #watchlist{left:8px;right:8px;top:auto;bottom:calc(80px + env(safe-area-inset-bottom));width:auto;max-height:60dvh;z-index:50;border:1px solid #3a4a68;border-radius:16px;box-shadow:0 18px 60px #000b;transform:translateY(115%);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease}
   body:not(.no-list) #watchlist{transform:none;opacity:1;pointer-events:auto}
   body.mobile-light .mobile-market-strip.strip-preview,body.mobile-light .menu-grid button,body.mobile-light .mobile-tf-row>[data-tf],body.mobile-light .mobile-tf-row>[data-tf-fav]{background:#e8eef8;border-color:#ccd7e8;color:#3d4d67}
 }
@@ -793,9 +793,14 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   .mobile-swipe-overlay span{font-size:9px;color:#8fa3c2}
   body.strip-preview .mobile-swipe-overlay{opacity:1}
   body.strip-preview .legend,body.strip-preview .chart-navigation{opacity:.35}
-  #watchlist .watch-lists,#watchlist .watch-actions,#watchlist .watch-columns,#watchlist .quote,#watchlist .workspace-tip,#watchlist .scope{display:none}
-  #watchlist .watch-head{padding:12px 14px}
-  #watchlist #watch-rows{max-height:52dvh;overflow:auto}
+  #watchlist .watch-columns,#watchlist .quote,#watchlist .workspace-tip,#watchlist .scope{display:none}
+  #watchlist .watch-head{padding:10px 12px}
+  #watchlist .watch-lists{display:flex;gap:8px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+  #watchlist .watch-lists>select,#watchlist .watch-filter,#watchlist #watch-filter{height:44px;min-height:44px;font-size:12px;border-radius:10px;padding:0 10px}
+  #watchlist .watch-lists>select{flex:0 1 46%}
+  #watchlist .watch-filter{flex:1}
+  #watchlist #watch-filter{width:100%;min-width:0;font-size:16px;padding:0;border:0;background:transparent}
+  #watchlist #watch-rows{max-height:46dvh;overflow:auto}
   body.focus-mode .legend,body.focus-mode .chart-navigation,body.focus-mode .selection-toolbar{display:none!important}
   body.focus-mode .chart-panel{grid-template-rows:minmax(0,1fr) 52px}
   body.focus-mode .mobile-market-strip{height:48px;background:transparent;border-top-color:transparent}
@@ -939,17 +944,16 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   #watchlist .watch-head-actions button{min-width:44px;min-height:44px;padding:0 8px;border-radius:10px}
   #watchlist .watch-head-actions>#watch-list-add{height:44px;font-size:10px}
   #watchlist .watch-head-actions .ui-icon{width:18px;height:18px}
-  #watchlist .watch-actions{display:flex;gap:6px;padding:0 12px 8px}
-  #watchlist .watch-actions>button{min-width:44px;min-height:44px;height:44px;padding:0 10px;border-radius:10px;font-size:11px}
-  #watchlist .watch-actions>button .ui-icon{width:17px;height:17px}
+  #watchlist .watch-overflow{right:12px;min-width:210px;padding:6px}
+  #watchlist .watch-overflow button{min-height:44px;min-width:44px;padding:0 12px;font-size:12px}
+  #watchlist .watch-overflow button .ui-icon{width:17px;height:17px}
   #watchlist .watch-group-head{min-height:44px;padding:8px 12px}
   #watchlist .watch-item{min-height:52px}
   #watchlist .watch-row{min-height:52px;padding-right:104px}
-  #watchlist .watch-star,#watchlist .watch-flag,#watchlist .watch-remove{top:50%;transform:translateY(-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:10px;opacity:1}
+  #watchlist .watch-star,#watchlist .watch-row-menu{top:50%;transform:translateY(-50%);width:44px;height:44px;min-width:44px;min-height:44px;padding:10px;opacity:1}
   #watchlist .watch-star{right:52px}
-  #watchlist .watch-flag{right:4px}
-  #watchlist .watch-remove{right:100px}
-  #watchlist .watch-star .ui-icon,#watchlist .watch-flag .ui-icon,#watchlist .watch-remove .ui-icon{width:18px;height:18px}
+  #watchlist .watch-row-menu{right:4px;background:transparent}
+  #watchlist .watch-star .ui-icon,#watchlist .watch-row-menu .ui-icon{width:18px;height:18px}
   #watchlist #watch-rows{max-height:38dvh}
   .symbol-dialog .study-search,.watchlist-import-dialog .study-search{min-height:44px}
   .symbol-dialog .dialog-header button,.watchlist-import-dialog .dialog-header button,.watchlist-settings-dialog .dialog-header button{width:44px;height:44px;min-width:44px;min-height:44px;padding:10px}

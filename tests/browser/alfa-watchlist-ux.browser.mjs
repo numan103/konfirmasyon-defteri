@@ -45,12 +45,13 @@ const boxes = (page, selectors) => page.evaluate(list => list.map(selector => {
   const el = document.querySelector(selector), r = el?.getBoundingClientRect(), cs = el ? getComputedStyle(el) : null;
   return { selector, x: Math.round(r?.x || 0), y: Math.round(r?.y || 0), w: Math.round(r?.width || 0),
     h: Math.round(r?.height || 0), bottom: Math.round(r?.bottom || 0), top: Math.round(r?.top || 0),
-    display: cs?.display || 'missing', visible: !!r && cs?.display !== 'none' && cs?.visibility !== 'hidden' };
+    display: cs?.display || 'missing',
+    visible: !!el && el.getClientRects().length > 0 && cs?.display !== 'none' && cs?.visibility !== 'hidden' };
 }), selectors);
 const targets = (label, items, min = 44) => {
   for (const item of items) {
     assert.notEqual(item.display, 'missing', `${label}: missing ${item.selector}`);
-    assert.notEqual(item.display, 'none', `${label}: hidden ${item.selector}`);
+    assert.equal(item.visible, true, `${label}: not visible ${item.selector}`);
     assert.ok(item.w >= min && item.h >= min, `${label}: small target ${item.selector} ${item.w}x${item.h}`);
   }
 };
@@ -299,6 +300,7 @@ try {
   });
 
   await test('phone search closes cleanly and symbol switch preserves timeframe', async () => {
+    if (await phone.evaluate(() => document.querySelector('.workspace').classList.contains('no-list'))) await openPhoneWatchlist(phone);
     await phone.click('#watch-add');
     await phone.waitForSelector('#symbol-query', { state: 'visible' });
     await phone.fill('#symbol-query', 'XAG');
