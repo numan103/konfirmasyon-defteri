@@ -51,7 +51,7 @@ try {
       marketStrip: box('#mobile-market-strip'),
       menuButton: box('#mobile-menu-open'),
       pairButton: box('#mobile-market-pick'),
-      tools: box('#drawing-tools'),
+      tools: box('#mobile-all-tools'),
       starButton: box('#mobile-tools-star'),
       timeframeButton: box('#mobile-timeframe'),
       grip: box('#price-scale-grip'),
@@ -79,7 +79,8 @@ try {
       toolsHidden: document.body.classList.contains('tools-hidden'),
       starPressed: checked('#mobile-tools-star'),
       toolsInSheet: document.querySelector('#mobile-tools-sheet')?.contains(document.querySelector('#drawing-tools')),
-      toolButtonCount: document.querySelectorAll('#drawing-tools button').length,
+      toolButtonCount: document.querySelectorAll('#mobile-tools-sheet #drawing-tools button').length,
+      frequentTools: document.querySelectorAll('#mobile-frequent-tools [data-tool]').length,
       allToolGroups: document.querySelectorAll('#mobile-all-tools [data-group]').length,
       allToolButtons: document.querySelectorAll('#mobile-all-tools [data-tool]:not([data-group])').length,
       chartLoadingHidden: document.querySelector('#chart-loading')?.hidden === true,
@@ -129,8 +130,9 @@ try {
   assert.equal(before.doc.w, before.viewport.w, 'document must not scroll horizontally');
   assert.equal(before.chartTouchAction, 'none', 'chart touch gestures must stay inside the chart');
   assert.equal(before.toolsOpen, false);
-  assert.equal(before.toolsInSheet, true, 'drawing tools must live in the mobile sheet');
-  assert.ok(before.toolButtonCount > 4, 'drawing tool buttons must render in the sheet');
+  assert.equal(before.toolsInSheet, false, 'the desktop rail must not be duplicated inside the mobile sheet');
+  assert.equal(before.toolButtonCount, 0, 'the mobile sheet must use its own single tool surface');
+  assert.ok(before.frequentTools >= 4, 'frequent tools must render before the categories');
   assert.ok(before.marketStrip && before.marketStrip.h >= 36, 'compact strip must be visible');
   assert.ok(before.studyChipCount > 0, 'indicator chips must be embedded in the legend');
   assert.equal(before.chartLoadingHidden, true, 'loading overlay must clear after data arrives');

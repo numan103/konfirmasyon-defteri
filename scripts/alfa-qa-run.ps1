@@ -61,7 +61,8 @@ $webSuites = @(
   'alfa-watchlist-tv',
   'alfa-watchlist-flows',
   'alfa-ux-corrections',
-  'alfa-ux-polish'
+  'alfa-ux-polish',
+  'alfa-drawing-ux'
 )
 $mobileSuites = @(
   'alfa-mobile-shell',
@@ -73,7 +74,8 @@ $mobileSuites = @(
   'alfa-mobile-chart-interactions',
   'alfa-mobile-drawing-pro',
   'alfa-mobile-watchlist-pro',
-  'alfa-mobile-alarm-trust'
+  'alfa-mobile-alarm-trust',
+  'alfa-drawing-ux'
 )
 $smokeSuites = @(
   'alfa-mobile-chart-interactions',
