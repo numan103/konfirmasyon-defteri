@@ -12,7 +12,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 70, 'alfa-charts.mjs': 121 },
+  'alfa-charts.html': { 'alfa-charts.css': 71, 'alfa-charts.mjs': 122 },
   'assets/alfa-charts.mjs': {
     'alfa-right-panel.mjs': 4,
     'alfa-charts-data.mjs': 15,
@@ -23,7 +23,7 @@ const expected = {
     'alfa-replay-data.mjs': 4,
     'alfa-public-studies.mjs': 11,
     'alfa-multichart.mjs': 10,
-    'alfa-paper.mjs': 8,
+    'alfa-paper.mjs': 9,
     'alfa-research.mjs': 6,
     'alfa-research-model.mjs': 4
   },
@@ -52,8 +52,8 @@ const expected = {
 };
 
 const stale = [
-  'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
-  'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
+  'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
+  'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',
   'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
   'alfa-chart-studies.mjs?v=15', 'alfa-chart-studies.mjs?v=14',
@@ -61,7 +61,7 @@ const stale = [
   'alfa-watchlist-model.mjs?v=12', 'alfa-watchlist-model.mjs?v=11', 'alfa-watchlist-model.mjs?v=10',
   'alfa-excursions.mjs?v=3', 'alfa-excursions.mjs?v=2',
   'alfa-lab.mjs?v=4', 'alfa-lab.mjs?v=3',
-  'alfa-paper.mjs?v=7', 'alfa-paper.mjs?v=6',
+  'alfa-paper.mjs?v=8', 'alfa-paper.mjs?v=7', 'alfa-paper.mjs?v=6',
   'alfa-mtf.mjs?v=4', 'alfa-mtf.mjs?v=3',
   'alfa-multichart.mjs?v=9', 'alfa-multichart.mjs?v=8',
   'alfa-public-studies.mjs?v=10', 'alfa-public-studies.mjs?v=9',

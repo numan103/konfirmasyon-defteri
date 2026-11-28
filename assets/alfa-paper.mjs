@@ -14,24 +14,39 @@ export class PaperTradingPanel {
     });
     this.root=document.createElement('aside');this.root.id='paper-panel';this.root.hidden=true;
     this.root.setAttribute('aria-label','Paper Trading simülasyonu');
-    this.root.innerHTML=`<header><strong>Paper Trading · SİMÜLASYON</strong><span class="paper-sim-badge" role="status">GERÇEK EMİR YOK</span><button type="button" data-action="hide">Kapat</button></header>
-      <p>Gerçek emir gönderilmez. Market / manuel kapanış: sonraki mum açılışı.
+    this.root.innerHTML=`<header><strong>Paper Trading · SİMÜLASYON</strong><span class="paper-sim-badge" role="status">GERÇEK EMİR YOK</span><button type="button" data-action="collapse" aria-expanded="true" title="Paneli daralt">—</button><button type="button" data-action="hide">Kapat</button></header>
+      <div class="paper-body">
+      <details id="paper-help"><summary>Nasıl çalışır?</summary><p>Gerçek emir gönderilmez. Market / manuel kapanış: sonraki mum açılışı.
       Limit: daha iyi açılış fiyatı, en kötü limit fiyatı. SL/TP aynı mumda: varsayılan SL-first.
-      Intrabar limit fill sonrası aynı mumdaki belirsiz TP kâr sayılmaz.</p>
-      <nav aria-label="Paper Trading sekmeleri"><button data-filter="paper">Paper Trading</button>
+      Intrabar limit fill sonrası aynı mumdaki belirsiz TP kâr sayılmaz.</p></details>
+      <nav class="paper-tabs" aria-label="Paper Trading sekmeleri"><button data-filter="paper">Paper Trading</button>
       <button data-filter="history">Trade History</button><button data-filter="tester">Strategy Tester</button>
       <button data-filter="lab">Strategy Lab</button></nav>
-      <nav><button data-action="new">Yeni emir</button><button data-filter="all">Tümü</button>
+      <nav class="paper-subnav" aria-label="Paper Trading işlemleri"><button data-action="new">Yeni emir</button><button data-filter="all">Tümü</button>
       <button data-filter="Pending">Pending Orders</button><button data-filter="Open">Open Positions</button>
       <button data-filter="closed">Closed Trades</button>
       <button data-action="export">JSON yedek</button></nav>
-      <p id="paper-status" role="status"></p><div id="paper-list"></div>`;
+      <p id="paper-status" role="status"></p><div id="paper-list"></div></div>
+      <div class="paper-resize-handle" role="separator" aria-label="Panel genişliğini ayarla" tabindex="0"></div>`;
     document.querySelector('.workspace').append(this.root);
     this.tester=new StrategyTester(this);
     this.lab=new StrategyLab(this);
     this.root.addEventListener('click',event=>{
       const b=event.target.closest('button');if(!b)return;
-      if(b.dataset.filter){this.filter=b.dataset.filter==='paper'?'all':b.dataset.filter;this.update();return;}
+      if(b.dataset.filter){
+        this.filter=b.dataset.filter==='paper'?'all':b.dataset.filter;
+        if(['tester','lab'].includes(this.filter)){
+          this.root.classList.remove('collapsed');
+          this.root.querySelector('[data-action="collapse"]').setAttribute('aria-expanded','true');
+        }
+        this.update();return;
+      }
+      if(b.dataset.action==='collapse'){
+        const collapsed=this.root.classList.toggle('collapsed');
+        b.setAttribute('aria-expanded',String(!collapsed));
+        b.title=collapsed?'Paneli genişlet':'Paneli daralt';
+        this.update();return;
+      }
       if(b.dataset.action==='hide'){this.root.hidden=true;return;}
       if(b.dataset.action==='export'){this.export();return;}
       if(b.dataset.action==='new'){this.orderDialog();return;}
@@ -42,6 +57,27 @@ export class PaperTradingPanel {
       if(b.dataset.action==='edit'){this.editDialog(t);return;}
       if(b.dataset.action==='resolve')this.command('resolve',{tradeId:t.id,outcome:b.dataset.outcome});
       else if(['cancel','close'].includes(b.dataset.action))this.command(b.dataset.action,{tradeId:t.id});
+    });
+    const handle=this.root.querySelector('.paper-resize-handle');
+    let drag=null;
+    const setWidth=width=>{
+      const max=Math.min(window.innerWidth-32,900);
+      this.root.style.width=Math.round(Math.max(360,Math.min(max,width)))+'px';
+    };
+    handle.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;
+      drag={x:event.clientX,width:this.root.getBoundingClientRect().width};
+      handle.setPointerCapture?.(event.pointerId);
+    });
+    handle.addEventListener('pointermove',event=>{
+      if(drag)setWidth(drag.width+event.clientX-drag.x);
+    });
+    handle.addEventListener('pointerup',()=>{drag=null;});
+    handle.addEventListener('pointercancel',()=>{drag=null;});
+    handle.addEventListener('keydown',event=>{
+      if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+      event.preventDefault();
+      setWidth(this.root.getBoundingClientRect().width+(event.key==='ArrowLeft'?-20:20));
     });
   }
   start(context,saved=null){
@@ -120,10 +156,13 @@ export class PaperTradingPanel {
     if(this.owner()!==this.ownerId){this.stop();return;}
     try{this.state=this.engine.evaluate(replay.bars,replay.clock);}
     catch(error){this.pause();this.message('Simülasyon durduruldu: '+error.message);return;}
+    const advanced=['tester','lab'].includes(this.filter);
     this.tester.root.hidden=this.filter!=='tester';
     this.lab.root.hidden=this.filter!=='lab';
-    this.root.classList.toggle('tester-active',['tester','lab'].includes(this.filter));
-    this.root.querySelector('#paper-list').hidden=['tester','lab'].includes(this.filter);
+    this.root.classList.toggle('tester-active',advanced);
+    this.root.querySelector('.paper-subnav').hidden=advanced;
+    if(advanced)this.root.style.removeProperty('width');
+    this.root.querySelector('#paper-list').hidden=advanced;
     for(const b of this.root.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===this.filter||
       b.dataset.filter==='paper'&&!['history','tester','lab'].includes(this.filter)));
     this.tester.update(this.state);

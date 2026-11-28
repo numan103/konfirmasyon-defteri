@@ -24,7 +24,7 @@ import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-syn
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=2';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
-import { PaperTradingPanel } from './alfa-paper.mjs?v=8';
+import { PaperTradingPanel } from './alfa-paper.mjs?v=9';
 import { ResearchPanel } from './alfa-research.mjs?v=6';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=4';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=1';
