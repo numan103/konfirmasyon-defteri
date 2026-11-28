@@ -216,3 +216,185 @@ No trading model, replay engine, order, SL/TP or analytics calculation files wer
 3. Phone/landscape secondary replay controls require `#replay-more`. External automation that clicks `#replay-prev`, `#replay-save`, `#paper-toggle` or `#replay-restart` directly must open the toggle first.
 4. Shared CSS changes affect the mobile drawing FAB only while replay is active; this cross-surface risk was checked by Mobile QA and the landscape suite.
 5. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
+
+---
+
+# UX Polish 2 — Drawing tools (desktop + mobile)
+
+Date: 2026-11-28  
+Status: **READY FOR REVIEW** — drawing UX/interaction polish only. Release gate is unchanged: `BLOCKED / NO-GO`.  
+Base: `00a10f1`. Local verification origin: `http://127.0.0.1:8832` (`alfa-charts.html?debug=1`, anonymous Chrome/Playwright).
+
+## Scope and guardrails
+
+Made the drawing entry surfaces lighter and more chart-first while preserving the existing drawing engine and state contracts:
+
+- Desktop: compact, scrollable, one-click favorites plus a smaller chart-first rail.
+- Phone/landscape: favorites-first tool sheet, drill-down categories, no duplicated rail, dark-theme FAB, compact edit controls.
+- Unchanged: select/draw/move/edit/copy/lock/hide/delete, favorite add/remove, last-used tool state, undo/redo, templates, object-tree/toolbar selection sync and persistence keys.
+- Unchanged: `docs/alfa-charts-release-readiness.md` (`BLOCKED / NO-GO`).
+- No staging rebuild, production deploy, push, merge, framework addition or drawing-engine rewrite.
+- Shared shell CSS/JS was touched. Both surfaces were tested separately and the full nightly runner passed; cross-surface risks are listed below.
+
+## Findings and fixes
+
+### 4. Desktop favorites menu and rail covered the plot
+
+- **Finding:** The favorites flyout was 272×553 and covered 14.92% of the chart; the rail was 518×48 and repeated tool entry paths.
+- **Surface:** web (desktop drawing overlay; shared CSS).
+- **Root cause:** The full editor flyout was the only favorites entry, and the rail rendered every tool at full size.
+- **Regression test:** `tests/browser/alfa-drawing-ux.browser.mjs` (desktop rail, compact favorites, one-click selection/range/selection-toolbar preservation); evidence via `scripts/alfa-drawing-ux-evidence.mjs`.
+- **Fix:** `assets/alfa-drawings.mjs`, `assets/alfa-charts.css`, `alfa-charts.html` — compact one-click favorites overlay, full editor still reachable from the star menu, global `alfa-drawings-favorites-changed` event, and smaller chart-first rail buttons.
+- **Verification:** `alfa-drawing-ux` 8/8 PASS; Web QA 35/35 PASS; nightly 46/46 PASS.
+- **Risk:** The favorites grid scrolls after its compact row budget. The editor path remains available, so favorite management is not lost.
+
+### 5. Phone tools sheet repeated tools and buried favorites
+
+- **Finding:** The phone sheet appended the desktop rail in addition to the generated category buttons: 8 duplicated rail buttons, 16 visible tool buttons, and favorites-first access was missing.
+- **Surface:** mobile (phone/landscape drawing sheet; shared markup).
+- **Root cause:** `#drawing-tools` was appended into the mobile sheet while categories were also generated, and favorites lived in a separate strip rather than leading the sheet.
+- **Regression test:** `tests/browser/alfa-drawing-ux.browser.mjs` (favorites before categories, no duplicated rail, one-tap favorite arms tool and category icon); `tests/browser/alfa-mobile-shell.browser.mjs` (no duplicated rail/frequent tools).
+- **Fix:** `alfa-charts.html`, `assets/alfa-charts.mjs`, `assets/alfa-charts.css` — persisted favorites render first from `drawings.favs`, categories are a drill-down that resets on every open, the duplicated rail append was removed, and favorite changes refresh the frequent grid via the shared event.
+- **Verification:** `alfa-drawing-ux` 8/8 PASS; Mobile QA 11/11 PASS; `alfa-drawing-experience`, `alfa-mobile-drawing-pro`, `alfa-object-tree-actions` PASS.
+- **Risk:** Group buttons still carry `data-tool` to mirror the armed icon. Automation selecting a concrete tool must scope to `:not([data-group])`; `tests/browser/alfa-drawings.browser.mjs` was aligned deliberately.
+
+### 6. FAB and edit controls competed with the chart and watchlist
+
+- **Finding:** The FAB used a light surface in the dark shell; the edit bar was 374×54 with visible labels, the hint covered the full width, and landscape watchlist could cover the FAB.
+- **Surface:** shared (phone/landscape shell CSS and JS; checked by mobile QA).
+- **Root cause:** The FAB/action styles predated the dark mobile shell, and the landscape watchlist started open by default.
+- **Regression test:** `tests/browser/alfa-drawing-ux.browser.mjs` (dark/light FAB colors, no strip/watchlist overlap, compact edit bar with 44px targets, landscape access); `tests/browser/alfa-mobile-ux-batch.browser.mjs` (dark FAB).
+- **Fix:** `assets/alfa-charts.css`, `assets/alfa-charts.mjs` — dark/light FAB palette, icon-only 44px edit buttons, short 200px hint above the edit bar, landscape watchlist hidden by default, and FAB/actions/hint hidden while the watchlist is open.
+- **Verification:** Phone FAB `rgb(27,37,54)` / `rgb(219,230,248)` in dark mode and `rgb(247,249,252)` / `rgb(38,52,73)` after the 120ms color transition in light mode; all focused suites, Web QA, Mobile QA and nightly PASS.
+- **Risk:** Landscape watchlist now starts closed. The existing watchlist toggle still opens it, and the FAB returns when it closes.
+
+## Before / after screenshots
+
+Captured with `scripts/alfa-drawing-ux-evidence.mjs`. Full captures are ignored under `.qa-reports/ux-polish2/{before,after}`; committed copies are in `docs/ux-polish/`.
+
+### Desktop 1440×900 — favorites and rail
+
+<table>
+  <tr><th>Before</th><th>After</th></tr>
+  <tr>
+    <td><img src="ux-polish/drawing-desktop-favorites-before.png" width="420" alt="Desktop drawing favorites before polish"></td>
+    <td><img src="ux-polish/drawing-desktop-favorites-after.png" width="420" alt="Desktop drawing favorites after polish"></td>
+  </tr>
+</table>
+
+### Phone 390×844 — tool sheet
+
+<table>
+  <tr><th>Before</th><th>After</th></tr>
+  <tr>
+    <td><img src="ux-polish/drawing-phone-tools-before.png" width="300" alt="Phone drawing tools before polish"></td>
+    <td><img src="ux-polish/drawing-phone-tools-after.png" width="300" alt="Phone drawing tools after polish"></td>
+  </tr>
+</table>
+
+### Phone 390×844 — active edit controls
+
+<table>
+  <tr><th>Before</th><th>After</th></tr>
+  <tr>
+    <td><img src="ux-polish/drawing-phone-edit-before.png" width="300" alt="Phone drawing edit controls before polish"></td>
+    <td><img src="ux-polish/drawing-phone-edit-after.png" width="300" alt="Phone drawing edit controls after polish"></td>
+  </tr>
+</table>
+
+### Landscape 844×390 — tool sheet and FAB
+
+<table>
+  <tr><th>Before</th><th>After</th></tr>
+  <tr>
+    <td><img src="ux-polish/drawing-landscape-tools-before.png" width="420" alt="Landscape drawing tools before polish"></td>
+    <td><img src="ux-polish/drawing-landscape-tools-after.png" width="420" alt="Landscape drawing tools after polish"></td>
+  </tr>
+</table>
+
+### Measurements
+
+| Metric | Before | After |
+|---|---:|---:|
+| Desktop favorites menu | 272×553 | 208×280 |
+| Desktop menu chart coverage | 0.1492 | 0.0578 |
+| Desktop rail | 518×48 | 490×46 |
+| Phone tool sheet | 374×417 | 374×369 |
+| Phone sheet chart coverage | 0.5207 | 0.4608 |
+| Duplicated phone rail buttons | 8 | 0 |
+| Visible phone tool buttons | 16 | 12 |
+| Frequent/favorite tools shown first | 0 | 4 |
+| FAB dark bg / fg | `rgba(255,255,255,0.96)` / `rgb(45,57,77)` | `rgb(27,37,54)` / `rgb(219,230,248)` |
+| Phone edit actions | 374×54 | 336×50 |
+| Phone edit chart coverage | 0.0779 | 0.0804 |
+| Landscape edit chart coverage | 0.1547 | 0.0803 |
+
+Coverage is `overlay ∩ chartArea / chartArea`. The small phone edit coverage increase is intentional: the hint is now visible but limited to 200px and positioned above the compact bar; all action buttons remain 44×44. Raw data: `.qa-reports/ux-polish2/before/measurements.json` and `.qa-reports/ux-polish2/after/measurements.json`.
+
+## Tests
+
+All browser runs used `-MaxAttempts 1` (no retries).
+
+| Check | Command / suite | Result |
+|---|---|---|
+| Test-first red state | `1927b62` before product fix | Expected failure: `page.waitForSelector: Timeout 5000ms exceeded ... .tool-flyout.favorites-flyout` |
+| Syntax | `node --check assets/alfa-charts.mjs`, `node --check assets/alfa-drawings.mjs` | PASS |
+| Cache versions | `node --test tests/cache-busting.test.mjs` | 1 pass, 0 fail |
+| New UX regression | `node tests/browser/alfa-drawing-ux.browser.mjs` | `{"passed":true,"tests":8,"pageErrors":[]}` |
+| Drawing engine | `alfa-drawings` | PASS, 23 checks |
+| Object tree | `alfa-object-tree-actions` | PASS, 9 checks |
+| Focused drawing UX | `alfa-drawing-experience`, `alfa-mobile-drawing-pro` | PASS |
+| Other focused suites | `alfa-workspace`, `alfa-ux-eight`, `alfa-replay-controls`, `alfa-ux-polish`, `alfa-mobile-shell`, `alfa-mobile-ux-batch` | PASS |
+| Evidence capture | `node scripts/alfa-drawing-ux-evidence.mjs` | exit 0, 6 screenshots per phase + measurements |
+| Unit | `node --test tests/*.test.mjs` (via nightly) | **1239 pass, 0 fail** |
+| Web QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **35/35 pass, 0 fail, retried=0** |
+| Mobile QA | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **11/11 pass, 0 fail, retried=0** |
+| Full nightly | `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8832 -MaxAttempts 1` | **46/46 pass, 0 fail, retried=0** |
+
+QA reports:
+
+- `.qa-reports/web-20261128-145140/`
+- `.qa-reports/mobile-20261128-145703/`
+- `.qa-reports/all-20261128-145915/`
+
+Three focused browser runs initially timed out waiting for market data because they were launched in parallel. Sequential reruns passed; the final Web QA, Mobile QA and nightly runs were clean with zero retries. No failing test was deleted to obtain green.
+
+Two stale test selectors/waits were aligned deliberately:
+
+- `tests/browser/alfa-drawings.browser.mjs` now selects `#mobile-all-tools [data-tool="..."]:not([data-group])` because group buttons also carry `data-tool` for their mirrored icon.
+- `tests/browser/alfa-drawing-ux.browser.mjs` waits 180ms after toggling `mobile-light` because button colors transition for 120ms.
+
+## Commits
+
+| Commit | Description |
+|---|---|
+| `1927b62` | `test(ux): add drawing UX regressions and evidence capture` |
+| `3dd3fae` | `fix(ux): compact one-click desktop favorites overlay` |
+| `28eacd7` | `fix(ux): streamline mobile drawing tools` |
+| final docs commit | UX Polish 2 report and committed before/after screenshots |
+
+Final cache versions: CSS `?v=74`, entrypoint `alfa-charts.mjs?v=125`, drawings import `alfa-drawings.mjs?v=25`. `tests/cache-busting.test.mjs` guards current and stale versions.
+
+## Changed files
+
+- `alfa-charts.html` — mobile frequent-tools markup, sheet root, cache versions.
+- `assets/alfa-drawings.mjs` — compact desktop favorites overlay and global favorites event.
+- `assets/alfa-charts.mjs` — mobile frequent tools, favorites event sync, sheet reset, FAB/edit sync, landscape watchlist default.
+- `assets/alfa-charts.css` — favorites grid, dark/light FAB, watchlist-aware hiding, compact edit bar/hint, cache-busted styles.
+- `scripts/alfa-qa-run.ps1` — registers `alfa-drawing-ux` in Web QA and Mobile QA.
+- `tests/browser/alfa-drawing-ux.browser.mjs` — new deterministic desktop/mobile/landscape drawing UX suite.
+- `scripts/alfa-drawing-ux-evidence.mjs` — before/after screenshots and layout measurements.
+- `tests/browser/alfa-drawings.browser.mjs`, `tests/browser/alfa-mobile-shell.browser.mjs`, `tests/browser/alfa-mobile-ux-batch.browser.mjs` — stale selector/assertion alignment.
+- `tests/cache-busting.test.mjs` — updated current/stale version guards.
+- `docs/ux-polish/drawing-*.png` — committed before/after evidence.
+
+No drawing-engine model, persistence key, order/trading or analytics calculation file was modified.
+
+## Remaining issues / risks
+
+1. Desktop favorites scroll after the compact row budget; the full editor remains reachable from the star menu.
+2. Phone edit coverage rises marginally from 0.0779 to 0.0804 because the short hint is now visible; it is capped at 200px and does not overlap the 44px actions.
+3. Landscape watchlist starts hidden. It can still be opened from the existing toggle; the FAB/actions/hint are hidden while it is open.
+4. Group buttons mirror the armed tool via `data-tool`; automation must exclude `[data-group]` when selecting a concrete tool.
+5. Shared CSS/JS changed the mobile shell. The risk was checked by Mobile QA, landscape suite and full nightly; all passed without retries.
+6. No push, merge, staging rebuild or production deploy was performed. Release readiness remains `BLOCKED / NO-GO`.
