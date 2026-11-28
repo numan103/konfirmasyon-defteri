@@ -254,6 +254,68 @@ try {
   });
   await desktopContext.close();
 
+  step = 'channel-errors';
+  await test('failed Telegram and webhook delivery report honest errors without external delivery', async () => {
+    const channelHits = { telegram: 0, webhook: 0 };
+    const channelContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+    await channelContext.addInitScript(() => {
+      window.__alarmUXStatuses = [];
+      const observe = () => {
+        const node = document.getElementById('connection');
+        if (!node) return false;
+        new MutationObserver(() => window.__alarmUXStatuses.push(node.textContent)).observe(node,
+          { childList: true, subtree: true, characterData: true });
+        return true;
+      };
+      if (!observe()) document.addEventListener('DOMContentLoaded', observe, { once: true });
+    });
+    await channelContext.addInitScript(() => {
+      if (!/^https?:$/.test(location.protocol)) return;
+      if (sessionStorage.getItem('__alarmUX4ChannelSeed')) return;
+      sessionStorage.setItem('__alarmUX4ChannelSeed', '1');
+      localStorage.setItem('alfa-alarms:v1:guest', JSON.stringify([
+        { id: 'ux-channel', symbol: 'BTCUSDT', cond: 'above', price: 1, note: 'channel error', enabled: true,
+          sound: 'none', repeat: 'once', volume: 0, telegramChat: '123456789',
+          webhook: 'https://example.invalid/alarm', createdAt: 1000 }
+      ]));
+      localStorage.removeItem('alfa-alarms:muted:v1:guest');
+      localStorage.removeItem('alfa-alarms:history:v1:guest');
+      Object.defineProperty(window, 'Notification', { configurable: true, value: class {
+        static permission = 'denied';
+        static async requestPermission() { return 'denied'; }
+      } });
+    });
+    await channelContext.route('**/api/access', async route => {
+      const body = route.request().postData() || '';
+      if (body.includes('chart-alarm-telegram')) {
+        channelHits.telegram++;
+        await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"denied"}' });
+        return;
+      }
+      await route.continue();
+    });
+    await channelContext.route('https://example.invalid/**', async route => {
+      channelHits.webhook++;
+      await route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"denied"}' });
+    });
+    const channelPage = await channelContext.newPage();
+    channelPage.on('pageerror', error => errors.push(`channels: ${error.message}`));
+    await channelPage.goto(`${origin}/alfa-charts.html?debug=1&symbol=BTCUSDT&interval=15m`, { waitUntil: 'domcontentloaded' });
+    await ready(channelPage);
+    await channelPage.waitForFunction(() => JSON.parse(localStorage.getItem('alfa-alarms:v1:guest') || '[]')
+      .find(a => a.id === 'ux-channel')?.triggered === true, null, { timeout: 45000 });
+    await channelPage.waitForFunction(() => (window.__alarmUXStatuses || []).some(s => /Alarm webhook’u gönderilemedi/.test(s)) &&
+      (window.__alarmUXStatuses || []).some(s => /Telegram alarmı (için giriş gerekli|gönderilemedi)/.test(s)),
+      null, { timeout: 8000 });
+    const statuses = await channelPage.evaluate(() => window.__alarmUXStatuses.join(' | '));
+    assert.match(statuses, /Alarm webhook’u gönderilemedi/);
+    assert.match(statuses, /Telegram alarmı (için giriş gerekli|gönderilemedi)/);
+    assert.ok(channelHits.webhook > 0, `webhook failure must be intercepted, not sent: ${JSON.stringify(channelHits)}`);
+    assert.ok(channelHits.telegram > 0 || /Telegram alarmı için giriş gerekli/.test(statuses),
+      `Telegram must fail before delivery for an anonymous guest: ${JSON.stringify(channelHits)}`);
+    await channelContext.close();
+  });
+
   step = 'phone-first-screen';
   const phoneContext = await browser.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
