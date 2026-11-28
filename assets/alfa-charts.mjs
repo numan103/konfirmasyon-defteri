@@ -227,9 +227,20 @@ if (isMobile) {
     if (!mobileToolsReady || !allTools) return;
     let active = 'cursor', ready = false;
     try { active = drawings.tool || 'cursor'; ready = !!drawings.ready; } catch {}
-    allTools.querySelectorAll('button[data-tool]').forEach(button => {
+    allTools.querySelectorAll('button[data-tool]:not([data-group])').forEach(button => {
       button.disabled = !ready;
       button.setAttribute('aria-pressed', String(button.dataset.tool === active));
+    });
+    allTools.querySelectorAll('button[data-group]').forEach(button => {
+      const group = TOOL_GROUPS.find(item => item.id === button.dataset.group);
+      if (!group) return;
+      const tool = group.tools.includes(active) ? active : group.tools[0];
+      button.disabled = !ready;
+      if (button.dataset.tool !== tool) {
+        button.dataset.tool = tool;
+        button.innerHTML = `${icon(tool)}<span>${group.name}</span>`;
+      }
+      button.setAttribute('aria-pressed', String(group.tools.includes(active)));
     });
   }
   function makeMobileToolButton(tool) {
@@ -263,7 +274,11 @@ if (isMobile) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.group = group.id;
-        button.innerHTML = `${icon(group.tools[0])}<span>${group.name}</span>`;
+        let active = 'cursor';
+        try { active = drawings?.tool || 'cursor'; } catch {}
+        const tool = group.tools.includes(active) ? active : group.tools[0];
+        button.dataset.tool = tool;
+        button.innerHTML = `${icon(tool)}<span>${group.name}</span>`;
         button.addEventListener('click', () => renderMobileTools(group));
         allTools.append(button);
       });

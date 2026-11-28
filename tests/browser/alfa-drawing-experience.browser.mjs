@@ -106,6 +106,16 @@ try {
   const groups = (await state()).toolGroups;
   assert.equal(groups.length, 5, 'the FAB must expose all five tool categories');
   assert.ok(groups.every(g => g.w >= 44 && g.h >= 44), 'tool categories must be thumb-sized');
+  step = 'group-icon';
+  await page.click('#mobile-all-tools [data-group="lines"]');
+  await page.click('#mobile-all-tools [data-tool="ray"]');
+  await page.waitForFunction(() => document.querySelector('#mobile-all-tools [data-tool="ray"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 4000 });
+  const rayIcon = await page.locator('#mobile-all-tools [data-tool="ray"] svg').innerHTML();
+  await page.click('#mobile-tools-back');
+  await page.waitForFunction(() => document.querySelectorAll('#mobile-all-tools [data-group]').length === 5, null, { timeout: 4000 });
+  const groupIcon = await page.locator('#mobile-all-tools [data-group="lines"] svg').innerHTML();
+  assert.equal(groupIcon, rayIcon, 'the category icon must mirror the armed tool, not always the first tool');
+  await page.click('#mobile-all-tools [data-tool="cursor"]');
   await closeTools();
 
   // One tap opens the full sheet; long press toggles the persistent favorite list.
