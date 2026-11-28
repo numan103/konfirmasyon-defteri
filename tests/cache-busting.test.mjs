@@ -12,7 +12,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 79, 'alfa-charts.mjs': 130 },
+  'alfa-charts.html': { 'alfa-charts.css': 84, 'alfa-charts.mjs': 130 },
   'assets/alfa-charts.mjs': {
     'alfa-right-panel.mjs': 5,
     'alfa-charts-data.mjs': 15,
@@ -54,7 +54,7 @@ const expected = {
 
 const stale = [
   'alfa-charts.mjs?v=129', 'alfa-charts.mjs?v=128', 'alfa-charts.mjs?v=127', 'alfa-charts.mjs?v=126', 'alfa-charts.mjs?v=125', 'alfa-charts.mjs?v=124', 'alfa-charts.mjs?v=123', 'alfa-charts.mjs?v=122', 'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
-  'alfa-charts.css?v=78', 'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
+  'alfa-charts.css?v=83', 'alfa-charts.css?v=82', 'alfa-charts.css?v=81', 'alfa-charts.css?v=80', 'alfa-charts.css?v=79', 'alfa-charts.css?v=78', 'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',
   'alfa-drawings.mjs?v=25', 'alfa-drawings.mjs?v=24', 'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
   'alfa-chart-studies.mjs?v=15', 'alfa-chart-studies.mjs?v=14',
