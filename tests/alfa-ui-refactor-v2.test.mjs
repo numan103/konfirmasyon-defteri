@@ -42,7 +42,7 @@ test('Alfa Edu and partner surfaces keep protected copy while becoming compact',
   assert.match(eduCss, /\.eduplans-hero\s*\{[^}]*padding:\s*(?:18px|clamp\()/);
   assert.match(eduCss, /@media \(max-width: 680px\)[\s\S]*\.eduplans-hero\s*\{[^}]*padding:\s*(?:14px|clamp\()/);
   assert.match(eduCss, /@media \(max-width: 680px\)[\s\S]*\.eduplans-grid\s*\{[^}]*order:\s*-1/);
-  assert.match(html, /\/assets\/edu-plans\.css\?v=6/);
+  assert.match(html, /\/assets\/edu-plans\.css\?v=7/);
   assert.match(html, /\/assets\/site-partners\.css\?v=4/);
   assert.match(partnerCss, /\.edu-partner-logo\s*\{[^}]*flex-basis:\s*(?:clamp\(|104px)/);
   assert.match(partnerCss, /@media \(max-width: 680px\)[\s\S]*\.edu-partner-logo\s*\{[^}]*flex-basis:\s*(?:clamp\(|92px)/);

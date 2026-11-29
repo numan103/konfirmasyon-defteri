@@ -102,7 +102,7 @@
   .eduplans-intro { order: 0; }
   .eduplans-flow { order: 1; }
   .eduplans-partnership { order: 2; }
-  .eduplans-art img { max-height: 96px; }
+  .eduplans-art img { max-height: 180px; }
   .eduplan-cover { display: none; }
   .eduplan { padding: 12px; }
 }

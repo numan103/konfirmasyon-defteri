@@ -59,6 +59,7 @@ $webSuites = @(
   'alfa-watchlist-tv',
   'alfa-ux-corrections',
   'alfa-ui-refactor-v2'
+  'alfa-ui-f0'
 )
 $mobileSuites = @(
   'alfa-mobile-shell',

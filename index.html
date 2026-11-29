@@ -39,10 +39,10 @@
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="/assets/macro-admin.css?v=184">
 <link rel="stylesheet" href="/assets/terminal.css?v=12">
-<link rel="stylesheet" href="/assets/alfa-podcast.css?v=2">
+<link rel="stylesheet" href="/assets/alfa-podcast.css?v=3">
 <link rel="stylesheet" href="/assets/member-video.css?v=2">
 <script type="module" src="/assets/member-video.mjs?v=2"></script>
-<link rel="stylesheet" href="/assets/edu-plans.css?v=6">
+<link rel="stylesheet" href="/assets/edu-plans.css?v=7">
 <link rel="stylesheet" href="/assets/site-partners.css?v=4">
 <script type="module" src="/assets/site-partners.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
@@ -59,7 +59,7 @@
 <link rel="stylesheet" href="/assets/edu-feedback.css?v=4">
 <link rel="stylesheet" href="/assets/economic-news.css?v=3">
 <script type="module" src="/assets/economic-news.mjs?v=3"></script>
-  <link rel="stylesheet" href="/assets/morning-checkin.css?v=3">
+  <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
   <script type="module" src="/assets/morning-checkin.mjs?v=5"></script>
   <link rel="stylesheet" href="/assets/daily-tasks.css?v=2">
   <script type="module" src="/assets/daily-tasks.mjs?v=2"></script>
@@ -427,12 +427,12 @@
   html[data-theme="light"] .theme-toggle-d { background: var(--acc); border-color: var(--acc); }
   html[data-theme="light"] .theme-toggle-d .tt-thumb { transform: translateX(0); }
   .theme-toggle-d:hover { border-color: var(--acc); }
-  .nav-mobile-body { padding: 8px 12px 30px; }
+  .nav-mobile-body { padding: 8px 12px 18px; }
   .mnav-link { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 10px; font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: none; cursor: pointer; }
   .mnav-link:active { background: var(--pc-soft); }
   .mnav-link.on { background: var(--pc-soft); color: var(--pc); }
   .mnav-link.sub { padding-left: 26px; font-size: 13.5px; color: var(--text-3); font-weight: 500; }
-  .mnav-group { padding: 16px 12px 6px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
+  .mnav-group { padding: 10px 12px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-3); }
   .mnav-contact { display: flex; align-items: center; gap: 10px; padding: 18px 12px 4px; border-top: 1px solid var(--border); margin-top: 16px; }
   .mnav-contact .nc-lbl { margin-right: auto; }
   @media (max-width: 680px) {
@@ -2506,8 +2506,8 @@
     .ap2-hd-actions { width: 100%; flex-direction: column; }
     .ap2-search { width: 100%; }
     .ap2-btn-primary { width: 100%; justify-content: center; }
-    .ap2-sum-row { grid-template-columns: 1fr; }
-    .ap2-sum-sm-val { font-size: 18px; }
+    .ap2-sum-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ap2-sum-sm-val { font-size: clamp(15px, 4.2vw, 18px); }
     .ap2-gate-teaser-row { grid-template-columns: 1fr; }
     .ap2-growth-cell { min-width: 0; width: 100%; }
     .ap2-donut-wrap { width: 140px; height: 140px; }

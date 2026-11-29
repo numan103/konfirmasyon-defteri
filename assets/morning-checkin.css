@@ -20,6 +20,15 @@
   color: #B89A64; font-size: 16px; cursor: pointer;
 }
 #morning-checkin.mc-collapsed .mc-compact-toggle { transform: rotate(-90deg); }
+/* Masaüstü/tablet: kart sayfa akışında kalır, içeriğin üstüne binmez. */
+@media (min-width: 681px) {
+  #morning-checkin .mc-card {
+    position: relative; top: auto; left: auto; right: auto; z-index: auto;
+    width: min(336px, 100%); max-width: 100%;
+    margin: 0 0 14px; box-shadow: none; animation: none;
+  }
+  #morning-checkin .mc-chip-btn { top: 12px; left: auto; right: 16px; }
+}
 @media (max-width: 680px) {
   #morning-checkin .mc-card { top: 76px; left: 12px; width: calc(100vw - 24px); padding: 12px; }
   #morning-checkin .mc-head { margin-bottom: 8px; }
