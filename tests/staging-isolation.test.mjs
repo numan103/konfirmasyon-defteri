@@ -9,8 +9,10 @@ const builder = fs.readFileSync(path.join(root, 'scripts/build-staging-artifact.
 
 test('staging artifact rewrites the legacy production auth identity too', () => {
   assert.match(builder, /sb-zvnjslmptwmnuhftgqsr-auth-token/, 'legacy Supabase auth key must be rewritten');
-  assert.match(builder, /zvnjslmptwmnuhftgqsr/, 'legacy Supabase project reference must be rewritten');
-  assert.match(builder, /zvnjslmptwmnuhftgqsr[^\r\n]*fssrtlpjqbavzomynwmg|fssrtlpjqbavzomynwmg[^\r\n]*zvnjslmptwmnuhftgqsr/, 'remaining-reference guard must include the legacy project');
+  assert.ok(builder.includes("'https://zvnjslmptwmnuhftgqsr\\.supabase\\.co', $origin"), 'legacy Supabase URL must be rewritten to the staging origin');
+  assert.match(builder, /'fssrtlpjqbavzomynwmg', 'alfa-charts-staging'[\s\S]*'zvnjslmptwmnuhftgqsr', 'alfa-charts-staging'/, 'project references must both be rewritten');
+  const guard = builder.slice(builder.indexOf('$remaining = @()'));
+  assert.match(guard, /zvnjslmptwmnuhftgqsr/, 'remaining-reference guard must include the legacy project');
 });
 
 test('staging auth function stays synthetic and denies real login', () => {

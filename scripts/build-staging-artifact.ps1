@@ -22,6 +22,8 @@ foreach ($file in $files) {
   $updated = $text
   $updated = $updated -replace 'https://fssrtlpjqbavzomynwmg\.supabase\.co', $origin
   $updated = $updated -replace 'http://fssrtlpjqbavzomynwmg\.supabase\.co', $origin
+  $updated = $updated -replace 'https://zvnjslmptwmnuhftgqsr\.supabase\.co', $origin
+  $updated = $updated -replace 'http://zvnjslmptwmnuhftgqsr\.supabase\.co', $origin
   $updated = $updated -replace 'https://www\.alfa-trader\.com', $origin
   $updated = $updated -replace 'https://alfa-trader\.com', $origin
   $updated = $updated -replace 'http://alfa-trader\.com', $origin
@@ -30,8 +32,10 @@ foreach ($file in $files) {
   $updated = $updated -replace 'alfa-trader\.com', 'alfa-charts-staging.pages.dev'
   $updated = $updated -replace 'alfatraders\.vercel\.app', 'alfa-charts-staging.pages.dev'
   $updated = $updated -replace 'sb-fssrtlpjqbavzomynwmg-auth-token', 'sb-alfa-charts-staging-auth-token'
+  $updated = $updated -replace 'sb-zvnjslmptwmnuhftgqsr-auth-token', 'sb-alfa-charts-staging-auth-token'
   $updated = $updated -replace 'sb_publishable_[A-Za-z0-9_-]+', $secrets.publishable
   $updated = $updated -replace 'fssrtlpjqbavzomynwmg', 'alfa-charts-staging'
+  $updated = $updated -replace 'zvnjslmptwmnuhftgqsr', 'alfa-charts-staging'
   if ($updated -cne $text) { [IO.File]::WriteAllText($file.FullName, $updated) }
 }
 
@@ -58,7 +62,7 @@ foreach ($name in @('[[path]].js','[endpoint].js')) {
 $remaining = @()
 foreach ($file in (Get-ChildItem -LiteralPath $artifact -Recurse -File)) {
   $text = [IO.File]::ReadAllText($file.FullName)
-  if ($text -match 'fssrtlpjqbavzomynwmg|alfa-trader\.com|alfatraders\.vercel\.app|sb_publishable_(?!staging_)') {
+  if ($text -match 'fssrtlpjqbavzomynwmg|zvnjslmptwmnuhftgqsr|alfa-trader\.com|alfatraders\.vercel\.app|sb_publishable_(?!staging_)') {
     $remaining += $file.FullName.Substring($artifact.Length + 1)
   }
 }
