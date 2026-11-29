@@ -201,3 +201,189 @@ body[data-page="calc"] .calc-grid {
   body[data-page] .rv-month-kpi,
   body[data-page] .ds-kpis { min-width: 0; }
 }
+
+/* Phase 2 — education, content and community. Flat surfaces, one gold accent,
+   monospaced prices. Copy, prices and referral links are never touched here. */
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .eg-brand,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .edu-hero,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .edu-card,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .inf-card,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .inf-plan,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .bas-hero,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .eduplans-hero,
+:is(
+  body[data-page="egitim"],
+  body[data-page="news"],
+  body[data-page="influencer"],
+  body[data-page="mentoring"],
+  body[data-page="eduplans"],
+  body[data-page="basvuru"]
+) .mag-wrap {
+  background: var(--alfa-panel);
+  background-image: none;
+  border: 1px solid var(--alfa-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+body[data-page] .eg-brand-name {
+  background: none;
+  color: var(--alfa-text);
+  font-family: var(--alfa-font);
+  font-weight: 650;
+  letter-spacing: -.02em;
+  -webkit-text-fill-color: var(--alfa-text);
+}
+body[data-page="egitim"] .edu-kicker,
+body[data-page="news"] .nw-head h2,
+body[data-page="influencer"] .inf-section-nav a:hover,
+body[data-page="basvuru"] .cum-pnl-lbl {
+  color: var(--alfa-accent);
+}
+body[data-page="egitim"] .edu-access-tabs button[aria-pressed="true"],
+body[data-page="news"] .mag-tools button:hover,
+body[data-page="influencer"] .inf-section-nav a[aria-current="page"] {
+  border-color: var(--alfa-accent);
+  color: var(--alfa-accent);
+}
+body[data-page="news"] .mag-btn,
+body[data-page="news"] .mag-btn.ghost {
+  background: var(--alfa-panel);
+  border-color: var(--alfa-line);
+  color: var(--alfa-text-2);
+  box-shadow: none;
+}
+body[data-page="news"] .mag-btn:not(.ghost) {
+  background: var(--alfa-accent);
+  border-color: var(--alfa-accent);
+  color: var(--alfa-bg);
+}
+body[data-page="egitim"] .edu-search,
+body[data-page="news"] .mag-search,
+body[data-page="influencer"] .ic-search,
+body[data-page="eduplans"] input {
+  background: #141920;
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+body[data-page="egitim"] .edu-card .edu-card-title,
+body[data-page="news"] .nw-list strong,
+body[data-page="influencer"] .inf-plan-name,
+body[data-page="eduplans"] .eduplan-name,
+body[data-page="basvuru"] .bas-page h1 {
+  color: var(--alfa-text);
+}
+body[data-page="influencer"] .inf-plan-price,
+body[data-page="eduplans"] .eduplan-price,
+body[data-page="basvuru"] .cum-pnl-val,
+body[data-page="egitim"] .edu-kpi-val {
+  font-family: var(--alfa-mono);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+body[data-page="influencer"] .ic-sort-ghost { --pc: var(--alfa-accent); }
+#landing { --lp-accent: var(--alfa-accent); }
+#landing .growth-nav-register,
+#landing .growth-primary {
+  background: var(--alfa-accent);
+  border-color: var(--alfa-accent);
+  color: var(--alfa-bg);
+  box-shadow: none;
+}
+body[data-page] .site-new-chip,
+body[data-page] .new-corner,
+body[data-page] .new-corner--inline {
+  background: var(--alfa-accent);
+  box-shadow: none;
+  color: var(--alfa-bg);
+}
+#mag-preview-exit {
+  background: var(--alfa-accent) !important;
+  color: var(--alfa-bg) !important;
+  box-shadow: none !important;
+}
+@media (max-width: 680px) {
+  :is(
+    body[data-page="egitim"],
+    body[data-page="news"],
+    body[data-page="influencer"],
+    body[data-page="mentoring"],
+    body[data-page="eduplans"],
+    body[data-page="basvuru"]
+  ) .edu-hero,
+  :is(
+    body[data-page="egitim"],
+    body[data-page="news"],
+    body[data-page="influencer"],
+    body[data-page="mentoring"],
+    body[data-page="eduplans"],
+    body[data-page="basvuru"]
+  ) .inf-card,
+  :is(
+    body[data-page="egitim"],
+    body[data-page="news"],
+    body[data-page="influencer"],
+    body[data-page="mentoring"],
+    body[data-page="eduplans"],
+    body[data-page="basvuru"]
+  ) .bas-hero,
+  :is(
+    body[data-page="egitim"],
+    body[data-page="news"],
+    body[data-page="influencer"],
+    body[data-page="mentoring"],
+    body[data-page="eduplans"],
+    body[data-page="basvuru"]
+  ) .eduplans-hero {
+    min-width: 0;
+    padding: 12px;
+  }
+}
