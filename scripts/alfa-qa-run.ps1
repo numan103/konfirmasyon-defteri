@@ -51,6 +51,8 @@ $webSuites = @(
   'alfa-cloud-resolution',
   'alfa-replay',
   'alfa-replay-controls',
+  'alfa-replay-stepping',
+  'alfa-replay-exit',
   'alfa-paper',
   'alfa-strategy',
   'alfa-research',
@@ -81,7 +83,8 @@ $mobileSuites = @(
   'alfa-alarm-ux',
   'alfa-object-tree-ux',
   'alfa-mobile-alarm-trust',
-  'alfa-drawing-ux'
+  'alfa-drawing-ux',
+  'alfa-mobile-guest-access'
 )
 $smokeSuites = @(
   'alfa-mobile-chart-interactions',
