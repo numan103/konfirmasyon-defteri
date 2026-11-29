@@ -10,27 +10,35 @@ let remote = { settings: { chartType: 'candles', indicators: [], studies: {} }, 
 page.on('pageerror', e => errors.push(e.message));
 await page.addInitScript(() => {
   const user = { id: 'fixture-alice' }, settings = { chartType: 'line', indicators: [], studies: {} };
-  if (!localStorage.getItem('__seeded')) {
-    localStorage.setItem('sb-fssrtlpjqbavzomynwmg-auth-token', JSON.stringify({ user }));
+  // The app owns the auth storage key (production and staging rewrite it).
+  // Seed whatever key the app passes to createClient instead of hardcoding one.
+  const seed = storageKey => {
+    if (!storageKey) return;
+    window.__alfaAuthStorageKey = storageKey;
+    if (localStorage.getItem('__seeded')) return;
+    localStorage.setItem(storageKey, JSON.stringify({ user }));
     localStorage.setItem('alfa-chart-layout:v1:fixture-alice:BTCUSDT:1h', JSON.stringify(settings));
     localStorage.setItem('alfa-chart-settings-conflict:v1:fixture-alice:BTCUSDT:1h', JSON.stringify({ settings }));
     localStorage.setItem('__seeded', '1');
-  }
-  window.supabase = { createClient: () => ({
-    auth: {
-      getSession: async () => ({ data: { session: { user, access_token: 'fixture' } } }),
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
-    },
-    from(table) {
-      let op = 'read', row;
-      return {
-        select() { return this; }, eq() { return this; },
-        insert(value) { op = 'write'; row = value; return this; },
-        update(value) { op = 'write'; row = value; return this; },
-        async maybeSingle() { return (await fetch('/settings-fixture', { method: 'POST', body: JSON.stringify({ table, op, row }) })).json(); }
-      };
-    }
-  }) };
+  };
+  window.supabase = { createClient: (_url, _key, options) => {
+    seed(options?.auth?.storageKey);
+    return {
+      auth: {
+        getSession: async () => ({ data: { session: { user, access_token: 'fixture' } } }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+      },
+      from(table) {
+        let op = 'read', row;
+        return {
+          select() { return this; }, eq() { return this; },
+          insert(value) { op = 'write'; row = value; return this; },
+          update(value) { op = 'write'; row = value; return this; },
+          async maybeSingle() { return (await fetch('/settings-fixture', { method: 'POST', body: JSON.stringify({ table, op, row }) })).json(); }
+        };
+      }
+    };
+  } };
 });
 await page.route('**/settings-fixture', async route => {
   const { table, op, row } = JSON.parse(route.request().postData());
@@ -49,6 +57,7 @@ await page.route(/https:\/\/(?:data-api\.binance\.vision|api\.binance\.com)\//, 
 await page.route(url => url.origin === new URL(base).origin && url.pathname.startsWith('/api/'), route => route.fulfill({ json: { ok: true, quotes: {} } }));
 try {
   await page.goto(base + '/alfa-charts.html?debug=1&symbol=BTCUSDT&interval=1h');
+  await page.waitForFunction(() => typeof window.__alfaAuthStorageKey === 'string' && window.__alfaAuthStorageKey.endsWith('-auth-token'));
   await page.waitForFunction(() => window.__alfaDebug?.ready && !document.getElementById('cloud-conflict').hidden);
   assert.equal(await page.inputValue('#chart-type'), 'line');
   await page.click('#cloud-conflict');
