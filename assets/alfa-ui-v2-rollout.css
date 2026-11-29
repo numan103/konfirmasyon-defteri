@@ -78,6 +78,13 @@ body[data-page] .ay-kpi {
   border-radius: 10px;
   box-shadow: none;
 }
+body[data-page] .eg-brand {
+  background: var(--alfa-panel);
+  background-image: none;
+  border: 1px solid var(--alfa-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
 body[data-page] .panel { padding: 14px; }
 body[data-page] .panel h2,
 body[data-page] .panel h3,
@@ -386,4 +393,158 @@ body[data-page] .new-corner--inline {
     min-width: 0;
     padding: 12px;
   }
+}
+
+/* Phase 3 — personal tools. Local-only data and functional PnL colours are
+   untouched; only the decorative purple/glow layer is replaced. */
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .panel,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .strat-head,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .eg-list-panel,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .ap2-donut-panel,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .ap2-form-preview,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .calc-page,
+:is(
+  body[data-page="portfoy"],
+  body[data-page="defter"],
+  body[data-page="butce"],
+  body[data-page="zaman"],
+  body[data-page="strateji"],
+  body[data-page="ayna"],
+  body[data-page="calc"],
+  body[data-page="apps"],
+  body[data-page="ek"],
+  body[data-page="sosyalmetre"],
+  body[data-page="uyap"],
+  body[data-page="alfa"],
+  body[data-page="alfatrading"]
+) .ay-card {
+  background: var(--alfa-panel);
+  background-image: none;
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+.pf-entry-form { --pc-text: var(--alfa-accent); }
+.pf-preview {
+  background: var(--alfa-panel);
+  background-image: none;
+}
+body[data-page="ayna"] .ay-rhythm {
+  background: var(--alfa-panel);
+  background-image: none;
+}
+body[data-page="ayna"] .ay-tabs button.ay-on,
+body[data-page="ayna"] .ay-chip.ay-on {
+  background: var(--alfa-accent);
+  background-image: none;
+  border-color: var(--alfa-accent);
+  box-shadow: none;
+  color: var(--alfa-bg);
+}
+body[data-page="ayna"] .ay-hdr h2 { font-family: var(--alfa-font); }
+body[data-page="defter"] .mc-actions a,
+body[data-page="defter"] .mc-actions button {
+  background: var(--alfa-panel);
+  border-color: var(--alfa-line);
+  color: var(--alfa-text-2);
+  box-shadow: none;
+}
+body[data-page="portfoy"] .ap2-donut-center-val,
+body[data-page="portfoy"] .ap2-chart-change,
+body[data-page="butce"] .bd-month,
+body[data-page="zaman"] .zm-kpi-val,
+body[data-page="strateji"] .st2-kpi-val,
+body[data-page="ayna"] .ay-kpi .k-val {
+  font-family: var(--alfa-mono);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+@media (max-width: 680px) {
+  body[data-page="portfoy"] .ap2-donut-panel,
+  body[data-page="butce"] .bd-toolbar,
+  body[data-page="ayna"] .ay-root,
+  body[data-page="calc"] .calc-page { min-width: 0; }
 }

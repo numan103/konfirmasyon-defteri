@@ -7,8 +7,9 @@ const html = read('../index.html');
 const css = read('../assets/alfa-ui-v2-rollout.css');
 
 test('phase 1: rollout stylesheet is linked after the legacy inline layer and versioned', () => {
-  const link = '/assets/alfa-ui-v2-rollout.css?v=2';
-  assert.ok(html.includes(link), 'rollout stylesheet link is missing or stale');
+  const match = html.match(/\/assets\/alfa-ui-v2-rollout\.css\?v=(\d+)/);
+  assert.ok(match && Number(match[1]) >= 1, 'rollout stylesheet link is missing or stale');
+  const link = match[0];
   assert.ok(html.indexOf(link) > html.indexOf('.inf-locked-note'), 'rollout CSS must come after the large inline style block');
   assert.ok(html.indexOf(link) < html.indexOf('</head>'), 'rollout CSS must stay inside head');
 });

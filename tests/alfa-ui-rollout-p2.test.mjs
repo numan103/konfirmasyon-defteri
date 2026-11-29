@@ -9,9 +9,9 @@ const plans = read('../assets/edu-plans.mjs');
 const model = read('../assets/edu-plans-model.mjs');
 const partners = read('../assets/site-partners.mjs');
 
-test('phase 2: rollout stylesheet is bumped after the phase 1 edit', () => {
-  assert.ok(html.includes('/assets/alfa-ui-v2-rollout.css?v=2'), 'rollout CSS is still at ?v=1');
-  assert.ok(!html.includes('/assets/alfa-ui-v2-rollout.css?v=1'), 'stale rollout CSS link is still present');
+test('phase 2: rollout stylesheet is at least at the phase 2 revision', () => {
+  const match = html.match(/\/assets\/alfa-ui-v2-rollout\.css\?v=(\d+)/);
+  assert.ok(match && Number(match[1]) >= 2, 'rollout CSS is older than phase 2');
 });
 
 test('phase 2: every education, content and community page is scoped', () => {
