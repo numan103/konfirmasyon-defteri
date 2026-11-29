@@ -9,9 +9,9 @@ const css = read('../assets/alfa-ui-v2-rollout.css');
 const chartCss = read('../assets/alfa-charts.css');
 
 
-test('phase 3: rollout stylesheet is bumped after the phase 2 edit', () => {
-  assert.ok(html.includes('/assets/alfa-ui-v2-rollout.css?v=3'), 'rollout CSS is still at ?v=2');
-  assert.ok(!html.includes('/assets/alfa-ui-v2-rollout.css?v=2'), 'stale rollout CSS link is still present');
+test('phase 3: rollout stylesheet is at least at the phase 3 revision', () => {
+  const match = html.match(/\/assets\/alfa-ui-v2-rollout\.css\?v=(\d+)/);
+  assert.ok(match && Number(match[1]) >= 3, 'rollout CSS is older than phase 3');
 });
 
 test('phase 3: every personal-tool page is scoped', () => {
