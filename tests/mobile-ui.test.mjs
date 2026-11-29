@@ -46,7 +46,8 @@ test('duplicate sell history list is removed; one trade list remains', () => {
 });
 
 test('mobile tap targets are raised for the small controls', () => {
-  const mobile = html.slice(html.indexOf('/* Mobil: dokunma hedefleri'), html.indexOf('</style>'));
+  const start = html.indexOf('/* Mobil: dokunma hedefleri');
+  const mobile = html.slice(start, html.indexOf('</style>', start));
   for (const selector of ['#tier-banner-btn', '.navbar .user-badge .logout', '.hd-link', '#acc-link-okx',
     '#acc-link-bybit', '#acc-exchange', '#page-onchain h2 .btn', '.soc-link', '#themeToggleM::after',
     '#ap2-chart-range button', '.bd-qplus', '.pano-tools .pt', '#landing .lp-explore']) {

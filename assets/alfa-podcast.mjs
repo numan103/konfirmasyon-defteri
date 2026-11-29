@@ -67,6 +67,7 @@ function start() {
       try { if (duration>0&&Number.isFinite(audio.duration)) navigator.mediaSession.setPositionState({duration,playbackRate:audio.playbackRate,position:Math.min(duration,audio.currentTime||0)}); } catch {}
     }
   }
+  const cleanTitle = value => String(value || '').replace(/\s+/g, ' ').trim();
   function apply(next) {
     if (next && (!audioURL(next.audioUrl)||!next.id)) throw new Error('Geçersiz podcast kaydı.');
     const changed=episode?.id!==next?.id||episode?.audioUrl!==next?.audioUrl;
@@ -75,7 +76,7 @@ function start() {
     }
     episode=next;
     card.classList.toggle('ap-empty',!episode);
-    $('.ap-title').textContent=episode?.title||'İlk bölümü yayınla';
+    $('.ap-title').textContent=cleanTitle(episode?.title)||'İlk bölümü yayınla';
     $('.ap-description').textContent=episode?new Date(episode.publishedAt).toLocaleDateString('tr-TR')+(episode.description?' · '+episode.description:''):'Ses dosyanı yükle veya doğrudan ses bağlantısını ekle.';
     $('.ap-badge').textContent=episodeBadge(episode);
     if ('mediaSession' in navigator && typeof MediaMetadata!=='undefined' && episode) {

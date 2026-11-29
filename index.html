@@ -39,11 +39,11 @@
 <link rel="dns-prefetch" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" href="/assets/macro-admin.css?v=184">
 <link rel="stylesheet" href="/assets/terminal.css?v=12">
-<link rel="stylesheet" href="/assets/alfa-podcast.css?v=1">
+<link rel="stylesheet" href="/assets/alfa-podcast.css?v=2">
 <link rel="stylesheet" href="/assets/member-video.css?v=2">
 <script type="module" src="/assets/member-video.mjs?v=2"></script>
-<link rel="stylesheet" href="/assets/edu-plans.css?v=5">
-<link rel="stylesheet" href="/assets/site-partners.css?v=3">
+<link rel="stylesheet" href="/assets/edu-plans.css?v=6">
+<link rel="stylesheet" href="/assets/site-partners.css?v=4">
 <script type="module" src="/assets/site-partners.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=4"></script>
@@ -59,8 +59,8 @@
 <link rel="stylesheet" href="/assets/edu-feedback.css?v=4">
 <link rel="stylesheet" href="/assets/economic-news.css?v=3">
 <script type="module" src="/assets/economic-news.mjs?v=3"></script>
-  <link rel="stylesheet" href="/assets/morning-checkin.css?v=2">
-  <script type="module" src="/assets/morning-checkin.mjs?v=4"></script>
+  <link rel="stylesheet" href="/assets/morning-checkin.css?v=3">
+  <script type="module" src="/assets/morning-checkin.mjs?v=5"></script>
   <link rel="stylesheet" href="/assets/daily-tasks.css?v=2">
   <script type="module" src="/assets/daily-tasks.mjs?v=2"></script>
   <link rel="stylesheet" href="/assets/site-new.css?v=6">
@@ -79,7 +79,7 @@
 <script type="module" src="/assets/edu-learning-rewards.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/magazine-reading.css?v=1">
 <script type="module" src="/assets/magazine-reading.mjs?v=3"></script>
-<script type="module" src="/assets/alfa-podcast.mjs?v=5"></script>
+<script type="module" src="/assets/alfa-podcast.mjs?v=6"></script>
 
 <!-- AYNA:BASLA -->
 <link rel="stylesheet" href="/ayna/ayna-core.css?v=10">
@@ -90,7 +90,68 @@
 <script src="/assets/portfolio-recovery.js?v=1"></script>
 <link rel="stylesheet" href="/assets/my-portfolio.css?v=6">
 <script type="module" src="/assets/my-portfolio.mjs?v=5"></script>
-<link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=1">
+<link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=2">
+<style id="alfa-ui-v2-global">
+  /* Rev2: common navigation and brand shell. Kept here so pilot CSS stays scoped. */
+  :root { --alfa-gold: #B89A64; --alfa-ink: #101318; --alfa-surface: #191E26; --alfa-line-2: #303640; }
+  body[data-page="defter"] { --pc: #B89A64 !important; --pc-soft: rgba(184,154,100,.14) !important; --glow-a: transparent !important; --glow-b: transparent !important; }
+  .alfa-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-links > .nav-link, .nav-links > .nav-drop > .drop-btn { white-space: nowrap; }
+  .nav-link, .mnav-link, .mnav-group, .drop-btn { display: inline-flex; align-items: center; gap: 6px; }
+  .nav-link .alfa-icon, .mnav-link .alfa-icon, .mnav-group .alfa-icon, .drop-btn .alfa-icon { width: 15px; height: 15px; margin: 0; color: currentColor; }
+  .nav-brand span { background: none !important; -webkit-text-fill-color: var(--text) !important; color: var(--text) !important; font-size: 16px; overflow: visible !important; text-overflow: clip !important; white-space: nowrap !important; }
+  .logo-mark { width: 36px; height: 36px; flex: none; border-radius: 10px; background: var(--alfa-surface) !important; background-image: none !important; border: 1px solid var(--alfa-line-2); box-shadow: none !important; display: grid; place-items: center; }
+  .logo-mark svg { width: 24px; height: 24px; color: var(--alfa-gold); }
+  .logo-mark svg path { stroke: var(--alfa-gold); }
+  .logo-mark svg path:first-child, .logo-mark svg path:nth-child(2) { stroke: #F2EEE4; }
+  .navbar .nav-contact .nc-lbl, .navbar .nav-live { display: none; }
+  .navbar .nav-contact { gap: 4px; margin-left: auto; }
+  .navbar .soc-link { width: 26px; height: 26px; padding: 5px; border-radius: 7px; }
+  .nav-contact, .sg-toggle, .site-new-chip { flex: none; }
+  .sg-toggle, .site-new-chip { padding: 6px 9px; font-size: 11px; }
+  .nav-admin-menu > .drop-btn { color: var(--alfa-gold); }
+  .nav-account { display: flex; align-items: center; gap: 6px; flex: none; }
+  .nav-account .nav-lang, .nav-account .nav-login { padding: 6px 10px; font-size: 11px; min-height: 32px; }
+  .nav-account .user-badge { margin-left: 0; gap: 5px; }
+  .nav-account .user-badge .logout { padding: 5px 8px; font-size: 10px; }
+  .nav-account .uname { max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+  /* Rev2: two compact rows instead of the old three-row desktop header. */
+  @media (min-width: 681px) {
+    .wrap > .navbar { flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+    .navbar > .nav-brand { order: 0; }
+    .navbar > .nav-contact, .navbar > #guide-toggle, .navbar > #nav-account-slot, .navbar > #nav-mobile-btn { order: 1; }
+    .navbar > .nav-links { order: 2; flex: 0 0 100%; min-width: 0; gap: 5px; }
+    .navbar .nav-link, .navbar .nav-drop > .drop-btn { padding: 6px 9px; font-size: 12px; gap: 4px; }
+    .navbar .nav-link .alfa-icon, .navbar .nav-drop > .drop-btn .alfa-icon { width: 13px; height: 13px; margin-right: 2px; }
+    .navbar .nav-account { margin-left: auto; }
+  }
+  @media (min-width: 681px) and (max-width: 1180px) {
+    .navbar > .nav-links { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .navbar > .nav-links::-webkit-scrollbar { display: none; }
+    .navbar > .nav-links > .nav-link, .navbar > .nav-links > .nav-drop { flex: none; }
+    .navbar > #guide-toggle { display: none; }
+  }
+  #chat-btn { background: var(--alfa-gold) !important; background-image: none !important; border: 1px solid var(--alfa-gold); color: var(--alfa-ink) !important; box-shadow: none !important; display: grid !important; place-items: center; }
+  #chat-btn .alfa-icon { width: 20px; height: 20px; color: var(--alfa-ink); }
+  @media (max-width: 1180px) and (min-width: 681px) {
+    .nav-contact, .navbar .nav-live, #whats-new-btn-app { display: none; }
+  }
+  @media (max-width: 680px) {
+    .nav-brand { min-width: 0; gap: 8px; overflow: visible; }
+    .nav-brand span { font-size: 15px !important; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; }
+    .logo-mark { width: 30px; height: 30px; border-radius: 8px; }
+    .logo-mark svg { width: 20px; height: 20px; }
+    .navbar .nav-brand { max-width: calc(100vw - 96px); }
+    .nav-mobile-head .nav-brand { max-width: none; }
+    .nav-mobile-head .nav-brand span { font-size: 15px; }
+    #nav-account-slot .nav-lang, #nav-account-slot .nav-login, #nav-account-slot .user-badge { display: none; }
+    #nav-mobile-account { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--alfa-line-2); }
+    #nav-mobile-account .nav-lang, #nav-mobile-account .nav-login { min-height: 36px; padding: 8px 12px; font-size: 12px; }
+    #nav-mobile-account .user-badge { margin: 0; }
+    #nav-mobile-account .uname { max-width: 110px; }
+    #chat-btn { width: 46px; height: 46px; right: 14px; bottom: 14px; }
+  }
+</style>
 <style>
   #home-diary-link:not([hidden]) { display:block; }
   #page-portfoy.ap2-viewer #ap2-add,
@@ -6134,34 +6195,39 @@
       <span>Alfa Traders</span>
     </a>
     <div class="nav-links">
-      <a href="?page=home" class="nav-link on" id="tab-home" data-nav data-i18n="app.home">🏠 Ana Menü</a>
-      <a href="?page=butce" class="nav-link" id="tab-butce" data-nav data-i18n="app.butce">💰 Gelir/Gider</a>
+      <a href="?page=home" class="nav-link on" id="tab-home" data-nav aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
+      <a href="?page=butce" class="nav-link" id="tab-butce" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg><span data-i18n="app.butce">Gelir/Gider</span></a>
       <div class="nav-drop">
-        <button type="button" class="nav-link drop-btn" data-i18n="app.trader">⚡ Trader ▾</button>
+        <button type="button" class="nav-link drop-btn"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span data-i18n="app.trader">Trader</span><span aria-hidden="true">▾</span></button>
         <div class="drop-menu">
-          <a href="/alfa-charts.html" class="nav-link" id="tab-alfacharts" data-i18n="tv.alfaCharts" style="display:none">📈 ALFA CHARTS</a>
-          <a href="?page=defter" class="nav-link has-new" id="tab-defter" data-nav><span data-i18n="app.check">✅ Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-          <a href="?page=review" class="nav-link has-new" id="tab-review" data-nav><span data-i18n="pg.review.t">📊 Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-          <a href="?page=pano" class="nav-link has-new" id="tab-pano" data-nav><span data-i18n="app.pano">🛠️ Çalışma Panosu</span><i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-          <a href="?page=calc" class="nav-link" id="tab-calc" data-nav data-i18n="app.calc">🧮 Alfa Calculator</a>
-          <a href="?page=zaman" class="nav-link" id="tab-zaman" data-nav>⏱️ Zaman</a>
-          <a href="?page=strateji" class="nav-link" id="tab-strateji" data-nav>🧭 Strateji</a>
+          <a href="/alfa-charts.html" class="nav-link" id="tab-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span></a>
+          <a href="?page=defter" class="nav-link has-new" id="tab-defter" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span data-i18n="app.check">Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+          <a href="?page=review" class="nav-link has-new" id="tab-review" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span data-i18n="pg.review.t">Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+          <a href="?page=pano" class="nav-link has-new" id="tab-pano" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="app.pano">Çalışma Panosu</span><i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+          <a href="?page=calc" class="nav-link" id="tab-calc" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2m4 0h2M8 16h2m4 0h2"/></svg><span data-i18n="app.calc">Alfa Calculator</span></a>
+          <a href="?page=zaman" class="nav-link" id="tab-zaman" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Zaman</span></a>
+          <a href="?page=strateji" class="nav-link" id="tab-strateji" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8z"/></svg><span>Strateji</span></a>
         </div>
       </div>
-      <a href="?page=alfatrading" class="nav-link" id="tab-alfatrading" data-nav>📢 İşlem Kanalı</a>
-      <a href="?page=influencer" class="nav-link" id="tab-influencer" data-nav data-i18n="app.influencer">🚀 Alfa Influencer</a>
+      <a href="?page=alfatrading" class="nav-link" id="tab-alfatrading" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
+      <a href="?page=influencer" class="nav-link" id="tab-influencer" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4c3-1 6 2 5 5l-3 8-5-5zM9 13l-4 7 7-4"/><circle cx="15" cy="9" r="1.5"/></svg><span data-i18n="app.influencer">Alfa Influencer</span></a>
       <div class="nav-drop" id="navdrop-portfoy">
-        <button type="button" class="nav-link drop-btn" id="tab-portfoy" aria-label="Portföy Yönetimi menüsü"><span id="portfoy-label">💼 Portföy Yönetimi</span> ▾<i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></button>
+        <button type="button" class="nav-link drop-btn" id="tab-portfoy" aria-label="Portföy Yönetimi menüsü"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18M16 15h2"/></svg><span id="portfoy-label">Portföy Yönetimi</span><span aria-hidden="true">▾</span><i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></button>
         <div class="drop-menu">
-          <a href="?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy-alpha" data-nav>📊 Alfa Portföy</a>
-          <a href="?page=portfoy&portfoyTab=mine" class="nav-link" id="tab-portfoy-mine" data-nav>💼 Portföyüm</a>
+          <a href="?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy-alpha" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span>Alfa Portföy</span></a>
+          <a href="?page=portfoy&portfoyTab=mine" class="nav-link" id="tab-portfoy-mine" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span>Portföyüm</span></a>
         </div>
       </div>
-      <a href="?page=eduplans" class="nav-link" id="tab-eduplans" data-nav data-i18n="edu.plansNav">🎓 Eğitim Paketleri</a>
-      <a href="?page=edustudio" class="nav-link" id="tab-edustudio" data-nav style="display:none">✎ İçerik Stüdyosu</a>
-      <a href="?page=erisim" class="nav-link" id="tab-erisim" data-nav style="display:none">🔓 Erişim</a>
-      <a href="?page=analitik" class="nav-link" id="tab-analitik" data-nav style="display:none">📊 Analitik</a>
-      <a href="?page=ek" class="nav-link" id="tab-ek" data-nav>📎 Ek</a>
+      <a href="?page=eduplans" class="nav-link" id="tab-eduplans" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim Paketleri</span></a>
+      <div class="nav-drop nav-admin-menu" id="nav-admin-menu" hidden>
+        <button type="button" class="nav-link drop-btn" id="nav-admin-trigger" aria-label="Yönetim araçları"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2"/><circle cx="12" cy="12" r="3"/></svg><span>Yönetim</span><span aria-hidden="true">▾</span></button>
+        <div class="drop-menu">
+          <a href="?page=edustudio" class="nav-link" id="tab-edustudio" data-nav style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>İçerik Stüdyosu</span></a>
+          <a href="?page=erisim" class="nav-link" id="tab-erisim" data-nav style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Erişim</span></a>
+          <a href="?page=analitik" class="nav-link" id="tab-analitik" data-nav style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span>Analitik</span></a>
+        </div>
+      </div>
+      <a href="?page=ek" class="nav-link" id="tab-ek" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/><path d="M8 4v3H4"/></svg><span>Ek</span></a>
     </div>
     <div class="nav-contact" id="nav-contact">
       <span class="nc-lbl" data-i18n="app.contact">İletişim</span>
@@ -6169,18 +6235,20 @@
       <a class="soc-link x" id="nc-x" href="#" target="_blank" rel="noopener noreferrer" title="X" aria-label="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 3h3l-6.55 7.48L21.8 21h-6.06l-4.74-6.2L5.6 21H2.6l7-8L2.2 3h6.2l4.3 5.68L17.5 3zm-1.05 16.2h1.66L7.63 4.7H5.85z"/></svg></a>
       <a class="soc-link yt" id="nc-yt" href="#" target="_blank" rel="noopener noreferrer" title="YouTube" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.5c-.26-1-.9-1.6-1.9-1.8C19.3 5.3 12 5.3 12 5.3s-7.3 0-9.1.4C1.9 5.9 1.26 6.5 1 7.5.6 9.3.6 12 .6 12s0 2.7.4 4.5c.26 1 .9 1.6 1.9 1.8 1.8.4 9.1.4 9.1.4s7.3 0 9.1-.4c1-.2 1.64-.8 1.9-1.8.4-1.8.4-4.5.4-4.5s0-2.7-.4-4.5zM9.75 15.3V8.7l6.3 3.3z"/></svg></a>
     </div>
-    <button type="button" class="sg-toggle" id="guide-toggle" aria-pressed="false" aria-label="Rehber modunu aç"><span class="sg-toggle-label">Rehber</span></button>
+    <button type="button" class="sg-toggle" id="guide-toggle" aria-pressed="false" aria-label="Rehber modunu aç"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01"/></svg><span class="sg-toggle-label">Rehber</span></button>
     <button type="button" class="site-new-chip" id="whats-new-btn-app" aria-haspopup="dialog" aria-expanded="false" aria-label="Yeni özellikler"><span class="wn-dot" aria-hidden="true"></span>Yeni <span class="wn-count"></span></button>
     <span class="nav-live" id="nav-live" title="Şu an sitede olan kişi sayısı" data-i18n-title="app.live.online">
       <span class="nl-dot"></span>
       <b id="nav-live-online">—</b> <span data-i18n="app.live.online">çevrimiçi</span> · <b id="nav-live-total">—</b> <span data-i18n="app.live.total">ziyaret</span> · <b id="nav-live-reg">—</b> <span data-i18n="app.live.members">üye</span>
     </span>
-    <button class="nav-lang" id="lang-btn-app" type="button" title="Dil / Language">EN</button>
-    <button class="nav-login" id="nav-login-app" type="button" data-i18n="nav.login">Giriş yap</button>
-    <div class="user-badge hidden" id="user-badge">
-      <span class="uname" id="user-name"></span>
-      <button class="logout" id="btn-password" type="button" title="Şifreni değiştir" aria-label="Şifreni değiştir">Şifre</button>
-      <button class="logout" id="btn-logout" data-i18n="app.logout">Çıkış</button>
+    <div class="nav-account" id="nav-account-slot">
+      <button class="nav-lang" id="lang-btn-app" type="button" title="Dil / Language">EN</button>
+      <button class="nav-login" id="nav-login-app" type="button" data-i18n="nav.login">Giriş yap</button>
+      <div class="user-badge hidden" id="user-badge">
+        <span class="uname" id="user-name"></span>
+        <button class="logout" id="btn-password" type="button" title="Şifreni değiştir" aria-label="Şifreni değiştir">Şifre</button>
+        <button class="logout" id="btn-logout" data-i18n="app.logout">Çıkış</button>
+      </div>
     </div>
     <button class="nav-mobile-btn" id="nav-mobile-btn" type="button" aria-label="Menü" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
   </nav>
@@ -6194,27 +6262,28 @@
       </div>
     </div>
     <div class="nav-mobile-body">
-      <a href="?page=home" class="mnav-link" data-nav data-mnav="home" data-i18n="app.home">🏠 Ana Menü</a>
-      <a href="?page=butce" class="mnav-link" data-nav data-mnav="butce" id="mnav-butce" data-i18n="app.butce">💰 Gelir/Gider</a>
-      <div class="mnav-group" data-i18n="app.trader">⚡ Trader</div>
-      <a href="/alfa-charts.html" class="mnav-link" data-mnav="alfacharts" id="mnav-alfacharts" data-i18n="tv.alfaCharts" style="display:none">📈 ALFA CHARTS</a>
-      <a href="?page=defter" class="mnav-link" data-nav data-mnav="defter" id="mnav-defter"><span data-i18n="app.check">✅ Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-      <a href="?page=review" class="mnav-link" data-nav data-mnav="review" id="mnav-review"><span data-i18n="pg.review.t">📊 Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-      <a href="?page=pano" class="mnav-link" data-nav data-mnav="pano" id="mnav-pano"><span data-i18n="app.pano">🛠️ Çalışma Panosu</span><i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
-      <a href="?page=calc" class="mnav-link" data-nav data-mnav="calc" data-i18n="app.calc">🧮 Alfa Calculator</a>
-      <a href="?page=zaman" class="mnav-link" data-nav data-mnav="zaman" id="mnav-zaman">⏱️ Zaman</a>
-      <a href="?page=strateji" class="mnav-link" data-nav data-mnav="strateji" id="mnav-strateji">🧭 Strateji</a>
-      <a href="?page=alfatrading" class="mnav-link" data-nav data-mnav="alfatrading" id="mnav-alfatrading">📢 İşlem Kanalı</a>
-      <a href="?page=influencer" class="mnav-link" data-nav data-mnav="influencer" id="mnav-influencer" data-i18n="app.influencer">🚀 Alfa Influencer</a>
-      <div class="mnav-group" data-mnav="portfoy" id="mnav-portfoy"><span id="mnav-portfoy-label">💼 Portföy Yönetimi</span><i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></div>
-      <a href="?page=portfoy&portfoyTab=alpha" class="mnav-link sub" data-nav data-mnav="portfoy-alpha" id="mnav-portfoy-alpha">📊 Alfa Portföy</a>
-      <a href="?page=portfoy&portfoyTab=mine" class="mnav-link sub" data-nav data-mnav="portfoy-mine" id="mnav-portfoy-mine">💼 Portföyüm</a>
-      <a href="?page=eduplans" class="mnav-link" data-nav data-mnav="eduplans" data-i18n="edu.plansNav">🎓 Eğitim Paketleri</a>
-      <button type="button" class="sg-toggle" id="guide-toggle-mobile" aria-pressed="false" aria-label="Rehber modunu aç"><span class="sg-toggle-label">Rehber</span></button>
-      <a href="?page=edustudio" class="mnav-link" data-nav data-mnav="edustudio" style="display:none">✎ İçerik Stüdyosu</a>
-      <a href="?page=erisim" class="mnav-link" data-nav data-mnav="erisim" id="mnav-erisim" style="display:none">🔓 Borsanı Bağla</a>
-      <a href="?page=analitik" class="mnav-link" data-nav data-mnav="analitik" id="mnav-analitik" style="display:none">📊 Ziyaretçi Analitiği</a>
-      <a href="?page=ek" class="mnav-link" data-nav data-mnav="ek">📎 Ek</a>
+      <div id="nav-mobile-account"></div>
+      <a href="?page=home" class="mnav-link" data-nav data-mnav="home" aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
+      <a href="?page=butce" class="mnav-link" data-nav data-mnav="butce" id="mnav-butce"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg><span data-i18n="app.butce">Gelir/Gider</span></a>
+      <div class="mnav-group"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span data-i18n="app.trader">Trader</span></div>
+      <a href="/alfa-charts.html" class="mnav-link" data-mnav="alfacharts" id="mnav-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span></a>
+      <a href="?page=defter" class="mnav-link" data-nav data-mnav="defter" id="mnav-defter"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg><span data-i18n="app.check">Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+      <a href="?page=review" class="mnav-link" data-nav data-mnav="review" id="mnav-review"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span data-i18n="pg.review.t">Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+      <a href="?page=pano" class="mnav-link" data-nav data-mnav="pano" id="mnav-pano"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span data-i18n="app.pano">Çalışma Panosu</span><i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i></a>
+      <a href="?page=calc" class="mnav-link" data-nav data-mnav="calc"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2m4 0h2"/></svg><span data-i18n="app.calc">Alfa Calculator</span></a>
+      <a href="?page=zaman" class="mnav-link" data-nav data-mnav="zaman" id="mnav-zaman"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Zaman</span></a>
+      <a href="?page=strateji" class="mnav-link" data-nav data-mnav="strateji" id="mnav-strateji"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8z"/></svg><span>Strateji</span></a>
+      <a href="?page=alfatrading" class="mnav-link" data-nav data-mnav="alfatrading" id="mnav-alfatrading"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
+      <a href="?page=influencer" class="mnav-link" data-nav data-mnav="influencer" id="mnav-influencer"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4c3-1 6 2 5 5l-3 8-5-5zM9 13l-4 7 7-4"/></svg><span data-i18n="app.influencer">Alfa Influencer</span></a>
+      <div class="mnav-group" data-mnav="portfoy" id="mnav-portfoy"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span id="mnav-portfoy-label">Portföy Yönetimi</span><i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></div>
+      <a href="?page=portfoy&portfoyTab=alpha" class="mnav-link sub" data-nav data-mnav="portfoy-alpha" id="mnav-portfoy-alpha"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span>Alfa Portföy</span></a>
+      <a href="?page=portfoy&portfoyTab=mine" class="mnav-link sub" data-nav data-mnav="portfoy-mine" id="mnav-portfoy-mine"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span>Portföyüm</span></a>
+      <a href="?page=eduplans" class="mnav-link" data-nav data-mnav="eduplans"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim Paketleri</span></a>
+      <button type="button" class="sg-toggle" id="guide-toggle-mobile" aria-pressed="false" aria-label="Rehber modunu aç"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01"/></svg><span class="sg-toggle-label">Rehber</span></button>
+      <a href="?page=edustudio" class="mnav-link" data-nav data-mnav="edustudio" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16z"/></svg><span>İçerik Stüdyosu</span></a>
+      <a href="?page=erisim" class="mnav-link" data-nav data-mnav="erisim" id="mnav-erisim" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Borsanı Bağla</span></a>
+      <a href="?page=analitik" class="mnav-link" data-nav data-mnav="analitik" id="mnav-analitik" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span>Ziyaretçi Analitiği</span></a>
+      <a href="?page=ek" class="mnav-link" data-nav data-mnav="ek"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/></svg><span>Ek</span></a>
       <div class="mnav-contact">
         <span class="nc-lbl" data-i18n="app.contact">İletişim</span>
         <a class="soc-link tg" id="nc-tg-m" href="#" target="_blank" rel="noopener noreferrer" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.8 15.6l-.33 3.9c.47 0 .68-.2.93-.45l2.24-2.15 4.64 3.4c.85.47 1.46.22 1.7-.79l3.07-14.4c.28-1.26-.46-1.75-1.28-1.45L1.2 9.53c-1.23.48-1.21 1.17-.21 1.48l4.9 1.53L17.28 6.1c.54-.35 1.03-.16.63.2z"/></svg></a>
@@ -6273,8 +6342,9 @@
           <span class="mc-head-txt"><strong id="mc-title">Günaydın kanka</strong><span>Bugün nasıl hissediyorsun?</span></span>
           <span class="mc-edit-wrap">
             <span class="new-corner new-corner--inline" data-new-feature="checkin-config" hidden>YENİ</span>
-            <button type="button" class="mc-edit" id="mc-edit" title="Kriterleri düzenle" aria-label="Kriterleri düzenle">✎ Düzenle</button>
+            <button type="button" class="mc-edit" id="mc-edit" title="Kriterleri düzenle"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Düzenle</span></button>
           </span>
+          <button type="button" class="mc-compact-toggle" id="mc-compact-toggle" aria-expanded="true" aria-label="Hazırlık kriterlerini katla">⌄</button>
           <button type="button" class="mc-close" id="mc-close" aria-label="Kapat">×</button>
         </div>
         <form id="mc-form">
@@ -15357,9 +15427,17 @@ function applyTierUi() {
       el.style.display = ok ? '' : 'none';
     });
   });
+  const adminMenu = document.getElementById('nav-admin-menu');
+  if (adminMenu) {
+    const hasAdminLink = ['tab-edustudio', 'tab-erisim', 'tab-analitik']
+      .map(id => document.getElementById(id))
+      .some(el => el && el.style.display !== 'none');
+    adminMenu.hidden = !hasAdminLink;
+    adminMenu.style.display = hasAdminLink ? '' : 'none';
+  }
   // Trading terminali Ek'te kalır; Charts için yalnızca sunucu onaylı hesap izni istisnadır.
   // Uyelige gore portfoy adi: yonetici disindakiler paylasilan ozeti gorur.
-  const pfName = (AUTH.user || ref || isAdmin) ? '💼 Portföy Yönetimi' : '💼 Paylaşılan Portföy';
+  const pfName = (AUTH.user || ref || isAdmin) ? 'Portföy Yönetimi' : 'Paylaşılan Portföy';
   ['portfoy-label', 'mnav-portfoy-label'].forEach(function (id) {
     const el = document.getElementById(id);
     if (el) el.textContent = pfName;
@@ -16331,7 +16409,7 @@ function showPage(name, skipAnim) {
   const shown = document.getElementById('page-' + name);
   if (shown && !skipAnim) { shown.classList.remove('page-anim'); void shown.offsetWidth; shown.classList.add('page-anim'); }
   try { localStorage.setItem('df-last-page', name); } catch (e) {}
-  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { loadHomeMagazine(); } catch (e) {} try { chLoadHomeDaily(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} }
+  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { loadHomeMagazine(); } catch (e) {} try { chLoadHomeDaily(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} try { window.AlfaPodcast?.refreshContext(); } catch (e) {} }
   document.getElementById('home-ticker').style.display = name === 'home' ? '' : 'none';
   const tvBar = document.querySelector('.tv-bar');
   if (tvBar) tvBar.style.display = name === 'home' ? '' : 'none';
@@ -16361,6 +16439,49 @@ function showPage(name, skipAnim) {
   if (name === 'analitik') { try { anaOpenPage(); } catch (e) { /* analitik yüklenemedi */ } }
   // Sayfa görüntüleme analitiği (anonim; üye kimliği yalnızca giriş varsa).
   try { anaPageView(name); } catch (e) {}
+  try { syncNavCurrent(); } catch (e) {}
+}
+
+// Rev2: exactly one visible navigation item owns the current page.
+function syncNavCurrent() {
+  const page = document.body.dataset.page || 'home';
+  document.querySelectorAll('[aria-current="page"]').forEach(el => el.removeAttribute('aria-current'));
+  const shown = el => {
+    if (!el) return false;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+    const r = el.getBoundingClientRect();
+    return !!(r.width || r.height) && r.right > 0 && r.left < window.innerWidth;
+  };
+  let target = null;
+  if (window.matchMedia('(max-width:680px)').matches) {
+    target = document.querySelector('.navbar .nav-brand');
+  } else {
+    const direct = document.querySelector('.nav-links #tab-' + page);
+    const drop = direct && direct.closest('.nav-drop');
+    const dropBtn = drop && [...drop.children].find(el => el.classList.contains('drop-btn'));
+    const fallback = document.querySelector('.nav-links > .nav-link.on, .nav-links > .nav-drop.on > .drop-btn');
+    target = [direct, dropBtn, fallback, document.querySelector('.navbar .nav-brand')].find(shown);
+  }
+  if (target) target.setAttribute('aria-current', 'page');
+}
+
+// Rev2: move the same account nodes into the drawer on phones so listeners survive.
+function syncNavControls() {
+  const slot = document.getElementById('nav-account-slot');
+  const mobile = document.getElementById('nav-mobile-account');
+  if (!slot || !mobile) return;
+  const compact = window.matchMedia('(max-width:680px)').matches;
+  const host = compact ? mobile : slot;
+  const nodes = [
+    document.getElementById('lang-btn-app'),
+    document.getElementById('nav-login-app'),
+    document.getElementById('user-badge'),
+  ].filter(Boolean);
+  for (const node of nodes) {
+    if (node.parentElement !== host) host.appendChild(node);
+  }
+  try { syncNavCurrent(); } catch (e) {}
 }
 
 async function renderHomeTeaser() {
@@ -32701,7 +32822,7 @@ async function submitSeniorForm() {
     result.textContent = t('pg.bas.errRetry'); result.style.display = 'block'; result.style.color = '#ef4444';
   }
 }</script>
-<button class="chat-bubble" id="chat-btn" onclick="toggleChat()">💬</button>
+<button class="chat-bubble" id="chat-btn" onclick="toggleChat()" aria-label="Destek"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 20.5l1.4-4.1A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg></button>
 <div class="chat-popup" id="chat-popup">
   <div class="chat-head">
     <span class="ico">🤝</span>
@@ -32913,13 +33034,13 @@ function toggleChat() {
   const isOpen = p.classList.contains('open');
   if (isOpen) { closeChat(); return; }
   p.classList.add('open');
-  document.getElementById('chat-btn').textContent = '✕';
+  document.getElementById('chat-btn').innerHTML = '<svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   renderChat();
   setTimeout(() => document.getElementById('chat-input').focus(), 100);
 }
 function closeChat() {
   document.getElementById('chat-popup').classList.remove('open');
-  document.getElementById('chat-btn').textContent = '💬';
+  document.getElementById('chat-btn').innerHTML = '<svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.8-.8L3 20.5l1.4-4.1A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/></svg>';
 }
 function chatEndSession() {
   if (chatLiveRequested) {
@@ -33321,7 +33442,7 @@ loadSfx();
     'edupub.cta.h': { tr: 'Devam etmek için kayıt ol', en: 'Sign up to continue' },
     'edupub.cta.p': { tr: 'Not al, ilerleme takip et, kendi içerik önerilerini ekle ve tam platforma ücretsiz eriş.', en: 'Take notes, track progress, add your own content suggestions and get free access to the full platform.' },
     'edupub.cta.btn': { tr: 'Ücretsiz kayıt ol →', en: 'Sign up free →' },
-    'app.home': { tr: '🏠 Ana Menü', en: '🏠 Home' },
+    'app.home': { tr: 'Ana Menü', en: 'Home' },
     'home.focus.title': { tr: 'Bugün odağın', en: 'Your focus today' },
     'home.focus.sub': { tr: 'Piyasayı tara, bugünün yazısını oku, küçük bir adım at.', en: 'Scan the market, read today’s note, take one small step.' },
     'home.focus.news': { tr: '📅 Haberler', en: '📅 News' },
@@ -33341,21 +33462,21 @@ loadSfx();
     'home.find.empty': { tr: 'Eşleşen araç bulunamadı. Farklı bir kelime dene.', en: 'No matching tools. Try another word.' },
     'home.mag.less': { tr: 'Daralt', en: 'Collapse' },
     'home.mag.more': { tr: 'Genişlet', en: 'Expand' },
-    'app.trader': { tr: '⚡ Trader ▾', en: '⚡ Trader ▾' },
+    'app.trader': { tr: 'Trader', en: 'Trader' },
     'app.edu': { tr: '🎓 Edu ▾', en: '🎓 Edu ▾' },
     'app.news': { tr: '📰 AlfaNews ▾', en: '📰 AlfaNews ▾' },
-    'app.check': { tr: '✅ Check List', en: '✅ Check List' },
+    'app.check': { tr: 'Check List', en: 'Check List' },
     'app.journal': { tr: '📈 Trade Günlüğü', en: '📈 Trade Journal' },
     'app.onchain': { tr: '⛓️ Onchain', en: '⛓️ Onchain' },
-    'app.calc': { tr: '🧮 Alfa Calculator', en: '🧮 Alfa Calculator' },
+    'app.calc': { tr: 'Alfa Calculator', en: 'Alfa Calculator' },
     'app.weekly': { tr: '📊 Haftalık Değerlendirme', en: '📊 Weekly Review' },
     'app.karne': { tr: '🪞 Günün Karnesi', en: '🪞 Daily Scorecard' },
     'app.trading': { tr: '📉 Trading', en: '📉 Trading' },
     'app.eduPage': { tr: '🎓 Alfa Edu', en: '🎓 Alfa Edu' },
     'app.strategies': { tr: '🧪 Stratejiler', en: '🧪 Strategies' },
     'app.analiz': { tr: '🧭 Analiz Köşesi', en: '🧭 Analysis Corner' },
-    'app.butce': { tr: '💰 Gelir/Gider', en: '💰 Income/Expense' },
-    'app.pano': { tr: '🛠️ Çalışma Panosu', en: '🛠️ Work Board' },
+    'app.butce': { tr: 'Gelir/Gider', en: 'Income/Expense' },
+    'app.pano': { tr: 'Çalışma Panosu', en: 'Work Board' },
     'ui.new': { tr: 'YENİ', en: 'NEW' },
     'ui.newTitle': { tr: 'Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı', en: 'New: personal work board and weekly review are now open to premium members' },
     'app.mentoring': { tr: '🤝 Mentoring', en: '🤝 Mentoring' },
@@ -33372,7 +33493,7 @@ loadSfx();
     'app.logout': { tr: 'Çıkış', en: 'Log out' },
     'tv.searchPh': { tr: 'Sembol ara (BTC, XAU, ETH…)', en: 'Search symbol (BTC, XAU, ETH…)' },
     'tv.terminal': { tr: '📉 Trading Terminali', en: '📉 Trading Terminal' },
-    'tv.alfaCharts': { tr: '📈 ALFA CHARTS', en: '📈 ALFA CHARTS' },
+    'tv.alfaCharts': { tr: 'ALFA CHARTS', en: 'ALFA CHARTS' },
     'ticker.label': { tr: 'Günün Dersi', en: 'Lesson of the Day' },
     'ticker.loading': { tr: 'Yükleniyor...', en: 'Loading...' },
     'fab.b': { tr: 'Websitesi Hakkında', en: 'Rate the Website' },
@@ -33399,7 +33520,7 @@ loadSfx();
     'econ.agendaNote': { tr: 'Kaynak: Forex Factory / Fair Economy. Bu akış yalnızca beklenti ve önceki değeri içerir; gerçekleşen sonuç değildir.', en: 'Source: Forex Factory / Fair Economy. This feed contains forecast and previous values only, not actual results.' },
     'econ.resultsNote': { tr: 'Gerçekleşen değerler TradingView takviminde gösterilir. Sağlayıcı gecikmesi olabilir; sonuç takviminin saat dilimini kontrol et.', en: 'Actual values appear in the TradingView calendar. Provider delays are possible; check the results calendar’s timezone.' },
     // ECONOMIC_NEWS_I18N_END
-    'edu.plansNav': { tr: '🎓 Eğitim Paketleri', en: '🎓 Training Packages' },
+    'edu.plansNav': { tr: 'Eğitim Paketleri', en: 'Training Packages' },
     'edu.plansCompare': { tr: 'Paketleri karşılaştır →', en: 'Compare packages →' },
     'edu.plansEntry': { tr: '🎓 Alfa Edu · Video, canlı grup ve birebir eğitim paketleri →', en: '🎓 Alfa Edu · Video, live group and private training packages →' },
     'edu.kicker': { tr: 'ALFA EDU · KURS KÜTÜPHANESİ', en: 'ALFA EDU · COURSE LIBRARY' },
@@ -33590,7 +33711,7 @@ loadSfx();
     "pg.influencer.benefit.5.p1": { tr: "Prop firm, borsa ve marka fırsatlarına hazırlan.", en: "Prepare for prop firm, exchange and brand opportunities." },
     "pg.influencer.support.note": { tr: "Hedefimiz organik gelişim. Viral olma, belirli bir takipçi sayısı veya gelir garantisi verilmez.", en: "Our goal is organic development. Virality, a specific follower count and income are not guaranteed." },
     "pg.influencer.photoNote": { tr: "Fotoğraflar temsilidir.", en: "Photos are illustrative." },
-    "app.influencer": { tr: "🚀 Alfa Influencer", en: "🚀 Alfa Influencer" },
+    "app.influencer": { tr: "Alfa Influencer", en: "Alfa Influencer" },
     "pg.influencer.hc": { tr: "Hesap büyümesi, güçlü tweetler, networking ve topluluk.", en: "Account growth, stronger posts, networking and community." },
     "pg.influencer.t": { tr: "Alfa Influencer", en: "Alfa Influencer" },
     "pg.influencer.s": { tr: "Hesabını geliştir. İçeriğinle katkı ver.", en: "Grow your profile. Contribute through your content." },
@@ -34099,6 +34220,8 @@ loadSfx();
     try { if (typeof showDailyQuote === 'function') showDailyQuote(); } catch (e) {}
   };
   applyI18n();
+  try { syncNavControls(); } catch (e) {}
+  window.addEventListener('resize', function () { try { syncNavControls(); } catch (e) {} });
   ['lang-btn', 'lang-btn-app'].forEach(function (id) {
     var b = document.getElementById(id);
     if (b) b.addEventListener('click', function () { setLang(window.LANG === 'tr' ? 'en' : 'tr'); });

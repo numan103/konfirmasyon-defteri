@@ -1,5 +1,6 @@
 {
   "v": 2,
+  "account": "DEMO · Sentetik",
   "note": "Synthetic recovery-shape fixture. No user or business data.",
   "positions": [
     {
@@ -24,6 +25,16 @@
       "cost": 2800,
       "price": 3050,
       "date": "2026-11-05"
+    },
+    {
+      "id": "btc_fixture_1",
+      "symbol": "BTC",
+      "type": "kripto",
+      "side": "LONG",
+      "qty": 0.0125,
+      "cost": 92000,
+      "price": 96500,
+      "date": "2026-11-01"
     }
   ],
   "sells": [

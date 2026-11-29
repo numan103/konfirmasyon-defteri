@@ -26,3 +26,17 @@ body[data-page="pano"] .site-partners-footer { max-width: none; }
 @keyframes edu-partners-left { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media(prefers-reduced-motion:reduce) { .edu-partners-track { animation: none; width: 100%; } .edu-partners-group { width: 100%; box-sizing: border-box; justify-content: space-around; flex-wrap: wrap; gap: 12px; } .edu-partners-group:nth-child(2), .edu-partners-group > [aria-hidden="true"] { display: none; } .edu-partner-logo { flex-basis: 150px; } .edu-partners-head button { display: none; } }
 @media(max-width:600px) { .site-partners-footer { padding: 0 10px 18px; } }
+/* Rev2: compact, balanced partner strip that stays below the workspace content. */
+.edu-partners { margin-top: 18px; padding: 14px 0; }
+.edu-partners h2 { font-size: 16px; }
+.edu-partners-viewport { background: #191E26; }
+.edu-partners-group { gap: 12px; padding: 10px 8px; }
+.edu-partner-logo { flex-basis: 104px; height: 54px; border-radius: 8px; background: #101318; }
+.edu-partner-logo img { width: 84px; height: 36px; }
+.edu-partner-logo.okx, .edu-partner-logo.bybit { background: #F5F5F3; }
+.edu-partner-logo.breakout img { width: 92px; }
+.edu-partner-logo:focus-visible { outline-color: #B89A64; }
+@media (max-width: 680px) {
+  .edu-partner-logo { flex-basis: 92px; }
+  .edu-partner-logo img { width: 76px; }
+}

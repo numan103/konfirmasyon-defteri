@@ -1,17 +1,29 @@
 /* Sabah check-in kartı — ana sayfa, sol üst, non-modal. */
 #morning-checkin.hidden { display: none; }
 #morning-checkin .mc-card {
-  position: fixed; top: 72px; left: 20px; z-index: 500;
+  position: fixed; top: 88px; left: 20px; z-index: 500;
   width: 336px; max-width: calc(100vw - 32px);
   padding: 16px;
-  border: 1px solid rgba(155,147,255,.3);
-  border-radius: 20px;
-  background: linear-gradient(160deg, rgba(42,48,80,.97), rgba(18,22,40,.98));
-  box-shadow: 0 24px 64px rgba(0,0,0,.42);
-  backdrop-filter: blur(14px);
+  border: 1px solid #303640;
+  border-radius: 12px;
+  background: #191E26;
+  box-shadow: 0 18px 44px rgba(0,0,0,.42);
+  backdrop-filter: none;
   animation: mcIn .35s cubic-bezier(.2,.7,.2,1);
 }
 #morning-checkin .mc-card.hidden { display: none; }
+#morning-checkin.mc-collapsed #mc-form,
+#morning-checkin.mc-collapsed #mc-editor { display: none; }
+#morning-checkin .mc-compact-toggle {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center;
+  border: 1px solid #303640; border-radius: 8px; background: #191E26;
+  color: #B89A64; font-size: 16px; cursor: pointer;
+}
+#morning-checkin.mc-collapsed .mc-compact-toggle { transform: rotate(-90deg); }
+@media (max-width: 680px) {
+  #morning-checkin .mc-card { top: 76px; left: 12px; width: calc(100vw - 24px); padding: 12px; }
+  #morning-checkin .mc-head { margin-bottom: 8px; }
+}
 @keyframes mcIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
 #morning-checkin .mc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
 #morning-checkin .mc-sun { font-size: 23px; line-height: 1; }
@@ -39,10 +51,10 @@
 }
 #morning-checkin .mc-chip:hover span { border-color: rgba(255,255,255,.3); }
 #morning-checkin .mc-chip input:checked + span {
-  background: rgba(155,147,255,.22); border-color: rgba(155,147,255,.65);
-  color: #fff; box-shadow: 0 0 0 3px rgba(155,147,255,.1);
+  background: rgba(184,154,100,.22); border-color: rgba(184,154,100,.75);
+  color: #F4EFE4; box-shadow: none;
 }
-#morning-checkin .mc-chip input:focus-visible + span { outline: 2px solid #a89aff; outline-offset: 2px; }
+#morning-checkin .mc-chip input:focus-visible + span { outline: 2px solid #B89A64; outline-offset: 2px; }
 #morning-checkin .mc-edit {
   margin-left: auto; border: 1px solid rgba(255,255,255,.16); background: transparent;
   color: #b9c0dd; border-radius: 8px; padding: 5px 8px; font-size: 10.5px; cursor: pointer;
@@ -76,12 +88,12 @@
 #morning-checkin .mc-config-reset:hover { color: #fff; border-color: rgba(255,255,255,.4); }
 #morning-checkin .mc-editor-done {
   flex: 1; border: 0; border-radius: 8px; padding: 7px 8px; font-size: 11px; font-weight: 700;
-  background: linear-gradient(135deg, #8b7cf6, #6d5ce0); color: #fff; cursor: pointer;
+  background: #B89A64; color: #101318; cursor: pointer;
 }
 #morning-checkin .mc-actions { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
 #morning-checkin .mc-save,
 #morning-checkin .mc-later { border-radius: 10px; padding: 9px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
-#morning-checkin .mc-save { flex: 1; border: 0; background: linear-gradient(135deg, #8b7cf6, #6d5ce0); color: #fff; }
+#morning-checkin .mc-save { flex: 1; border: 0; background: #B89A64; color: #101318; }
 #morning-checkin .mc-save:hover { filter: brightness(1.1); }
 #morning-checkin .mc-later { flex: 1; border: 1px solid rgba(255,255,255,.16); background: transparent; color: #aab0cc; }
 #morning-checkin .mc-later:hover { border-color: rgba(255,255,255,.35); color: #fff; }
@@ -89,16 +101,16 @@
   position: fixed; top: 72px; left: 20px; z-index: 500;
   display: inline-flex; align-items: center; gap: 7px;
   padding: 9px 13px; border-radius: 999px;
-  border: 1px solid rgba(155,147,255,.38);
-  background: rgba(24,28,50,.94); color: #e8e9f5;
+  border: 1px solid rgba(184,154,100,.5);
+  background: #191E26; color: #EDEAE3;
   font-size: 11.5px; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.3);
   backdrop-filter: blur(10px);
 }
 #morning-checkin .mc-chip-btn.hidden { display: none; }
-#morning-checkin .mc-chip-btn:hover { border-color: #a89aff; }
+#morning-checkin .mc-chip-btn:hover { border-color: #B89A64; }
 @media (max-width: 640px) {
-  #morning-checkin .mc-card { top: 64px; left: 12px; right: 12px; width: auto; max-width: none; }
-  #morning-checkin .mc-chip-btn { top: 64px; left: 12px; }
+  #morning-checkin .mc-card { top: 76px; left: 12px; right: 12px; width: auto; max-width: none; }
+  #morning-checkin .mc-chip-btn { top: 76px; left: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #morning-checkin .mc-card { animation: none; }

@@ -4,7 +4,7 @@
 .ap-mark svg{width:25px;height:25px}
 .ap-copy{min-width:0}.ap-kicker{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:9px;letter-spacing:.1em;font-weight:800;color:var(--ap-accent);text-transform:uppercase}
 .ap-badge{font-size:9px;letter-spacing:0;text-transform:none;color:var(--text-3,#a9adc5)}
-.ap-title{display:block;font-size:14px;font-weight:700;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:3px 0}
+.ap-title{display:block;font-size:13px;font-weight:700;line-height:1.45;overflow-wrap:anywhere;white-space:normal;text-overflow:clip;margin:3px 0}
 .ap-description{font-size:11px;line-height:1.4;color:var(--text-3,#a9adc5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ap-controls{display:flex;align-items:center;gap:8px;min-width:0}
 .ap-podcast button,.ap-editor button{cursor:pointer;font:inherit}

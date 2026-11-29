@@ -179,6 +179,37 @@ body[data-page="home"] .home-status .hs-link { background: var(--alfa-accent); c
 body[data-page="home"] .home-status .hs-link:hover { background: #D7BC8B; }
 body[data-page="home"] .home-status .hs-badge.admin { border-color: var(--alfa-line); background: var(--acc-soft); }
 
+/* Rev2 home: quiet, logged-in workspace instead of a repeated landing hero. */
+body[data-page="home"] .home-hero { margin-bottom: 14px; padding-top: 8px; }
+body[data-page="home"] .home-hero h1 { font-size: 26px !important; }
+body[data-page="home"] .home-sub { font-size: 12px; color: var(--alfa-text-3); }
+body[data-page="home"] #home-focus { margin-bottom: 12px; }
+body[data-page="home"] #home-podcast-slot { margin-bottom: 12px; }
+body[data-page="home"] #home-mag-reader { margin-top: 18px; }
+
+/* Rev2 Check List: compact score with functional, low-glare trading states. */
+body[data-page="defter"] .seg button.on-long {
+  background: linear-gradient(135deg, #2C6A5A, #26A69A) !important;
+  box-shadow: none !important;
+}
+body[data-page="defter"] .seg button.on-short {
+  background: linear-gradient(135deg, #8C4240, #EF5350) !important;
+  box-shadow: none !important;
+}
+body[data-page="defter"] #score-donut { width: 132px; height: 132px; }
+body[data-page="defter"] #donut-num { font-size: 28px; }
+body[data-page="defter"] #donut-num small { font-size: 12px; }
+body[data-page="defter"] .gauge-panel { padding: 12px 10px 10px; }
+body[data-page="defter"] .score-stats { margin-top: 10px; }
+body[data-page="defter"] .score-stats .sstat { padding: 6px 8px; }
+
+/* Rev2 portfolio: neutral form accents; charts keep functional trading colors. */
+body[data-page="portfoy"] input::placeholder,
+body[data-page="portfoy"] textarea::placeholder { color: #8B93A7; opacity: 1; }
+body[data-page="portfoy"] input:focus,
+body[data-page="portfoy"] textarea:focus,
+body[data-page="portfoy"] select:focus { outline-color: var(--alfa-accent); }
+
 .alfa-edu-head {
   display: flex;
   align-items: center;
@@ -213,4 +244,15 @@ body[data-page="home"] .home-status .hs-badge.admin { border-color: var(--alfa-l
   :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplans-hero { grid-template-columns: 1fr; }
   :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .panel,
   :is(body[data-page="home"], body[data-page="portfoy"], body[data-page="defter"], body[data-page="eduplans"]) .eduplan { border-radius: 8px; }
+  body[data-page="defter"] #score-donut { width: 104px; height: 104px; }
+  body[data-page="defter"] #donut-num { font-size: 24px; }
+  body[data-page="defter"] .seg button,
+  body[data-page="defter"] #btn-long,
+  body[data-page="defter"] #btn-short { min-height: 38px; }
+  body[data-page="home"] .home-hero h1 { font-size: 24px !important; }
+  body[data-page="defter"] #page-defter { display: flex; flex-direction: column; }
+  body[data-page="defter"] #page-defter .controls { order: -2; }
+  body[data-page="defter"] #page-defter .board { order: -1; }
+  body[data-page="defter"] #page-defter .ai-banner { order: 0; }
+  body[data-page="defter"] #page-defter .emo-band { order: 1; }
 }

@@ -72,8 +72,25 @@ if (root) {
   const addBtn = document.getElementById('mc-add-item');
   const doneBtn = document.getElementById('mc-editor-done');
   const resetCfgBtn = document.getElementById('mc-config-reset');
+  const compactToggle = document.getElementById('mc-compact-toggle');
 
   let config = loadConfig();
+  const compactQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width:680px)')
+    : { matches: false, addEventListener() {} };
+  const syncCompact = () => {
+    if (!compactToggle) return;
+    const collapsed = compactQuery.matches && root.dataset.userExpanded !== 'true';
+    root.classList.toggle('mc-collapsed', collapsed);
+    compactToggle.setAttribute('aria-expanded', String(!collapsed));
+    compactToggle.setAttribute('aria-label', collapsed ? 'Hazırlık kriterlerini aç' : 'Hazırlık kriterlerini katla');
+  };
+  syncCompact();
+  compactToggle?.addEventListener('click', () => {
+    root.dataset.userExpanded = root.classList.contains('mc-collapsed') ? 'true' : 'false';
+    syncCompact();
+  });
+  try { compactQuery.addEventListener('change', syncCompact); } catch { /* eski tarayıcı */ }
 
   const showCard = () => {
     markSeen();

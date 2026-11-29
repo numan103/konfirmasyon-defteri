@@ -72,7 +72,7 @@ test('eğitim paketleri hero posteri sağda, dikey ve kırpılmadan gösterilir'
   assert.match(css, /\.eduplans-art img \{[^}]*aspect-ratio: 1122\/1402[^}]*object-fit: contain/);
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
-  assert.match(html, /\/assets\/edu-plans\.css\?v=5/);
+  assert.match(html, /\/assets\/edu-plans\.css\?v=6/);
   assert.match(html, /\/assets\/edu-plans\.mjs\?v=9/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {

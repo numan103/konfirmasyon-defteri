@@ -283,8 +283,8 @@ test('chart page uses the vendored open-source library and no TradingView iframe
 
 test('alfa charts is reachable from the existing site navigation', () => {
   const html = read('index.html');
-  assert.match(html, /href="\/alfa-charts\.html"[^>]*data-i18n="tv\.alfaCharts"/);
-  assert.match(html, /'tv\.alfaCharts': \{ tr: '📈 ALFA CHARTS', en: '📈 ALFA CHARTS' \}/);
+  assert.match(html, /href="\/alfa-charts\.html"[^>]*>[\s\S]*?<span data-i18n="tv\.alfaCharts">ALFA CHARTS<\/span>/);
+  assert.match(html, /'tv\.alfaCharts': \{ tr: 'ALFA CHARTS', en: 'ALFA CHARTS' \}/);
 });
 
 test('chart workspace has TradingView-style context actions without vendor branding or screenshot stamp', () => {

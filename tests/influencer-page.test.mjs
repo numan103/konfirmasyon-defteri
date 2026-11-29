@@ -137,7 +137,7 @@ test('sosyal önizleme için middleware sayfa başlığı var', () => {
 });
 
 test('Alfa Influencer hesap, içerik ve topluluk desteği sunar', () => {
-  assert.match(html, /data-i18n="app\.influencer">🚀 Alfa Influencer/);
+  assert.match(html, /data-i18n="app\.influencer">Alfa Influencer/);
   assert.match(html, /data-i18n="pg\.influencer\.t">Alfa Influencer/);
   assert.match(html, /Kripto ve FX içeriklerinde hesabını, etkileşimini ve kişisel markanı/);
   assert.match(html, /Sadece izleyen değil, üreten tarafta ol/);

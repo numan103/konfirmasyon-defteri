@@ -12,8 +12,8 @@ test('portföy menüsü Trader gibi dropdown, içerik Alfa Portföy / Portföyü
   assert.ok(html.includes('/assets/my-portfolio.mjs?v=5'));
   assert.ok(html.includes('id="navdrop-portfoy"') && html.includes('class="nav-link drop-btn" id="tab-portfoy"'));
   assert.ok(html.includes('class="drop-menu"'));
-  assert.ok(html.includes('id="tab-portfoy-alpha"') && html.includes('📊 Alfa Portföy</a>'));
-  assert.ok(html.includes('id="tab-portfoy-mine"') && html.includes('💼 Portföyüm</a>'));
+  assert.ok(html.includes('id="tab-portfoy-alpha"') && html.includes('<span>Alfa Portföy</span>'));
+  assert.ok(html.includes('id="tab-portfoy-mine"') && html.includes('<span>Portföyüm</span>'));
   assert.ok(html.includes('id="mnav-portfoy"') && html.includes('class="mnav-link sub"'));
   assert.ok(html.includes('id="mnav-portfoy-alpha"') && html.includes('id="mnav-portfoy-mine"'));
   assert.ok(html.includes('id="ap2-tab-alpha"') && html.includes('id="ap2-tab-mine"'));
