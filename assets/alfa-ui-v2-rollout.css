@@ -656,3 +656,125 @@ body[data-page="erisim"] .acc-status-code {
   body[data-page="analitik"] .ana-shortcuts,
   body[data-page="erisim"] .acc-steps { min-width: 0; }
 }
+
+/* Phase 5 — landing overlay and standalone HTML surfaces. The chart engine has
+   its own functional palette and is deliberately not linked to this layer. */
+body[data-page="home"] #landing {
+  --lp-accent: var(--alfa-accent);
+  background: var(--alfa-bg);
+  color: var(--alfa-text);
+  font-family: var(--alfa-font);
+}
+body[data-page="home"] #landing .lp-hero-band,
+body[data-page="home"] #landing .lp-signal-board,
+body[data-page="home"] #landing .lp-signal-card,
+body[data-page="home"] #landing .lp-card,
+body[data-page="home"] #landing .lp-price-card,
+body[data-page="home"] #landing .lp-hero-value {
+  background: var(--alfa-panel);
+  background-image: none;
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+body[data-page="home"] #landing .lp-features::before {
+  background: var(--alfa-line);
+}
+body[data-page="home"] #landing .lp-signal-tabs button[aria-selected="true"] {
+  background: var(--alfa-accent);
+  border-color: var(--alfa-accent);
+  color: var(--alfa-bg);
+  box-shadow: none;
+}
+body[data-page="home"] #landing .lp-tab-dot.violet {
+  background: var(--alfa-accent);
+}
+
+body.alfa-standalone {
+  --bg: var(--alfa-bg);
+  --bg-2: #141920;
+  --card: var(--alfa-panel);
+  --border: var(--alfa-line);
+  --text: var(--alfa-text);
+  --text2: var(--alfa-text-2);
+  --text3: var(--alfa-text-3);
+  --acc: var(--alfa-accent);
+  --accent: var(--alfa-accent);
+  --pc: var(--alfa-accent);
+  --pc-soft: rgba(184, 154, 100, .14);
+  --shadow: none;
+  background: var(--alfa-bg);
+  background-image: none;
+  color: var(--alfa-text);
+  font-family: var(--alfa-font);
+  min-height: 100vh;
+}
+body.alfa-standalone .card,
+body.alfa-standalone article {
+  background: var(--alfa-panel);
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+body.alfa-standalone a {
+  color: var(--alfa-accent);
+}
+body.alfa-standalone h1,
+body.alfa-standalone h2,
+body.alfa-standalone h3 {
+  color: var(--alfa-text);
+}
+body.alfa-standalone button {
+  background: var(--alfa-panel);
+  border: 1px solid var(--alfa-line);
+  box-shadow: none;
+  color: var(--alfa-text-2);
+}
+body.alfa-standalone p,
+body.alfa-standalone li,
+body.alfa-standalone .note,
+body.alfa-standalone small {
+  color: var(--alfa-text-2);
+}
+@media (prefers-color-scheme: light) {
+  body.alfa-standalone {
+    --bg: #F5F3EE;
+    --bg-2: #FFFFFF;
+    --card: #FFFFFF;
+    --border: #D8D3C7;
+    --text: #191E26;
+    --text2: #4A505A;
+    --text3: #6C7280;
+    background: #F5F3EE;
+    color: #191E26;
+  }
+  body.alfa-standalone .card,
+  body.alfa-standalone article {
+    background: #FFFFFF;
+    border-color: #D8D3C7;
+  }
+  body.alfa-standalone h1,
+  body.alfa-standalone h2,
+  body.alfa-standalone h3 {
+    color: #191E26;
+  }
+}
+html[data-theme="light"] body.alfa-standalone {
+  --bg: #F5F3EE;
+  --bg-2: #FFFFFF;
+  --card: #FFFFFF;
+  --border: #D8D3C7;
+  --text: #191E26;
+  --text2: #4A505A;
+  --text3: #6C7280;
+  background: #F5F3EE;
+  color: #191E26;
+}
+html[data-theme="light"] body.alfa-standalone .card,
+html[data-theme="light"] body.alfa-standalone article {
+  background: #FFFFFF;
+  border-color: #D8D3C7;
+}
+html[data-theme="light"] body.alfa-standalone h1,
+html[data-theme="light"] body.alfa-standalone h2,
+html[data-theme="light"] body.alfa-standalone h3 {
+  color: #191E26;
+}
