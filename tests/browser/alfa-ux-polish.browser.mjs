@@ -79,7 +79,7 @@ try {
     assert.ok(bar.h <= 48, `desktop replay dock must stay compact, got ${bar.h}px`);
     const chartReplay = await rect(page, '#chart canvas');
     assert.ok(chartReplay.h >= chartBefore.h - 8, 'replay must not shrink the plot beyond the dock itself');
-    for (const id of ['replay-play', 'replay-pause', 'replay-next', 'replay-speed', 'replay-stop',
+    for (const id of ['replay-play', 'replay-pause', 'replay-next', 'replay-speed', 'replay-exit',
       'replay-prev', 'replay-save', 'paper-toggle', 'replay-restart']) {
       assert.equal(await page.locator('#' + id).isVisible(), true, `#${id} stays reachable in the desktop dock`);
     }

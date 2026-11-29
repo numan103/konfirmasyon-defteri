@@ -74,6 +74,7 @@ body{margin:0}
 #replay-timeline{flex:1 1 180px;min-width:80px}
 #replay-info{font-size:11px;color:#8e9eb6;white-space:nowrap;flex:none}
 #replay-more{display:none}
+#replay-bar #replay-exit{background:#ef5350;border-color:#ef5350;color:#fff;font-weight:700}
 .replay-mode #market-title::before{content:"REPLAY · ";color:#ffb74d}
 #replay-saved{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 #replay-date{color:inherit;background:#10141c;border:1px solid #536ba9;padding:8px;margin:8px}
@@ -1254,6 +1255,8 @@ body.chart-first.chart-full .legend{position:absolute;top:0;left:0;right:0;z-ind
   .replay-secondary{display:none;padding-left:4px}
   body.replay-more-open .replay-secondary{display:flex;position:absolute;left:0;right:0;bottom:calc(100% + 4px);flex-wrap:wrap;justify-content:center;padding:6px;border:1px solid #3a4a68;border-radius:10px;background:#151b26f5;box-shadow:0 8px 24px #0009}
   #replay-more{display:grid;place-items:center;width:36px;height:34px;flex:none;font-size:16px}
+  #replay-bar #replay-exit{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;font-size:18px;flex:none}
+  body.replay-mode #watchlist{z-index:43}
   #replay-timeline{flex:1 1 60px;min-width:48px}
   body.replay-mode .mobile-draw-fab{top:auto!important;bottom:calc(124px + env(safe-area-inset-bottom))!important}
 }

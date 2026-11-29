@@ -153,7 +153,7 @@ try {
   await choose(page, 'Asia/Tokyo');
   assert.equal(await page.evaluate(() => window.__alfaDebug.replayClock), clock);
   assert.match(await page.locator('#replay-info').textContent(), /2026-11-20T13:00:00.000Z/);
-  await page.locator('#replay-stop').click(); await ready(page);
+  await page.locator('#replay-exit').click(); await ready(page);
   assert.deepEqual((await snapshot(page)).doc, before.doc, 'leaving replay must retain the live drawing');
   await page.keyboard.press('Alt+r');
   assert.equal(await page.locator('#chart-timezone').textContent(), 'Tokyo', 'view reset must not erase time-zone preference');

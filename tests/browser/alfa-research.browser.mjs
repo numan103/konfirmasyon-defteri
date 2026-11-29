@@ -119,7 +119,7 @@ try{
       state:'clean',error:null,remoteConflict:null}));
   });
   const before=await page.evaluate(()=>window.__alfaDebug.paper.serialize());
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(()=>!document.body.classList.contains('replay-mode'));
   if(!(await page.locator('#research-panel').isVisible())) { await page.click('#lab-menu summary'); await page.click('#research-toggle'); }
   page.once('dialog',dialog=>dialog.accept());

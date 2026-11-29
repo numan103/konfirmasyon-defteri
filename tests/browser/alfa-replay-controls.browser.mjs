@@ -95,7 +95,7 @@ try {
   await page.click('#replay-quick-start');
   await page.waitForFunction(() => document.body.classList.contains('replay-mode'), { timeout: 30000 });
   assert.equal(await page.locator('#replay-bar').isVisible(), true, 'replay control bar must appear after direct start');
-  for (const id of ['replay-save', 'paper-toggle', 'replay-timeline', 'replay-play', 'replay-pause', 'replay-prev', 'replay-next', 'replay-restart', 'replay-stop', 'replay-speed']) {
+  for (const id of ['replay-save', 'paper-toggle', 'replay-timeline', 'replay-play', 'replay-pause', 'replay-prev', 'replay-next', 'replay-restart', 'replay-exit', 'replay-speed']) {
     assert.equal(await page.locator('#' + id).isVisible(), true, `#${id} must be visible in replay`);
   }
   assert.match(await page.locator('#connection').textContent(), /REPLAY/);
@@ -116,7 +116,7 @@ try {
   await page.click('#paper-panel [data-filter="lab"]');
   await page.waitForFunction(() => document.getElementById('strategy-lab')?.getClientRects().length > 0, null, { timeout: 5000 });
   await assertPanelLayout('strategy lab replay');
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
 
   await page.click('#lab-menu summary');
@@ -125,7 +125,7 @@ try {
   await page.waitForFunction(() => document.body.classList.contains('replay-mode'), { timeout: 30000 });
   assert.equal(await page.locator('#replay-bar').isVisible(), true, 'tester entry must go straight into a usable replay session');
   await assertPanelLayout('tester entry replay');
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, directStart: true, controlsVisible: true, nextPrevious: true, playPause: true, paperPanel: true, testerEntry: true }));

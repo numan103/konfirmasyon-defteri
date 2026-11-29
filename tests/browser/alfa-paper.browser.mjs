@@ -95,13 +95,13 @@ try {
   await create('long','limit');
   assert.match(await page.locator('#paper-status').textContent(),/Yerel kayıt başarısız/);
   page.once('dialog',d=>d.dismiss());
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('replay-mode')),true);
   await page.evaluate(()=>{Storage.prototype.setItem=window.__paperSetItem;delete window.__paperSetItem;});
   await page.locator('#paper-panel [data-filter="all"]').click();
   await page.locator('#paper-list [data-action="cancel"]').last().click();
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.unsaved.size),0);
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(()=>window.__alfaDebug.ready,{timeout:45000});
   assert.equal(await page.locator('#paper-panel').isVisible(),false);
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.lines.length),0);
@@ -115,7 +115,7 @@ try {
   await page.waitForFunction(()=>document.body.classList.contains('replay-mode'));
   assert.equal((await state()).trades.length,0);
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.context.symbol),'ETHUSDT');
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(()=>window.__alfaDebug.ready,{timeout:45000});
   assert.deepEqual(errors,[]);assert.deepEqual(orderRequests,[]);
   console.log(JSON.stringify({passed:true,realBinance:true,marketLong:true,marketShort:true,limitLong:true,limitShort:true,

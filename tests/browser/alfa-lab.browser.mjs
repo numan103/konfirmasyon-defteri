@@ -141,7 +141,7 @@ try{
   await paper();await page.locator(`#paper-list [data-id="${rewindOrder}"][data-action="cancel"]`).click();
   await step();await step();await lab();await page.click('#replay-save');
   // Aggregate a separate real ETH/1h replay, preserving all user/symbol/session boundaries.
-  await page.click('#replay-stop');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
+  await page.click('#replay-exit');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
   await page.locator('#symbol').selectOption('ETHUSDT');
   await page.waitForFunction(()=>window.__alfaDebug.ready&&document.getElementById('market-title').textContent.includes('ETHUSDT'));
   await page.locator('[data-interval="1h"]').click();
@@ -172,7 +172,7 @@ try{
   await page.locator('[data-lab-filter="direction"]').selectOption('long');
   assert.match(await page.locator('#paper-status').textContent(),/Yerel kayıt başarısız/);
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.unsaved.size),1);
-  page.once('dialog',d=>d.dismiss());await page.click('#replay-stop');
+  page.once('dialog',d=>d.dismiss());await page.click('#replay-exit');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('replay-mode')),true);
   await page.evaluate(()=>{Storage.prototype.setItem=window.__labSetItem;delete window.__labSetItem;});
   await page.locator('[data-lab-reset]').click();
@@ -190,7 +190,7 @@ try{
     return {blocked,serialized,cleared:p.lab.context===null&&p.engine===null};
   });
   assert.deepEqual(isolation,{blocked:true,serialized:null,cleared:true});
-  await page.click('#replay-stop');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
+  await page.click('#replay-exit');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
   assert.deepEqual(errors,[]);assert.deepEqual(orders,[]);assert.deepEqual(uploads,[]);
   console.log(JSON.stringify({passed:true,source:'real Binance',manualTrades:3,symbols:['BTCUSDT','ETHUSDT'],timeframes:['15m','1h'],
     preEntryAndRetrospective:true,rewindProvenance:true,customTemplate:true,cohorts:true,filters:true,

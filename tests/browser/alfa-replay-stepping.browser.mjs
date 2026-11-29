@@ -11,7 +11,8 @@ const COUNT = 1800;
 const barAt = (time, step) => {
   const i = Math.round((time - (END - (COUNT - 1) * step)) / step);
   const base = 100 + i / 100;
-  return { open: base.toFixed(2), high: (base + 1).toFixed(2), low: (base - 1).toFixed(2), close: (base + 0.2).toFixed(2) };
+  const num = value => Number(value.toFixed(2));
+  return { open: num(base), high: num(base + 1), low: num(base - 1), close: num(base + 0.2) };
 };
 
 const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
@@ -84,9 +85,9 @@ const stepOnce = async (step, previous) => {
   }, { length: previous.length, lastTime: previous.lastTime, step }, { timeout: 10000 });
   const next = await state();
   assert.equal(next.clock, next.lastTime + step, 'replay clock must be the close of the visible candle');
-  assert.equal(next.replayIndex, next.length - 1, 'cursor index must point at the visible candle');
-  assert.equal(next.timeline.value, next.length - 1, 'timeline must follow the visible candle');
-  assert.match(next.info, new Date(next.clock * 1000).toISOString().slice(0, 19), 'replay readout must follow the same candle');
+  assert.equal(next.replayIndex, next.length, 'cursor index must count the visible candles');
+  assert.equal(next.timeline.value, next.replayIndex, 'timeline must follow the visible candle');
+  assert.ok(next.info.includes(new Date(next.clock * 1000).toISOString().slice(0, 19)), 'replay readout must follow the same candle');
   assert.deepEqual(next.lastBar, { ...barAt(next.lastTime, step), time: next.lastTime }, 'new candle must carry the expected OHLC/time');
   assert.ok(await page.evaluate(s => window.__alfaDebug.history.every(b => b.time + s <= window.__alfaDebug.replayClock), step), 'future candles must stay hidden');
   return next;
@@ -155,7 +156,7 @@ try {
     await page.click('#replay-play');
     await page.waitForFunction(length => window.__alfaDebug.history.length >= length + 2, resumed.length, { timeout: 10000 });
     await page.click('#replay-pause');
-    await page.click('#replay-stop');
+    await page.click('#replay-exit');
     await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
   }
   assert.deepEqual(errors, []);

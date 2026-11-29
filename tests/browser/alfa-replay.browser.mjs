@@ -114,7 +114,7 @@ try {
   assert.deepEqual(await page.evaluate(()=>window.__alfaDebug.drawings.history.doc),saved[0].drawings);
   assert.equal(await page.inputValue('#replay-speed'),'10');
   assert.ok(await page.evaluate(()=>window.__alfaDebug.indicators.items.some(i=>i.type==='ema'&&i.params.period===200)));
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(()=>!document.body.classList.contains('replay-mode'));
   await page.waitForFunction(()=>window.__alfaDebug.history.length>=900,{timeout:45000});
   const date=new Date((current-9000)*1000).toISOString().slice(0,16);
@@ -124,7 +124,7 @@ try {
   await page.waitForFunction(()=>document.body.classList.contains('replay-mode'));
   assert.equal(await page.evaluate(()=>window.__alfaDebug.history.at(-1).time),current-9000);
   assert.ok(await page.evaluate(()=>window.__alfaDebug.history.length>=301));
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   await page.waitForFunction(()=>window.__alfaDebug.ready,{timeout:45000});
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({passed:true,source:'real Binance',loadedBars:history.length,
