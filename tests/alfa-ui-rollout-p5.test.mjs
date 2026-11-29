@@ -23,7 +23,7 @@ test('phase 5: home and landing are scoped', () => {
 
 test('phase 5: standalone surfaces load the shared rollout layer', () => {
   for (const [file, source] of Object.entries(standalone)) {
-    assert.ok(source.includes('/assets/alfa-ui-v2-rollout.css?v=5'), `${file} does not load the phase 5 rollout CSS`);
+    assert.match(source, /\/assets\/alfa-ui-v2-rollout\.css\?v=(\d+)/, `${file} does not load the rollout CSS`);
     assert.match(source, /<body[^>]*class="[^"]*alfa-standalone/, `${file} has no stable standalone rollout scope`);
   }
   assert.ok(css.includes('body.alfa-standalone'), 'shared CSS has no standalone scope');

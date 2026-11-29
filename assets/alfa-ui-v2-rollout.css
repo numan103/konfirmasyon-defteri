@@ -43,6 +43,62 @@ body[data-page] {
   font-family: var(--alfa-font);
 }
 
+/* Light theme keeps the approved gold accent but restores readable surfaces. */
+html[data-theme="light"] {
+  --alfa-bg: #f4f5fa;
+  --alfa-panel: #ffffff;
+  --alfa-line: #e6e8f0;
+  --alfa-text: #1a1d29;
+  --alfa-text-2: #5b6172;
+  --alfa-text-3: #9aa0b4;
+}
+html[data-theme="light"] body[data-page] {
+  --bg: #f4f5fa;
+  --bg-2: #eceef7;
+  --bg2: #eceef7;
+  --card: #ffffff;
+  --card-2: #ffffff;
+  --border: #e6e8f0;
+  --text: #1a1d29;
+  --text-2: #5b6172;
+  --text-3: #9aa0b4;
+  --acc: var(--alfa-accent);
+  --acc-2: var(--alfa-accent);
+  --acc-soft: rgba(184, 154, 100, .14);
+  --pc: var(--alfa-accent);
+  --pc-soft: rgba(184, 154, 100, .14);
+  --nav-bg: rgba(244, 245, 250, .96);
+  --panel-alt: #fbfbfd;
+  --input-bg: #f8f9fc;
+  --seg-bg: #f2f3f8;
+  --body-grad: #f4f5fa;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-red: transparent;
+  --shadow: none;
+  background: var(--bg);
+  background-image: none;
+  color: var(--text);
+}
+
+html[data-theme="light"] body[data-page] .panel,
+html[data-theme="light"] body[data-page] .card,
+html[data-theme="light"] body[data-page] .hd-kpi,
+html[data-theme="light"] body[data-page] .data-kpis .kpi,
+html[data-theme="light"] body[data-page] .rv-mkpi,
+html[data-theme="light"] body[data-page] .ds-kpi,
+html[data-theme="light"] body[data-page] .onchain-grid > *,
+html[data-theme="light"] body[data-page] .eduplan,
+html[data-theme="light"] body[data-page] .ay-card,
+html[data-theme="light"] body[data-page] .ay-kpi,
+html[data-theme="light"] body[data-page] .eg-brand,
+html[data-theme="light"] body[data-page] .ap2-donut-panel,
+html[data-theme="light"] body[data-page] .ap2-form-preview {
+  background: var(--alfa-panel) !important;
+  background-image: none;
+  border-color: var(--alfa-line);
+}
+
 /* Common shell: flat surfaces, compact controls, one gold accent. */
 body[data-page] .navbar {
   background: var(--alfa-panel);

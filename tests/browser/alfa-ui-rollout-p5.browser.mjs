@@ -126,6 +126,38 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
 
 {
   const { context, page, errors } = await newPage(1440, 900, 'light');
+  await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof showPage === 'function' && typeof hideLanding === 'function', null, { timeout: 30000 });
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = 'light';
+    hideLanding();
+    showPage('portfoy');
+  });
+  await page.waitForTimeout(80);
+  const spaLight = await page.evaluate(() => {
+    const body = getComputedStyle(document.body);
+    const panelEl = document.querySelector('#page-portfoy .ap2-donut-panel, #page-portfoy .ap2-form-preview');
+    const panel = panelEl ? getComputedStyle(panelEl) : null;
+    return {
+      bg: body.getPropertyValue('--bg').trim(),
+      card: body.getPropertyValue('--card').trim(),
+      border: body.getPropertyValue('--border').trim(),
+      accent: body.getPropertyValue('--acc').trim(),
+      color: body.color,
+      bodyImage: body.backgroundImage,
+      panelBg: panel.backgroundColor,
+    };
+  });
+  assert.equal(spaLight.bg, '#f4f5fa', `light SPA: background token is ${spaLight.bg}`);
+  assert.equal(spaLight.card, '#ffffff', `light SPA: card token is ${spaLight.card}`);
+  assert.equal(spaLight.border, '#e6e8f0', `light SPA: border token is ${spaLight.border}`);
+  assert.equal(spaLight.accent, '#B89A64', `light SPA: accent token is ${spaLight.accent}`);
+  assert.equal(spaLight.color, 'rgb(26, 29, 41)', `light SPA: text colour is ${spaLight.color}`);
+  assert.equal(spaLight.bodyImage, 'none', `light SPA: body has a decorative gradient`);
+  if (spaLight.panelBg) assert.equal(spaLight.panelBg, 'rgb(255, 255, 255)', `light SPA: panel background is ${spaLight.panelBg}`);
+  assert.deepEqual(errors, [], `light SPA: page errors ${errors}`);
+  console.log('PASS light SPA rollout tokens');
+
   for (const [file] of standalonePages) {
     await page.goto(origin + '/' + file, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(60);
