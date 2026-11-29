@@ -1,6 +1,7 @@
 // Alfa Dergi: doğrudan Edu, kaldırılmış takvim menüsü, video altı kart ve herkese açık haftalık bölüm.
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 const arg = key => process.argv.find(s => s.startsWith(`--${key}=`))?.slice(key.length + 3);
 const { chromium } = await import(pathToFileURL(path.resolve(arg('playwright'))));
@@ -202,7 +203,29 @@ async function session(label, access) {
     assert.equal(await page.locator('#mag-zoom.open').count(), 0, label + ' section enlarged detail closes');
 
     if (access.admin) {
-      await page.evaluate(() => document.getElementById('mag-addentry').click());
+      // Anonymous persistence fixture: no real login, credentials or production writes.
+      await page.evaluate(async () => {
+        window.__magFixture = { error: false, data: structuredClone(magData) };
+        AUTH.user = { id: 'anonymous-admin-fixture' };
+        AUTH.client = { from: () => ({
+          async upsert(row) {
+            if (window.__magFixture.error) return { error: { message: 'RLS denied fixture' } };
+            window.__magFixture.data = structuredClone(row.data);
+            return { error: null };
+          },
+          select() { return { eq() { return { async maybeSingle() {
+            return { data: { data: structuredClone(window.__magFixture.data) }, error: null };
+          } }; } }; },
+        }) };
+        if (window.AlfaSharedDocuments) window.AlfaSharedDocuments.invalidate(AUTH.user.id, 1);
+        await loadNews();
+        magData.entries.push({ id: 'archived-fixture', title: 'Arşiv yazısı', body: 'Korunacak eski yazı', images: [],
+          sourceKind: 'mentorship-magazine', sourceThread: 977, publishedAt: '2020-01-01T00:00:00Z' });
+        renderNews();
+      });
+      assert.equal(await page.locator('#mag-editor [data-entry-id="archived-fixture"]').count(), 1,
+        'archived document survives rendering and is editable');
+      await page.locator('#mag-editor-add').click();
       await page.waitForFunction(() => document.querySelectorAll('#news-weekly-list .nw-card').length === 3, null, { timeout: 4000 });
       const added = await page.evaluate(() => [...document.querySelectorAll('#news-weekly-list .nw-card .nw-title')].some(n => n.textContent === 'Başlıksız analiz'));
       assert.equal(added, true, label + ' a hand-added entry appears in the weekly magazine');
@@ -262,6 +285,73 @@ async function session(label, access) {
       assert.ok(await page.locator(entrySel + ' .e-imgwrap').count() > 0,
         label + ' Ctrl+V pasted image is attached to the article');
 
+      const [upload] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.locator(entrySel + ' .e-upload').click(),
+      ]);
+      await upload.setFiles({ name: 'chart.svg.png', mimeType: 'image/png',
+        buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+      await page.waitForFunction(id => magData.entries.find(e => e.id === id)?.images.length === 2, addedId);
+      const compressed = await page.evaluate(async () => {
+        const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1200;
+        const ctx = canvas.getContext('2d'), image = ctx.createImageData(1200, 1200);
+        let seed = 42;
+        for (let i = 0; i < image.data.length; i += 4) {
+          for (let j = 0; j < 3; j++) { seed = (seed * 1664525 + 1013904223) >>> 0; image.data[i + j] = seed >>> 24; }
+          image.data[i + 3] = 255;
+        }
+        ctx.putImageData(image, 0, 0);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const encoded = await magReadImage(new File([blob], 'large-chart.png', { type: 'image/png' }));
+        const img = new Image(); img.src = encoded; await img.decode();
+        return { original: blob.size, encoded: encoded.length, width: img.width };
+      });
+      assert.ok(compressed.original > 500000 && compressed.encoded <= 500000 && compressed.width > 500,
+        'large charts are decodable and fit the public projection without silent truncation');
+      await page.locator('#mag-editor-save').click();
+      await page.waitForFunction(() => document.getElementById('mag-save-status').dataset.state === 'saved');
+      await page.evaluate(async () => {
+        if (window.AlfaSharedDocuments) window.AlfaSharedDocuments.invalidate(AUTH.user.id, 1);
+        await loadNews(); renderNews();
+      });
+      assert.equal(await page.evaluate(id => !!magData.entries.find(e => e.id === id), addedId), true,
+        'saved article exists after loading server data');
+      assert.equal(await page.evaluate(() => !document.getElementById('mag-editor').hidden), true,
+        'admin editor remains visible after read-back');
+      assert.equal(await page.locator(entrySel + ' > .mag-inner > .mag-pad > .e-spread > .e-col-main > .e-title-in').count(), 1,
+        'saved article remains an editable card after read-back');
+      assert.equal(await page.locator(entrySel + ' > .mag-inner > .mag-pad > .e-spread > .e-col-main > .e-title-in').inputValue(), 'El ile düzenlendi',
+        'server fixture read-back restores edited title after reload');
+      assert.equal(await page.locator(entrySel + ' .e-imgwrap').count(), 2, 'uploaded images survive reload');
+      assert.equal(await page.locator(entrySel + ' .e-upd.ed').count(), 1, 'update survives reload');
+      assert.ok(await page.evaluate(() => window.__magFixture.data.entries.some(e => e.id === 'archived-fixture')),
+        'saving a new article does not delete the archive');
+      await page.evaluate(() => { window.__magFixture.error = true; });
+      await page.locator('#mag-editor-save').click();
+      await page.waitForFunction(() => document.getElementById('mag-save-status').dataset.state === 'error');
+      assert.match(await page.locator('#mag-save-status').textContent(), /kaydedilemedi/);
+      await page.evaluate(() => { window.__magFixture.error = false; });
+      await page.locator('#mag-editor-save').click();
+      await page.waitForFunction(() => document.getElementById('mag-save-status').dataset.state === 'saved');
+
+      for (const width of [390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        for (const theme of ['light', 'dark']) {
+          await page.evaluate(theme => {
+            document.documentElement.setAttribute('data-theme', theme);
+            document.body.setAttribute('data-theme', theme);
+          }, theme);
+          const size = await page.locator('#mag-editor').evaluate(el => ({
+            client: el.clientWidth, scroll: el.scrollWidth,
+          }));
+          assert.ok(size.scroll <= size.client + 1, 'editor has no horizontal overflow at ' + width + ' ' + theme);
+          if (arg('shots')) {
+            await fs.mkdir(arg('shots'), { recursive: true });
+            await page.locator('#mag-editor').screenshot({ path: path.join(arg('shots'), 'editor-' + width + '-' + theme + '.png') });
+          }
+        }
+      }
+
       await page.evaluate(sel => document.querySelector(sel + ' .e-upd.ed .e-tools .del').click(), entrySel);
       await page.waitForFunction(sel => document.querySelectorAll(sel + ' .e-upd.ed').length === 0, entrySel, { timeout: 4000 });
       const cardsBeforeDelete = await page.locator('#news-weekly-list .nw-card').count();
@@ -286,7 +376,7 @@ try {
   result.passed = true;
   console.log(JSON.stringify(result));
 } catch (error) {
-  result.error = error.message;
+  result.error = error.stack || error.message;
   console.log(JSON.stringify(result));
   process.exitCode = 1;
 } finally { await browser.close(); }
