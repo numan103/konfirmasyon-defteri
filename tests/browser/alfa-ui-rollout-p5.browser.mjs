@@ -38,6 +38,33 @@ async function newPage(width, height, colorScheme = 'dark') {
   return { context, page, errors };
 }
 
+async function purpleHits(page, scope = 'body') {
+  return page.evaluate(selector => {
+    const host = document.querySelector(selector) || document.body;
+    const hits = [];
+    const isPurple = (r, g, b) => b > 190 && r > 80 && g < 210 && b > r + 35 && b > g + 20;
+    const check = (el, key) => {
+      const value = getComputedStyle(el)[key] || '';
+      const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(value);
+      if (m && isPurple(Number(m[1]), Number(m[2]), Number(m[3]))) {
+        hits.push((typeof el.className === 'string' ? el.className : el.tagName) + ':' + key);
+      }
+    };
+    let checked = 0;
+    for (const el of [host, ...host.querySelectorAll('*')]) {
+      if (checked++ > 1600) break;
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || !(r.width || r.height)) continue;
+      check(el, 'color');
+      check(el, 'backgroundColor');
+      check(el, 'borderTopColor');
+      check(el, 'backgroundImage');
+    }
+    return hits.slice(0, 12);
+  }, scope);
+}
+
 function assertShell(m, label, context) {
   assert.equal(m.bg, '#101318', `${label}/${context}: background token is ${m.bg}`);
   assert.equal(m.accent, '#B89A64', `${label}/${context}: gold token is ${m.accent}`);
@@ -80,6 +107,8 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
   assert.equal(landing.heroImage, 'none', `${label}/landing: hero band still has a gradient`);
   if (landing.tabColor) assert.equal(landing.tabColor, GOLD, `${label}/landing: active tab colour is ${landing.tabColor}`);
   assert.match(landing.text, /Ürün akışını anlatan temsili çizimlerdir; canlı veri veya işlem sonucu göstermez/, `${label}/landing: illustrative-content disclosure changed`);
+  const landingPurple = await purpleHits(page, '#landing');
+  assert.deepEqual(landingPurple, [], `${label}/landing: legacy purple remains ${landingPurple}`);
   assert.deepEqual(errors, [], `${label}/landing: page errors ${errors}`);
 
   for (const [file, copy] of standalonePages) {
@@ -117,6 +146,10 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
       assert.ok(allowed.includes(m.headingColor), `${label}/${file}: heading colour is ${m.headingColor}`);
     }
     assert.match(m.text, new RegExp(copy), `${label}/${file}: expected copy is missing`);
+    if (file === 'index-local.html') {
+      const standalonePurple = await purpleHits(s.page, 'body');
+      assert.deepEqual(standalonePurple, [], `${label}/${file}: legacy purple remains ${standalonePurple}`);
+    }
     assert.deepEqual(s.errors, [], `${label}/${file}: page errors ${s.errors}`);
     await s.context.close();
   }

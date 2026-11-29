@@ -744,6 +744,79 @@ body[data-page="home"] #landing .lp-signal-tabs button[aria-selected="true"] {
 body[data-page="home"] #landing .lp-tab-dot.violet {
   background: var(--alfa-accent);
 }
+#landing .lp-hero-band .lp-cta .primary,
+#landing button.primary,
+#landing .lp-price-btn,
+#landing .lp-explore,
+#landing .lp-card:hover {
+  background: var(--alfa-accent) !important;
+  background-image: none !important;
+  border-color: var(--alfa-accent);
+  color: var(--alfa-bg) !important;
+  box-shadow: none;
+}
+#landing a,
+#landing .lp-hero .grad,
+#landing .lp-eyebrow,
+#landing .lp-steps span,
+#landing .lp-feature-access,
+#landing .lp-price-how-t,
+#landing .lp-photo-copy > span,
+#landing .lp-sig-link,
+#landing .lp-sig-badge.neutral {
+  color: var(--alfa-accent);
+}
+#landing .lp-explore span,
+#landing .lp-sig-link:hover { color: inherit; }
+#landing .lp-art-halo,
+#landing .lp-demo-graphic,
+#landing .lp-price-card.featured,
+#landing .lp-cta-band,
+#landing .lp-sig-avatar.alt2 {
+  background: var(--alfa-panel) !important;
+  background-image: none !important;
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+#landing .lp-art-halo { background: none !important; }
+#landing .lp-demo-graphic,
+#landing .lp-demo-graphic * {
+  color: var(--alfa-accent);
+  border-color: rgba(184, 154, 100, .35);
+}
+#landing .lp-feature-label {
+  background: rgba(184, 154, 100, .10);
+  border-color: var(--alfa-line);
+  color: var(--alfa-text-2);
+}
+#landing .lp-feature-label::before {
+  background: var(--alfa-accent);
+  box-shadow: none;
+}
+#landing .lp-tab-dot.violet,
+#landing .lp-sig-dot.violet,
+#landing .lp-sig-alloc-list i.violet,
+#landing .lp-sig-pulse {
+  background: var(--alfa-accent) !important;
+  box-shadow: none;
+}
+#landing .lp-sig-link,
+#landing .lp-sig-link:hover,
+#landing .lp-sig-badge.neutral {
+  background: rgba(184, 154, 100, .10);
+  border-color: var(--alfa-line);
+}
+#landing .lp-brand .logo-mark,
+body.alfa-standalone .logo-mark {
+  background: var(--alfa-accent) !important;
+  background-image: none !important;
+  border-color: var(--alfa-accent);
+  box-shadow: none;
+}
+body.alfa-standalone .home-ticker {
+  background: var(--bg);
+  background-image: none;
+}
 
 body.alfa-standalone {
   --bg: var(--alfa-bg);

@@ -36,6 +36,20 @@ test('phase 5: standalone light theme is explicit and readable', () => {
   assert.match(css, /prefers-color-scheme:\s*light[\s\S]*--bg:\s*#F5F3EE/);
 });
 
+test('phase 5: landing decorative accents use the approved gold', () => {
+  assert.match(css, /#landing \.lp-hero-band \.lp-cta \.primary[\s\S]*background:\s*var\(--alfa-accent\)/);
+  assert.match(css, /#landing \.lp-explore[\s\S]*color:\s*var\(--alfa-accent\)/);
+  assert.match(css, /#landing \.lp-art-halo[\s\S]*background-image:\s*none/);
+  assert.match(css, /#landing \.lp-demo-graphic[\s\S]*color:\s*var\(--alfa-accent\)/);
+  assert.match(css, /#landing \.lp-cta-band[\s\S]*background-image:\s*none/);
+  assert.match(css, /#landing \.lp-feature-label[\s\S]*background:\s*rgba\(184,\s*154,\s*100,\s*\.10\)/);
+});
+
+test('phase 5: standalone logo and ticker use the approved accents', () => {
+  assert.match(css, /body\.alfa-standalone \.logo-mark[\s\S]*background:\s*var\(--alfa-accent\)/);
+  assert.match(css, /body\.alfa-standalone \.home-ticker[\s\S]*background-image:\s*none/);
+});
+
 test('phase 5: legacy purple is not reintroduced into the rollout layer', () => {
   assert.ok(!/linear-gradient|radial-gradient/i.test(css), 'rollout CSS uses a gradient');
   assert.ok(!/#7b78f5|#9b93ff|#a89aff|#5b56e8|#a9baff/i.test(css), 'rollout CSS has legacy purple');
