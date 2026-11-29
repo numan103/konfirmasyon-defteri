@@ -81,10 +81,19 @@ try {
         const bar = d.history.at(-30), rect = document.getElementById('chart').getBoundingClientRect();
         const value = ema.series[0].data().find(row => row.time === bar.time).value;
         const format = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 8 }).format(n);
-        return { id: ema.id, x: rect.x + d.chart.timeScale().timeToCoordinate(bar.time),
-          y: rect.y + d.candles.priceToCoordinate(bar.close), hover: format(value),
+        const x = rect.x + d.chart.timeScale().timeToCoordinate(bar.time);
+        const preferredY = rect.y + d.candles.priceToCoordinate(bar.close);
+        // Legend chips can cover the nominal price coordinate; hit-test the
+        // chart canvas so the mouse actually reaches Lightweight Charts.
+        const candidates = [preferredY, ...Array.from({ length: 13 }, (_, i) => rect.y + rect.height * (0.2 + i * 0.05))];
+        const hitY = candidates.find(y => {
+          const el = document.elementFromPoint(x, y);
+          return el?.tagName === 'CANVAS' && el.closest('#chart');
+        });
+        return { id: ema.id, x, y: hitY ?? preferredY, hit: hitY != null, hover: format(value),
           last: format(ema.series[0].data().at(-1).value) };
       });
+      assert.ok(probe.hit, JSON.stringify(probe));
       await page.mouse.move(probe.x, probe.y);
       try {
         await page.waitForFunction(({ id, value }) => document.querySelector(`[data-study-values="${id}"]`)?.textContent === value,
@@ -620,7 +629,22 @@ try {
     assert.ok(targetX != null && targetX >= 0, JSON.stringify({ targetX, targetTime, childRange }));
     const chartBox = await f1.locator('#chart').boundingBox();
     assert.ok(chartBox);
-    await page.mouse.move(chartBox.x + targetX, chartBox.y + 120);
+    // Study legends can cover the top of the plot. Hit-test the chart canvas at
+    // the target time instead of assuming a fixed vertical offset.
+    const chartRect = await f1.evaluate(() => {
+      const r = document.querySelector('#chart').getBoundingClientRect();
+      return { left: r.left, top: r.top, height: r.height };
+    });
+    const targetOffsetY = await f1.evaluate(({ x, top, height }) => {
+      const candidates = Array.from({ length: 13 }, (_, i) => top + Math.round(height * (0.2 + i * 0.05)));
+      for (const y of candidates) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.tagName === 'CANVAS' && el.closest('#chart')) return Math.round(y - top);
+      }
+      return null;
+    }, { x: chartRect.left + targetX, top: chartRect.top, height: chartRect.height });
+    assert.ok(targetOffsetY != null, JSON.stringify({ targetX, targetTime, chartRect }));
+    await page.mouse.move(chartBox.x + targetX, chartBox.y + targetOffsetY);
     await page.waitForFunction(time => window.__alfaDebug.mainSync.lastAppliedFromPane?.type === 'crosshair'
       && window.__alfaDebug.mainSync.lastAppliedFromPane.payload?.time === time, targetTime, { timeout: 10000 });
     await f2.waitForFunction(time => window.__alfaDebug.sync.lastAppliedSync?.type === 'crosshair'
