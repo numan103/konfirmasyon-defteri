@@ -165,6 +165,11 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
   await page.waitForTimeout(120);
   const shellPurple = await purpleHits(page, 'body');
   assert.deepEqual(shellPurple, [], `home shell: legacy purple remains ${shellPurple}`);
+  const tickerImage = await page.evaluate(() => {
+    const ticker = document.querySelector('.home-ticker');
+    return ticker ? getComputedStyle(ticker).backgroundImage : 'none';
+  });
+  assert.equal(tickerImage, 'none', `home shell: ticker background is ${tickerImage}`);
   assert.deepEqual(errors, [], `home shell: page errors ${errors}`);
   console.log('PASS home shell has no legacy purple');
   await context.close();

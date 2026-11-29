@@ -188,6 +188,10 @@ body[data-page] .edu-partner-logo img {
   color: var(--alfa-accent);
   border-color: var(--alfa-line);
 }
+body[data-page] .home-ticker {
+  background: var(--bg);
+  background-image: none;
+}
 
 /* Numeric data reads as a terminal: monospaced, tabular, no glow. */
 body[data-page] .hd-kpi-v,
