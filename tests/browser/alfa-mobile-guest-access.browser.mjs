@@ -23,7 +23,7 @@ const clean = await browser.newContext({ ...devices['iPhone 13'] });
 const chart = await clean.newPage();
 const cleanErrors = [];
 chart.on('pageerror', error => cleanErrors.push(error.message));
-await chart.goto(base + '/alfa-charts.html');
+await chart.goto(base + '/alfa-charts.html', { waitUntil: 'domcontentloaded' });
 await chart.waitForFunction(() => !!document.getElementById('chart'), null, { timeout: 30000 });
 await chart.waitForTimeout(1500);
 assert.match(chart.url(), /\/alfa-charts(\.html)?/, 'clean phone must stay on the chart, not a login redirect');
@@ -40,7 +40,7 @@ await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/, mockSupabase
 await page.route('**/auth/v1/**', route => route.fulfill({ status: 401, contentType: 'application/json', body: '{"message":"Invalid JWT"}' }));
 await page.route('**/api/**', route => route.fulfill({ contentType: 'application/json', body: '{"ok":true,"admin":false,"tier":"free","status":"none","data":null,"summary":{"count":0},"orders":[],"posts":[],"reviews":[],"applications":[]}' }));
 try {
-  await page.goto(base + '/?page=home');
+  await page.goto(base + '/?page=home', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof AUTH !== 'undefined' && AUTH.client && document.getElementById('landing').classList.contains('open'), null, { timeout: 30000 });
   await page.locator('#hero-login').click();
   await page.locator('#auth-gate.open').waitFor();
