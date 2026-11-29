@@ -1,0 +1,203 @@
+/* Alfa Traders — global Rev2 rollout. Linked after the legacy inline layer so equal
+   specificity resolves to the approved anthracite/gold identity. Chart engine untouched. */
+:root {
+  --alfa-bg: #101318;
+  --alfa-panel: #191E26;
+  --alfa-line: #303640;
+  --alfa-accent: #B89A64;
+  --alfa-text: #EDEAE3;
+  --alfa-text-2: #B9BEC7;
+  --alfa-text-3: #868D98;
+  --alfa-font: 'Inter', system-ui, sans-serif;
+  --alfa-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+body[data-page] {
+  --bg: var(--alfa-bg);
+  --bg-2: #141920;
+  --bg2: #141920;
+  --card: var(--alfa-panel);
+  --card-2: #202630;
+  --border: var(--alfa-line);
+  --text: var(--alfa-text);
+  --text-2: var(--alfa-text-2);
+  --text-3: var(--alfa-text-3);
+  --acc: var(--alfa-accent);
+  --acc-2: #D7BC8B;
+  --acc-soft: rgba(184, 154, 100, .14);
+  --pc: var(--alfa-accent);
+  --pc-soft: rgba(184, 154, 100, .14);
+  --nav-bg: rgba(16, 19, 24, .96);
+  --panel-alt: var(--alfa-panel);
+  --input-bg: #141920;
+  --seg-bg: #141920;
+  --body-grad: var(--alfa-bg);
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --glow-red: transparent;
+  --shadow: none;
+  --radius: 10px;
+  background: var(--alfa-bg);
+  background-image: none;
+  color: var(--text);
+  font-family: var(--alfa-font);
+}
+
+/* Common shell: flat surfaces, compact controls, one gold accent. */
+body[data-page] .navbar {
+  background: var(--alfa-panel);
+  border-bottom: 1px solid var(--alfa-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body[data-page] .nav-link,
+body[data-page] .mnav-link,
+body[data-page] .drop-btn { color: var(--text-2); }
+body[data-page] .nav-link.on,
+body[data-page] .mnav-link.on,
+body[data-page] .nav-drop.on > .drop-btn { color: var(--alfa-accent); }
+body[data-page] .nav-drop .drop-menu {
+  background: var(--alfa-panel);
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+body[data-page] .panel,
+body[data-page] .card,
+body[data-page] .hd-kpi,
+body[data-page] .data-kpis .kpi,
+body[data-page] .rv-mkpi,
+body[data-page] .ds-kpi,
+body[data-page] .onchain-grid > *,
+body[data-page] .eduplan,
+body[data-page] .ay-card,
+body[data-page] .ay-kpi {
+  background: var(--alfa-panel);
+  background-image: none;
+  border: 1px solid var(--alfa-line);
+  border-radius: 10px;
+  box-shadow: none;
+}
+body[data-page] .panel { padding: 14px; }
+body[data-page] .panel h2,
+body[data-page] .panel h3,
+body[data-page] h1,
+body[data-page] h2,
+body[data-page] h3 {
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+body[data-page] .btn.solid,
+body[data-page] .btn.primary,
+body[data-page] button.primary,
+body[data-page] .ap2-btn-primary,
+body[data-page] .mc-save,
+body[data-page] .mc-editor-done {
+  background: var(--alfa-accent);
+  border-color: var(--alfa-accent);
+  color: var(--alfa-ink);
+  box-shadow: none;
+}
+body[data-page] .btn,
+body[data-page] .ap2-btn-ghost,
+body[data-page] .seg button,
+body[data-page] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+body[data-page] textarea,
+body[data-page] select {
+  border-color: var(--alfa-line);
+  box-shadow: none;
+}
+body[data-page] .btn:hover,
+body[data-page] .ap2-btn-ghost:hover { border-color: var(--alfa-accent); }
+
+/* Numeric data reads as a terminal: monospaced, tabular, no glow. */
+body[data-page] .hd-kpi-v,
+body[data-page] .data-kpis .kpi .k-val,
+body[data-page] .rv-mkpi .mk-val,
+body[data-page] .ds-kpi .k-val,
+body[data-page] .ap2-sum-sm-val,
+body[data-page] .ay-kpi .k-val,
+body[data-page] .tv-tk .p,
+body[data-page] .tv-tk .c,
+body[data-page] .eduplan-price {
+  font-family: var(--alfa-mono);
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+}
+
+/* Phase 1 — trading tools. Data first, colour reserved for functional states. */
+:is(
+  body[data-page="trading"],
+  body[data-page="data"],
+  body[data-page="strateji"],
+  body[data-page="strategies"],
+  body[data-page="review"],
+  body[data-page="karne"],
+  body[data-page="analiz"],
+  body[data-page="calc"],
+  body[data-page="indicators"],
+  body[data-page="onchain"],
+  body[data-page="calendar"],
+  body[data-page="pano"]
+) .panel {
+  padding: 12px 14px;
+}
+:is(
+  body[data-page="trading"],
+  body[data-page="data"],
+  body[data-page="strateji"],
+  body[data-page="strategies"],
+  body[data-page="review"],
+  body[data-page="karne"],
+  body[data-page="analiz"],
+  body[data-page="calc"],
+  body[data-page="indicators"],
+  body[data-page="onchain"],
+  body[data-page="calendar"],
+  body[data-page="pano"]
+) table {
+  border-collapse: collapse;
+}
+:is(
+  body[data-page="trading"],
+  body[data-page="data"],
+  body[data-page="strateji"],
+  body[data-page="strategies"],
+  body[data-page="review"],
+  body[data-page="karne"],
+  body[data-page="analiz"],
+  body[data-page="calc"],
+  body[data-page="indicators"],
+  body[data-page="onchain"],
+  body[data-page="calendar"],
+  body[data-page="pano"]
+) th,
+:is(
+  body[data-page="trading"],
+  body[data-page="data"],
+  body[data-page="strateji"],
+  body[data-page="strategies"],
+  body[data-page="review"],
+  body[data-page="karne"],
+  body[data-page="analiz"],
+  body[data-page="calc"],
+  body[data-page="indicators"],
+  body[data-page="onchain"],
+  body[data-page="calendar"],
+  body[data-page="pano"]
+) td {
+  border-bottom: 1px solid var(--alfa-line);
+  font-variant-numeric: tabular-nums;
+}
+body[data-page="calendar"] .econ-news-widget,
+body[data-page="onchain"] .onchain-grid,
+body[data-page="calc"] .calc-grid {
+  min-width: 0;
+}
+@media (max-width: 680px) {
+  body[data-page] .panel { padding: 10px 12px; }
+  body[data-page] .data-kpis,
+  body[data-page] .rv-month-kpi,
+  body[data-page] .ds-kpis { min-width: 0; }
+}

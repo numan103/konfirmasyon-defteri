@@ -60,6 +60,7 @@ $webSuites = @(
   'alfa-ux-corrections',
   'alfa-ui-refactor-v2'
   'alfa-ui-f0'
+  'alfa-ui-rollout-p1'
 )
 $mobileSuites = @(
   'alfa-mobile-shell',
