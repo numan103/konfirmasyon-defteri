@@ -1,4 +1,4 @@
-import { MAX_AUDIO_BYTES, AUDIO_TYPES, audioURL, cleanEpisode, episodeBadge, timeLabel, resumePosition } from './podcast-model.mjs?v=1';
+import { MAX_AUDIO_BYTES, AUDIO_TYPES, audioURL, resolveAudioSource, cleanEpisode, episodeBadge, timeLabel, resumePosition } from './podcast-model.mjs?v=2';
 const API='/api/edu-shared?kind=podcast';
 const home=document.getElementById('home-podcast-slot'), landing=document.getElementById('landing-podcast-slot');
 if (home && landing) start();
@@ -140,7 +140,8 @@ function start() {
       <label>Bölüm tarihi<input type="date" name="date" required></label>
       <label>Ses dosyası (en fazla 30 MB)<input type="file" name="file" accept=".mp3,.m4a,.aac,.ogg,.opus,.wav,audio/*"></label>
       <button type="button" class="ap-upload">Seçilen dosyayı yükle</button><small class="ap-upload-note">MP3 önerilir; konuşma için 64–96 kbps mono yeterlidir. Dosya seçtikten sonra bu düğmeye bas; yükleme bitince Yayınla aktif olur. Ya da doğrudan ses adresi gir.</small>
-      <label>veya doğrudan HTTPS ses adresi<input type="url" name="audioUrl" placeholder="https://…/bolum.mp3"></label>
+      <label>HTTPS ses adresi veya Archive.org bağlantısı<input type="url" name="audioUrl" placeholder="https://archive.org/details/… veya https://…/bolum.mp3"></label>
+      <button type="button" class="ap-resolve">Bağlantıdan bölüm bilgilerini getir</button>
       <p class="ap-editor-status" role="status">Yönetici kaydı yükleniyor…</p>
       <div class="ap-editor-actions"><button class="ap-publish" type="submit" disabled>Yayınla</button><button class="ap-unpublish" type="button" hidden>Yayından kaldır</button><button class="ap-cancel" type="button">Kapat</button></div></form>`;
     document.body.append(dialog); dialog.showModal();
@@ -148,7 +149,7 @@ function start() {
     const publish=dialog.querySelector('.ap-publish'), upload=dialog.querySelector('.ap-upload'), remove=dialog.querySelector('.ap-unpublish');
     let current=null, revision=null, duration=0, dirty=false, busy=false, controller=null;
     function message(text){feedback.textContent=text;}
-    function lock(value){busy=value;publish.disabled=value||!revision;upload.disabled=value||upload.dataset.available!=='true';remove.disabled=value;}
+    function lock(value){busy=value;publish.disabled=value||!revision;upload.disabled=value||upload.dataset.available!=='true';remove.disabled=value;dialog.querySelector('.ap-resolve').disabled=value||!revision;}
     function close(){if(busy){message('İşlem sürüyor; tamamlanmasını bekle.');return;}if(dirty&&!confirm('Yayınlanmamış değişiklikler kapatılsın mı?'))return;dialog.close();}
     dialog.querySelector('.ap-cancel').onclick=close;
     dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
@@ -157,8 +158,8 @@ function start() {
     try {
       const data=await authorized(API+'&manage=1');
       current=data.episode;revision=data.revision;
-      field('title').value=current?.title||'';field('description').value=current?.description||'';
-      field('cadence').value=current?.cadence||'weekly';field('audioUrl').value=current?.audioUrl||'';
+      field('title').value=current?.title||'Piyasadaki Fırsatları Görmeyi Engelleyen Zihinsel Filtreler';field('description').value=current?.description||'';
+      field('cadence').value=current?.cadence||'weekly';field('audioUrl').value=current?.audioUrl||'https://archive.org/details/piyasadaki-firsatlari-gormeyi-engelleyen-zihinsel-filtreler';
       field('date').value=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'}).format(current?new Date(current.publishedAt):new Date());
       duration=current?.durationSeconds||0;
       upload.dataset.available=String(data.uploadAvailable);
@@ -184,6 +185,20 @@ function start() {
       finally{uploading=false;lock(false);}
     }
     upload.onclick=uploadSelected;
+    async function resolveSource() {
+      const source = await resolveAudioSource(field('audioUrl').value.trim());
+      field('audioUrl').value = source.audioUrl;
+      if (!field('title').value.trim() && source.title) field('title').value = source.title;
+      if (source.durationSeconds !== undefined) duration = source.durationSeconds;
+      dirty = true;
+    }
+    dialog.querySelector('.ap-resolve').onclick=async()=>{
+      if(busy||!revision)return;
+      lock(true);message('Ses bağlantısı çözümleniyor…');
+      try { await resolveSource(); message('Ses adresi hazır. Başlık ve tarihi kontrol edip Yayınla’ya bas.'); }
+      catch(error){message(error.message);}
+      finally{lock(false);}
+    };
     form.onsubmit=async event=>{
       event.preventDefault();if(busy||!revision)return;
       if(!field('audioUrl').value.trim() && field('file').files?.[0]){
@@ -191,6 +206,12 @@ function start() {
         if(!ok)return;
       }
       if(!field('audioUrl').value.trim()){message('Önce ses dosyası yükle veya doğrudan HTTPS ses adresi gir.');return;}
+      if(!audioURL(field('audioUrl').value.trim())){
+        lock(true);message('Ses bağlantısı çözümleniyor…');
+        try { await resolveSource(); }
+        catch(error){message(error.message);return;}
+        finally{lock(false);}
+      }
       const next=cleanEpisode({title:field('title').value,description:field('description').value,cadence:field('cadence').value,
         publishedAt:new Date(field('date').value+'T00:00:00+03:00').toISOString(),audioUrl:field('audioUrl').value,durationSeconds:duration});
       if(!next){message('Başlık, tarih ve ses adresini kontrol et. YouTube/Spotify sayfa bağlantısı değil, ses dosyası gerekir.');return;}

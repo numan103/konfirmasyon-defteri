@@ -35,8 +35,14 @@ await page.route('**/api/edu-shared?kind=podcast**', async route => {
     }
     return route.fulfill({ json:{ episode } });
   }
+  const body = route.request().postDataJSON();
+  if (body.action === 'publish') episode = { ...body.episode, id: originalEpisode.id };
   return route.fulfill({ json:{ ok:true, episode, revision:'2026-11-16T01:00:00Z' } });
 });
+await page.route('https://archive.org/metadata/piyasadaki-firsatlari-gormeyi-engelleyen-zihinsel-filtreler', route => route.fulfill({
+  json: { metadata: { title: 'Piyasadaki Fırsatları Görmeyi Engelleyen Zihinsel Filtreler' },
+    files: [{ name: 'Piyasadaki_Fırsatları_Görmeyi_Engelleyen_Zihinsel_Filtreler.m4a', size: '17144814', length: '1406.13', source: 'original' }] },
+}));
 try {
   await page.goto((arg('url') || 'http://127.0.0.1:4173') + '/?page=home');
   await page.waitForFunction(() => window.AlfaPodcast);
@@ -108,6 +114,32 @@ try {
   assert.equal(await dialog.locator('input[name="title"]').inputValue(), 'Haftanın piyasa notları');
   assert.equal(await dialog.locator('.ap-upload').isDisabled(), true, 'upload disabled when Blob is not configured');
   await dialog.locator('.ap-cancel').click();
+  await manage.click();
+  await dialog.waitFor({ state:'visible' });
+  await page.waitForFunction(() => !document.querySelector('.ap-editor .ap-publish').disabled);
+  await dialog.locator('input[name="title"]').fill('');
+  await dialog.locator('input[name="audioUrl"]').fill('https://archive.org/details/piyasadaki-firsatlari-gormeyi-engelleyen-zihinsel-filtreler');
+  await dialog.locator('.ap-resolve').click();
+  await page.waitForFunction(() => document.querySelector('.ap-editor input[name="audioUrl"]').value.includes('/download/'));
+  assert.equal(await dialog.locator('input[name="title"]').inputValue(), 'Piyasadaki Fırsatları Görmeyi Engelleyen Zihinsel Filtreler');
+  assert.match(await dialog.locator('input[name="audioUrl"]').inputValue(), /^https:\/\/archive\.org\/download\/.*\.m4a$/);
+  await dialog.locator('.ap-publish').click();
+  await dialog.waitFor({ state:'hidden' });
+  assert.equal(episode.durationSeconds, 1406);
+  assert.match(episode.audioUrl, /archive\.org\/download/);
+  assert.match(await page.locator('.ap-podcast .ap-title').textContent(), /Zihinsel Filtreler/);
+  episode=null;
+  await page.reload();
+  await page.waitForFunction(() => window.AlfaPodcast);
+  await page.evaluate(() => { siteIsAdmin=()=>true; window.AlfaPodcast.refreshContext(); });
+  await page.locator('.ap-podcast .ap-manage').click();
+  await dialog.waitFor({ state:'visible' });
+  await page.waitForFunction(() => !document.querySelector('.ap-editor .ap-publish').disabled);
+  assert.equal(await dialog.locator('input[name="title"]').inputValue(), 'Piyasadaki Fırsatları Görmeyi Engelleyen Zihinsel Filtreler');
+  await dialog.locator('.ap-publish').click();
+  await dialog.waitFor({ state:'hidden' });
+  assert.match(episode.audioUrl, /archive\.org\/download/);
+  assert.equal(episode.durationSeconds, 1406, 'first requested episode publishes from the prepared form without retyping');
 
   const podcastErrors = errors.filter(e => /podcast|Audio|media/i.test(e));
   assert.deepEqual(podcastErrors, []);

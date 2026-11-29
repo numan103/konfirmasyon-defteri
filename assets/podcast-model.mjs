@@ -10,6 +10,31 @@ export function audioURL(value) {
     return u.href;
   } catch { return null; }
 }
+export async function resolveAudioSource(value, fetcher = fetch) {
+  const direct = audioURL(value);
+  if (direct) return { audioUrl: direct };
+  let url;
+  try { url = new URL(value); } catch { throw new Error('Geçerli bir HTTPS ses veya Archive.org bağlantısı gir.'); }
+  const match = url.pathname.match(/^\/details\/([A-Za-z0-9_-]{1,200})\/?$/);
+  if (url.protocol !== 'https:' || !['archive.org', 'www.archive.org'].includes(url.hostname) || url.port || url.username || url.password || !match) {
+    throw new Error('Doğrudan ses dosyası veya Archive.org /details/ bağlantısı gerekir.');
+  }
+  const response = await fetcher('https://archive.org/metadata/' + match[1], { signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('Archive.org bilgileri alınamadı; tekrar dene.');
+  const data = await response.json();
+  const files = (Array.isArray(data.files) ? data.files : []).filter(file =>
+    typeof file.name === 'string' && !/[\/\\\x00-\x1f]/.test(file.name) &&
+    /\.(mp3|m4a|aac|ogg|opus|wav)$/i.test(file.name) &&
+    Number(file.size) > 0 && Number(file.size) <= MAX_AUDIO_BYTES);
+  files.sort((a, b) => Number(b.source === 'original') - Number(a.source === 'original') ||
+    Number(/\.mp3$/i.test(b.name)) - Number(/\.mp3$/i.test(a.name)));
+  if (!files.length) throw new Error('Bu Archive.org kaydında uygun ses dosyası bulunamadı (en fazla 30 MB).');
+  const file = files[0];
+  const audioUrl = audioURL('https://archive.org/download/' + match[1] + '/' + encodeURIComponent(file.name));
+  if (!audioUrl) throw new Error('Ses dosyası adresi geçersiz.');
+  return { audioUrl, title: String(data.metadata?.title || '').slice(0, 120),
+    durationSeconds: Math.max(0, Math.round(Number(file.length) || 0)) };
+}
 export function cleanEpisode(input, now = Date.now()) {
   if (!input || typeof input !== 'object') return null;
   const title = typeof input.title === 'string' ? input.title.trim() : '';

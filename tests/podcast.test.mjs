@@ -53,6 +53,30 @@ test('metadata failure is not cached as a fake empty episode',async()=>{
   await mock(async handler=>{const r=res();await handler({method:'GET',query:{}},r);assert.equal(r.code,503);assert.equal(r.body.episode,undefined);},
     async()=>({ok:false,status:402}));
 });
+test('owner-requested initial episode appears in public and admin reads with the real storage revision', async () => {
+  await mock(async handler => {
+    const publicRead=res(); await handler({method:'GET',query:{}},publicRead);
+    assert.match(publicRead.body.episode.audioUrl,/archive\.org\/download/);
+    const adminRead=res(); await handler({method:'GET',query:{manage:'1'},headers:{authorization:'Bearer admin'}},adminRead);
+    assert.equal(adminRead.body.episode.id,publicRead.body.episode.id);
+    assert.equal(adminRead.body.revision,'2026-11-28T00:00:00Z');
+  },async()=>({ok:true,json:async()=>[{episode:null,updated_at:'2026-11-28T00:00:00Z'}]}));
+});
+test('a real unpublish revision hides the requested initial episode on subsequent GET', async () => {
+  let revision='2026-11-28T00:00:00Z';
+  await mock(async handler => {
+    const first=res(); await handler({method:'GET',query:{}},first);
+    assert.ok(first.body.episode);
+    const remove=res(); await handler({method:'POST',query:{},headers:{authorization:'Bearer admin'},
+      body:{action:'unpublish',confirmation:'UNPUBLISH',revision}},remove);
+    assert.equal(remove.code,200);
+    const after=res(); await handler({method:'GET',query:{}},after);
+    assert.equal(after.body.episode,null);
+  },async url=>{
+    if(url.includes('/rpc/')) {revision='2026-11-30T00:00:00Z';return{ok:true,json:async()=>revision};}
+    return{ok:true,json:async()=>[{episode:null,updated_at:revision}]};
+  });
+});
 test('anonymous/non-admin publication and admin metadata access are rejected before storage',async()=>{
   await mock(async(handler,calls)=>{
     const noAuth=res();await handler({method:'POST',query:{},body:{action:'publish'}},noAuth);assert.equal(noAuth.code,401);

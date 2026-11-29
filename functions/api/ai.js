@@ -49,7 +49,10 @@ export async function onRequest(context) {
       return this;
     },
     write(data) { responseBody += (typeof data === 'string' ? data : String(data)); },
-    end(data) { if (data) responseBody += (typeof data === 'string' ? data : String(data)); },
+    end(data) {
+      if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) { this.send(data); return; }
+      if (data) responseBody += (typeof data === 'string' ? data : String(data));
+    },
     json(data) { responseBody = JSON.stringify(data); responseHeaders['Content-Type'] = 'application/json'; },
     send(data) {
       const bytes = data instanceof ArrayBuffer ? new Uint8Array(data)

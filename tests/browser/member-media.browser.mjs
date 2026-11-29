@@ -7,12 +7,12 @@ const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  let requests = 0;
+  let requests = 0, stale = false;
   await page.route('**/api/**', route => {
     const url = new URL(route.request().url());
     if (url.searchParams.get('kind') === 'youtube') {
       requests++;
-      return route.fulfill({ json: { video: { id: 'g1z4tZUnEF8', title: '<img onerror=alert(1)> Son video', publishedAt: '2026-11-13T17:49:59Z' } } });
+      return route.fulfill({ json: { stale, video: { id: 'g1z4tZUnEF8', title: '<img onerror=alert(1)> Son video', publishedAt: '2026-11-13T17:49:59Z' } } });
     }
     if (url.searchParams.get('kind') === 'podcast') return route.fulfill({ json: { episode: {
       id: '11111111-2222-3333-4444-555555555555', title: 'Üye podcastı',
@@ -51,6 +51,16 @@ try {
   assert.equal(await page.locator('#home-member-video iframe').count(), 0, 'logout unloads the video');
   assert.equal(await page.locator('#home-podcast-slot').isVisible(), false);
   assert.equal(await page.evaluate(() => document.getElementById('alfa-podcast-audio').hasAttribute('src')), false);
+  stale = true;
+  await page.reload();
+  await page.waitForFunction(() => window.AlfaPodcast && window.AlfaMemberVideo);
+  await page.evaluate(() => {
+    showLanding = () => {}; hideLanding(); document.body.dataset.page = 'home';
+    AUTH.user = { id: 'anonymous-fixture-member' }; AlfaMemberVideo.refreshContext();
+  });
+  await page.locator('#home-member-video iframe').waitFor({ state: 'attached' });
+  assert.match(await page.locator('#home-member-video .member-video-kicker').textContent(), /SON DOĞRULANAN/);
+  assert.match(await page.locator('#home-member-video .member-video-note').textContent(), /Güncel listeye şu an ulaşılamıyor/);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, freeMemberPodcast: true, latestVideoEmbedded: true, anonymousHidden: true, logoutUnloads: true, mobile: true, pageErrors: errors }));
 } finally { await browser.close(); }

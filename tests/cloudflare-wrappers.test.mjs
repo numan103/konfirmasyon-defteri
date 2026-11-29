@@ -3,9 +3,25 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('ai adapter preserves res.end binary Telegram photos without converting bytes to text', async () => {
+  const bytes = Buffer.from([255, 216, 255, 0, 128, 33, 255, 217]);
+  const source = fs.readFileSync(path.join(root, 'functions/api/ai.js'), 'utf8')
+    .replace('export async function onRequest', 'async function onRequest')
+    .replace("const { default: handler } = await import('../../api/ai.mjs');", 'const handler = injectedHandler;');
+  const ctx = { URL, Request, Response, Uint8Array, ArrayBuffer, console, process: { env: {} },
+    injectedHandler: async (_, res) => {
+      res.setHeader('Content-Type', 'image/jpeg'); res.status(200).end(bytes);
+    } };
+  vm.runInNewContext(source + '\nthis.run = onRequest;', ctx);
+  const response = await ctx.run({ request: new Request('https://example.test/api/ai?mentorTrades=1&image=fixture'), env: {} });
+  assert.equal(response.status, 200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), bytes);
+});
 
 test('every API handler has a Cloudflare Pages wrapper with the matching import', () => {
   const handlers = fs.readdirSync(path.join(root, 'api')).filter(name => name.endsWith('.mjs')).sort();

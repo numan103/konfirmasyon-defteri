@@ -18,10 +18,10 @@ if (slot) {
       if (!slot.firstChild) slot.appendChild(element('p', tr('Son video yükleniyor…', 'Loading latest video…'), 'member-video-note'));
       return;
     }
-    if (slot.dataset.video === video.id && slot.dataset.lang === window.LANG) return;
-    slot.replaceChildren(); slot.dataset.video = video.id; slot.dataset.lang = window.LANG || 'tr';
+    if (slot.dataset.video === video.id && slot.dataset.lang === (window.LANG || 'tr') && slot.dataset.stale === String(video.stale)) return;
+    slot.replaceChildren(); slot.dataset.video = video.id; slot.dataset.lang = window.LANG || 'tr'; slot.dataset.stale = String(video.stale);
     const head = element('div', undefined, 'member-video-head');
-    head.append(element('span', tr('YOUTUBE · SON VİDEO', 'YOUTUBE · LATEST VIDEO'), 'member-video-kicker'),
+    head.append(element('span', video.stale ? tr('YOUTUBE · SON DOĞRULANAN VİDEO', 'YOUTUBE · LAST VERIFIED VIDEO') : tr('YOUTUBE · SON VİDEO', 'YOUTUBE · LATEST VIDEO'), 'member-video-kicker'),
       element('span', tr('Ücretsiz üyeliğine dahil · Podcast + video', 'Included with your free account · Podcast + video'), 'member-video-perk'));
     const title = element('h2', video.title);
     const date = element('div', new Date(video.publishedAt).toLocaleDateString(window.LANG === 'en' ? 'en-GB' : 'tr-TR') + ' · Crypto Ahmet', 'member-video-meta');
@@ -44,16 +44,17 @@ if (slot) {
       : tr('Video açılmıyorsa: ', 'If the video does not load: '), 'member-video-note');
     const link = element('a', tr('YouTube’da izle ↗', 'Watch on YouTube ↗'));
     link.href = 'https://www.youtube.com/watch?v=' + video.id; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    if (video.stale) note.append(document.createTextNode(tr('Güncel listeye şu an ulaşılamıyor; son doğrulanan video gösteriliyor. ', 'The current feed is unavailable; showing the last verified video. ')));
     note.appendChild(link); slot.append(head, title, date, frame, note);
   }
   async function refresh() {
-    if (!visible() || pending || Date.now() - lastFetched < 15 * 60000) return;
+    if (!visible() || pending || Date.now() - lastFetched < (video?.stale ? 60000 : 15 * 60000)) return;
     pending = (async () => {
       try {
         const response = await fetch('/api/edu-shared?kind=youtube', { signal: AbortSignal.timeout(12000) });
         const data = await response.json(), next = data.video;
         if (!response.ok || !next || !/^[\w-]{11}$/.test(next.id) || typeof next.title !== 'string' || !Number.isFinite(Date.parse(next.publishedAt))) throw new Error('video_unavailable');
-        video = { id: next.id, title: next.title.slice(0, 240), publishedAt: next.publishedAt };
+        video = { id: next.id, title: next.title.slice(0, 240), publishedAt: next.publishedAt, stale: data.stale === true };
         lastFetched = Date.now(); render();
       } catch {
         if (visible() && !video) {

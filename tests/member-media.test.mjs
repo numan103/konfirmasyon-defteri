@@ -35,16 +35,33 @@ test('YouTube endpoint uses the official fixed RSS feed, coalesces and caches me
   const post = response(); await handler({ method: 'POST' }, post);
   assert.equal(post.code, 405); assert.equal(calls, 1);
 });
-test('YouTube failures are not cached as success and expose no upstream secrets', async t => {
+test('YouTube falls back to the official uploads feed if the channel feed fails', async t => {
+  const { default: handler } = await import('../lib/youtube-latest.mjs?uploads-test');
+  const urls = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    urls.push(url);
+    return url.includes('playlist_id=') ? new Response('<feed>' + entry('g1z4tZUnEF8', '2026-11-13T17:49:59Z') + '</feed>')
+      : new Response('unavailable', { status: 503 });
+  });
+  const out = response(); await handler({ method: 'GET' }, out);
+  assert.equal(out.code, 200);
+  assert.equal(out.body.video.id, 'g1z4tZUnEF8');
+  assert.equal(out.body.stale, undefined);
+  assert.ok(urls[1].endsWith('playlist_id=UU' + CHANNEL_ID.slice(2)));
+});
+test('YouTube upstream failures use an explicitly stale verified video, never claim live latest or expose details', async t => {
   const { default: handler } = await import('../lib/youtube-latest.mjs?failure-test');
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => { calls++; return new Response('private upstream detail', { status: 403 }); });
   for (let i = 0; i < 2; i++) {
     const res = response(); await handler({ method: 'GET' }, res);
-    assert.equal(res.code, 503); assert.equal(res.headers['Cache-Control'], 'no-store');
-    assert.deepEqual(res.body, { error: 'youtube_unavailable' });
+    assert.equal(res.code, 200); assert.equal(res.headers['Cache-Control'], 'no-store');
+    assert.equal(res.body.stale, true);
+    assert.ok(Number.isFinite(Date.parse(res.body.verifiedAt)));
+    assert.equal(res.body.video.id, 'qumplVPTFuA');
+    assert.ok(!JSON.stringify(res.body).includes('private upstream detail'));
   }
-  assert.equal(calls, 2);
+  assert.equal(calls, 4, 'both official feeds are retried, failure is not cached as current metadata');
 });
 test('free registered members get podcast and latest video; publishing and private pages are unchanged', () => {
   const read = file => fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -59,6 +76,6 @@ test('free registered members get podcast and latest video; publishing and priva
   assert.ok(!video.includes('autoplay=1'));
   assert.ok(!video.includes('innerHTML'));
   assert.ok(html.includes('id="home-member-video"'));
-  assert.match(html, /alfa-podcast\.mjs\?v=6/);
+  assert.match(html, /alfa-podcast\.mjs\?v=7/);
   assert.match(read('api/edu-shared.mjs'), /kind === 'youtube'/);
 });
