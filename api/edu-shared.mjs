@@ -126,6 +126,7 @@ async function alfaNews(req, res) {
         afterImg: media(e && e.afterImg),
         ctaUrl: text(e && e.ctaUrl, 600),
         category: ['Haber', 'BTC Bias', 'Makro', 'Teknik Analiz'].includes(e && e.category) ? e.category : '',
+        section: ['macro', 'btc', 'alt', 'gold', 'forex', 'edu'].includes(e && e.section) ? e.section : '',
         sourceMessageId: manual ? 0 : sourceMessageId(e),
         sourceKind: manual ? 'manual' : 'mentorship-magazine', sourceThread: manual ? 0 : 977,
         publishedAt: text(e && e.publishedAt, 40),

@@ -24,3 +24,9 @@ test('new cover and journal illustration are local assets; reader filters never 
   assert.ok(api.includes('Number(e.sourceThread) === 977'));
   assert.ok(api.includes("e.type !== 'update'"));
 });
+
+test('home magazine photo expansion is scoped to home and preserves uncropped images', () => {
+  assert.match(html, /#home-mag-reader \.hmr-sec-item img\s*\{[^}]*max-height:clamp\(180px,\s*60cqh,\s*520px\)/);
+  assert.match(html, /#home-mag-reader \.hmr-section-page\.mag-page \.hmr-sec-item\.has-photo > img:first-of-type\s*\{[^}]*max-height:clamp\(220px,\s*72cqh,\s*620px\)/);
+  assert.match(html, /#home-mag-reader \.hmr-sec-item img\s*\{[^}]*object-fit:contain/);
+});

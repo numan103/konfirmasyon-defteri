@@ -24,10 +24,10 @@ test('Edu opens the packages directly; the AlfaNews calendar dropdown is gone fr
 test('the magazine is readable by everyone and editing stays behind site admin', () => {
   const tiers = html.slice(html.indexOf('const PAGE_TIER = {'), html.indexOf('// Referans linkleri'));
   assert.match(tiers, /news:\s*'free'/);
-  const mag = html.slice(html.indexOf('function magIsAdmin()'), html.indexOf('async function loadNews()'));
+  const mag = html.slice(html.indexOf('function magIsAdmin()'), html.indexOf('async function loadNews('));
   assert.match(mag, /typeof siteIsAdmin === 'function' && siteIsAdmin\(\)/);
   assert.ok(!/AUTH\.user\) \? .+ : true/.test(mag), 'anonymous visitors must never get editor tools');
-  const load = html.slice(html.indexOf('async function loadNews()'), html.indexOf('function magAuthor('));
+  const load = html.slice(html.indexOf('async function loadNews('), html.indexOf('function magAuthor('));
   assert.ok(load.includes("/api/edu-shared?kind=news"));
 });
 
@@ -94,7 +94,7 @@ test('news read endpoint is a public, read-only projection without personal data
 });
 
 test('Telegram entries share one stream with a category badge and safe same-origin photos', () => {
-  const load = html.slice(html.indexOf('async function loadNews()'), html.indexOf('function magAuthor('));
+  const load = html.slice(html.indexOf('async function loadNews('), html.indexOf('function magAuthor('));
   assert.match(load, /\['Haber', 'BTC Bias', 'Makro', 'Teknik Analiz'\]\.includes\(e\.category\)/);
   assert.match(load, /Array\.isArray\(e\.photoIds\)/);
   assert.match(load, /rawAdmin/, 'admin raw data must map photoIds to proxy URLs too');

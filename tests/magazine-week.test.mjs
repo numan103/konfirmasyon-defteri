@@ -71,7 +71,7 @@ test('Alfa News otomatik dergi kaydı haftalık filtrede elle yazılan yazı ola
 });
 
 test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', () => {
-  const full = html.slice(html.indexOf('async function loadNews()'), html.indexOf('function magAuthor('));
+  const full = html.slice(html.indexOf('async function loadNews('), html.indexOf('function magAuthor('));
   const home = html.slice(html.indexOf('async function loadHomeMagazine()'), html.indexOf('function invalidateHomeMagazine()'));
   assert.match(full, /magApplyWeek\(magData\)/);
   assert.match(home, /homeMagData = magApplyWeek\(j\.data\)/);

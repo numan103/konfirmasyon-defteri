@@ -12,12 +12,15 @@ const result = { passed: false, roles: [], errors: [] };
 
 async function session(label, access) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  let savedDoc = null;
+  await page.exposeFunction('__magPersist', doc => { savedDoc = doc; });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('dialog', d => d.accept());
   await page.route('**/api/access**', route => route.fulfill({ json: access }));
   await page.route('**/api/edu-shared**', route => {
     if (new URL(route.request().url()).searchParams.get('kind') !== 'news') return route.fulfill({ json: { ok: true, data: null } });
+    if (savedDoc) return route.fulfill({ json: { ok: true, data: savedDoc } });
     // The weekly reader only accepts current-week mentorship-magazine posts.
     const now = new Date().toISOString(), earlier = new Date(Date.now() - 60000).toISOString();
     return route.fulfill({ json: { ok: true, data: {
@@ -96,6 +99,31 @@ async function session(label, access) {
     assert.match(embedded.week, /^Haftalık · /, label + ' embedded week label');
     assert.equal(embedded.dots, embedded.pages, label + ' one dot per flipbook page');
     assert.match(embedded.counter, new RegExp('^1 / ' + embedded.pages + '$'), label + ' embedded page counter');
+    if (label === 'new member') {
+      await page.evaluate(() => {
+        const i = [...document.querySelectorAll('#hmr-stage .mag-page')].findIndex(p => p.querySelector('.hmr-sec-item img'));
+        hmrGoTo(i);
+      });
+      for (const width of [390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        const photo = await page.evaluate(() => {
+          const p = document.querySelectorAll('#hmr-stage .mag-page')[hmrIndex];
+          const img = p.querySelector('.hmr-sec-item img'), body = p.querySelector('.hmr-sec-item .body');
+          const ir = img.getBoundingClientRect(), pr = p.getBoundingClientRect(), br = body.getBoundingClientRect();
+          return { ratio: ir.height / pr.height, bodyWidth: br.width, fit: getComputedStyle(img).objectFit,
+            inside: ir.right <= pr.right + 1, overflow: p.scrollWidth > p.clientWidth + 1 };
+        });
+        assert.ok(photo.ratio >= 0.45 && photo.ratio <= 0.85, 'expanded home portrait has proportional height at ' + width + ': ' + JSON.stringify(photo));
+        assert.ok(photo.bodyWidth >= 100 && photo.inside && !photo.overflow, 'text stays readable beside/above image at ' + width);
+        assert.equal(photo.fit, 'contain', 'expanded photo is not cropped');
+        if (arg('shots')) {
+          await fs.mkdir(arg('shots'), { recursive: true });
+          await page.locator('#home-mag-reader').screenshot({ path: path.join(arg('shots'), 'home-reader-' + width + '.png') });
+        }
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      await page.evaluate(() => hmrGoTo(0));
+    }
     assert.equal(embedded.tools, false, label + ' embedded flipbook has no editor toolbar');
     assert.equal(embedded.editors, 0, label + ' no editor fields by default');
     assert.equal(embedded.cards, 0, label + ' no preview-like card strip');
@@ -207,10 +235,14 @@ async function session(label, access) {
       await page.evaluate(async () => {
         window.__magFixture = { error: false, data: structuredClone(magData) };
         AUTH.user = { id: 'anonymous-admin-fixture' };
-        AUTH.client = { from: () => ({
+        const emptyQuery = new Proxy(function () {}, { get: (_, key) => key === 'then'
+          ? resolve => resolve({ data: null, error: null }) : () => emptyQuery });
+        AUTH.client = { from: table => table !== 'alfanews' ? emptyQuery : ({
           async upsert(row) {
+            if (row.id !== 1) return { error: null };
             if (window.__magFixture.error) return { error: { message: 'RLS denied fixture' } };
             window.__magFixture.data = structuredClone(row.data);
+            await window.__magPersist(row.data);
             return { error: null };
           },
           select() { return { eq() { return { async maybeSingle() {
@@ -358,6 +390,44 @@ async function session(label, access) {
       await page.evaluate(sel => document.querySelector(sel + ' .e-tools .del').click(), entrySel);
       await page.waitForFunction(count => document.querySelectorAll('#news-weekly-list .nw-card').length < count,
         cardsBeforeDelete, { timeout: 4000 });
+
+      await page.evaluate(() => showPage('home'));
+      await page.locator('#hmr-edit-toggle').click();
+      assert.equal(await page.evaluate(() => currentPage), 'home', 'editing never navigates away from home');
+      await page.locator('#home-mag-editor-slot #mag-editor').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => magDocumentLoaded), true, 'home edit loads the full writable document');
+      assert.ok(await page.locator('#home-mag-editor-slot [data-entry-id="archived-fixture"]').count(),
+        'home editing preserves the archive');
+      await page.locator('#home-mag-editor-slot #mag-editor-add').click();
+      const homeId = await page.evaluate(() => magData.entries.find(e => e.sourceKind === 'manual' && !e.title).id);
+      const homeCard = page.locator('#home-mag-editor-slot [data-entry-id="' + homeId + '"]');
+      await homeCard.locator('.e-title-in').fill('PEPEUSDT haftalık analiz');
+      await homeCard.locator('textarea').fill('BTC hareketine rağmen likidite seviyesi korunuyor.');
+      await homeCard.locator('.e-section-in').selectOption('alt');
+      await page.locator('#mag-editor-save').click();
+      await page.waitForFunction(() => document.getElementById('mag-save-status').dataset.state === 'saved');
+      assert.equal(savedDoc.entries.find(e => e.id === homeId).section, 'alt', 'section choice is persisted');
+      await page.waitForFunction(() => document.querySelectorAll('#hmr-stage .mag-page')[4]?.textContent.includes('BTC hareketine rağmen'));
+      assert.equal(await page.evaluate(() => document.querySelectorAll('#hmr-stage .mag-page')[2]?.textContent.includes('BTC hareketine rağmen')), false,
+        'PEPE article is in altcoin section, not macro');
+      await page.evaluate(async () => {
+        if (window.AlfaSharedDocuments) window.AlfaSharedDocuments.invalidate(AUTH.user.id, 1);
+        await loadNews({ editor: true }); renderNews();
+      });
+      assert.equal(await page.locator('#home-mag-editor-slot .e-section-in').last().inputValue(), 'alt',
+        'home reload preserves the selected section');
+      await page.locator('#mag-editor-preview').click();
+      assert.equal(await page.locator('#home-mag-editor-slot #mag-editor').isVisible(), false, 'home preview hides the editor');
+      assert.equal(await page.evaluate(() => currentPage), 'home');
+      await page.locator('#hmr-edit-toggle').click();
+      assert.equal(await page.locator('#home-mag-editor-slot #mag-editor').isVisible(), true, 'home editor can reopen');
+      for (const width of [390, 768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 1000 });
+        assert.equal(await page.locator('#home-mag-editor-slot #mag-editor').evaluate(el => el.scrollWidth > el.clientWidth + 1), false,
+          'home editor has no horizontal overflow at ' + width);
+      }
+      await page.evaluate(() => showPage('news'));
+      await page.waitForFunction(() => document.getElementById('mag-editor').parentElement.id === 'news-mag-editor-slot');
     }
 
     // The weekly card sits under the sticky navbar at this scroll position;

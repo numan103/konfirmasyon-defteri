@@ -771,11 +771,14 @@
   .hmr-section-page.mag-page .mag-pad { padding-top:12px; padding-bottom:8px; }
   .hmr-sec-item img { max-width:100%; max-height:clamp(90px, 32cqh, 260px); width:auto; height:auto; object-fit:contain; border-radius:10px; margin-top:4px; display:block; cursor:zoom-in; }
   .hmr-sec-item img:not(:first-of-type) { max-height:clamp(24px, 6cqh, 64px); max-width:28%; width:auto; display:inline-block; margin:4px 4px 0 0; }
+  #home-mag-reader .hmr-sec-item img { max-height:clamp(180px, 60cqh, 520px); object-fit:contain; }
   @media (min-width:700px) {
     .hmr-section-page.mag-page .hmr-sec-item.has-photo { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,44%); column-gap:16px; align-items:start; }
     .hmr-section-page.mag-page .hmr-sec-item.has-photo > .body { grid-column:1; grid-row:1 / span 2; }
     .hmr-section-page.mag-page .hmr-sec-item.has-photo > img:first-of-type { grid-column:2; grid-row:1; max-height:clamp(140px, 52cqh, 420px); }
     .hmr-section-page.mag-page .hmr-sec-item.has-photo > img:not(:first-of-type) { grid-column:2; grid-row:2; }
+    #home-mag-reader .hmr-section-page.mag-page .hmr-sec-item.has-photo { grid-template-columns:minmax(0,1fr) minmax(0,50%); }
+    #home-mag-reader .hmr-section-page.mag-page .hmr-sec-item.has-photo > img:first-of-type { max-height:clamp(220px, 72cqh, 620px); width:100%; height:auto; }
   }
   @media (max-width:900px) { .hmr-book .mag-viewport { aspect-ratio:4 / 5.2; max-height:82vh; } }
   @media (max-width:600px) { .home-mag-reader { padding:13px 12px; } .hmr-book .mag-viewport { max-height:none; aspect-ratio:3 / 4.6; } .hmr-book .mag-nav.prev { left:4px; } .hmr-book .mag-nav.next { right:4px; } .hmr-book .mag-pad { padding:20px 20px 28px; } }
@@ -6570,7 +6573,8 @@
             <div class="mag-foot"><div class="mag-dots" id="hmr-dots"></div><div class="mag-counter" id="hmr-counter">1 / 1</div></div>
           </div>
         </section>
-      <section id="home-daily-notes" class="panel">
+       <div id="home-mag-editor-slot"></div>
+       <section id="home-daily-notes" class="panel">
         <div class="hd-head"><div><span class="daily-kicker">✍️ Günün yazısı · Alfa Edu</span><h2>Günlük Notlar</h2><p class="hint">Telegram’daki eğitsel paylaşımlar onay beklemeden buraya gelir.</p></div>
           <button type="button" class="btn" id="home-daily-refresh">Yenile</button></div>
         <div id="home-daily-status" role="status"></div>
@@ -7337,6 +7341,7 @@
       <div class="nw-head"><h2 id="news-weekly-title">🗞️ Haftalık Dergi</h2><p>HTF bias, makro analiz ve seviye yazıları · yeni kayıt, premium ve yönetici okuyabilir</p></div>
       <div class="nw-list" id="news-weekly-list"><p class="nw-empty">Haftalık yazılar yükleniyor…</p></div>
     </section>
+    <div id="news-mag-editor-slot"></div>
     <section id="mag-editor" class="mag-editor hidden" aria-labelledby="mag-editor-title">
       <div class="mag-editor-head">
         <h2 id="mag-editor-title">✏ Yazı düzenleyici</h2>
@@ -13912,8 +13917,8 @@ function magIsAdmin() {
   try { return typeof siteIsAdmin === 'function' && siteIsAdmin(); }
   catch (e) { return false; }
 }
-async function loadNews() {
-  if (currentPage !== 'news') return false;
+async function loadNews(options) {
+  if (currentPage !== 'news' && !(options?.editor && currentPage === 'home' && magIsAdmin())) return false;
   magDocumentLoaded = false;
   let d = null;
   let rawAdmin = false;
@@ -14478,6 +14483,15 @@ function magBuildEntry(en, i, admin) {
   if (cat) { const badge = document.createElement('span'); badge.className = 'e-cat ' + magCatClass(cat); badge.textContent = cat; left.appendChild(badge); }
   head.appendChild(left);
   if (admin) {
+    const sectionLabel = document.createElement('label'); sectionLabel.textContent = 'Dergi bölümü';
+    const sectionSelect = document.createElement('select'); sectionSelect.className = 'mag-in e-section-in';
+    sectionSelect.setAttribute('aria-label', 'Dergi bölümü'); magKbIsolate(sectionSelect);
+    [['', 'Otomatik'], ['macro', 'Makro analiz'], ['btc', 'Bitcoin'], ['alt', 'Altcoinler'], ['gold', 'Altın'], ['forex', 'Forex'], ['edu', 'Alfa Edu']].forEach(([value, label]) => {
+      const option = document.createElement('option'); option.value = value; option.textContent = label; sectionSelect.appendChild(option);
+    });
+    sectionSelect.value = en.section || '';
+    sectionSelect.addEventListener('change', () => { en.section = sectionSelect.value; saveNews().then(renderNews); });
+    sectionLabel.appendChild(sectionSelect); head.appendChild(sectionLabel);
     const sel = document.createElement('select'); sel.className = 'mag-in e-cat-in'; magKbIsolate(sel);
     [['', 'Analiz']].concat(MAG_CATS.map(c => [c, c])).forEach(opt => {
       const o = document.createElement('option'); o.value = opt[0]; o.textContent = opt[1]; if (opt[0] === cat) o.selected = true; sel.appendChild(o);
@@ -14826,7 +14840,10 @@ function renderMagEditor(admin) {
   const box = document.getElementById('mag-editor');
   const list = document.getElementById('mag-editor-list');
   if (!box || !list) return;
-  const show = !!admin;
+  const atHome = currentPage === 'home';
+  const show = !!admin && (!atHome || hmrEditMode);
+  const slot = document.getElementById(atHome ? 'home-mag-editor-slot' : 'news-mag-editor-slot');
+  if (slot && box.parentElement !== slot) slot.appendChild(box);
   box.hidden = !show;
   box.classList.toggle('hidden', !show);
   list.innerHTML = '';
@@ -14862,14 +14879,20 @@ let hmrRenderedSignature = '';
 let hmrEditMode = false;
 function hmrNorm(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i'); }
 function hmrSectionForEntry(en) {
+  if (['macro', 'btc', 'alt', 'gold', 'forex', 'edu'].includes(en?.section)) return en.section;
   const cat = String(en?.category || '');
   const txt = hmrNorm((en?.title || '') + ' ' + (en?.body || ''));
+  const title = hmrNorm(en?.title || '');
+  const alt = /\b(altcoin(?:ler)?|alt coin|alts|ethereum|eth|solana|sol|xrp|avax|link|ada|dot|bnb|pepe|doge|shib|bonk|wif|sui|near)(?:usdt|usd|usdc)?\b/;
   const edu = !!(en?.education || (typeof isEducationArticle === 'function' && isEducationArticle(en)) || /^\s*#?\s*(alfa[\s_-]*edu|egitim|eğitim)\b/i.test(String(en?.body || en?.title || '')));
   if (edu || /alfa\s*edu|egitim|eğitim/.test(txt)) return 'edu';
+  // An altcoin headline must not be reclassified by BTC/liquidity mentioned
+  // merely as context in its body.
+  if (alt.test(title)) return 'alt';
   if (/\b(xau|gold|altin|ons)\b/.test(txt)) return 'gold';
   if (/\b(forex|eurusd|gbpusd|usdjpy|usdtry|eurtry|dxy|parite|fx)\b/.test(txt)) return 'forex';
   if (/\b(btc|bitcoin)\b/.test(txt) || cat === 'BTC Bias') return 'btc';
-  if (/\b(altcoin|alt coin|alts|ethereum|eth|solana|sol|xrp|avax|link|ada|dot|bnb)\b/.test(txt)) return 'alt';
+  if (alt.test(txt)) return 'alt';
   if (cat === 'Makro' || /\b(makro|macro|fed|faiz|enflasyon|cpi|nfp|tahvil|bond|dxy|likidite|liquidity)\b/.test(txt)) return 'macro';
   if (cat === 'Teknik Analiz') return 'alt';
   return 'macro';
@@ -14942,9 +14965,10 @@ function bindHomeMagazine() {
     hmrEditMode = !hmrEditMode;
     editBtn.classList.toggle('on', hmrEditMode);
     editBtn.textContent = hmrEditMode ? 'Düzenlemeyi bitir' : 'Düzenle';
-    if (hmrEditMode && (!magData || !Array.isArray(magData.entries))) {
-      try { await loadNews(); } catch (e) {}
+    if (hmrEditMode) {
+      try { await loadNews({ editor: true }); } catch (e) {}
     }
+    renderMagEditor(magIsAdmin() && !magPreview);
     hmrRenderedSignature = '';
     renderHomeMagazine();
   });
@@ -15126,6 +15150,10 @@ function hmrBuildOutro(data) {
 function renderHomeMagazine() {
   const stage = document.getElementById('hmr-stage'); if (!stage) return;
   const isAdmin = magIsAdmin();
+  const editor = document.getElementById('mag-editor');
+  if (currentPage === 'home' && (editor?.parentElement?.id !== 'home-mag-editor-slot' || !isAdmin)) {
+    renderMagEditor(isAdmin && !magPreview);
+  }
   const editBtn = document.getElementById('hmr-edit-toggle');
   if (editBtn) { editBtn.hidden = !isAdmin; editBtn.classList.toggle('on', hmrEditMode); editBtn.textContent = hmrEditMode ? 'Düzenlemeyi bitir' : 'Düzenle'; }
   const pubBtn = document.getElementById('hmr-telegram-publish');
@@ -15271,7 +15299,12 @@ function bindNewsPage() {
       magSaveStatus('pending', 'Cihaz yedeği açıldı; henüz sunucuya kaydedilmedi.');
     } catch (e) { magToast('Cihaz yedeği okunamadı.'); }
   });
-  const editorPreview = g('mag-editor-preview'); if (editorPreview) editorPreview.addEventListener('click', () => g('mag-preview')?.click());
+  const editorPreview = g('mag-editor-preview'); if (editorPreview) editorPreview.addEventListener('click', () => {
+    if (currentPage === 'home') {
+      hmrEditMode = false; renderMagEditor(false); hmrRenderedSignature = ''; renderHomeMagazine();
+      g('hmr-book')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else g('mag-preview')?.click();
+  });
   const key = g('mag-key'); if (key) key.addEventListener('click', () => magToast(magIsAdmin()
     ? 'Düzenleme modu açık. ＋ Analiz ekle ile yeni yazı ekleyebilirsin.'
     : 'Ekleme ve düzenleme için yönetici hesabıyla giriş yapmalısın.'));
