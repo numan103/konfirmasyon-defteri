@@ -13,6 +13,7 @@ async function session(label, access) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('dialog', d => d.accept());
   await page.route('**/api/access**', route => route.fulfill({ json: access }));
   await page.route('**/api/edu-shared**', route => {
     if (new URL(route.request().url()).searchParams.get('kind') !== 'news') return route.fulfill({ json: { ok: true, data: null } });
@@ -120,6 +121,8 @@ async function session(label, access) {
       cats: [...document.querySelectorAll('#mag-stage .e-cat')].map(n => n.textContent),
       adminCatSelects: document.querySelectorAll('#mag-stage select.e-cat-in').length,
       previewSelects: document.querySelectorAll('#home-mag-reader select.e-cat-in').length,
+      editorVisible: !document.getElementById('mag-editor').hidden && getComputedStyle(document.getElementById('mag-editor')).display !== 'none',
+      editorFields: document.querySelectorAll('#mag-editor-list .e-title-in, #mag-editor-list textarea').length,
     }));
     assert.ok(weekly.count >= 1, label + ' weekly cards');
     assert.ok(weekly.titles.length === weekly.count && weekly.titles.every(t => t && t.trim()), label + ' weekly titles');
@@ -134,6 +137,8 @@ async function session(label, access) {
       assert.doesNotMatch(weekly.meta, /1 Kasım/, label + ' stale seed week never leaks');
     }
     assert.equal(weekly.toolsVisible, access.admin === true, label + ' editor tools');
+    assert.equal(weekly.editorVisible, access.admin === true, label + ' on-page editor visibility');
+    assert.equal(weekly.editorFields > 0, access.admin === true, label + ' on-page editor fields are admin-only');
     assert.equal(weekly.previewSelects, 0, label + ' embedded reader never exposes category picker');
     assert.equal(weekly.stagePages, 9, label + ' section-based flipbook pages');
 
@@ -201,6 +206,68 @@ async function session(label, access) {
       await page.waitForFunction(() => document.querySelectorAll('#news-weekly-list .nw-card').length === 3, null, { timeout: 4000 });
       const added = await page.evaluate(() => [...document.querySelectorAll('#news-weekly-list .nw-card .nw-title')].some(n => n.textContent === 'Başlıksız analiz'));
       assert.equal(added, true, label + ' a hand-added entry appears in the weekly magazine');
+      const addedId = await page.evaluate(() => {
+        const en = magData.entries.find(e => e && e.sourceKind === 'manual' && !e.title);
+        return en ? String(en.id) : null;
+      });
+      assert.ok(addedId, label + ' the added article has a stable editor id');
+      const cardSel = '#mag-editor-list .mag-editor-card[data-entry-id="' + addedId + '"]';
+      const entrySel = cardSel + ' .mag-entry';
+
+      const editor = await page.evaluate(sel => ({
+        count: document.querySelectorAll('#mag-editor-list .mag-entry').length,
+        titles: document.querySelector(sel).querySelectorAll('.e-title-in').length,
+        bodies: document.querySelector(sel).querySelectorAll('textarea').length,
+        drops: document.querySelector(sel).querySelectorAll('.e-dz').length,
+        deletes: document.querySelector(sel).querySelectorAll('.e-tools .del').length,
+        updateButtons: document.querySelector(sel).querySelectorAll('.e-upd-add').length,
+      }), entrySel);
+      assert.ok(editor.count >= 3, label + ' on-page editor lists the weekly articles');
+      assert.ok(editor.titles > 0 && editor.bodies > 0 && editor.drops > 0 && editor.deletes > 0,
+        label + ' on-page editor exposes title, body, image dropzone and delete');
+      assert.ok(editor.updateButtons > 0, label + ' on-page editor exposes midweek update');
+
+      await page.evaluate(sel => {
+        const title = document.querySelector(sel + ' .e-title-in');
+        title.value = 'El ile düzenlendi';
+        title.dispatchEvent(new Event('input', { bubbles: true }));
+        const body = document.querySelector(sel + ' textarea');
+        body.value = 'Hafta ortası notu';
+        body.dispatchEvent(new Event('input', { bubbles: true }));
+      }, entrySel);
+      await page.waitForFunction(id => {
+        const en = magData.entries.find(e => e && String(e.id) === id);
+        return !!en && en.title === 'El ile düzenlendi' && en.body === 'Hafta ortası notu';
+      }, addedId, { timeout: 4000 });
+      assert.equal(await page.locator(entrySel + ' .e-title-in').inputValue(), 'El ile düzenlendi',
+        label + ' title edits persist in the article record');
+
+      await page.evaluate(sel => document.querySelector(sel + ' .e-upd-add').click(), entrySel);
+      await page.waitForFunction(sel => document.querySelectorAll(sel + ' .e-upd.ed').length === 1, entrySel, { timeout: 4000 });
+      assert.equal(await page.locator(entrySel + ' .e-upd.ed .e-title-in').count(), 1,
+        label + ' midweek update can be edited on the magazine page');
+
+      await page.evaluate(sel => {
+        const dz = document.querySelector(sel + ' .e-dz');
+        const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
+        const file = new File([png], 'paste.png', { type: 'image/png' });
+        const data = new DataTransfer();
+        data.items.add(file);
+        dz.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+      }, entrySel);
+      await page.waitForFunction(id => {
+        const entry = magData.entries.find(e => e && String(e.id) === id);
+        return !!entry && (entry.images || []).some(src => src.startsWith('data:image/png;base64,'));
+      }, addedId, { timeout: 4000 });
+      assert.ok(await page.locator(entrySel + ' .e-imgwrap').count() > 0,
+        label + ' Ctrl+V pasted image is attached to the article');
+
+      await page.evaluate(sel => document.querySelector(sel + ' .e-upd.ed .e-tools .del').click(), entrySel);
+      await page.waitForFunction(sel => document.querySelectorAll(sel + ' .e-upd.ed').length === 0, entrySel, { timeout: 4000 });
+      const cardsBeforeDelete = await page.locator('#news-weekly-list .nw-card').count();
+      await page.evaluate(sel => document.querySelector(sel + ' .e-tools .del').click(), entrySel);
+      await page.waitForFunction(count => document.querySelectorAll('#news-weekly-list .nw-card').length < count,
+        cardsBeforeDelete, { timeout: 4000 });
     }
 
     // The weekly card sits under the sticky navbar at this scroll position;

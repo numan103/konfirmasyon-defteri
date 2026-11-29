@@ -31,7 +31,7 @@ test('haftalık dergi Telegram tarihi olmayan eski seed gönderilerini dışarı
   assert.equal(data.issueNo, ctx.magIsoWeek(new Date(2026, 10, 19)));
 });
 
-test('işlem güncellemeleri dergi kanalının haftalık sayfasına girmez', () => {
+test('hafta ortası güncellemeleri ana kart listesine girmez ama bağlı yazıyla birlikte korunur', () => {
   const data = {
     entries: [
       entry('old', '2026-11-02T10:00:00.000Z'),
@@ -41,7 +41,10 @@ test('işlem güncellemeleri dergi kanalının haftalık sayfasına girmez', () 
     ],
   };
   ctx.magApplyWeek(data, NOW);
-  assert.deepEqual(data.entries.map((e) => e.id), ['fresh']);
+  assert.deepEqual(data.entries.map((e) => e.id), ['fresh', 'upd-keep']);
+  const mainCards = data.entries.filter((e) => e.type !== 'update');
+  assert.deepEqual(mainCards.map((e) => e.id), ['fresh'], 'updates are side content, not weekly cards');
+  assert.equal(data.entries.find((e) => e.id === 'upd-keep').relId, 'fresh');
 });
 
 test('bu hafta gönderi yoksa dergi boş kalır ve eski etiket uydurulmaz', () => {
@@ -57,6 +60,14 @@ test('hafta etiketi Telegram gönderi tarihlerinden üretilir', () => {
   assert.equal(ctx.magWeekLabelFromDates([d(2026, 10, 19)]), '19 Kasım');
   assert.equal(ctx.magWeekLabelFromDates([d(2026, 10, 19), d(2026, 10, 20)]), '19 – 20 Kasım');
   assert.equal(ctx.magWeekLabelFromDates([d(2026, 9, 30), d(2026, 10, 2)]), '30 Ekim – 2 Kasım');
+});
+
+test('Alfa News otomatik dergi kaydı haftalık filtrede elle yazılan yazı olarak kalır', () => {
+  const data = {
+    entries: [entry('alfa_news_data_ppi', '2026-11-20T10:00:00Z', { sourceKind: 'manual', category: 'Makro' })],
+  };
+  ctx.magApplyWeek(data, NOW);
+  assert.deepEqual(data.entries.map(e => e.id), ['alfa_news_data_ppi']);
 });
 
 test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', () => {

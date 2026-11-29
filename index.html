@@ -3760,6 +3760,25 @@
   .mag-key { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 3px 7px; font-size: 14px; line-height: 1; cursor: pointer; transition: all .15s ease; }
   .mag-key:hover { border-color: var(--pc); background: var(--pc-soft); }
   .mag-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Dergi sayfasındaki yönetici editörü: aynı magBuildEntry çıktısını
+     flipbook'dan bağımsız, akış içinde düzenlenebilir bir panele dönüştürür. */
+  .mag-editor { margin: 18px auto 0; max-width: 1040px; }
+  .mag-editor.hidden, .mag-editor[hidden] { display: none; }
+  .mag-editor-head { margin-bottom: 12px; }
+  .mag-editor-head h2 { font-family: var(--font-display); font-size: 18px; font-weight: 800; margin: 0 0 4px; }
+  .mag-editor-head p { font-size: 12.5px; color: var(--text-3); margin: 0; }
+  .mag-editor-list { display: flex; flex-direction: column; gap: 16px; }
+  .mag-editor-card { border-radius: 10px; }
+  .mag-editor-tag { font-size: 11px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); margin-bottom: 6px; }
+  .mag-editor .mag-page { position: relative; inset: auto; transform: none; min-height: 0; height: auto; overflow: visible; box-shadow: 0 10px 30px rgba(23,25,35,.16); border: 1px solid var(--border); }
+  .mag-editor .mag-page.turned { transform: none; }
+  .mag-editor .mag-page::before { display: none; }
+  .mag-editor .mag-inner { position: relative; inset: auto; overflow: visible; }
+  .mag-editor .mag-pad { min-height: 0; }
+  .mag-editor .e-title { font-size: 24px; }
+  .mag-editor .btn { display: inline-flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 700; border-radius: 9px; padding: 8px 13px; cursor: pointer; }
+  .mag-editor .btn.primary { background: var(--pc); border: 1px solid var(--pc); color: #fff; }
+  .mag-editor .btn:not(.primary) { background: var(--card); border: 1px solid var(--border); color: var(--text-2); }
   .mag-btn { display: inline-flex; align-items: center; gap: 6px; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 700; color: #fff; background: var(--pc); border: 1px solid var(--pc); border-radius: 9px; padding: 8px 13px; cursor: pointer; }
   .mag-btn:hover { background: #4c4cc4; }
   .mag-btn.sm { padding: 7px 11px; font-size: 12px; }
@@ -7317,6 +7336,13 @@
     <section class="news-weekly" id="news-weekly" aria-labelledby="news-weekly-title">
       <div class="nw-head"><h2 id="news-weekly-title">🗞️ Haftalık Dergi</h2><p>HTF bias, makro analiz ve seviye yazıları · yeni kayıt, premium ve yönetici okuyabilir</p></div>
       <div class="nw-list" id="news-weekly-list"><p class="nw-empty">Haftalık yazılar yükleniyor…</p></div>
+    </section>
+    <section id="mag-editor" class="mag-editor hidden" aria-labelledby="mag-editor-title">
+      <div class="mag-editor-head">
+        <h2 id="mag-editor-title">✏ Yazı düzenleyici</h2>
+        <p>Başlık, metin, görsel ve hafta ortası güncellemeleri düzenleme modunda burada yönetilir.</p>
+      </div>
+      <div id="mag-editor-list" class="mag-editor-list"></div>
     </section>
     <div class="eg-brand"><span class="eg-brand-ico">🗞️</span><span class="eg-brand-name" data-i18n="pg.news.t">AlfaNews</span><span class="eg-brand-sub" data-i18n="pg.news.s">Dergi formatında analist içerikleri ve piyasa içgörüleri.</span></div>
     <div class="mag-wrap">
@@ -14098,7 +14124,24 @@ function magApplyWeek(data, now) {
   const manual = all.filter(e => e && e.type !== 'update' && e.sourceKind === 'manual');
   const grouped = typeof window !== 'undefined' && window.AlfaMagazineArticles ? window.AlfaMagazineArticles.group(dated) : dated;
   const entries = grouped.concat(manual).slice().sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-  data.entries = entries;
+  // Hafta ortası güncellemeleri ana kart değildir; bağlı oldukları yazının
+  // yanında durur. Filtre onları veriden atarsa hem editörden hem kayıttan
+  // kaybolurlar.
+  const kept = new Set(entries.map(e => String(e && e.id)));
+  const updatesByParent = new Map();
+  all.forEach(e => {
+    if (!e || e.type !== 'update') return;
+    const parent = String(e.relId || '');
+    if (!kept.has(parent)) return;
+    if (!updatesByParent.has(parent)) updatesByParent.set(parent, []);
+    updatesByParent.get(parent).push(e);
+  });
+  const next = entries.slice(0, 0);
+  entries.forEach(e => {
+    next.push(e);
+    (updatesByParent.get(String(e.id)) || []).forEach(u => next.push(u));
+  });
+  data.entries = next;
   const dates = entries.map(e => magPostDate(e && e.publishedAt)).filter(d => inWeek(d));
   if (dates.length) {
     data.weekLabel = magWeekLabelFromDates(dates);
@@ -14690,6 +14733,29 @@ function renderNewsWeekly() {
     box.appendChild(card);
   });
 }
+// Yönetici, dergi sayfasındaki eski tam editörü kullanır. Flipbook okuyucu modu
+// dokunulmaz; editör yalnızca yönetici ve okuyucu önizlemesi dışında açılır.
+function renderMagEditor(admin) {
+  const box = document.getElementById('mag-editor');
+  const list = document.getElementById('mag-editor-list');
+  if (!box || !list) return;
+  const show = !!admin;
+  box.hidden = !show;
+  box.classList.toggle('hidden', !show);
+  list.innerHTML = '';
+  if (!show) return;
+  (magData.entries || []).forEach(function (en) {
+    if (magIsUpd(en)) return;
+    const i = magEntryIndex(en);
+    if (i < 0) return;
+    const card = document.createElement('article'); card.className = 'mag-editor-card'; card.dataset.entryId = String(en.id);
+    const tag = document.createElement('div'); tag.className = 'mag-editor-tag'; tag.textContent = en.title || 'Başlıksız analiz';
+    card.appendChild(tag);
+    card.appendChild(magBuildEntry(en, i, true));
+    list.appendChild(card);
+  });
+}
+
 // Ana sayfa gömülü dergi — aynı haftalık kaynaktan gerçek flipbook, salt okunur.
 const HMR_SECTIONS = [
   { id: 'macro',  title: 'Makro analiz' },
@@ -15014,6 +15080,7 @@ function renderNews() {
   const exitBtn = document.getElementById('mag-preview-exit'); if (exitBtn) exitBtn.style.display = (isAdmin && magPreview) ? '' : 'none';
   renderRoster();
   renderNewsWeekly();
+  renderMagEditor(admin);
   const badge = document.getElementById('mag-adminbadge'); if (badge) badge.style.display = admin ? '' : 'none';
   const bySec = hmrSectionContent(magData);
   const n = magCount();
