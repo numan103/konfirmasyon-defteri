@@ -16,6 +16,7 @@ test('phase 5: rollout stylesheet is at least at the phase 5 revision', () => {
 test('phase 5: home and landing are scoped', () => {
   assert.ok(css.includes('body[data-page="home"]'), 'home page has no rollout rule');
   assert.ok(css.includes('#landing'), 'landing overlay has no rollout rule');
+  assert.ok(!css.includes('body[data-page="home"] #landing'), 'landing overrides must work from every page');
   assert.match(css, /#landing[\s\S]*--lp-accent:\s*var\(--alfa-accent\)/);
   assert.match(css, /#landing[\s\S]*\.lp-hero-band[\s\S]*background-image:\s*none/);
   assert.match(css, /#landing[\s\S]*\.lp-signal-board[\s\S]*background-image:\s*none/);

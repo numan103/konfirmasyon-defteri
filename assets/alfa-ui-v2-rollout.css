@@ -173,6 +173,11 @@ body[data-page] select {
 }
 body[data-page] .btn:hover,
 body[data-page] .ap2-btn-ghost:hover { border-color: var(--alfa-accent); }
+body[data-page="home"] .home-status .hs-badge.admin {
+  background: var(--acc-soft);
+  border-color: var(--alfa-line);
+  color: var(--alfa-accent);
+}
 body[data-page] .e-cat.tech {
   background: var(--acc-soft);
   border-color: var(--alfa-line);
@@ -725,33 +730,33 @@ body[data-page="erisim"] .acc-status-code {
 
 /* Phase 5 — landing overlay and standalone HTML surfaces. The chart engine has
    its own functional palette and is deliberately not linked to this layer. */
-body[data-page="home"] #landing {
+#landing {
   --lp-accent: var(--alfa-accent);
   background: var(--alfa-bg);
   color: var(--alfa-text);
   font-family: var(--alfa-font);
 }
-body[data-page="home"] #landing .lp-hero-band,
-body[data-page="home"] #landing .lp-signal-board,
-body[data-page="home"] #landing .lp-signal-card,
-body[data-page="home"] #landing .lp-card,
-body[data-page="home"] #landing .lp-price-card,
-body[data-page="home"] #landing .lp-hero-value {
+#landing .lp-hero-band,
+#landing .lp-signal-board,
+#landing .lp-signal-card,
+#landing .lp-card,
+#landing .lp-price-card,
+#landing .lp-hero-value {
   background: var(--alfa-panel);
   background-image: none;
   border-color: var(--alfa-line);
   box-shadow: none;
 }
-body[data-page="home"] #landing .lp-features::before {
+#landing .lp-features::before {
   background: var(--alfa-line);
 }
-body[data-page="home"] #landing .lp-signal-tabs button[aria-selected="true"] {
+#landing .lp-signal-tabs button[aria-selected="true"] {
   background: var(--alfa-accent);
   border-color: var(--alfa-accent);
   color: var(--alfa-bg);
   box-shadow: none;
 }
-body[data-page="home"] #landing .lp-tab-dot.violet {
+#landing .lp-tab-dot.violet {
   background: var(--alfa-accent);
 }
 #landing .lp-hero-band .lp-cta .primary,

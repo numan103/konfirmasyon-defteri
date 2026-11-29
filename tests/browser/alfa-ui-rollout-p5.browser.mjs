@@ -171,6 +171,19 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
 }
 
 {
+  const { context, page, errors } = await newPage(1440, 900);
+  await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof showPage === 'function' && typeof showLanding === 'function', null, { timeout: 30000 });
+  await page.evaluate(() => { showPage('erisim'); showLanding(); });
+  await page.waitForTimeout(120);
+  const crossPagePurple = await purpleHits(page, '#landing');
+  assert.deepEqual(crossPagePurple, [], `landing opened from erisim: legacy purple remains ${crossPagePurple}`);
+  assert.deepEqual(errors, [], `landing opened from erisim: page errors ${errors}`);
+  console.log('PASS landing from another page has no legacy purple');
+  await context.close();
+}
+
+{
   const { context, page, errors } = await newPage(1440, 900, 'light');
   await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof showPage === 'function' && typeof hideLanding === 'function', null, { timeout: 30000 });
