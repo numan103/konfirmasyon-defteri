@@ -29,9 +29,9 @@
 .new-corner[hidden],
 .new-corner.expired { display: none !important; }
 
-/* Yeni özelliğin eklendiği bölümün sağ üst köşesine küçük işaret. */
+/* Yeni özelliğin eklendiği bölümün sol üst köşesine küçük işaret. */
 .new-corner {
-  position: absolute; top: -9px; right: 12px; z-index: 3;
+  position: absolute; top: -9px; left: 12px; right: auto; z-index: 3;
   display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px;
   font-family: 'Inter', sans-serif; font-style: normal;
   font-size: 9px; font-weight: 800; letter-spacing: .09em; line-height: 1;
@@ -40,13 +40,13 @@
   box-shadow: 0 4px 14px rgba(124, 92, 255, .42);
 }
 .new-corner--inline {
-  position: static; top: auto; right: auto; padding: 3px 6px;
+  position: static; top: auto; left: auto; right: auto; padding: 3px 6px;
   box-shadow: 0 2px 8px rgba(124, 92, 255, .26);
 }
 .mc-edit-wrap { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .mc-edit-wrap .mc-edit { margin-left: 0; }
 #page-ayna { position: relative; }
-#page-ayna > .new-corner { top: 8px; right: 12px; }
+#page-ayna > .new-corner { top: 8px; left: 12px; right: auto; }
 #mc-card { position: relative; }
 #daily-tasks-panel { position: relative; }
 

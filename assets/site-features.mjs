@@ -1,17 +1,18 @@
 // Site özellik kayıt defteri.
 // "YENİ" rozetlerinin ömrü ve sağ üstteki panel BURADAN yönetilir.
 // Yeni bir özellik eklediğinde buraya bir satır ekle: since = yayına girdiği gün.
-// since tarihinden itibaren 1 hafta (7 gün) rozet görünür, 8. gün otomatik düşer.
+// since tarihinden itibaren 48 saat rozet görünür.
 // Aynı kayıt sunucu tarafından da okunur; yeni satır Telegram'a bildirilir.
 
-export const NEW_DAYS = 7;
+import { contentIsNew } from './content-freshness.mjs?v=1';
+export const NEW_DAYS = 2;
 
 export const FEATURES = [
-  // Önceden yayına alınanlar: 1 hafta çoktan doldu, rozetleri düşük.
+  // Önceden yayına alınanlar: iki günlük pencere doldu.
   { id: 'defter', label: 'Check List', desc: 'İşlem öncesi kriterleri puanla, kararını ver.', url: '?page=defter', page: 'defter', icon: '✅', since: '2026-11-01' },
   { id: 'review', label: 'Haftalık Değerlendirme', desc: 'Haftalık RR, eğri ve retrospektif.', url: '?page=review', page: 'review', icon: '📊', since: '2026-11-01' },
   { id: 'pano', label: 'Çalışma Panosu', desc: 'Kişisel beyaz tahta ve not alanı.', url: '?page=pano', page: 'pano', icon: '🛠️', since: '2026-11-01' },
-  // 20 Kasım'da eklenenler: 1 hafta boyunca "YENİ" kalır.
+  // 20 Kasım'da eklenenler: yayın başlangıcından itibaren 48 saat "YENİ".
   { id: 'morning-checkin', label: 'Sabah Kartı', desc: 'Açılışta ruh halini 10 saniyede işaretle.', url: '?page=home', page: 'home', icon: '☀️', since: '2026-11-20' },
   { id: 'checkin-config', label: 'Kendi kriterini ekle', desc: 'Karta istediğin soruyu ekle veya çıkar; sorular sana özel kalır.', url: '?page=home', page: 'home', icon: '✎', since: '2026-11-20' },
   { id: 'ayna-sync', label: "Ayna'ya otomatik kayıt", desc: 'Sabah işaretlerin günlük olarak kişisel günlük asistanına işlenir.', url: '?page=ayna', page: 'ayna', icon: '📓', since: '2026-11-20' },
@@ -36,8 +37,8 @@ export function dayDiff(since, now = new Date()) {
 
 export function isNew(feature, now = new Date()) {
   if (!feature) return false;
-  const diff = dayDiff(feature.since, now);
-  return diff !== null && diff >= 0 && diff < NEW_DAYS;
+  const since = /^\d{4}-\d{2}-\d{2}$/.test(feature.since) ? feature.since + 'T00:00:00+03:00' : feature.since;
+  return contentIsNew(since, Number(new Date(now)));
 }
 
 export function isNewId(id, now = new Date()) {

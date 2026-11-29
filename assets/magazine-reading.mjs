@@ -16,6 +16,7 @@ function render(force = false) {
   root.dataset.signature = signature; root.replaceChildren(); root.hidden = !list.length;
   if (!list.length) return;
   const entry = list.find(e => e.id === selectedId) || list[0]; selectedId = entry.id;
+  root.dataset.contentPublishedAt = entry.publishedAt || '';
   root.append(node('span', 'ALFA EDU · DERGİDEN EĞİTİM YAZILARI', 'daily-kicker'));
   const picker = document.createElement('select'); picker.setAttribute('aria-label', 'Okunacak yazıyı seç');
   for (const item of list) { const opt = node('option', item.title); opt.value = item.id; picker.append(opt); }

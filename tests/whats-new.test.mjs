@@ -9,7 +9,7 @@ const css = fs.readFileSync(new URL('../assets/site-new.css', import.meta.url), 
 const js = fs.readFileSync(new URL('../assets/site-new.mjs', import.meta.url), 'utf8');
 const landing = html.slice(html.indexOf('<div id="landing">'), html.indexOf('<div id="auth-gate"'));
 const appNav = html.slice(html.indexOf('<nav class="navbar">'), html.indexOf('<div class="nav-mobile-backdrop"'));
-// 7 günlük pencere gerçek takvimle ilerlediği için panel testleri sabit bir referans günü kullanır.
+// İki günlük pencere gerçek takvimle ilerlediği için panel testleri sabit bir referans günü kullanır.
 const REFERENCE_NOW = new Date('2026-11-21T12:34:00Z');
 const REFERENCE_ACTIVE_IDS = registry.activeIds(REFERENCE_NOW);
 
@@ -112,8 +112,8 @@ test('üst rozet kayıt defterinden beslenir, sabit içerik değildir', () => {
   assert.ok(landing.includes('id="whats-new-btn"'));
   assert.ok(appNav.includes('id="whats-new-btn-app"'));
   assert.ok(!/class="new-badge"/.test(landing));
-  assert.ok(html.includes('/assets/site-features.mjs?v=3'));
-  assert.ok(html.includes('/assets/site-new.mjs?v=4'));
+   assert.ok(html.includes('/assets/site-features.mjs?v=4'));
+   assert.ok(html.includes('/assets/site-new.mjs?v=5'));
   assert.ok(html.includes('id="wn-list"') && html.includes('id="wn-sub"'));
   assert.ok(!html.includes('Sabah Kartı</b>'), 'panel sabit satır içermemeli');
   assert.ok(html.includes('<span class="wn-count"></span>'));
@@ -141,7 +141,7 @@ test('aktif özellikler panelde listelenir, rozet sayısı gösterilir', () => {
   assert.equal(app.counts[0].textContent, String(expected.length));
   assert.equal(app.buttons[0].hidden, false);
   assert.equal(app.buttons[0].classes.has('seen'), false);
-  assert.match(app.sub.textContent, /Son 1 haftadaki yenilikler/);
+   assert.match(app.sub.textContent, /Son 2 gündeki yenilikler/);
 });
 
 test('süresi dolan rozetler gizlenir, yeni özellik rozeti kalır', () => {

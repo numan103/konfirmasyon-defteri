@@ -20,6 +20,7 @@ if (slot) {
     }
     if (slot.dataset.video === video.id && slot.dataset.lang === (window.LANG || 'tr') && slot.dataset.stale === String(video.stale)) return;
     slot.replaceChildren(); slot.dataset.video = video.id; slot.dataset.lang = window.LANG || 'tr'; slot.dataset.stale = String(video.stale);
+    slot.dataset.contentPublishedAt = video.publishedAt;
     const head = element('div', undefined, 'member-video-head');
     head.append(element('span', video.stale ? tr('YOUTUBE · SON DOĞRULANAN VİDEO', 'YOUTUBE · LAST VERIFIED VIDEO') : tr('YOUTUBE · SON VİDEO', 'YOUTUBE · LATEST VIDEO'), 'member-video-kicker'),
       element('span', tr('Ücretsiz üyeliğine dahil · Podcast + video', 'Included with your free account · Podcast + video'), 'member-video-perk'));

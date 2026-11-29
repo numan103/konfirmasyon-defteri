@@ -49,6 +49,8 @@ try {
   await page.evaluate(() => { AUTH.user={id:'free-member',email:'member@example.com'}; SITE.tier = 'free'; window.refUnlocked = () => false; window.AlfaPodcast.refreshContext(); });
   const landingCard = page.locator('#landing-podcast-slot .ap-podcast');
   await landingCard.waitFor({ state:'visible' });
+  await landingCard.locator(':scope > .content-new-badge').waitFor({ state:'visible' });
+  assert.equal(await landingCard.locator(':scope > .content-new-badge').textContent(), 'YENİ', 'new episodes carry a dated content badge');
   assert.match(await landingCard.locator('.ap-title').textContent(), /Haftanın piyasa notları/);
   assert.match(await landingCard.locator('.ap-badge').textContent(), /Haftanın Podcast’i/);
   assert.equal(await page.evaluate(() => document.getElementById('alfa-podcast-audio').paused), true, 'must not autoplay');
@@ -126,8 +128,18 @@ try {
   await dialog.locator('.ap-publish').click();
   await dialog.waitFor({ state:'hidden' });
   assert.equal(episode.durationSeconds, 1406);
+  assert.ok(Math.abs(Date.now() - Date.parse(episode.publishedAt)) < 60000,
+    'a newly published episode starts its 48-hour badge at publication time, not midnight');
   assert.match(episode.audioUrl, /archive\.org\/download/);
   assert.match(await page.locator('.ap-podcast .ap-title').textContent(), /Zihinsel Filtreler/);
+  const firstPublishedAt=episode.publishedAt;
+  await page.locator('.ap-podcast .ap-manage').click();
+  await dialog.waitFor({ state:'visible' });
+  await page.waitForFunction(() => !document.querySelector('.ap-editor .ap-publish').disabled);
+  await dialog.locator('input[name="title"]').fill('Zihinsel Filtreler — başlık düzeltmesi');
+  await dialog.locator('.ap-publish').click();
+  await dialog.waitFor({ state:'hidden' });
+  assert.equal(episode.publishedAt,firstPublishedAt,'title edits never restart the new-content window');
   episode=null;
   await page.reload();
   await page.waitForFunction(() => window.AlfaPodcast);

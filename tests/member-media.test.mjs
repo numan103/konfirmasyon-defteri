@@ -76,6 +76,6 @@ test('free registered members get podcast and latest video; publishing and priva
   assert.ok(!video.includes('autoplay=1'));
   assert.ok(!video.includes('innerHTML'));
   assert.ok(html.includes('id="home-member-video"'));
-  assert.match(html, /alfa-podcast\.mjs\?v=7/);
+  assert.match(html, /alfa-podcast\.mjs\?v=8/);
   assert.match(read('api/edu-shared.mjs'), /kind === 'youtube'/);
 });

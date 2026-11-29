@@ -1,7 +1,7 @@
-// Sağ üst "Yeni" rozeti — 1 haftalık ömür, özellik kayıt defterinden beslenir.
+// Sağ üst "Yeni" rozeti — iki günlük ömür, özellik kayıt defterinden beslenir.
 // Hangi özelliğin kaç gün "yeni" kalacağı assets/site-features.mjs'de.
 const SF = window.ALFA_SITE_FEATURES || {
-  FEATURES: [], NEW_DAYS: 7,
+  FEATURES: [], NEW_DAYS: 2,
   findFeature: () => null, isNew: () => false,
   activeFeatures: () => [], activeIds: () => [],
 };
@@ -51,7 +51,7 @@ function renderPanel() {
       '<div><b>' + esc(f.label) + '</b><span>' + esc(f.desc) + '</span></div></a></li>';
   }).join('');
   if (sub) sub.textContent = items.length
-    ? 'Son 1 haftadaki yenilikler — hemen dene'
+    ? 'Son 2 gündeki yenilikler — hemen dene'
     : 'Şu an yeni özellik yok.';
 }
 
@@ -73,10 +73,19 @@ function markSeen() {
   applyChip();
 }
 
+let expiryTimer;
 function refresh() {
   applyBadges();
   renderPanel();
   applyChip();
+  if (typeof setTimeout === 'function') {
+    clearTimeout(expiryTimer);
+    const remaining = SF.activeFeatures().map(feature => {
+      const since = /^\d{4}-\d{2}-\d{2}$/.test(feature.since) ? feature.since + 'T00:00:00+03:00' : feature.since;
+      return Date.parse(since) + SF.NEW_DAYS * 86400000 - Date.now();
+    }).filter(ms => Number.isFinite(ms) && ms > 0);
+    if (remaining.length) expiryTimer = setTimeout(refresh, Math.min(...remaining));
+  }
 }
 
 function setOpen(open) {

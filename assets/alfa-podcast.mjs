@@ -75,6 +75,8 @@ function start() {
       persist(); audio.pause(); audio.removeAttribute('src'); audio.load(); hasPlayed=false; dismissed=false;
     }
     episode=next;
+    if (episode?.publishedAt) card.dataset.contentPublishedAt=episode.publishedAt;
+    else card.dataset.contentPublishedAt='';
     card.classList.toggle('ap-empty',!episode);
     $('.ap-title').textContent=cleanTitle(episode?.title)||'İlk bölümü yayınla';
     $('.ap-description').textContent=episode?new Date(episode.publishedAt).toLocaleDateString('tr-TR')+(episode.description?' · '+episode.description:''):'Ses dosyanı yükle veya doğrudan ses bağlantısını ekle.';
@@ -212,8 +214,15 @@ function start() {
         catch(error){message(error.message);return;}
         finally{lock(false);}
       }
+      const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Istanbul',year:'numeric',month:'2-digit',day:'2-digit'});
+      const day=field('date').value, sameAudio=current?.audioUrl===field('audioUrl').value;
+      // Keep a title/description edit from renewing the badge. A new episode
+      // published today starts at this instant, not at today's midnight.
+      const publishedAt=sameAudio&&day===dayFormat.format(new Date(current.publishedAt)) ? current.publishedAt
+        : day===dayFormat.format(new Date()) ? new Date().toISOString()
+        : new Date(day+'T00:00:00+03:00').toISOString();
       const next=cleanEpisode({title:field('title').value,description:field('description').value,cadence:field('cadence').value,
-        publishedAt:new Date(field('date').value+'T00:00:00+03:00').toISOString(),audioUrl:field('audioUrl').value,durationSeconds:duration});
+        publishedAt,audioUrl:field('audioUrl').value,durationSeconds:duration});
       if(!next){message('Başlık, tarih ve ses adresini kontrol et. YouTube/Spotify sayfa bağlantısı değil, ses dosyası gerekir.');return;}
       if(current?.audioUrl===next.audioUrl)next.id=current.id;
       lock(true);message('Yayınlanıyor…');

@@ -59,6 +59,7 @@ try {
     AUTH.user = { id: 'anonymous-fixture-member' }; AlfaMemberVideo.refreshContext();
   });
   await page.locator('#home-member-video iframe').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#home-member-video > .content-new-badge').count(), 0, 'old video is not new just because it was fetched today');
   assert.match(await page.locator('#home-member-video .member-video-kicker').textContent(), /SON DOĞRULANAN/);
   assert.match(await page.locator('#home-member-video .member-video-note').textContent(), /Güncel listeye şu an ulaşılamıyor/);
   assert.deepEqual(errors, []);

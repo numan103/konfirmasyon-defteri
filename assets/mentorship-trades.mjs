@@ -103,6 +103,7 @@ async function load(force = false) {
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
     for (const record of data.records) {
       const card = el('article', undefined, 'mentor-trade'); card.dataset.mentorTrade = record.id;
+      if (Number.isFinite(record.date)) card.dataset.contentPublishedAt = new Date(record.date * 1000).toISOString();
       const top = el('div', undefined, 'mentor-trade-title');
       const kind = mentorCategory(record);
       const name = el('div'); name.append(el('h3', record.coin), el('span', kind === 'result' ? 'Sonuç' : labels[kind], 'mentor-category'));

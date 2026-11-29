@@ -7,7 +7,7 @@ import {
 
 const DAY = 86400000;
 const launch = new Date('2026-11-20T12:34:00Z');
-// Bildirim testleri kayıt defterindeki 7 günlük pencereye göre sabit bir günde çalışır;
+// Bildirim testleri kayıt defterindeki iki günlük pencereye göre sabit bir günde çalışır;
 // takvim ilerledikçe hard-coded "5 yeni özellik" beklentisi bayatlamasın.
 const featureNow = new Date('2026-11-21T12:34:00Z');
 
@@ -57,8 +57,8 @@ async function withFetch(impl, fn, user = { id: 'admin1', email: 'admin@test.dev
   try { return await fn(); } finally { globalThis.fetch = original; }
 }
 
-test('özellik kayıt defteri 1 haftalık (7 günlük) pencereyi uygular', () => {
-  assert.equal(NEW_DAYS, 7);
+test('özellik kayıt defteri iki günlük pencereyi uygular', () => {
+  assert.equal(NEW_DAYS, 2);
   assert.ok(FEATURES.length >= 8);
   assert.equal(dayDiff('2026-11-20', launch), 0);
   assert.equal(dayDiff('2026-11-18', launch), 2);
@@ -69,11 +69,11 @@ test('özellik kayıt defteri 1 haftalık (7 günlük) pencereyi uygular', () =>
   for (const id of ['defter', 'review', 'pano']) {
     assert.equal(isNewId(id, launch), false, id);
   }
-  // 20 Kasım'da eklenenler 1 hafta boyunca yeni.
+  // 20 Kasım'da eklenenler iki gün boyunca yeni.
   for (const id of ['morning-checkin', 'checkin-config', 'ayna-sync']) {
     assert.equal(isNewId(id, launch), true, id);
-    assert.equal(isNewId(id, new Date(launch.getTime() + 6 * DAY)), true, id + ' 7. gün');
-    assert.equal(isNewId(id, new Date(launch.getTime() + 7 * DAY)), false, id + ' 8. gün');
+    assert.equal(isNewId(id, new Date(launch.getTime() + DAY)), true, id + ' ikinci gün');
+    assert.equal(isNewId(id, new Date(launch.getTime() + 2 * DAY)), false, id + ' 48 saat doldu');
   }
   assert.deepEqual(activeIds(launch), ['morning-checkin', 'checkin-config', 'ayna-sync']);
   assert.equal(activeFeatures(launch).length, 3);
@@ -82,8 +82,8 @@ test('özellik kayıt defteri 1 haftalık (7 günlük) pencereyi uygular', () =>
   const today = new Date('2026-11-21T12:34:00Z');
   for (const id of ['portfoy-clone', 'daily-tasks']) {
     assert.equal(isNewId(id, today), true, id);
-    assert.equal(isNewId(id, new Date(today.getTime() + 6 * DAY)), true, id + ' 7. gün');
-    assert.equal(isNewId(id, new Date(today.getTime() + 7 * DAY)), false, id + ' 8. gün');
+    assert.equal(isNewId(id, new Date(today.getTime() + DAY)), true, id + ' ikinci gün');
+    assert.equal(isNewId(id, new Date(today.getTime() + 2 * DAY)), false, id + ' 48 saat doldu');
   }
   assert.deepEqual(activeIds(today), [
     'morning-checkin', 'checkin-config', 'ayna-sync', 'portfoy-clone', 'daily-tasks',
