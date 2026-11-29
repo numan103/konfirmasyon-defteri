@@ -50,6 +50,11 @@ test('phase 5: standalone logo and ticker use the approved accents', () => {
   assert.match(css, /body\.alfa-standalone \.home-ticker[\s\S]*background-image:\s*none/);
 });
 
+test('phase 5: home shell chips and partner rows use approved colours', () => {
+  assert.match(css, /body\[data-page\] \.e-cat\.tech[\s\S]*border-color:\s*var\(--alfa-line\)/);
+  assert.match(css, /body\[data-page\] \.edu-partner-logo[\s\S]*color:\s*var\(--alfa-accent\)/);
+});
+
 test('phase 5: legacy purple is not reintroduced into the rollout layer', () => {
   assert.ok(!/linear-gradient|radial-gradient/i.test(css), 'rollout CSS uses a gradient');
   assert.ok(!/#7b78f5|#9b93ff|#a89aff|#5b56e8|#a9baff/i.test(css), 'rollout CSS has legacy purple');

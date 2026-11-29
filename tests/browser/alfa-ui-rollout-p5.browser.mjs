@@ -42,7 +42,7 @@ async function purpleHits(page, scope = 'body') {
   return page.evaluate(selector => {
     const host = document.querySelector(selector) || document.body;
     const hits = [];
-    const isPurple = (r, g, b) => b > 190 && r > 80 && g < 210 && b > r + 35 && b > g + 20;
+    const isPurple = (r, g, b) => b > 190 && b - r > 55 && b - g > 55 && g < 220;
     const check = (el, key) => {
       const value = getComputedStyle(el)[key] || '';
       const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(value);
@@ -154,6 +154,19 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
     await s.context.close();
   }
   console.log(`PASS ${label} phase 5 landing + standalone surfaces`);
+  await context.close();
+}
+
+{
+  const { context, page, errors } = await newPage(1440, 900);
+  await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => typeof showPage === 'function' && typeof hideLanding === 'function', null, { timeout: 30000 });
+  await page.evaluate(() => { hideLanding(); showPage('home'); });
+  await page.waitForTimeout(120);
+  const shellPurple = await purpleHits(page, 'body');
+  assert.deepEqual(shellPurple, [], `home shell: legacy purple remains ${shellPurple}`);
+  assert.deepEqual(errors, [], `home shell: page errors ${errors}`);
+  console.log('PASS home shell has no legacy purple');
   await context.close();
 }
 

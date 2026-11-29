@@ -173,6 +173,16 @@ body[data-page] select {
 }
 body[data-page] .btn:hover,
 body[data-page] .ap2-btn-ghost:hover { border-color: var(--alfa-accent); }
+body[data-page] .e-cat.tech {
+  background: var(--acc-soft);
+  border-color: var(--alfa-line);
+  color: var(--alfa-accent);
+}
+body[data-page] .edu-partner-logo,
+body[data-page] .edu-partner-logo img {
+  color: var(--alfa-accent);
+  border-color: var(--alfa-line);
+}
 
 /* Numeric data reads as a terminal: monospaced, tabular, no glow. */
 body[data-page] .hd-kpi-v,
