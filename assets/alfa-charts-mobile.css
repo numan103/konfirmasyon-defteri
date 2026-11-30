@@ -53,10 +53,10 @@
   body.mobile-shell:not(.embed-chart) #drawing-settings button {min-height:44px}
   body.mobile-shell:not(.embed-chart) #mobile-drawing-error {position:sticky;bottom:0;background:#291e25;color:#ffb2b2;padding:8px;font-size:12px}
   body.mobile-shell:not(.embed-chart) .drawing-handle {r:10px;stroke-width:2px}
-  body.mobile-shell:not(.embed-chart) #mobile-tf-cluster {position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 92px;width:92px;height:44px}
-  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts {display:flex;position:absolute;bottom:48px;right:0;gap:4px}
-  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button {width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #344464;border-radius:12px;background:#182133;color:#dbe6f8;font-size:12px;touch-action:manipulation}
-  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button[aria-pressed=true] {border-color:var(--accent);color:#fff;background:#263653}
+  body.mobile-shell:not(.embed-chart) #mobile-tf-cluster {position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 69px;width:69px;height:33px}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts {display:flex;position:absolute;bottom:48px;right:0;gap:3px}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button {width:33px;height:33px;min-width:33px;min-height:33px;padding:0;border:1px solid #34446466;border-radius:10px;background:#18213366;color:#dbe6f8;font-size:9px;touch-action:manipulation;backdrop-filter:blur(6px)}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button[aria-pressed=true] {border-color:var(--accent);color:#fff;background:#263653aa}
   body.mobile-shell.drawing-selected .mobile-tf-shortcuts {display:none}
 }
 .mobile-tf-shortcuts {display:none}
