@@ -114,7 +114,7 @@ try {
   await page.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
   await wait(() => window.__alfaDebug?.ready === true && document.querySelector('#chart-loading')?.hidden === true, null, 30000);
   await wait(() => document.querySelector('#mobile-draw-fab-button') &&
-    document.querySelectorAll('#mobile-all-tools [data-group]').length >= 5, null, 10000);
+    document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length >= 7, null, 10000);
   cdp = await context.newCDPSession(page);
 
   step = 'fab style and drag';
@@ -178,11 +178,11 @@ try {
 
   step = 'touch tap drawing without menu';
   await openTools();
-  await page.click('#mobile-all-tools [data-group="shapes"]');
+  await page.click('#mobile-tools-tabs [data-tool-category="shapes"]');
   await wait(() => !!document.querySelector('#mobile-all-tools [data-tool="rectangle"]'));
   await page.click('#mobile-all-tools [data-tool="rectangle"]');
   await wait(() => document.querySelector('#chart')?.dataset.drawingTool === 'rectangle', null, 5000);
-  await closeTools();
+  await wait(() => !document.body.classList.contains('tools-open'), null, 5000);
   const drawBox = await boxOf('#chart');
   await page.mouse.click(drawBox.x + drawBox.w * 0.26, drawBox.y + drawBox.h * 0.46);
   await page.mouse.move(drawBox.x + drawBox.w * 0.52, drawBox.y + drawBox.h * 0.66, { steps: 6 });

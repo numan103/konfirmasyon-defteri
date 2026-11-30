@@ -52,7 +52,7 @@ try {
         fab: fab ? getComputedStyle(fab).display : 'missing',
         buttonCount: buttons.length,
         minHeight: Math.min(...buttons.map(b => Math.round(b.getBoundingClientRect().height))),
-        groups: document.querySelectorAll('#mobile-all-tools [data-group]').length
+        groups: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length
       };
     });
     assert.equal(surface.duplicateFavs, false, 'duplicate favourites rail must stay removed');
@@ -60,7 +60,7 @@ try {
     assert.equal(surface.quick, false, 'the old quick bar must stay removed');
     assert.equal(surface.fab, 'flex', 'the single thumb-reachable pencil FAB must be visible');
     assert.equal(surface.buttonCount, 1, 'the FAB must have one brush button; the brush itself is the drag handle');
-    assert.ok(surface.groups >= 5, 'the FAB must open every drawing category');
+    assert.ok(surface.groups >= 7, 'the FAB must open every drawing category');
     assert.ok(surface.minHeight >= 44, `FAB targets too small: ${surface.minHeight}`);
 
     const chart = await mobile.locator('#chart').boundingBox();
@@ -76,13 +76,14 @@ try {
     await mobile.dispatchEvent('#chart', 'pointerup', { pointerType: 'touch', pointerId: 41, clientX: x, clientY: y, bubbles: true });
   });
 
-  await run('1h zaman dilimi oval ve gradyanlı', async () => {
+  await run('mobil zaman dilimi oval ve gradyanlı', async () => {
     const tf = await mobile.evaluate(() => {
       const el = document.querySelector('#mobile-timeframe'), style = getComputedStyle(el), box = el.getBoundingClientRect();
       return { text: el.textContent.replace(/\s+/g, ' ').trim(), radius: style.borderRadius, background: style.backgroundImage,
         width: Math.round(box.width), height: Math.round(box.height) };
     });
-    assert.match(tf.text, /1H/i, `timeframe label must show 1H: ${tf.text}`);
+    // Phones boot on 15m unless the user saved another interval.
+    assert.match(tf.text, /15M/i, `timeframe label must show the mobile default 15M: ${tf.text}`);
     assert.ok(parseFloat(tf.radius) >= 20 || tf.radius.includes('999px'), `timeframe must be oval: ${tf.radius}`);
     assert.match(tf.background, /linear-gradient/, 'timeframe needs the 1h gradient treatment');
     assert.ok(tf.height >= 44 && tf.width >= 60, `timeframe target too small: ${tf.width}x${tf.height}`);

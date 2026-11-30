@@ -11,9 +11,15 @@ export function normalizeChartTimeZone(value) {
   return typeof value === 'string' && Object.hasOwn(CHART_TIME_ZONES, value) ? value : 'UTC';
 }
 export const chartTimeZoneKey = owner => 'alfa-chart-timezone:v1:' + (owner || 'guest');
-export function readChartTimeZone(owner, storage) {
-  try { return normalizeChartTimeZone((storage || globalThis.localStorage)?.getItem(chartTimeZoneKey(owner))); }
-  catch { return 'UTC'; }
+export function readChartTimeZone(owner, storage, fallback = 'UTC') {
+  // The fallback only applies when nothing was saved yet, so an explicit choice
+  // (including UTC) always wins over a surface default such as Istanbul.
+  const unset = normalizeChartTimeZone(fallback);
+  try {
+    const saved = (storage || globalThis.localStorage)?.getItem(chartTimeZoneKey(owner));
+    return saved === null || saved === undefined || saved === '' ? unset : normalizeChartTimeZone(saved);
+  }
+  catch { return unset; }
 }
 export function writeChartTimeZone(owner, value, storage) {
   try {

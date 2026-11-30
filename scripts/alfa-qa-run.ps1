@@ -68,6 +68,7 @@ $webSuites = @(
 )
 $mobileSuites = @(
   'alfa-mobile-controls-fixes',
+  'alfa-mobile-startup',
   'alfa-mobile-shell',
   'alfa-econ-overlay',
   'alfa-mobile-ux-batch',

@@ -67,10 +67,7 @@ const openTools = async () => {
 const armFibonacci = async () => {
   await openTools();
   await page.waitForFunction(() => document.body.classList.contains('tools-open'), null, { timeout: 4000 });
-  if (!await page.locator('#mobile-all-tools [data-group="fib"]').count()) {
-    await page.click('#mobile-tools-back');
-  }
-  await page.click('#mobile-all-tools [data-group="fib"]');
+  await page.click('#mobile-tools-tabs [data-tool-category="fib"]');
   await page.click('#mobile-all-tools [data-tool="fibonacci"]');
   await page.waitForFunction(() => document.querySelector('#chart')?.dataset.drawingTool === 'fibonacci', null, { timeout: 5000 });
   await closeSheet();
@@ -126,10 +123,7 @@ try {
   // Drawing tools must be reachable in landscape through the compact strip menu.
   assert.equal(landscape.menuToggle.display, 'flex');
   await openTools();
-  if (!await page.locator('#mobile-all-tools [data-group="fib"]').count()) {
-    await page.click('#mobile-tools-back');
-  }
-  await page.click('#mobile-all-tools [data-group="fib"]');
+  await page.click('#mobile-tools-tabs [data-tool-category="fib"]');
   await page.waitForSelector('#mobile-all-tools [data-tool="fibonacci"]', { state: 'visible', timeout: 4000 });
   await closeSheet();
 

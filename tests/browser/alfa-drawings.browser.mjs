@@ -52,8 +52,10 @@ const clickAt = async (fx, fy) => {
   const r = await plot(); await page.mouse.click(r.x + r.width * fx, r.y + r.height * fy);
 };
 async function selectTool(type, target = page, touch = false) {
-  const groups = { trend: 'lines', horizontal: 'lines', vertical: 'lines', ray: 'lines', arrow: 'lines',
-    fibonacci: 'fib', rectangle: 'shapes', brush: 'shapes', text: 'notes', label: 'notes', long: 'positions', short: 'positions' };
+  const categories = { trend: 'trend', horizontal: 'trend', vertical: 'trend', ray: 'trend', arrow: 'shapes',
+    fibonacci: 'fib', rectangle: 'shapes', brush: 'shapes', text: 'notes', label: 'notes', long: 'forecast', short: 'forecast', ruler: 'forecast', delete: 'tools' };
+  const groups = { trend: 'lines', horizontal: 'lines', vertical: 'lines', ray: 'lines', arrow: 'lines', fibonacci: 'fib',
+    rectangle: 'shapes', brush: 'shapes', text: 'notes', label: 'notes', long: 'positions', short: 'positions' };
   const click = loc => touch ? loc.tap() : loc.click();
   if (touch) {
     // The quick bar can disappear as soon as a drawing is selected, so use
@@ -66,11 +68,11 @@ async function selectTool(type, target = page, touch = false) {
     }
     const direct = target.locator(`#mobile-all-tools [data-tool="${type}"]`);
     if (!(await direct.count())) {
-      await target.locator(`#mobile-all-tools [data-group="${groups[type]}"]`).tap();
+      await target.locator(`#mobile-tools-tabs [data-tool-category="${categories[type]}"]`).tap();
       await direct.waitFor({ state: 'visible' });
     }
     await direct.tap();
-    await target.locator('#mobile-tools-close').tap();
+    // Selecting a card arms the tool and closes the sheet.
     await target.waitForFunction(() => !document.body.classList.contains('tools-open'), null, { timeout: 5000 });
     return;
   }

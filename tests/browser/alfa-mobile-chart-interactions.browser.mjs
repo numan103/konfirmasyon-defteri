@@ -94,6 +94,7 @@ try {
     const vp = JSON.parse(localStorage.getItem(key) || 'null');
     return vp && Math.abs(vp.from - 12) < 2 && Math.abs(vp.to - 48) < 2;
   }, null, { timeout: 6000 });
+  const storedTimes = await page.evaluate(() => window.__alfaDebug.chart.timeScale().getVisibleRange());
   const stored = await page.evaluate(() => {
     const key = Object.keys(localStorage).find(k => k.startsWith('alfa-chart-viewport:v1'));
     return JSON.parse(localStorage.getItem(key));
@@ -101,17 +102,23 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__alfaDebug?.ready === true && document.querySelector('#chart-loading')?.hidden === true, null, { timeout: 30000 });
   await page.waitForFunction(() => window.__alfaDebug?.history?.length > 30, null, { timeout: 30000 });
-  const restored = await page.evaluate(() => window.__alfaDebug.chart.timeScale().getVisibleLogicalRange());
-  assert.ok(Math.abs(restored.from - stored.from) < 3 && Math.abs(restored.to - stored.to) < 3,
-    `viewport not restored after reload: ${JSON.stringify(stored)} -> ${JSON.stringify(restored)}`);
+  // A viewport near the left edge also triggers deeper history prefetch. That
+  // prepends bars and shifts logical indices by design, so assert the visible
+  // wall-clock window stayed on the same candles instead of raw indices.
+  await page.waitForTimeout(1500);
+  const restored = await page.evaluate(() => window.__alfaDebug.chart.timeScale().getVisibleRange());
+  assert.ok(storedTimes && restored &&
+    Math.abs(Number(restored.from) - Number(storedTimes.from)) < 900 &&
+    Math.abs(Number(restored.to) - Number(storedTimes.to)) < 900,
+    `viewport not restored after reload: ${JSON.stringify(storedTimes)} -> ${JSON.stringify(restored)} (stored logical ${JSON.stringify(stored)})`);
   await page.screenshot({ path: path.join(shotDir, 'phase6-11-after-persisted-viewport.png'), fullPage: false });
 
   step = 'drawing-pan-guard';
   await page.click('#mobile-draw-fab-button');
   await page.waitForFunction(() => document.body.classList.contains('tools-open'), null, { timeout: 5000 });
-  await page.click('#mobile-all-tools [data-group="fib"]');
+  await page.click('#mobile-tools-tabs [data-tool-category="fib"]');
   await page.click('#mobile-all-tools [data-tool="fibonacci"]');
-  await page.click('#mobile-tools-close');
+  await page.waitForFunction(() => !document.body.classList.contains('tools-open'), null, { timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#chart')?.dataset.drawingTool === 'fibonacci', null, { timeout: 5000 });
   const box = await page.locator('#chart').boundingBox();
   await page.mouse.click(box.x + 80, box.y + box.height * 0.36);

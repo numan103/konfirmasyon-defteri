@@ -53,6 +53,7 @@ try {
       menuButton: box('#mobile-menu-open'),
       pairButton: box('#mobile-market-pick'),
       tools: box('#drawing-tools'),
+      toolGrid: box('#mobile-all-tools'),
       starButton: box('#mobile-tools-star'),
       timeframeButton: box('#mobile-timeframe'),
       grip: box('#price-scale-grip'),
@@ -81,7 +82,7 @@ try {
       starPressed: checked('#mobile-tools-star'),
       toolsInSheet: document.querySelector('#mobile-tools-sheet')?.contains(document.querySelector('#drawing-tools')),
       toolButtonCount: document.querySelectorAll('#drawing-tools button').length,
-      allToolGroups: document.querySelectorAll('#mobile-all-tools [data-group]').length,
+      allToolTabs: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length,
       allToolButtons: document.querySelectorAll('#mobile-all-tools [data-tool]').length,
       chartLoadingHidden: document.querySelector('#chart-loading')?.hidden === true,
       dataState: document.querySelector('#chart-data-state')?.dataset.state || '',
@@ -136,8 +137,7 @@ try {
   assert.ok(before.studyChipCount > 0, 'indicator chips must be embedded in the legend');
   assert.equal(before.chartLoadingHidden, true, 'loading overlay must clear after data arrives');
   assert.ok(['live', 'ready'].includes(before.dataState), 'chart state must still be tracked internally');
-  assert.equal(before.allToolGroups, 5, 'all drawing tool categories must render');
-  assert.equal(before.allToolButtons, 3, 'utility tools must render alongside categories');
+  assert.equal(before.allToolTabs, 7, 'all drawing tool categories must render as tabs');
   assert.ok(before.mobileTimeframe.length > 0, 'bottom-right timeframe chip must show the active interval');
 
   await page.click('#mobile-menu-open');
@@ -151,17 +151,15 @@ try {
   await page.click('#menu-tools');
   await page.waitForFunction(() => document.body.classList.contains('tools-open'), { timeout: 5000 });
   const opened = await read();
-  assert.ok(opened.tools.w > 250, 'tool grid must be wide enough to tap');
-  await page.click('#mobile-all-tools [data-group]');
-  await page.waitForFunction(() => {
-    const back = document.querySelector('#mobile-tools-back');
-    return back && !back.hidden && document.querySelectorAll('#mobile-all-tools [data-tool]').length >= 2;
-  }, { timeout: 5000 });
+  assert.ok(opened.toolGrid.w > 250, 'tool grid must be wide enough to tap');
+  assert.ok(opened.allToolButtons >= 3, 'favorite tool cards must render in the default tab');
+  await page.click('#mobile-tools-tabs [data-tool-category="shapes"]');
+  await page.waitForFunction(() =>
+    document.querySelectorAll('#mobile-all-tools [data-tool]').length >= 3, { timeout: 5000 });
   const grouped = await read();
-  assert.ok(grouped.allToolButtons >= 2, 'group drill-down must expose its full tool list');
-  await page.click('#mobile-tools-back');
-  await page.waitForFunction(() => document.querySelector('#mobile-tools-back')?.hidden === true &&
-    document.querySelectorAll('#mobile-all-tools [data-group]').length === 5);
+  assert.ok(grouped.allToolButtons >= 3, 'category tabs must expose their full tool list');
+  assert.equal(await page.evaluate(() => document.body.classList.contains('tools-open')), true,
+    'switching category must not close the sheet');
   await page.click('#mobile-tools-close');
   await page.waitForFunction(() => !document.body.classList.contains('tools-open'));
 
@@ -291,9 +289,11 @@ try {
   assert.ok(swipePreview.swipePrev.length > 0 && swipePreview.swipeNext.length > 0, 'carousel must show previous and next pairs');
   assert.match(swipePreview.swipeCount, /\d+\s*\/\s*\d+/, 'carousel must show list position');
   await page.mouse.up();
-  // Revised phone requirement: quick swipes also retain a short stationary
-  // preview after release, instead of navigating as soon as the finger lifts.
-  assert.equal((await read()).activeSymbol, beforeMiddle.activeSymbol, 'release keeps the preview until dwell');
+  // Revised phone requirement: a swipe only previews. No timer or release may
+  // navigate; an explicit tap on the strip confirms the previewed pair.
+  await page.waitForTimeout(900);
+  assert.equal((await read()).activeSymbol, beforeMiddle.activeSymbol, 'release keeps the preview without a timed commit');
+  await page.tap('#mobile-market-pick');
   await page.waitForFunction(symbol => document.querySelector('#symbol')?.value === symbol,
     swipePreview.swipeCurrent, { timeout: 6000 });
   const afterSwipe = await read();
@@ -390,7 +390,7 @@ try {
     pairAfter: afterSwipe.activeSymbol, middleSwipeIgnored: middle.activeSymbol === beforeMiddle.activeSymbol,
     timeframeBefore: tfBefore, timeframeRows: tfSheet.tfRows, timeframeStars: tfSheet.tfStars,
     toolsChecked: true, settingsChecked: true, indicatorsChecked: true, pairListChecked: true,
-    carouselChecked: true, dwellCommitChecked: true, timeframeFavoriteChecked: true,
+    carouselChecked: true, explicitTapCommitChecked: true, timeframeFavoriteChecked: true,
     homeLinkChecked: true, iosGestureClearanceChecked: true, proportionalPanChecked: true, touchHoldResetChecked: true,
     customCanvasPaletteChecked: true,
     drawingsChecked: true, shareChecked: true, priceScaleDragChecked: true,

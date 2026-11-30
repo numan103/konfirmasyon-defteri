@@ -5,13 +5,13 @@ import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, 
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
 import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=25';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=18';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=19';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=16';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=17';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
 import { MtfManager } from './alfa-mtf.mjs?v=6';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -28,7 +28,7 @@ import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-st
 import { PaperTradingPanel } from './alfa-paper.mjs?v=9';
 import { ResearchPanel } from './alfa-research.mjs?v=7';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=5';
-import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=1';
+import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
 
 const $ = id => document.getElementById(id);
@@ -205,7 +205,7 @@ if (isMobile) {
     const entry = SHEETS.find(item => item.className === className);
     entry?.toggle?.setAttribute('aria-expanded', 'true');
     $(entry?.sheetId)?.setAttribute('aria-hidden', 'false');
-    if (className === 'tools-open') syncMobileTools();
+    if (className === 'tools-open') renderMobileTools();
     if (className === 'timeframes-open') renderMobileTimeframes();
     if (className === 'menu-open') { syncMobileStatus(); syncFeatureMenu(); }
     if (className === 'share-open') syncShareCapabilities();
@@ -215,16 +215,105 @@ if (isMobile) {
 
   const MOBILE_TOOL_LABELS = {
     cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
-    ray: 'Işın', arrow: 'Ok', fibonacci: 'Fibonacci', rectangle: 'Dikdörtgen', brush: 'Fırça',
-    text: 'Metin', label: 'Etiket', long: 'Long', short: 'Short', ruler: 'Ölçüm', delete: 'Sil'
+    ray: 'Işın', arrow: 'Ok', fibonacci: 'Fib düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
+    text: 'Metin', label: 'Etiket', long: 'Uzun pozisyon', short: 'Satış pozisyonu',
+    ruler: 'Ölçüm', delete: 'Silgi'
   };
   const toolLabel = tool => MOBILE_TOOL_LABELS[tool] || TOOLS[tool]?.[1] || tool;
   const allTools = $('mobile-all-tools');
+  const toolsTabs = $('mobile-tools-tabs');
   const toolsTitle = $('mobile-tools-title');
-  const toolsSectionTitle = $('mobile-tools-section-title');
-  const toolsCount = $('mobile-tools-count');
-  const toolsBack = $('mobile-tools-back');
+  const toolsFavSwitch = $('mobile-tools-fav-switch');
+  const FAV_TAB_KEY = 'alfa-mobile-fav-tab:v1';
+  let favTabVisible = true;
+  try { favTabVisible = localStorage.getItem(FAV_TAB_KEY) !== '0'; } catch {}
+  // TradingView's mobile order, limited to tools this drawing engine really
+  // implements. Categories with no working tool (Desenler, Görseller) are
+  // intentionally absent instead of showing dead buttons.
+  const TOOL_CATEGORIES = [
+    { id: 'favorites', name: 'Favoriler', icon: 'star' },
+    { id: 'tools', name: 'Araçlar', icon: 'settings' },
+    { id: 'trend', name: 'Trend Araçları', icon: 'trend', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
+    { id: 'fib', name: 'Gann ve Fibonacci', icon: 'fibonacci', tools: ['fibonacci'] },
+    { id: 'forecast', name: 'Tahmin ve Ölçüm', icon: 'long', tools: ['long', 'short', 'ruler'] },
+    { id: 'shapes', name: 'Geometrik Şekiller', icon: 'rectangle', tools: ['rectangle', 'brush', 'arrow'] },
+    { id: 'notes', name: 'Ek Açıklama', icon: 'text', tools: ['text', 'label'] }
+  ];
+  const TOOL_ACTIONS = [
+    { tool: 'delete' },
+    { action: 'hide-drawings', label: 'Çizimleri gizle', icon: 'eye' },
+    { action: 'magnet', label: 'Mıknatıs', icon: 'magnet' },
+    { action: 'clear-drawings', label: 'Tüm nesneleri kaldır', icon: 'delete' },
+    { action: 'object-tree', label: 'Nesne ağacı', icon: 'layers' },
+    { action: 'zoom-in', label: 'Yakınlaş', icon: 'plus' },
+    { action: 'zoom-out', label: 'Uzaklaş', icon: 'minimize' }
+  ];
+  const FAVORITE_GROUPS = [
+    { name: 'Trend Araçları', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
+    { name: 'Gann ve Fibonacci', tools: ['fibonacci'] },
+    { name: 'Tahmin ve Ölçüm', tools: ['long', 'short', 'ruler'] },
+    { name: 'Geometrik Şekiller', tools: ['rectangle', 'brush', 'arrow'] },
+    { name: 'Ek Açıklama', tools: ['text', 'label'] },
+    { name: 'Araçlar', tools: ['delete'] }
+  ];
+  const suiteActions = {
+    'hide-drawings': () => $('drawings-toggle')?.click(),
+    magnet: () => $('magnet-toggle')?.click(),
+    'clear-drawings': () => $('drawing-clear-all')?.click(),
+    'object-tree': () => $('drawing-manage')?.click(),
+    'zoom-in': () => zoomChartBy(0.72),
+    'zoom-out': () => zoomChartBy(1.4)
+  };
+  let mobileToolCategory = favTabVisible ? 'favorites' : 'trend';
   let mobileToolsReady = false;
+  const favoriteTools = () => { try { return drawings?.favs || []; } catch { return []; } };
+  const visibleToolCategories = () => TOOL_CATEGORIES.filter(category => category.id !== 'favorites' || favTabVisible);
+  const toolCategory = id => TOOL_CATEGORIES.find(category => category.id === id) || TOOL_CATEGORIES[0];
+
+  function mobileToolCard(tool) {
+    const card = document.createElement('div');
+    card.className = 'mobile-tool-card';
+    card.dataset.toolCard = tool;
+    const pick = document.createElement('button');
+    pick.type = 'button'; pick.className = 'mobile-tool-pick'; pick.dataset.tool = tool;
+    pick.setAttribute('aria-pressed', 'false');
+    pick.title = `${toolLabel(tool)} · favori için yıldıza dokun`;
+    pick.innerHTML = `<span class="mobile-tool-icon">${icon(tool)}</span><span class="mobile-tool-name">${escapeHTML(toolLabel(tool))}</span>`;
+    pick.addEventListener('click', () => {
+      try { drawings?.setTool(tool); } catch {}
+      syncMobileTools();
+      closeSheets();
+    });
+    const star = document.createElement('button');
+    star.type = 'button'; star.className = 'mobile-tool-star'; star.dataset.favTool = tool;
+    star.setAttribute('aria-pressed', String(favoriteTools().includes(tool)));
+    star.setAttribute('aria-label', `${toolLabel(tool)} favori`);
+    star.title = 'Favorilere ekle / çıkar';
+    star.innerHTML = icon('star');
+    star.addEventListener('click', event => {
+      event.preventDefault(); event.stopPropagation();
+      try { drawings?.toggleFav(tool); } catch {}
+      // A star tap changes only the favorite state; it must never arm a tool.
+      star.setAttribute('aria-pressed', String(favoriteTools().includes(tool)));
+      if (mobileToolCategory === 'favorites') renderMobileTools();
+      else syncMobileTools();
+    });
+    card.append(pick, star);
+    return card;
+  }
+  function mobileActionCard(item) {
+    const card = document.createElement('div');
+    card.className = 'mobile-tool-card mobile-tool-card-action';
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'mobile-tool-pick'; button.dataset.mobileAction = item.action;
+    button.innerHTML = `<span class="mobile-tool-icon">${icon(item.icon)}</span><span class="mobile-tool-name">${escapeHTML(item.label)}</span>`;
+    button.addEventListener('click', () => {
+      suiteActions[item.action]?.();
+      syncMobileTools();
+    });
+    card.append(button);
+    return card;
+  }
   function syncMobileTools() {
     if (!mobileToolsReady || !allTools) return;
     let active = 'cursor', ready = false;
@@ -233,49 +322,71 @@ if (isMobile) {
       button.disabled = !ready;
       button.setAttribute('aria-pressed', String(button.dataset.tool === active));
     });
-  }
-  function makeMobileToolButton(tool) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.tool = tool;
-    button.disabled = true;
-    button.title = `${toolLabel(tool)} · favori için uzun bas`;
-    button.innerHTML = `${icon(tool)}<span>${toolLabel(tool)}</span>`;
-    button.addEventListener('click', () => {
-      drawings?.setTool(tool);
-      syncMobileTools();
+    const drawingsVisible = $('drawings-toggle')?.getAttribute('aria-pressed') !== 'false';
+    const magnetOn = $('magnet-toggle')?.getAttribute('aria-pressed') === 'true';
+    allTools.querySelectorAll('button[data-mobile-action]').forEach(button => {
+      if (button.dataset.mobileAction === 'hide-drawings') {
+        button.setAttribute('aria-pressed', String(!drawingsVisible));
+        const name = button.querySelector('.mobile-tool-name');
+        if (name) name.textContent = drawingsVisible ? 'Çizimleri gizle' : 'Çizimleri göster';
+      }
+      if (button.dataset.mobileAction === 'magnet') button.setAttribute('aria-pressed', String(magnetOn));
     });
-    button.addEventListener('contextmenu', event => {
-      event.preventDefault();
-      drawings?.toggleFav(tool);
-    });
-    return button;
   }
-  function renderMobileTools(group = null) {
-    if (!allTools) return;
-    allTools.replaceChildren();
-    if (toolsBack) toolsBack.hidden = !group;
-    if (toolsTitle) toolsTitle.textContent = group ? group.name : 'Çizim araçları';
-    if (toolsSectionTitle) toolsSectionTitle.textContent = group ? 'Araçlar' : 'Kategoriler';
-    if (toolsCount) toolsCount.textContent = group ? `${group.tools.length} araç` : `${TOOL_GROUPS.length} kategori · ${Object.keys(TOOLS).length} araç`;
-    if (group) {
-      group.tools.forEach(tool => allTools.append(makeMobileToolButton(tool)));
-    } else {
-      TOOL_GROUPS.forEach(group => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.dataset.group = group.id;
-        button.innerHTML = `${icon(group.tools[0])}<span>${group.name}</span>`;
-        button.addEventListener('click', () => renderMobileTools(group));
-        allTools.append(button);
-      });
-      ['cursor', 'ruler', 'delete'].forEach(tool => allTools.append(makeMobileToolButton(tool)));
+  function renderMobileToolTabs() {
+    if (!toolsTabs) return;
+    toolsTabs.replaceChildren();
+    visibleToolCategories().forEach(category => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.dataset.toolCategory = category.id;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', String(category.id === mobileToolCategory));
+      button.innerHTML = `${icon(category.icon)}<span>${escapeHTML(category.name)}</span>`;
+      button.addEventListener('click', () => { mobileToolCategory = category.id; renderMobileTools(); });
+      toolsTabs.append(button);
+    });
+  }
+  function renderFavoriteTools() {
+    const favorites = new Set(favoriteTools());
+    let shown = false;
+    FAVORITE_GROUPS.forEach(group => {
+      const tools = group.tools.filter(tool => favorites.has(tool));
+      if (!tools.length) return;
+      shown = true;
+      const heading = document.createElement('div');
+      heading.className = 'mobile-tools-fav-group'; heading.textContent = group.name;
+      allTools.append(heading);
+      tools.forEach(tool => allTools.append(mobileToolCard(tool)));
+    });
+    if (!shown) {
+      const empty = document.createElement('p');
+      empty.className = 'mobile-tools-empty';
+      empty.textContent = 'Henüz favori araç yok. Araç kartlarının sağ üstündeki yıldıza dokunarak ekleyin.';
+      allTools.append(empty);
     }
+  }
+  function renderMobileTools() {
+    if (!allTools) return;
+    if (!visibleToolCategories().some(category => category.id === mobileToolCategory)) {
+      mobileToolCategory = favTabVisible ? 'favorites' : 'trend';
+    }
+    if (toolsTitle) toolsTitle.textContent = 'Çizimler';
+    renderMobileToolTabs();
+    allTools.replaceChildren();
+    if (mobileToolCategory === 'favorites') renderFavoriteTools();
+    else if (mobileToolCategory === 'tools') TOOL_ACTIONS.forEach(item => allTools.append(item.tool ? mobileToolCard(item.tool) : mobileActionCard(item)));
+    else toolCategory(mobileToolCategory).tools.forEach(tool => allTools.append(mobileToolCard(tool)));
+    if (toolsFavSwitch) toolsFavSwitch.checked = favTabVisible;
     syncMobileTools();
   }
+  toolsFavSwitch?.addEventListener('change', () => {
+    favTabVisible = !!toolsFavSwitch.checked;
+    try { localStorage.setItem(FAV_TAB_KEY, favTabVisible ? '1' : '0'); } catch {}
+    if (!favTabVisible && mobileToolCategory === 'favorites') mobileToolCategory = 'trend';
+    renderMobileTools();
+  });
   renderMobileTools();
   queueMicrotask(() => { mobileToolsReady = true; syncMobileTools(); });
-  toolsBack?.addEventListener('click', () => renderMobileTools());
 
   $('mobile-tools-slot')?.append($('drawing-tools'));
   toolsToggle?.addEventListener('click', () => {
@@ -389,7 +500,6 @@ if (isMobile) {
     $('menu-auto')?.setAttribute('aria-pressed', String($('auto-scale')?.getAttribute('aria-pressed') === 'true'));
   };
   syncMenuControls();
-  $('watch-mobile-close')?.addEventListener('click', () => toggleList(false));
   const runShareAction = async (button, action) => {
     if (!button) return;
     button.disabled = true;
@@ -497,7 +607,6 @@ if (isMobile) {
     return [...new Set([...rows, ...options, ...fallback, symbol].filter(Boolean))];
   };
   let stripPreview = null;
-  let stripDwell = null;
   let stripDrag = null;
   let suppressStripClickUntil = 0;
   const consumeStripClick = () => {
@@ -534,14 +643,13 @@ if (isMobile) {
       if (!el) continue;
       el.textContent = next;
       el.dataset.symbol = next;
-      el.setAttribute('aria-label', step === '0' ? `${next} · parite listesini aç` : `${next} · seçmek için dokun`);
+      el.setAttribute('aria-label', step === '0' && !previewing ? `${next} · parite listesini aç` : `${next} · açmak için dokun`);
     }
     $('mobile-swipe-count').textContent = symbols.length ? `${index + 1} / ${symbols.length}` : '';
     $('mobile-swipe-overlay')?.setAttribute('aria-hidden', String(!previewing));
     if (!previewing) resetSwipeMotion();
   };
   paintMobileMarket = paintStrip;
-  const clearStripDwell = () => { if (stripDwell) clearTimeout(stripDwell); stripDwell = null; };
   const selectStripSymbol = next => {
     if (!next || next === symbol) return false;
     const changed = watchlist?.valid?.(next) ? (watchlist.select(next), true) : setActiveSymbol(next);
@@ -552,13 +660,10 @@ if (isMobile) {
   };
   const commitStripPreview = () => {
     const next = stripPreview;
-    clearStripDwell();
     if (!next || next === symbol) { stripPreview = null; paintStrip(); return false; }
     stripPreview = null;
     const changed = selectStripSymbol(next);
-    // A dwell can fire in the middle of a drag. Rebase the gesture on the newly
-    // selected pair so continued movement previews the next neighbour, not the
-    // pair two or three steps away from the old origin.
+    // Keep any ongoing gesture anchored to the explicitly committed pair.
     if (stripDrag) {
       stripDrag.startIndex = Math.max(0, stripSymbols().indexOf(symbol));
       stripDrag.y = stripDrag.lastY ?? stripDrag.y;
@@ -575,8 +680,6 @@ if (isMobile) {
     void strip?.offsetWidth;
     strip?.setAttribute('data-dir', stripDir > 0 ? 'down' : 'up');
     paintStrip();
-    clearStripDwell();
-    if (next !== symbol) stripDwell = setTimeout(() => commitStripPreview(), 500);
   };
   const openPairList = () => { closeSheets(); watchlist?.openExplorer(); };
   const swipeOverlay = $('mobile-swipe-overlay');
@@ -589,17 +692,18 @@ if (isMobile) {
     const row = swipeRow(event.target), step = Number(row?.dataset.swipeStep);
     if (!row) return;
     event.stopPropagation();
-    if (step === 0) { openPairList(); return; }
+    if (step === 0 && !stripPreview) { openPairList(); return; }
     suppressStripClickUntil = Date.now() + 250;
     stripPreview = row.dataset.symbol;
     commitStripPreview();
   });
   strip?.addEventListener('click', event => {
-    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe, #mobile-watchlist-open')) return;
-    if (consumeStripClick()) openPairList();
+    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-tf-cluster, #mobile-watchlist-open')) return;
+    if (consumeStripClick()) { if (stripPreview) commitStripPreview(); else openPairList(); }
   });
   strip?.addEventListener('pointerdown', event => {
-    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe, #mobile-watchlist-open')) return;
+    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-tf-cluster, #mobile-watchlist-open')) return;
+    suppressStripClickUntil = 0;
     strip.setPointerCapture?.(event.pointerId);
     const symbols = stripSymbols();
     stripDrag = { y: event.clientY, lastY: event.clientY, symbols,
@@ -613,7 +717,8 @@ if (isMobile) {
     stripDrag.lastY = event.clientY;
     const dy = event.clientY - stripDrag.y;
     updateSwipeMotion(dy);
-    const steps = Math.round(dy / 28);
+    if (Math.abs(dy) > 10) stripDrag.moved = true;
+    const steps = Math.round(dy / 64);
     if (steps === stripDrag.lastStep) return;
     const dir = steps - stripDrag.lastStep;
     stripDrag.lastStep = steps;
@@ -631,8 +736,8 @@ if (isMobile) {
     stripDrag = null;
     strip?.classList.remove('swiping');
     strip?.releasePointerCapture?.(event.pointerId);
-    // Keep the preview after release; stationary dwell, not lift-off, commits.
-    if (event.type === 'pointercancel') { clearStripDwell(); stripPreview = null; paintStrip(); }
+    // Preview never navigates by time or release; a separate tap confirms it.
+    if (event.type === 'pointercancel') { stripPreview = null; paintStrip(); }
   };
   strip?.addEventListener('pointerup', endStripDrag);
   strip?.addEventListener('pointercancel', endStripDrag);
@@ -649,7 +754,13 @@ if (isMobile) {
     if (label) label.textContent = tfLabel(interval);
     tfToggle?.setAttribute('aria-label', `${tfLabel(interval)} · kaydırarak değiştir, dokunarak tümünü gör`);
     document.querySelectorAll('#mobile-tf-list [data-tf]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.tf === interval)));
+    document.querySelectorAll('[data-mobile-quick-tf]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mobileQuickTf === interval)));
   };
+  document.querySelectorAll('[data-mobile-quick-tf]').forEach(button => {
+    button.addEventListener('click', event => {
+      event.stopPropagation(); closeSheets(); setTimeframeFromShortcut(button.dataset.mobileQuickTf);
+    });
+  });
   function renderMobileTimeframes() {
     const list = $('mobile-tf-list');
     if (!list) return;
@@ -890,7 +1001,7 @@ function applyChartType(next) {
   const sel = $('chart-type');
   if (sel && sel.value !== type) sel.value = type;
 }
-let symbol = 'BTCUSDT', interval = '1h', type = 'candles';
+let symbol = 'BTCUSDT', interval = isMobile && !isEmbed ? '15m' : '1h', type = 'candles';
 let chartTimeZone = 'UTC', chartTimeFormats = createChartTimeFormatters('UTC');
 let history = [], seriesBars = [], socket, aborter, retryTimer, pollTimer, watchdog, generation = 0, attempts = 0;
 let displayedMarket = null, pendingHistoricalView = null;
@@ -967,7 +1078,12 @@ function readViewport() {
   try {
     const vp = JSON.parse(localStorage.getItem(viewportKey()) || 'null');
     const from = Number(vp?.from), to = Number(vp?.to);
-    return Number.isFinite(from) && Number.isFinite(to) && to > from ? { from, to } : null;
+    const fromTime = Number(vp?.fromTime), toTime = Number(vp?.toTime);
+    const times = Number.isFinite(fromTime) && Number.isFinite(toTime) && toTime > fromTime ? { fromTime, toTime } : {};
+    if (Number.isFinite(from) && Number.isFinite(to) && to > from) return { from, to, ...times };
+    // A wall-clock window is enough to restore even if the old logical index
+    // was written against a different history length.
+    return times.fromTime ? times : null;
   } catch { return null; }
 }
 function clearViewport() {
@@ -983,17 +1099,43 @@ function saveViewport(force = false, key = viewportKey()) {
   try {
     const range = chart.timeScale().getVisibleLogicalRange();
     if (!range || !Number.isFinite(range.from) || !Number.isFinite(range.to)) return;
-    localStorage.setItem(key, JSON.stringify({ from: range.from, to: range.to, at: Date.now() }));
+    // Logical indices move when older bars are prepended, so persist the
+    // visible wall-clock window too; that is what the user actually saw.
+    const time = chart.timeScale().getVisibleRange();
+    const fromTime = Number(time?.from), toTime = Number(time?.to);
+    localStorage.setItem(key, JSON.stringify({ from: range.from, to: range.to,
+      fromTime: Number.isFinite(fromTime) ? fromTime : null, toTime: Number.isFinite(toTime) ? toTime : null,
+      at: Date.now() }));
   } catch {}
   if (force) { clearTimeout(viewportSaveTimer); viewportSaveTimer = null; lastChartNavAt = 0; }
 }
 function applyPendingViewport() {
   const vp = pendingViewport;
   if (!vp) return;
-  pendingViewport = null;
-  const context = pendingViewportContext;
-  pendingViewportContext = null;
-  if (!isMobile || replayMode || !history.length || multiChart?.state?.open || context !== `${symbol}|${interval}`) return;
+  if (!isMobile || replayMode || !history.length || multiChart?.state?.open || pendingViewportContext !== `${symbol}|${interval}`) {
+    pendingViewport = null; pendingViewportContext = null;
+    return;
+  }
+  const hasTimes = Number.isFinite(vp.fromTime) && Number.isFinite(vp.toTime) && vp.toTime > vp.fromTime;
+  if (hasTimes) {
+    const first = history[0].time;
+    // The stored window can sit just before the first page (the phone had
+    // already backfilled older bars when it was saved). Keep the request alive
+    // and pull one more page instead of silently jumping to the newest bars.
+    const edge = `${symbol}|${interval}|${first}`;
+    if (vp.fromTime < first && !exhaustedHistoryEdges.has(edge) && (vp.pages || 0) < 3) {
+      vp.pages = (vp.pages || 0) + 1;
+      pendingViewportContext = `${symbol}|${interval}`;
+      requestOlderHistory();
+      return;
+    }
+    const from = Math.max(first, vp.fromTime);
+    const to = Math.min(history.at(-1).time, vp.toTime);
+    pendingViewport = null; pendingViewportContext = null;
+    if (to > from) withSyncApply(() => { try { chart.timeScale().setVisibleRange({ from, to }); } catch {} });
+    return;
+  }
+  pendingViewport = null; pendingViewportContext = null;
   const from = Math.max(0, vp.from);
   const to = Math.max(from + 1, Math.min(vp.to, history.length + 8));
   withSyncApply(() => { try { chart.timeScale().setVisibleLogicalRange({ from, to }); } catch {} });
@@ -1259,6 +1401,8 @@ async function loadOlderHistory() {
     if (e && e.name !== 'AbortError') { console.error('older history failed', e); connection(prevConn || 'Canlı', 'live'); }
   } finally {
     if (olderController === controller) { loadingOlder = false; olderController = null; }
+    // A restored phone viewport may have been waiting for exactly this page.
+    if (pendingViewport) queueMicrotask(applyPendingViewport);
   }
 }
 function applyReplaySlice() {
@@ -1627,6 +1771,15 @@ host.addEventListener('keydown', event => {
     chart.timeScale().setVisibleLogicalRange({ from: middle - half, to: middle + half });
   }
 });
+function zoomChartBy(factor) {
+  const range = chart.timeScale().getVisibleLogicalRange();
+  if (!range) return;
+  const span = range.to - range.from, middle = (range.from + range.to) / 2;
+  const half = Math.max(2, span * factor / 2);
+  chart.timeScale().setVisibleLogicalRange({ from: middle - half, to: middle + half });
+  saveViewport(true);
+  connection(factor < 1 ? 'Yakınlaştırıldı' : 'Uzaklaştırıldı', 'ok');
+}
 function closeTransport() {
   olderController?.abort(); olderController = null; loadingOlder = false;
   clearTimeout(retryTimer); clearInterval(pollTimer); clearInterval(watchdog);
@@ -1693,6 +1846,11 @@ async function loadMarket() {
     document.body.classList.remove('replay-mode'); $('live').disabled=false;
     if(liveDrawingState){Object.assign(drawings,liveDrawingState);liveDrawingState=null;}
   }
+  // Indicators belong to the chart, so carry the visible studies into a market
+  // that has never saved its own bundle (TradingView behaves the same way).
+  const carryStudies = studyContext?.loaded && studiesUI
+    ? { indicators: indicators.toJSON(), overlays: studiesUI.toJSON() }
+    : null;
   // Removing outgoing series fires indicator onChange/saveLayout callbacks.
   // During a market transition those empty series are not a user edit and must
   // never replace the saved study bundle before the incoming data is ready.
@@ -1723,7 +1881,7 @@ async function loadMarket() {
   try {
     pendingStudies = sharedChartSnapshot && !sharedStudiesApplied
       ? { indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }
-      : loadStudiesFor(currentUserKey(), symbol);
+      : loadStudiesFor(currentUserKey(), symbol, undefined, carryStudies);
   } catch { pendingStudies = null; }
   showMessage('');
   if (cached) {
@@ -1799,7 +1957,7 @@ function connect(id, resetView = false) {
   if (ref.feed !== 'binance') return connectPolling(id, resetView, ref);
   const controller = new AbortController(); aborter = controller;
   const timeout = setTimeout(() => controller.abort(), 15000);
-  let buffered = [], ready = false, ended = false;
+  let buffered = [], ready = false, ended = false, opened = false, streamFailure = '';
   const url = streamURL(STREAM_ORIGINS[attempts % STREAM_ORIGINS.length], ref.feedSymbol, interval);
   const ws = new WebSocket(url); socket = ws;
   lastReceipt = Date.now();
@@ -1812,20 +1970,27 @@ function connect(id, resetView = false) {
     connection(`${reason} · yeniden bağlanılıyor`, 'error');
     retryTimer = setTimeout(() => connect(id, !history.length), Math.min(30000, 1000 * 2 ** Math.min(attempts, 5)));
   }
-  ws.onopen = async () => {
+  ws.onopen = () => {
     if (id !== generation || ended) return;
+    opened = true;
     lastReceipt = Date.now();
-    connection('WebSocket açık · mum geçmişi eşitleniyor');
+    connection(ready ? 'Canlı · geçmiş eşitlendi' : 'WebSocket açık · mum geçmişi eşitleniyor', ready ? 'live' : 'waiting');
+  };
+  const loadInitialHistory = async () => {
     try {
-      // WebSocket önce açılır: REST isteği sırasında gelen mumlar kaybolmaz.
-      const data = await fetchHistory(symbol, interval, controller.signal, fetch,
+      // Start REST immediately while WS connects. Incoming WS ticks are still
+      // buffered and merged, so removing the handshake dependency loses no data.
+      const initialFetch = (input, init) => fetch(input, { ...init,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) });
+      const data = await fetchHistory(symbol, interval, controller.signal, initialFetch,
         pendingHistoricalView ? (pendingHistoricalView.to + candleCloseTime(0, interval) * 20) * 1000 : null);
       if (id !== generation || ended) return;
       clearTimeout(timeout);
       setData(mergeCandles(history, [...data, ...buffered], Infinity), resetView);
       buffered = []; ready = true;
       showMessage('');
-      connection('Canlı · geçmiş eşitlendi', 'live');
+      if (streamFailure) reconnect(streamFailure);
+      else connection(opened ? 'Canlı · geçmiş eşitlendi' : 'Veri hazır · canlı akış bağlanıyor', opened ? 'live' : 'waiting');
     } catch (error) {
       if (id === generation && !ended) reconnect('Geçmiş veri alınamadı');
     }
@@ -1854,8 +2019,9 @@ function connect(id, resetView = false) {
       connection(`Canlı · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · WebSocket`, 'live');
     } catch { reconnect('Veri doğrulanamadı'); }
   };
-  ws.onclose = () => reconnect('WebSocket kesildi');
-  ws.onerror = () => reconnect('WebSocket erişilemiyor');
+  ws.onclose = () => { if (!ready) streamFailure = 'WebSocket kesildi'; else reconnect('WebSocket kesildi'); };
+  ws.onerror = () => { if (!ready) streamFailure = 'WebSocket erişilemiyor'; else reconnect('WebSocket erişilemiyor'); };
+  void loadInitialHistory();
   watchdog = setInterval(() => { if (Date.now() - lastReceipt > 60000) reconnect('Canlı veri gecikti'); }, 10000);
 }
 (() => {
@@ -2443,6 +2609,17 @@ $('mobile-watchlist-open')?.addEventListener('click', event => {
   event.stopPropagation(); closeMobileSheets();
   toggleList(workspace.classList.contains('no-list'));
 });
+document.addEventListener('pointerdown', event => {
+  if (!isMobile || isEmbed || workspace.classList.contains('no-list') || document.querySelector('dialog[open]')) return;
+  if (!event.target.closest('#chart,.legend') || event.target.closest('button,a,input,select,#market-title,.study-chip')) return;
+  toggleList(false);
+  // The dismissing touch is not also a drawing/pan gesture.
+  event.preventDefault(); event.stopImmediatePropagation();
+}, true);
+$('watch-mobile-close')?.addEventListener('click', event => {
+  event.stopPropagation();
+  toggleList(false);
+});
 $('list-toggle').addEventListener('click', () => toggleList(workspace.classList.contains('no-list')));
 toggleList(!matchMedia('(max-width:600px)').matches);
 if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
@@ -2919,7 +3096,7 @@ const cloudSettings = new ChartSettingsStore(msg => {
   try { syncMobileStatus(); } catch {}
 }, user => {
   rememberStudies(); studyContext = null;
-  applyChartTimeZone(readChartTimeZone(currentUserKey()));
+  applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
   watchlist.account();
   multiChart?.account();
   research.account(user,cloudSettings.client);
@@ -3136,13 +3313,17 @@ function legacyLayoutsFor(ref, tf) {
   if (oldIndicators) out.push(oldIndicators);
   return out;
 }
-function loadStudiesFor(owner, ref, layouts = legacyLayoutsFor(ref, interval)) {
+function loadStudiesFor(owner, ref, layouts = legacyLayoutsFor(ref, interval), fallback = null) {
   const allowed = allowedOverlayIds(), initial = defaultStudyState();
   try { initial.sessions.added = !!localStorage.getItem('alfa-sb:v1') && Object.values(sessionBoxes.config.enabled).some(Boolean); } catch {}
+  // TradingView keeps indicators on the chart, not inside one market. When a
+  // symbol has never stored a study bundle, inherit the active ones instead of
+  // wiping the chart on every pair change. An explicit empty bundle still wins.
+  const inherited = fallback && (fallback.indicators?.length || Object.values(fallback.overlays || {}).some(study => study?.added));
   return resolveStudyBundle({
     current: readStudyBundle(localStorage, owner, ref, allowed),
     legacyLayouts: layouts,
-    defaults: { indicators: [], overlays: initial },
+    defaults: inherited ? fallback : { indicators: [], overlays: initial },
     allowedOverlays: allowed
   });
 }
@@ -3151,6 +3332,10 @@ function applyStudiesBundle(bundle, owner, ref) {
   studiesUI.apply(bundle.overlays);
   studiesUI.sync();
   studyContext = { owner, symbol: ref, loaded: true };
+}
+function defaultChartTimeZone() {
+  // Phones open on Istanbul time; desktop keeps UTC. A saved choice always wins.
+  return isMobile && !isEmbed ? 'Europe/Istanbul' : 'UTC';
 }
 function applyChartTimeZone(value, persist = false) {
   chartTimeZone = normalizeChartTimeZone(value);
@@ -3169,6 +3354,11 @@ function applyChartTimeZone(value, persist = false) {
   button.textContent = label; button.dataset.timezone = chartTimeZone;
   button.setAttribute('aria-label', 'Grafik saat dilimi: ' + label);
   button.title = `Grafik saat dilimi: ${label} (${chartTimeZone}) · değiştirmek için tıkla`;
+  // The phone menu keeps its own copy of the label; refresh it on every apply,
+  // not only when the menu was last opened.
+  const menuZone = $('menu-timezone-label');
+  if (menuZone) menuZone.textContent = label;
+  $('menu-timezone')?.setAttribute('aria-label', 'Saat dilimi: ' + label + ' · değiştirmek için tıkla');
   updateQuoteTime(); updateUI();
   const saved = !persist || writeChartTimeZone(currentUserKey(), chartTimeZone);
   if (!saved) {
@@ -3196,7 +3386,7 @@ function openChartTimeZone() {
   };
 }
 function onChartTimeZoneStorage(event) {
-  if (event.key === chartTimeZoneKey(currentUserKey())) applyChartTimeZone(readChartTimeZone(currentUserKey()));
+  if (event.key === chartTimeZoneKey(currentUserKey())) applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
 }
 window.addEventListener('storage', onChartTimeZoneStorage);
 function saveLayout() {
@@ -3689,7 +3879,7 @@ document.addEventListener('keydown', event => {
   }
 });
 applyViewConfig();
-applyChartTimeZone(readChartTimeZone(currentUserKey()));
+applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
 if (!isEmbed) {
   try {
     multiChart = initMultiChart({ getSymbol: () => symbol, getInterval: () => interval,

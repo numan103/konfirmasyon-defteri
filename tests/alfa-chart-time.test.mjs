@@ -102,3 +102,10 @@ test('UI time zones use formatters, not shifted data or new layout/cloud fields'
   assert.ok(Number(html.match(/alfa-charts\.mjs\?v=(\d+)/)?.[1]) >= 58);
   assert.ok(Number(html.match(/alfa-charts\.css\?v=(\d+)/)?.[1]) >= 19);
 });
+test('a caller may supply an Istanbul default without overriding saved UTC', () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null };
+  assert.equal(readChartTimeZone('guest', storage, 'Europe/Istanbul'), 'Europe/Istanbul');
+  values.set('alfa-chart-timezone:v1:guest', 'UTC');
+  assert.equal(readChartTimeZone('guest', storage, 'Europe/Istanbul'), 'UTC');
+});

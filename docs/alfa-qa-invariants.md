@@ -19,6 +19,10 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Brush stays armed after finishing a stroke and after a single tap. Other tools return to cursor after completion.
 - Drawing left-click only selects the drawing and keeps the selection toolbar reachable; the drawing action menu opens from right-click.
 - Favorites are managed through right-click/star editor from the rail, flyout, or mobile menus.
+- Mobile drawing sheet: title `Çizimler`, close button, horizontal scrollable category tabs in this order: `Favoriler`, `Araçlar`, `Trend Araçları`, `Gann ve Fibonacci`, `Tahmin ve Ölçüm`, `Geometrik Şekiller`, `Ek Açıklama`. `Desenler` and `Görseller` have no supported engine tool and must stay absent, not rendered as dead buttons.
+- Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
+- Mobile tool cards use a three-column grid; long names wrap to at most two lines; category change keeps the sheet open; selecting a card closes the sheet and arms the tool; a star tap toggles the favorite without arming or closing.
+- `Grafikte favorileri göster` controls Favoriler tab visibility only. A separate favorites strip (`#drawing-favs`, `#mobile-draw-quick`) remains forbidden.
 
 ## Mobile shell
 

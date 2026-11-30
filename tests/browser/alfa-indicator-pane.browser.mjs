@@ -139,7 +139,12 @@ try {
 
   await page.locator('#symbol').selectOption('ETHUSDT');
   await ready(page);
-  assert.equal((await state(page)).indicators.length, 0, 'other market starts clean');
+  // Indicators belong to the chart, not the symbol: a market without its own
+  // saved bundle inherits the visible studies instead of going blank.
+  const otherMarket = await state(page);
+  assert.deepEqual(otherMarket.indicators, before.indicators, 'switching pair keeps the visible studies');
+  assert.deepEqual(otherMarket.overlays, before.overlays, 'switching pair keeps overlay states');
+  assert.equal(otherMarket.studyKey.symbol, 'ETHUSDT', 'study bundle follows the new market key');
   await page.locator('#symbol').selectOption('BTCUSDT');
   await ready(page);
   await page.waitForFunction(() => document.querySelectorAll('#study-legend .study-chip[data-study-chip]').length === 5);

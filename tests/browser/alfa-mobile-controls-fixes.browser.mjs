@@ -81,6 +81,56 @@ try {
     await page.locator('#study-legend [data-study-settings]').first().tap();
     await page.waitForSelector('dialog[open]');
   });
+  await check('compact borderless legend folds labels without disabling studies', async page => {
+    await page.evaluate(() => { const d = window.__alfaDebug; d.indicators.add('ema'); d.indicators.add('sma'); });
+    const geometry = await page.locator('#study-legend .study-chip').first().evaluate(el => ({
+      width: el.getBoundingClientRect().width, vw: innerWidth,
+      background: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopWidth
+    }));
+    assert.ok(geometry.width <= geometry.vw / 2, JSON.stringify(geometry));
+    assert.equal(geometry.background, 'rgba(0, 0, 0, 0)');
+    assert.equal(geometry.border, '0px');
+    const before = await page.evaluate(() => window.__alfaDebug.studiesUI.active().map(d => ({ id: d.id, visible: d.visible, collapsed: d.collapsed })));
+    await page.tap('#study-legend-toggle');
+    assert.equal(await page.locator('#study-legend .study-chip:visible').count(), 0);
+    assert.equal(await page.locator('#study-legend-toggle').textContent(), String(before.length));
+    assert.deepEqual(await page.evaluate(() => window.__alfaDebug.studiesUI.active().map(d => ({ id: d.id, visible: d.visible, collapsed: d.collapsed }))), before);
+    await page.tap('#study-legend-toggle');
+    assert.equal(await page.locator('#study-legend .study-chip:visible').count(), before.length);
+  });
+  await check('fresh mobile page defaults to Istanbul display time', async page => {
+    assert.equal(await page.locator('#chart-timezone').getAttribute('data-timezone'), 'Europe/Istanbul');
+    const stamp = await page.evaluate(() => window.__alfaDebug.chart.options().localization.timeFormatter(Date.parse('2026-11-20T00:00:00Z') / 1000));
+    assert.match(stamp, /03:00$/);
+  });
+  await check('all mobile menu targets and timezone choices work at their visible positions', async page => {
+    await page.tap('#mobile-menu-open');
+    const buttons = page.locator('#mobile-menu-sheet .menu-grid button');
+    for (let i = 0; i < await buttons.count(); i++) {
+      const b = buttons.nth(i);
+      await b.scrollIntoViewIfNeeded();
+      assert.ok(await b.evaluate(el => {
+        const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return hit === el || el.contains(hit);
+      }), `menu button is obstructed: ${await b.getAttribute('id')}`);
+    }
+    await page.tap('#mobile-menu-close');
+    const first = await page.evaluate(() => window.__alfaDebug.history[0].time);
+    for (const [zone, label] of [['UTC', 'UTC'], ['Europe/Istanbul', 'İstanbul'], ['America/New_York', 'New York'], ['Europe/London', 'Londra'], ['Asia/Tokyo', 'Tokyo']]) {
+      await page.tap('#mobile-menu-open');
+      await page.tap('#menu-timezone');
+      await page.locator('#timezone-form select').selectOption(zone);
+      await page.tap('#timezone-form button[type=submit]');
+      assert.equal(await page.locator('#chart-timezone').getAttribute('data-timezone'), zone);
+      await page.tap('#mobile-menu-open');
+      assert.ok((await page.locator('#menu-timezone-label').textContent()).includes(label));
+      await page.tap('#mobile-menu-close');
+      assert.equal(await page.evaluate(() => window.__alfaDebug.history[0].time), first, 'time zones never shift candle timestamps');
+    }
+    await page.reload();
+    await page.waitForFunction(() => window.__alfaDebug?.ready);
+    assert.equal(await page.locator('#chart-timezone').getAttribute('data-timezone'), 'Asia/Tokyo', 'explicit user choice survives reload');
+  });
   await check('watchlist arrow opens scrollable list and row selects', async page => {
     await page.tap('#mobile-watchlist-open', { timeout: 1500 });
     assert.equal(await page.locator('.workspace').evaluate(el => el.classList.contains('no-list')), false);
@@ -98,15 +148,44 @@ try {
     await page.waitForFunction(() => document.querySelector('#symbol').value === 'ETHUSDT');
     assert.equal(await page.locator('.workspace').evaluate(el => el.classList.contains('no-list')), true);
   });
-  await check('quick pair swipe waits before committing and resets view', async (page, context) => {
+  await check('less sensitive pair preview requires explicit tap and resets view', async (page, context) => {
     await page.evaluate(() => window.__alfaDebug.chart.timeScale().setVisibleLogicalRange({ from: 100, to: 120 }));
     const box = await page.locator('#mobile-market-pick').boundingBox();
+    await touch(context, page, box.x + box.width / 2, box.y + box.height / 2, 0, -20);
+    assert.equal(await page.locator('body').evaluate(el => el.classList.contains('strip-preview')), false, 'small drift must not select a neighbour');
     await touch(context, page, box.x + box.width / 2, box.y + box.height / 2, 0, -40);
     assert.equal(await page.locator('#symbol').inputValue(), 'BTCUSDT', 'release must not commit immediately');
+    await page.waitForTimeout(1200);
+    assert.equal(await page.locator('#symbol').inputValue(), 'BTCUSDT', 'stationary previews no longer auto-commit');
+    const preview = await page.locator('#mobile-swipe-symbol').textContent();
+    await page.tap('#mobile-market-pick');
     await page.waitForFunction(() => document.querySelector('#symbol').value !== 'BTCUSDT');
+    assert.equal(await page.locator('#symbol').inputValue(), preview);
+    assert.equal(await page.locator('dialog[open].pair-explorer-dialog').count(), 0, 'confirming a preview must not open explorer');
     await page.waitForFunction(() => window.__alfaDebug.drawings.ready && document.querySelector('#chart-loading').hidden);
     const range = await page.evaluate(() => window.__alfaDebug.chart.timeScale().getVisibleLogicalRange());
     assert.ok(range.to > 990 && range.to - range.from >= 60 && range.to - range.from < 100, JSON.stringify(range));
+  });
+  await check('mobile defaults to 15m with 5m and 4h quick shortcuts', async page => {
+    assert.equal(await page.evaluate(() => window.__alfaDebug.interval), '15m');
+    for (const tf of ['5m', '4h']) {
+      const shortcut = page.locator(`[data-mobile-quick-tf="${tf}"]`);
+      const b = await shortcut.boundingBox();
+      assert.ok(b.width >= 44 && b.height >= 44);
+      await shortcut.tap();
+      await page.waitForFunction(tf => window.__alfaDebug.interval === tf && new URL(location.href).searchParams.get('interval') === tf, tf);
+      assert.equal(await shortcut.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('body').evaluate(el => el.classList.contains('timeframes-open')), false);
+    }
+    await page.tap('#mobile-timeframe');
+    await page.waitForFunction(() => document.body.classList.contains('timeframes-open'));
+    assert.ok(await page.locator('#mobile-tf-list [data-tf="30m"]').count() > 0);
+  });
+  await check('chart touch dismisses watchlist without touching chart state', async page => {
+    await page.tap('#mobile-watchlist-open');
+    await page.tap('#chart', { position: { x: 60, y: 200 } });
+    assert.equal(await page.locator('.workspace').evaluate(el => el.classList.contains('no-list')), true);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.length), 0);
   });
   await check('hold exposes axis plus and alarm uses held price', async (page, context) => {
     const b = await page.locator('#chart').boundingBox();
@@ -121,9 +200,9 @@ try {
   });
   await check('brush touch follows finger without chart pan', async (page, context) => {
     await page.tap('#mobile-draw-fab-button');
-    await page.tap('#mobile-all-tools [data-group="shapes"]');
+    await page.tap('#mobile-tools-tabs [data-tool-category="shapes"]');
     await page.tap('#mobile-all-tools [data-tool="brush"]');
-    await page.tap('#mobile-tools-close');
+    await page.waitForFunction(() => !document.body.classList.contains('tools-open'));
     const b = await page.locator('#chart').boundingBox(), x = b.x + b.width * .25, y = b.y + b.height * .45;
     await touch(context, page, x, y, 80, 55);
     await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.length === 1);
@@ -195,6 +274,7 @@ try {
   await check('desktop remains unchanged', async page => {
     assert.equal(await page.locator('body').evaluate(el => el.classList.contains('chart-first')), true);
     assert.equal(await page.locator('#mobile-watchlist-open').isVisible(), false);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.interval), '1h');
   }, 1440, 900);
   await check('embedded small panes retain compact non-intercepting legend', async page => {
     await page.goto(origin + '/alfa-charts.html?debug=1&embed=1');

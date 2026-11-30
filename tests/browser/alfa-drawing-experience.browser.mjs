@@ -54,7 +54,27 @@ const state = () => page.evaluate(() => {
     fab: box('#mobile-draw-fab'),
     fabButtons: buttons('#mobile-draw-fab'),
     toolsOpen: document.body.classList.contains('tools-open'),
-    toolGroups: buttons('#mobile-all-tools').filter(b => b.group),
+    sheetWidth: box('#mobile-tools-sheet')?.w || 390,
+    gridColumns: getComputedStyle(document.querySelector('#mobile-all-tools')).gridTemplateColumns,
+    title: document.querySelector('#mobile-tools-title')?.textContent.trim() || '',
+    tabs: [...document.querySelectorAll('#mobile-tools-tabs [data-tool-category]')].map(b => ({
+      id: b.dataset.toolCategory, text: b.textContent.trim(), selected: b.getAttribute('aria-selected'),
+      w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height)
+    })),
+    cards: [...document.querySelectorAll('#mobile-all-tools .mobile-tool-card')].map(c => ({
+      tool: c.querySelector('[data-tool]')?.dataset.tool || null,
+      action: c.querySelector('[data-mobile-action]')?.dataset.mobileAction || null,
+      name: c.querySelector('.mobile-tool-name')?.textContent || '',
+      nameClamp: c.querySelector('.mobile-tool-name') ? getComputedStyle(c.querySelector('.mobile-tool-name')).webkitLineClamp : '',
+      star: !!c.querySelector('.mobile-tool-star'),
+      starPressed: c.querySelector('.mobile-tool-star')?.getAttribute('aria-pressed') || null,
+      left: Math.round(c.getBoundingClientRect().left), top: Math.round(c.getBoundingClientRect().top),
+      w: Math.round(c.getBoundingClientRect().width), h: Math.round(c.getBoundingClientRect().height)
+    })),
+    oldGroups: document.querySelectorAll('#mobile-all-tools [data-group]').length,
+    back: !!document.querySelector('#mobile-tools-back'),
+    favSwitch: document.querySelector('#mobile-tools-fav-switch')?.checked ?? null,
+    favSwitchLabel: document.querySelector('.mobile-tools-fav-toggle')?.textContent.trim() || '',
     actions: box('#mobile-draw-actions'),
     actionButtons: buttons('#mobile-draw-actions'),
     strip: box('#mobile-market-strip'),
@@ -87,7 +107,7 @@ try {
   await page.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__alfaDebug?.ready === true && document.querySelector('#chart-loading')?.hidden === true, null, { timeout: 30000 });
   await page.waitForFunction(() => document.querySelector('#mobile-draw-fab-button') &&
-    document.querySelectorAll('#mobile-all-tools [data-group]').length >= 5, null, { timeout: 10000 });
+    document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length >= 7, null, { timeout: 10000 });
 
   const initial = await state();
   assert.equal(initial.duplicateRail, false, 'the duplicate favourites rail must stay removed');
@@ -102,25 +122,60 @@ try {
   assert.ok(initial.fab.bottom <= initial.strip.top + 1, 'the FAB must not overlap the bottom pair strip');
   assert.ok(initial.menuHit.inside && initial.pairHit.inside, 'menu and pair controls must stay tappable');
 
+  // The mobile sheet follows TradingView's category order and card geometry.
+  step = 'categories';
   await openTools();
-  const groups = (await state()).toolGroups;
-  assert.equal(groups.length, 5, 'the FAB must expose all five tool categories');
-  assert.ok(groups.every(g => g.w >= 44 && g.h >= 44), 'tool categories must be thumb-sized');
-  await closeTools();
+  await page.waitForTimeout(320);
+  const sheet = await state();
+  assert.equal(sheet.title, 'Çizimler', 'sheet title must be Çizimler');
+  assert.deepEqual(sheet.tabs.map(t => t.id),
+    ['favorites', 'tools', 'trend', 'fib', 'forecast', 'shapes', 'notes'],
+    'category tabs must follow the requested TradingView order');
+  assert.ok(sheet.tabs.every(t => t.h >= 44), `category tabs must be thumb-sized: ${JSON.stringify(sheet.tabs)}`);
+  assert.equal(sheet.oldGroups, 0, 'the old group drill-down buttons must stay removed');
+  assert.equal(sheet.back, false, 'the old back button must stay removed');
+  assert.equal(sheet.tabs.find(t => t.selected === 'true')?.id, 'favorites', 'Favoriler must be the default tab');
+  assert.equal(sheet.favSwitch, true, 'favorites switch must start on');
+  assert.match(sheet.favSwitchLabel, /Grafikte favorileri göster/i, 'favorites switch label missing');
 
-  // One tap opens the full sheet; long press toggles the persistent favorite list.
+  assert.ok(sheet.cards.length >= 3, 'default favorites must render as cards');
+  assert.ok(sheet.cards.every(c => c.star), 'every tool card must expose a star');
+  assert.ok(sheet.cards.every(c => c.nameClamp === '2'), 'long tool names must clamp to two lines');
+  assert.equal(sheet.gridColumns.split(' ').length, 3, `tool cards must use three columns: ${sheet.gridColumns}`);
+  assert.ok(sheet.cards.every(c => c.w < 160), 'three-column cards must stay compact');
+
+  // Category changes keep the sheet open; they never close the menu.
+  step = 'category-switch';
+  await page.click('#mobile-tools-tabs [data-tool-category="shapes"]');
+  await page.waitForFunction(() => !!document.querySelector('#mobile-all-tools [data-tool="rectangle"]'), null, { timeout: 4000 });
+  const shapes = await state();
+  assert.equal(shapes.toolsOpen, true, 'changing category must not close the sheet');
+  assert.equal(shapes.tabs.find(t => t.selected === 'true')?.id, 'shapes', 'selected tab must highlight');
+  assert.deepEqual(shapes.cards.map(c => c.tool), ['rectangle', 'brush', 'arrow'],
+    'Geometrik Şekiller must only contain engine-backed tools');
+
+  // A star tap must change only the favorite state, never arm a tool.
   step = 'favorite';
-  await openTools();
-  await page.click('#mobile-all-tools [data-group="positions"]');
-  await page.waitForFunction(() => !!document.querySelector('#mobile-all-tools [data-tool="long"]'), null, { timeout: 4000 });
-  await page.locator('#mobile-all-tools [data-tool="long"]').dispatchEvent('contextmenu');
-  await page.waitForFunction(() => window.__alfaDebug.drawings.favs.includes('long'), null, { timeout: 4000 });
+  const beforeStarTool = await page.evaluate(() => window.__alfaDebug.drawings.tool);
+  await page.click('#mobile-all-tools [data-fav-tool="rectangle"]');
+  await page.waitForFunction(() => window.__alfaDebug.drawings.favs.includes('rectangle'), null, { timeout: 4000 });
   const favorited = await state();
-  assert.ok(favorited.favs.includes('long'));
+  assert.ok(favorited.favs.includes('rectangle'), 'star must add the tool to favorites');
+  assert.equal(favorited.toolsOpen, true, 'starring must not close the sheet');
+  assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.tool), beforeStarTool,
+    'starring must not arm a drawing tool');
   const storedFavs = await page.evaluate(() => JSON.parse(localStorage.getItem('alfa-draw-fav:v1') || '[]'));
-  assert.ok(storedFavs.includes('long'), 'favorite must be persisted locally');
-  await page.click('#mobile-tools-back');
-  await page.waitForFunction(() => document.querySelectorAll('#mobile-all-tools [data-group]').length === 5);
+  assert.ok(storedFavs.includes('rectangle'), 'favorite must be persisted locally');
+
+  // The favorites switch governs the Favoriler tab (the phone has no separate
+  // favorites strip by invariant) without disabling any drawing tool.
+  step = 'favorites-switch';
+  await page.click('#mobile-tools-fav-switch');
+  await page.waitForFunction(() => document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length === 6, null, { timeout: 4000 });
+  assert.equal(await page.locator('#mobile-tools-tabs [data-tool-category="favorites"]').count(), 0,
+    'switching favorites off must hide the Favoriler tab');
+  await page.click('#mobile-tools-fav-switch');
+  await page.waitForFunction(() => document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length === 7, null, { timeout: 4000 });
   await closeTools();
 
   // Chart panning must keep working while no tool is armed.
@@ -139,11 +194,9 @@ try {
   const beforeArm = (await state()).count;
   step = 'arm';
   await openTools();
-  await page.click('#mobile-all-tools [data-group="fib"]');
+  await page.click('#mobile-tools-tabs [data-tool-category="fib"]');
   await page.click('#mobile-all-tools [data-tool="fibonacci"]');
-  await page.waitForFunction(() => document.querySelector('#mobile-all-tools [data-tool="fibonacci"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 4000 });
-  assert.equal(await page.getAttribute('#mobile-all-tools [data-tool="fibonacci"]', 'aria-pressed'), 'true', 'selected tool must be visibly pressed');
-  await closeTools();
+  await page.waitForFunction(() => !document.body.classList.contains('tools-open'), null, { timeout: 5000 });
   await page.waitForFunction(() => document.querySelector('#chart')?.dataset.drawingTool === 'fibonacci', null, { timeout: 5000 });
   await page.waitForFunction(() => /başlangıç noktasını seçin/i.test(document.querySelector('#mobile-draw-hint')?.textContent || ''), null, { timeout: 4000 });
   const armed = await state();
@@ -210,7 +263,7 @@ try {
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.length === 1, null, { timeout: 10000 });
   const afterReload = await state();
   assert.deepEqual(afterReload.drawing, restored, 'drawing must survive reload with unchanged coordinates');
-  assert.ok(afterReload.favs.includes('long'), 'favorite must survive reload');
+  assert.ok(afterReload.favs.includes('rectangle'), 'favorite must survive reload');
 
   // Landscape keeps the same one-FAB tool surface reachable.
   step = 'landscape';
@@ -219,9 +272,9 @@ try {
   const landscape = await state();
   assert.equal(landscape.fab.display, 'flex', 'the FAB must stay reachable in landscape');
   await openTools();
-  const landscapeGroups = (await state()).toolGroups;
-  assert.equal(landscapeGroups.length, 5, 'landscape must expose every tool category');
-  assert.ok(landscapeGroups.every(g => g.w >= 44 && g.h >= 44), `landscape tool categories too small: ${JSON.stringify(landscapeGroups)}`);
+  const landscapeTabs = (await state()).tabs;
+  assert.equal(landscapeTabs.length, 7, 'landscape must expose every tool category');
+  assert.ok(landscapeTabs.every(g => g.w >= 44 && g.h >= 44), `landscape tool categories too small: ${JSON.stringify(landscapeTabs)}`);
   await closeTools();
   await page.screenshot({ path: path.join(shotDir, 'phase2-04-landscape.png'), fullPage: false });
 

@@ -2,14 +2,24 @@
 @media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape) {
   body.mobile-shell:not(.embed-chart) #study-legend {
     display:flex;flex-direction:column;align-items:flex-start;gap:3px;
-    height:auto;max-height:28dvh;max-width:calc(100vw - 76px);
+    height:auto;max-height:28dvh;width:max-content;max-width:48vw;
     overflow-x:hidden;overflow-y:auto;pointer-events:auto;touch-action:pan-y;
   }
   body.mobile-shell:not(.embed-chart) #study-legend .study-chip {
     flex:none;display:flex;align-items:center;justify-content:space-between;
-    width:100%;max-width:none;height:auto;min-height:44px;padding:0 4px;
-    border-radius:6px;box-sizing:border-box;
+    width:auto;max-width:min(100%,calc(48vw - 8px));height:auto;min-height:44px;padding:0;gap:2px;
+    border:0;border-radius:0;background:transparent;box-sizing:border-box;
   }
+  body.mobile-shell:not(.embed-chart) #study-legend .study-chip:hover,
+  body.mobile-shell:not(.embed-chart) #study-legend .study-chip:focus-within {border:0;background:transparent}
+  body.mobile-shell:not(.embed-chart) #study-legend .study-legend-actions {display:none}
+  body.mobile-shell:not(.embed-chart) #study-legend.legend-folded .study-chip {display:none}
+  body.mobile-shell:not(.embed-chart) #study-legend-toggle {
+    display:flex;align-items:center;gap:4px;width:max-content;min-height:44px;padding:0 8px;
+    border:1px solid #344464;border-radius:12px;background:transparent;color:#8e9eb6;
+    font-size:13px;font-variant-numeric:tabular-nums;touch-action:manipulation;
+  }
+  body.mobile-shell:not(.embed-chart) #study-legend-toggle .ui-icon {width:16px;height:16px}
   body.mobile-shell:not(.embed-chart) #study-legend .study-chip-head {min-width:0;flex:1}
   body.mobile-shell:not(.embed-chart) #study-legend .study-chip-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   body.mobile-shell:not(.embed-chart) #study-legend .study-chip-foot {display:flex;opacity:1;flex:none}
@@ -43,7 +53,13 @@
   body.mobile-shell:not(.embed-chart) #drawing-settings button {min-height:44px}
   body.mobile-shell:not(.embed-chart) #mobile-drawing-error {position:sticky;bottom:0;background:#291e25;color:#ffb2b2;padding:8px;font-size:12px}
   body.mobile-shell:not(.embed-chart) .drawing-handle {r:10px;stroke-width:2px}
+  body.mobile-shell:not(.embed-chart) #mobile-tf-cluster {position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 92px;width:92px;height:44px}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts {display:flex;position:absolute;bottom:48px;right:0;gap:4px}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button {width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #344464;border-radius:12px;background:#182133;color:#dbe6f8;font-size:12px;touch-action:manipulation}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button[aria-pressed=true] {border-color:var(--accent);color:#fff;background:#263653}
+  body.mobile-shell.drawing-selected .mobile-tf-shortcuts {display:none}
 }
+.mobile-tf-shortcuts {display:none}
 #mobile-watchlist-open,#mobile-crosshair-alarm,#mobile-crosshair-line {display:none}
 /* Shared quote-only state: an actual quote is never presented as OHLC history. */
 #quote-only-readout:not([hidden]) {
@@ -51,3 +67,73 @@
   gap:12px;text-align:center;color:#cbd8ee;pointer-events:none;font-size:13px;line-height:1.5;
 }
 #quote-only-readout strong {font-size:28px;font-variant-numeric:tabular-nums}
+/* Mobile drawing menu: TradingView-like category tabs with 3-column cards. */
+@media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){
+  body.mobile-shell #mobile-tools-sheet.mobile-tools-sheet {
+    display:flex;flex-direction:column;overflow:hidden;
+    height:min(68dvh,620px);max-height:calc(100dvh - 12px);
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  body.mobile-shell #mobile-tools-sheet .sheet-head {position:relative;top:auto;flex:none}
+  body.mobile-shell #mobile-tools-tabs {
+    display:flex;align-items:center;gap:6px;flex:none;overflow-x:auto;overflow-y:hidden;
+    padding:8px 12px;border-bottom:1px solid #2b3650;background:#171e2af5;
+    scrollbar-width:none;-webkit-overflow-scrolling:touch;touch-action:pan-x;
+  }
+  body.mobile-shell #mobile-tools-tabs::-webkit-scrollbar {display:none}
+  body.mobile-shell #mobile-tools-tabs button {
+    display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:44px;padding:0 12px;
+    border:1px solid #2b3650;border-radius:11px;background:#141b28;color:#9fb2cf;
+    font-size:12px;font-weight:600;white-space:nowrap;touch-action:manipulation;
+  }
+  body.mobile-shell #mobile-tools-tabs button .ui-icon {width:17px;height:17px;flex:none}
+  body.mobile-shell #mobile-tools-tabs button[aria-selected=true] {border-color:var(--accent,#2962ff);background:#263653;color:#e5efff}
+  body.mobile-shell #mobile-tools-sheet .mobile-all-tools {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    padding:10px 12px;touch-action:pan-y;
+  }
+  body.mobile-shell .mobile-all-tools .mobile-tool-card {position:relative;min-width:0}
+  body.mobile-shell .mobile-all-tools .mobile-tool-pick {
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;
+    width:100%;min-height:88px;height:100%;padding:14px 8px 10px;
+    border:1px solid #2b3650;border-radius:12px;background:#172033;color:#b9c9e2;
+    font-size:11px;line-height:1.2;text-align:center;touch-action:manipulation;
+  }
+  body.mobile-shell .mobile-all-tools .mobile-tool-pick .ui-icon {width:24px;height:24px;flex:none}
+  body.mobile-shell .mobile-all-tools .mobile-tool-name {
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    overflow:hidden;word-break:break-word;min-height:2.4em;
+  }
+  body.mobile-shell .mobile-all-tools .mobile-tool-pick[aria-pressed=true] {border-color:var(--accent,#2962ff);background:#263653;color:#e5efff}
+  body.mobile-shell .mobile-all-tools .mobile-tool-pick:disabled {opacity:.45}
+  body.mobile-shell .mobile-all-tools .mobile-tool-star {
+    position:absolute;top:2px;right:2px;display:flex;align-items:center;justify-content:center;
+    width:40px;height:40px;padding:10px;border:0;border-radius:10px;background:transparent;
+    color:#62738f;touch-action:manipulation;
+  }
+  body.mobile-shell .mobile-all-tools .mobile-tool-star .ui-icon {width:16px;height:16px;stroke-width:1.8}
+  body.mobile-shell .mobile-all-tools .mobile-tool-star[aria-pressed=true] {color:#f5a623}
+  body.mobile-shell .mobile-all-tools .mobile-tool-star[aria-pressed=true] .ui-icon {fill:currentColor}
+  body.mobile-shell .mobile-all-tools .mobile-tools-fav-group {
+    grid-column:1/-1;margin:6px 0 0;color:#7f90ac;font-size:10px;font-weight:800;
+    letter-spacing:.6px;text-transform:uppercase;
+  }
+  body.mobile-shell .mobile-all-tools .mobile-tools-fav-group:first-child {margin-top:0}
+  body.mobile-shell .mobile-all-tools .mobile-tools-empty {
+    grid-column:1/-1;margin:6px 0;color:#8e9eb6;font-size:12px;line-height:1.6;text-align:center;
+  }
+  body.mobile-shell #mobile-tools-sheet .mobile-tools-fav-toggle {
+    display:flex;align-items:center;gap:10px;flex:none;min-height:48px;
+    padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid #2b3650;background:#171e2af5;color:#b9c9e2;font-size:12px;
+  }
+  body.mobile-shell #mobile-tools-sheet .mobile-tools-fav-toggle input {width:20px;height:20px;accent-color:var(--accent,#2962ff)}
+  body.mobile-light #mobile-tools-sheet .mobile-tools-tabs,
+  body.mobile-light #mobile-tools-sheet .mobile-tools-fav-toggle {background:#f7f9fc;border-color:#d4deec;color:#3d4d67}
+  body.mobile-light #mobile-tools-tabs button {background:#e8eef8;border-color:#ccd7e8;color:#3d4d67}
+  body.mobile-light .mobile-all-tools .mobile-tool-pick {background:#f0f4fb;border-color:#ccd7e8;color:#33435c}
+}
+@media(max-width:932px) and (max-height:500px) and (orientation:landscape){
+  body.mobile-shell #mobile-tools-sheet.mobile-tools-sheet {height:calc(100dvh - 12px)}
+}

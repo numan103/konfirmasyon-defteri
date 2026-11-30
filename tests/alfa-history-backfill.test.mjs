@@ -10,6 +10,7 @@ function harness(fetchHistory) {
   const conn = { textContent: 'Canlı', dataset: { state: 'live' } };
   const sandbox = {
     history: [{ time: 100 }, { time: 200 }], seriesBars: [], replayMode: false, loadingOlder: false,
+    pendingViewport: null, applyPendingViewport() {},
     disposed: false, generation: 1, symbol: 'BTCUSDT', interval: '3d', olderController: null,
     exhaustedHistoryEdges: new Set(), AbortController, fetch() {}, fetchHistory,
     $: () => conn, connection(text, state) { conn.textContent = text; conn.dataset.state = state; },

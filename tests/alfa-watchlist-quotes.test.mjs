@@ -142,3 +142,44 @@ test('a fresh mobile action binding accepts its first mouse click', () => {
   button.dispatchEvent(click);
   assert.equal(calls, 1);
 });
+
+test('cold watchlist quotes start before a slow full symbol catalogue completes', async () => {
+  const w = watchlistFixture(['BTCUSDT', 'FX:XAUUSD']);
+  const previousLocation = globalThis.location;
+  globalThis.location = { href: 'http://fixture.test/alfa-charts.html' };
+  let release, calls = 0;
+  const catalogue = new Promise(resolve => { release = resolve; });
+  w.loadCatalog = () => catalogue;
+  w.refreshQuotes = () => { calls++; };
+  w.render = () => {};
+  const pending = w.start();
+  await new Promise(resolve => setImmediate(resolve));
+  try { assert.ok(calls > 0, 'known symbols must not wait for exchangeInfo'); }
+  finally {
+    release(); await pending;
+    if (previousLocation === undefined) delete globalThis.location; else globalThis.location = previousLocation;
+  }
+});
+
+test('BTC and FXCM gold get dedicated first batches, without losing other pairs', async () => {
+  const refs = [...Array.from({ length: 45 }, (_, i) => `COIN${i}USDT`), 'BTCUSDT', 'FX:XAUUSD'];
+  const w = watchlistFixture(refs), saved = globalThis.fetch, calls = [];
+  w.getSelected = () => 'BTCUSDT';
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith('/api/')) {
+      const body = JSON.parse(init.body);
+      calls.push(body.refs);
+      return { ok: true, json: async () => ({ ok: true, quotes: Object.fromEntries(body.refs.map(ref => [ref, { price: 3600, at: Date.now() }])) }) };
+    }
+    const symbols = JSON.parse(new URL(url).searchParams.get('symbols'));
+    calls.push(symbols);
+    return { ok: true, json: async () => symbols.map(symbol => ({ symbol, lastPrice: '100', closeTime: Date.now() })) };
+  };
+  try {
+    await w.refreshQuotes();
+    assert.ok(calls.slice(0, 2).some(batch => batch.length === 1 && batch[0] === 'BTCUSDT'));
+    assert.ok(calls.slice(0, 2).some(batch => batch.length === 1 && batch[0] === 'FX:XAUUSD'));
+    assert.equal(w.quotes.size, refs.length);
+    assert.deepEqual(refs, w.allSymbols(), 'priority must not reorder/delete the saved list');
+  } finally { globalThis.fetch = saved; }
+});

@@ -273,11 +273,14 @@ export class ChartStudies {
         <button data-study-remove-all type="button" title="Tümünü kaldır">${icon('close')}</button>
       </div>` : '';
       legend.innerHTML = cards + actions;
-      if (document.body.classList.contains('chart-first')) {
+      if (document.body.classList.contains('chart-first') || document.body.classList.contains('mobile-shell')) {
         const toggle = document.createElement('button');
         toggle.id = 'study-legend-toggle'; toggle.type = 'button';
         const folded = legend.classList.contains('legend-folded');
         const overlays = active.filter(d => !isPaneStudy(d)).length;
+        // Phones hide every chip, so the count covers all studies; desktop keeps
+        // folding names only and reports the overlay count.
+        const shown = document.body.classList.contains('mobile-shell') ? active.length : overlays;
         toggle.setAttribute('aria-expanded', String(!folded));
         toggle.setAttribute('aria-label', folded ? 'İndikatör adlarını göster' : 'İndikatör adlarını gizle');
         // Up tucks the names away; down brings them back. Keep the glyph local
@@ -285,7 +288,7 @@ export class ChartStudies {
         const foldGlyph = folded
           ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
           : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
-        toggle.innerHTML = `${foldGlyph}<span>${overlays}</span>`;
+        toggle.innerHTML = `${foldGlyph}<span>${shown}</span>`;
         toggle.onclick = () => {
           legend.classList.toggle('legend-folded');
           this.sync();

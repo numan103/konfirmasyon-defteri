@@ -18,6 +18,7 @@ export class ChartWatchlist {
     Object.assign(this, { getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer });
     this.abort = new AbortController(); this.quotes = new Map();
     this.markets = SYMBOLS.map(symbol => ({ symbol, base: symbol.replace('USDT', ''), quote: 'USDT', precision: 2 }));
+    this.marketIndex = new Map(this.markets.map(market => [market.symbol, market]));
     this.doc = normalizeWatchlistDocument(null, SYMBOLS); this.owner = null; this.migrationGeneration = 0; this.search = '';
     this.pickerFilters = { query: '', venue: '', quote: '' };
     this.catalogState = 'loading'; this.account();
@@ -100,7 +101,7 @@ export class ChartWatchlist {
     return true;
   }
   info(ref) {
-    const spot = this.markets.find(m => m.symbol === ref);
+    const spot = this.marketIndex?.get(ref);
     if (spot) return { ...spot, venue: 'BINANCE', marketType: 'spot', label: `${spot.base}/${spot.quote} · Binance Spot`, chartable: true };
     try {
       const market = parseMarketRef(ref);
@@ -108,7 +109,15 @@ export class ChartWatchlist {
         label: market.label, chartable: market.chartable, precision: undefined };
     } catch { return { symbol: ref, base: ref, quote: '', venue: '?', marketType: '', label: ref, chartable: false, precision: undefined }; }
   }
+  setMarkets(list) {
+    this.markets = Array.isArray(list) ? list : [];
+    // A Map keeps quote painting O(1); the old find() over a 2-3k catalogue ran
+    // several times per row on every batch update and made phones janky.
+    this.marketIndex = new Map(this.markets.map(market => [market.symbol, market]));
+  }
   async start() {
+    // Known saved pairs do not depend on downloading every exchange symbol.
+    this.refreshQuotes();
     await this.loadCatalog();
     if (this.abort.signal.aborted) return;
     this.render(); this.refreshQuotes();
@@ -121,8 +130,8 @@ export class ChartWatchlist {
       if (!force) try {
         const cached = JSON.parse(localStorage.getItem(CATALOG_KEY) || 'null');
         if (cached?.at > Date.now() - 6 * 3600000 && Array.isArray(cached.markets)) {
-          this.markets = spotMarkets({ symbols: cached.markets.map(m => ({ symbol: m.symbol, baseAsset: m.base, quoteAsset: m.quote, status: 'TRADING', isSpotTradingAllowed: true,
-            filters: [{ filterType: 'PRICE_FILTER', tickSize: Number.isInteger(m.precision) ? String(10 ** -m.precision) : '.01' }] })) });
+          this.setMarkets(spotMarkets({ symbols: cached.markets.map(m => ({ symbol: m.symbol, baseAsset: m.base, quoteAsset: m.quote, status: 'TRADING', isSpotTradingAllowed: true,
+            filters: [{ filterType: 'PRICE_FILTER', tickSize: Number.isInteger(m.precision) ? String(10 ** -m.precision) : '.01' }] })) }));
           this.catalogState = 'ready'; return;
         }
       } catch {}
@@ -130,7 +139,7 @@ export class ChartWatchlist {
         try {
           const response = await fetch(origin + '/api/v3/exchangeInfo', { cache: 'no-store', signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(12000)]) });
           if (!response.ok) continue;
-          this.markets = spotMarkets(await response.json()); this.catalogState = 'ready';
+          this.setMarkets(spotMarkets(await response.json())); this.catalogState = 'ready';
           try { localStorage.setItem(CATALOG_KEY, JSON.stringify({ at: Date.now(), markets: this.markets })); } catch {}
           return;
         } catch { if (this.abort.signal.aborted) return; }
@@ -314,11 +323,12 @@ export class ChartWatchlist {
     for (const symbol of this.allSymbols()) {
       const q = this.quotes.get(symbol), price = document.querySelector(`[data-watch-price="${symbol}"]`), change = document.querySelector(`[data-watch-change="${symbol}"]`);
       if (!q || !price) continue;
-      price.textContent = formatMarketPrice(q.price, this.info(symbol).precision);
+      const info = this.info(symbol);
+      price.textContent = formatMarketPrice(q.price, info.precision);
       const knownTime = Number.isFinite(q.at) && q.at > 0;
       const freshness = !knownTime ? 'Kaynak fiyat zamanı bilinmiyor' : Date.now() - q.at > 120000 ? 'Gecikmiş / piyasa kapalı olabilir' : 'Kaynak fiyatı güncel';
       price.dataset.freshness = !knownTime ? 'unknown' : Date.now() - q.at > 120000 ? 'stale' : 'current';
-      price.title = [q.source || this.info(symbol).label, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
+      price.title = [q.source || info.label, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
       price.setAttribute('aria-label', `${price.textContent} · ${price.title}`);
       if (change && Number.isFinite(q.change)) { change.textContent = `${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%`; change.style.color = q.change >= 0 ? '#68bba1' : '#ef6677'; change.title = 'Son 24 saat'; }
     }
@@ -330,6 +340,13 @@ export class ChartWatchlist {
     if (this.quoteRefreshing && !this.quoteController?.signal.aborted) return;
     this.quoteController?.abort();
     const owner = this.owner, symbols = [...this.allSymbols()]; this.quoteController = new AbortController();
+    // Prioritization changes request order only, never the saved list/order.
+    // FX:XAUUSD is TradingView's FXCM gold symbol.
+    const priority = [...new Set([this.getSelected?.(), 'BTCUSDT', 'BINANCE:BTCUSDT', 'FX:XAUUSD'])]
+      .filter(ref => symbols.includes(ref));
+    const remaining = symbols.filter(ref => !priority.includes(ref));
+    const batches = priority.map(ref => [ref]);
+    for (let i = 0; i < remaining.length; i += 20) batches.push(remaining.slice(i, i + 20));
     const controller = this.quoteController;
     this.quoteRefreshing = true;
     const signal = AbortSignal.any([this.abort.signal, this.quoteController.signal]);
@@ -338,9 +355,9 @@ export class ChartWatchlist {
       const token = needsAuth ? await this.getAccessToken() : '';
       if (owner !== this.owner || signal.aborted) return;
       let offset = 0;
-      await Promise.all(Array.from({ length: Math.min(3, Math.ceil(symbols.length / 20)) }, async () => {
-        while (offset < symbols.length && !signal.aborted && owner === this.owner) {
-          const batch = symbols.slice(offset, offset += 20);
+      await Promise.all(Array.from({ length: Math.min(3, priority.length || batches.length) }, async () => {
+        while (offset < batches.length && !signal.aborted && owner === this.owner) {
+          const batch = batches[offset++];
           try {
             const quotes = await fetchMarketQuotes(batch, AbortSignal.any([signal, AbortSignal.timeout(12000)]), fetch, token);
             if (owner !== this.owner || signal.aborted) return;
