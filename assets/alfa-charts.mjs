@@ -11,7 +11,7 @@ import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=17';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=18';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
 import { MtfManager } from './alfa-mtf.mjs?v=6';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -2666,8 +2666,12 @@ function initDrawingQuickUX() {
     if (document.body.classList.contains('tools-open')) closeMobileSheets();
     else openMobileSheet('tools-open');
   });
-  undoButton?.addEventListener('click', () => $('drawing-undo')?.click());
-  redoButton?.addEventListener('click', () => $('drawing-redo')?.click());
+  undoButton?.addEventListener('click', () => {
+    try { drawings?.cancel(); if (drawings?.ready && drawings.history?.undo()) drawings.changed(); } catch {}
+  });
+  redoButton?.addEventListener('click', () => {
+    try { drawings?.cancel(); if (drawings?.ready && drawings.history?.redo()) drawings.changed(); } catch {}
+  });
   let actionsKey = '';
   const renderActions = () => {
     const d = drawings.current();
@@ -2703,11 +2707,15 @@ function initDrawingQuickUX() {
     fabButton.setAttribute('aria-expanded', String(document.body.classList.contains('tools-open')));
   if (undoRedo) {
     undoRedo.hidden = !drawings.ready;
-    const desktopUndo = $('drawing-undo'), desktopRedo = $('drawing-redo');
-    if (undoButton) undoButton.disabled = !desktopUndo || desktopUndo.disabled;
+    const canUndo = !!drawings.ready && ((drawings.history?.past?.length || 0) > 0);
+    const canRedo = !!drawings.ready && ((drawings.history?.future?.length || 0) > 0);
+    if (undoButton) {
+      undoButton.disabled = !canUndo;
+      undoButton.style.opacity = canUndo ? '0.85' : '0.45';
+    }
     if (redoButton) {
-      redoButton.disabled = !desktopRedo || desktopRedo.disabled;
-      redoButton.hidden = !desktopRedo || desktopRedo.disabled;
+      redoButton.hidden = !canRedo;
+      redoButton.disabled = !canRedo;
     }
   }
     let text = '';
