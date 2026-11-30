@@ -99,10 +99,10 @@ test('client polling stays above the free-plan egress floors', () => {
   ]) assert.doesNotMatch(html, pattern);
 
   const charts = read('assets/alfa-charts.mjs');
-  assert.match(charts, /setInterval\(tick, quoteOnly \? 60000 : 30000\)/);
+  assert.match(charts, /setInterval\(tick, quoteOnly \? 15000 : 30000\)/);
   assert.match(charts, /lastReceipt > 60000\) reconnect\([^)]*\); \}, 10000\)/);
   const watchlist = read('assets/alfa-watchlist.mjs');
-  assert.match(watchlist, /setInterval\([^\n]+refreshQuotes\(\); \}, 60000\)/);
+  assert.match(watchlist, /setInterval\([^\n]+refreshQuotes\(\); \}, 15000\)/);
   const studies = read('assets/alfa-public-studies.mjs');
   assert.match(studies, /Math\.min\(600, Math\.max\(60,/);
   const portfolio = read('assets/my-portfolio.mjs');

@@ -1,10 +1,11 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=15';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=16';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=24';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=17';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=25';
+import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=18';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
@@ -12,21 +13,21 @@ import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=16';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
-import { MtfManager } from './alfa-mtf.mjs?v=5';
+import { MtfManager } from './alfa-mtf.mjs?v=6';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
-import { replayRange } from './alfa-replay-data.mjs?v=4';
+import { replayRange } from './alfa-replay-data.mjs?v=5';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
-import { PublicStudiesManager } from './alfa-public-studies.mjs?v=11';
-import { initMultiChart } from './alfa-multichart.mjs?v=10';
+import { PublicStudiesManager } from './alfa-public-studies.mjs?v=12';
+import { initMultiChart } from './alfa-multichart.mjs?v=11';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=3';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=2';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
-import { PaperTradingPanel } from './alfa-paper.mjs?v=8';
-import { ResearchPanel } from './alfa-research.mjs?v=6';
-import { packetBars,validatePacket } from './alfa-research-model.mjs?v=4';
+import { PaperTradingPanel } from './alfa-paper.mjs?v=9';
+import { ResearchPanel } from './alfa-research.mjs?v=7';
+import { packetBars,validatePacket } from './alfa-research-model.mjs?v=5';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=1';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
 
@@ -114,6 +115,7 @@ function setActiveSymbol(next) {
   rememberStudies();
   alarmPriceTracker.reset(next);
   symbol = next;
+  if (isMobile && !isEmbed) { clearViewport(); mobilePairReset = { symbol: next, rangePending: true }; toggleList(false); }
   if (syncGate && syncReady && !syncApplyDepth) syncGate.send('symbol', { symbol: next });
   loadMarket();
   return true;
@@ -593,11 +595,11 @@ if (isMobile) {
     commitStripPreview();
   });
   strip?.addEventListener('click', event => {
-    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe')) return;
+    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe, #mobile-watchlist-open')) return;
     if (consumeStripClick()) openPairList();
   });
   strip?.addEventListener('pointerdown', event => {
-    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe')) return;
+    if (event.target.closest('#mobile-menu-open, #mobile-tools-star, #mobile-timeframe, #mobile-watchlist-open')) return;
     strip.setPointerCapture?.(event.pointerId);
     const symbols = stripSymbols();
     stripDrag = { y: event.clientY, lastY: event.clientY, symbols,
@@ -629,8 +631,8 @@ if (isMobile) {
     stripDrag = null;
     strip?.classList.remove('swiping');
     strip?.releasePointerCapture?.(event.pointerId);
-    // A quick swipe must land on its previewed pair without waiting for dwell.
-    if (moved) commitStripPreview();
+    // Keep the preview after release; stationary dwell, not lift-off, commits.
+    if (event.type === 'pointercancel') { clearStripDwell(); stripPreview = null; paintStrip(); }
   };
   strip?.addEventListener('pointerup', endStripDrag);
   strip?.addEventListener('pointercancel', endStripDrag);
@@ -850,7 +852,7 @@ function volumeData(bars) {
 }
 function lineData(barsArr) { return (barsArr || []).map(c => ({ time: c.time, value: c.close })); }
 function syncSeriesData(barsArr) {
-  const d = barsArr || [];
+  const d = isChartableRef(symbol) ? barsArr || [] : [];
   clearCustomScriptSeries();
   candles.setData(d);
   bars.setData(d);
@@ -957,6 +959,7 @@ function visibleTimeRange() {
 // current market/timeframe. Symbols and timeframes still reset on switch.
 const VIEWPORT_KEY = 'alfa-chart-viewport:v1';
 let pendingViewport = isMobile ? readViewport() : null;
+let mobilePairReset = false;
 let pendingViewportContext = pendingViewport ? `${symbol}|${interval}` : null;
 let lastChartNavAt = 0, viewportSaveTimer = null, viewportNavKey = null;
 function viewportKey() { return `${VIEWPORT_KEY}:${currentUserKey()}:${symbol}:${interval}`; }
@@ -1151,6 +1154,9 @@ function connection(text, state = 'waiting') {
     setChartDataState('error', hasData ? 'BAĞLANTI HATASI · yeniden denenecek' : 'YENİDEN BAĞLANIYOR');
   } else if (state === 'waiting') {
     setChartDataState(hasData ? 'ready' : 'waiting', hasData ? 'VERİ HAZIR · yenileniyor' : 'YÜKLENİYOR');
+  } else if (state === 'quote') {
+    setChartLoading(false);
+    setChartDataState('ready', 'KAYNAK FİYATI · mum geçmişi yok');
   }
 }
 function showMessage(text) { $('message').textContent = text; $('message').hidden = !text; }
@@ -1507,6 +1513,16 @@ function quote() {
   let market = null;
   try { market = parseMarketRef(symbol); } catch {}
   const info = watchlist?.info(symbol) || market;
+  const readout = $('quote-only-readout');
+  if (readout) {
+    readout.hidden = market?.chartable !== false;
+    if (!readout.hidden) {
+      const price = document.createElement('strong'); price.textContent = `${priceFormat.format(c.close)} ${market?.quote || ''}`;
+      const source = document.createElement('span'); source.textContent = market?.label || symbol;
+      const note = document.createElement('span'); note.textContent = 'Kaynak fiyatı · bu beslemede gerçek mum geçmişi yok';
+      readout.replaceChildren(price, source, note);
+    }
+  }
   $('quote-symbol').textContent = info?.quote ? info.base + ' / ' + info.quote : symbol;
   $('quote-symbol').title = market?.label || info?.label || symbol;
   const precision = info?.precision ?? (c.close < 1 ? Math.min(10, Math.max(4, -Math.floor(Math.log10(c.close)) + 3)) : 2);
@@ -1519,7 +1535,7 @@ function quote() {
   const change = live && Number.isFinite(live.change) ? live.change : c.open ? (c.close - c.open) / c.open * 100 : 0;
   $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · ${live ? 'canlı değer' : 'son mum'}`;
   $('quote-change').style.color = change >= 0 ? '#26c89c' : '#ef6677';
-  if (!replayMode) watchlist?.updateQuote(symbol, c.close);
+  // Historical candle closes must not overwrite a fresher ticker quote.
   rightPanel?.update();
   updateQuoteTime();
   showCandle(c);
@@ -1540,6 +1556,11 @@ function setData(data, resetView) {
   // last accepted remote view after the data is in place so sync survives boot.
   reapplyLastSync();
   applyPendingViewport();
+  if (isMobile && !isEmbed && mobilePairReset?.symbol === symbol && mobilePairReset.rangePending && history.length) {
+    chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .22 } });
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - 65), to: history.length + 5 });
+    mobilePairReset.rangePending = false;
+  }
   if (pendingHistoricalView?.symbol === symbol && pendingHistoricalView.interval === interval && history.length) {
     const view = pendingHistoricalView;
     const first = history[0].time, last = history.at(-1).time;
@@ -1614,6 +1635,7 @@ function closeTransport() {
   if (socket) { socket.onclose = socket.onmessage = socket.onopen = socket.onerror = null; socket.close(); socket = null; }
 }
 function updateUI() {
+  const readout = $('quote-only-readout'); if (readout) readout.hidden = true;
   $('symbol').value = symbol;
   const label = Object.keys(TIMEFRAMES).find(key => TIMEFRAMES[key] === interval);
   let market = null;
@@ -1621,6 +1643,14 @@ function updateUI() {
   const name = market && market.venue === 'BINANCE' && market.marketType === 'spot' && market.key === symbol ? symbol : market?.label || symbol;
   $('market-title').textContent = `${name} · ${label}`;
   $('market-title').title = market?.label || symbol;
+  const venue = document.querySelector('#chart-panel-single .venue-tag');
+  if (venue) {
+    const dot = venue.querySelector('.live-dot');
+    venue.replaceChildren(document.createTextNode((market?.venue || 'BINANCE') + ' '));
+    if (dot) venue.append(dot);
+    venue.title = market?.feed === 'yahoo' ? `Yahoo · ${market.feedSymbol}` :
+      market?.feed === 'tv' ? `${market.key} · yalnızca kaynak fiyatı; mum geçmişi yok` : market?.label || symbol;
+  }
   const pickerText = $('market-picker-text');
   if (pickerText) pickerText.textContent = name;
   const dataInfo = $('data-info');
@@ -1743,11 +1773,11 @@ function connectPolling(id, resetView, ref) {
       attempts = 0;
       lastReceipt = Date.now();
       showMessage(quoteOnly ? 'Mum geçmişi yok · yalnızca canlı değer gösterilir.' : '');
-      connection(`Canlı · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'canlı değer · mum geçmişi yok' : ref.venue}`, 'live');
+      connection(`${quoteOnly ? 'Kaynak fiyatı' : 'Canlı'} · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'mum geçmişi yok' : ref.venue}`, quoteOnly ? 'quote' : 'live');
       if (quoteData && Number.isFinite(quoteData.price)) {
         $('last-price').textContent = priceFormat.format(quoteData.price);
         const change = Number(quoteData.change) || 0;
-        $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · canlı değer`;
+        $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · kaynak fiyatı`;
         $('quote-change').style.color = change >= 0 ? '#26c89c' : '#ef6677';
       }
       try { checkAlarms(history.at(-1)?.close); } catch {}
@@ -1759,7 +1789,7 @@ function connectPolling(id, resetView, ref) {
     }
   }
   tick();
-  pollTimer = setInterval(tick, quoteOnly ? 60000 : 30000);
+  pollTimer = setInterval(tick, quoteOnly ? 15000 : 30000);
 }
 function connect(id, resetView = false) {
   if (id !== generation || disposed) return;
@@ -1814,6 +1844,7 @@ function connect(id, resetView = false) {
       rememberHistory(symbol, interval, history);
       syncSeriesUpdate(c, history);
       quote(); attempts = 0;
+      watchlist?.updateQuote(symbol, c.close, Date.now());
       try { checkAlarms(c.close); } catch {}
       try { indicators.updateAll(seriesBars); } catch {}
       studiesUI?.updateValues();
@@ -2406,7 +2437,12 @@ function toggleList(show) {
   workspace.classList.toggle('no-list', !show);
   $('list-toggle').setAttribute('aria-pressed', String(show));
   $('menu-watchlist')?.setAttribute('aria-pressed', String(show));
+  $('mobile-watchlist-open')?.setAttribute('aria-expanded', String(show));
 }
+$('mobile-watchlist-open')?.addEventListener('click', event => {
+  event.stopPropagation(); closeMobileSheets();
+  toggleList(workspace.classList.contains('no-list'));
+});
 $('list-toggle').addEventListener('click', () => toggleList(workspace.classList.contains('no-list')));
 toggleList(!matchMedia('(max-width:600px)').matches);
 if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
@@ -2437,7 +2473,7 @@ function initDrawingQuickUX() {
     b.type = 'button'; b.dataset.quick = key;
     b.innerHTML = `${icon(GLYPHS[key] || key)}<span>${label}</span>`;
     b.title = options.title || label; b.setAttribute('aria-label', options.title || label);
-    b.addEventListener('click', onClick);
+    bindMobileTap(b, onClick);
     return b;
   };
   const panel = $('chart-panel-single'), fabKey = 'alfa-mobile-draw-fab:v1';
@@ -2457,7 +2493,9 @@ function initDrawingQuickUX() {
     const d = drawings.current();
     if (!d) { actions.hidden = true; return; }
     const locked = !!d.locked, hidden = !!d.hidden;
-    actions.replaceChildren(
+    // Keep button nodes stable across selection/history changes: replacing a
+    // pressed node between touchstart and click silently drops the user's tap.
+    if (!actions.children.length) actions.replaceChildren(
       button('settings', LABELS.settings, () => { drawings.manager.hidden = false; drawings.updatePanel(); }),
       button('undo', LABELS.undo, () => $('drawing-undo')?.click(), { title: 'Geri al (Ctrl+Z)' }),
       button('redo', LABELS.redo, () => $('drawing-redo')?.click(), { title: 'Yinele (Ctrl+Shift+Z)' }),
@@ -2466,6 +2504,14 @@ function initDrawingQuickUX() {
       button('copy', LABELS.copy, () => drawings.action('copy'), { title: 'Seçili çizimi kopyala' }),
       button('remove', LABELS.remove, () => drawings.action('remove'), { title: 'Seçili çizimi sil (Delete)' })
     );
+    const lock = actions.querySelector('[data-quick="lock"],[data-quick="unlock"]');
+    const visibility = actions.querySelector('[data-quick="hide"],[data-quick="show"]');
+    for (const [el, key] of [[lock, locked ? 'unlock' : 'lock'], [visibility, hidden ? 'show' : 'hide']]) {
+      if (el && el.dataset.quick !== key) {
+        el.dataset.quick = key; el.innerHTML = `${icon(GLYPHS[key] || key)}<span>${LABELS[key]}</span>`;
+        el.title = LABELS[key]; el.setAttribute('aria-label', LABELS[key]);
+      }
+    }
     actions.hidden = false;
   };
   const sync = () => {
@@ -2493,6 +2539,12 @@ const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () =
   onChartAction: action => handleChartAction(action),
   getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement }),
   getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell') });
+initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
+  isMobile: () => isMobile && !isEmbed, onAlarm: price => {
+    openAlarmManager();
+    const input = document.querySelector('dialog[open] #alarm-price');
+    if (input) input.value = String(price);
+  } });
 // Desktop tool rail: horizontal, grip-draggable and position-persistent.
 if (!isMobile) {
   const rail = document.querySelector('.drawing-space'), work = document.querySelector('.workarea');
@@ -2921,7 +2973,7 @@ if (new URLSearchParams(location.search).has('debug')) {
       create: createChartShare,
       restore: restoreSharedChart
     },
-    get ready() { return $('connection').dataset.state === 'live'; } };
+    get ready() { return ['live', 'quote'].includes($('connection').dataset.state); } };
 }
 $('replay-toggle').addEventListener('click', () => {
   if (replayMode) { exitReplay(); return; }
@@ -3230,6 +3282,10 @@ async function loadLayout() {
     $('drawing-status').textContent = 'Bulut çakışması · yerel kayıt korundu; bulut yazımı durduruldu';
   }
   updateCloudConflictControl();
+  if (isMobile && !isEmbed && mobilePairReset?.symbol === symbol) {
+    setAutoScale(true, false);
+    chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .22 } });
+  }
 }
 function updateCloudConflictControl() {
   const button = $('cloud-conflict');

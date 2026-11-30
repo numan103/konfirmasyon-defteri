@@ -1,5 +1,5 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=9';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=9';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=10';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
 import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
 import { ObjectTree } from './alfa-object-tree.mjs?v=2';
@@ -40,7 +40,9 @@ export class DrawingEngine {
     host.addEventListener('pointerdown', e => {
       if (!this.manager.hidden && !this.manager.contains(e.target)) {
         e.preventDefault(); e.stopImmediatePropagation();
-        this.applySettings(); this.manager.hidden = true;
+        if (this.isPhone() && !this.current()?.locked && this.current() && !this.applySettings()) return;
+        if (!this.isPhone()) this.applySettings();
+        this.manager.hidden = true;
       }
     }, options);
     host.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.lastTouchAt = performance.now(); }, options);
@@ -98,6 +100,7 @@ export class DrawingEngine {
   }
   dimensions() { return { width: this.chart.timeScale().width(), height: this.series.getPane?.().getHeight() ?? this.host.clientHeight - this.chart.timeScale().height() }; }
   inPlot(e) {
+    if (this.isPhone() && e.target?.closest?.('#mobile-crosshair-alarm,button,input,select,textarea')) return false;
     const r = this.host.getBoundingClientRect(), { width, height } = this.dimensions();
     return e.clientX >= r.left && e.clientX <= r.left + width && e.clientY >= r.top && e.clientY <= r.top + height;
   }
@@ -153,8 +156,14 @@ export class DrawingEngine {
     $('drawing-undo').onclick = () => { this.cancel(); if (this.ready && this.history.undo()) this.changed(); };
     $('drawing-redo').onclick = () => { this.cancel(); if (this.ready && this.history.redo()) this.changed(); };
     $('drawing-manage').onclick = () => { this.manager.hidden = !this.manager.hidden; this.updatePanel(); };
-    $('drawing-close').onclick = () => { this.applySettings(); this.manager.hidden = true; };
+    $('drawing-close').onclick = () => {
+      const saved = this.applySettings();
+      if (!this.isPhone() || saved || !this.current() || this.current().locked) this.manager.hidden = true;
+    };
     $('drawing-settings').addEventListener('submit', e => { e.preventDefault(); this.applySettings(); });
+    for (const [id, other] of [['position-risk-amount', 'position-size'], ['position-size', 'position-risk-amount']]) {
+      $(id).addEventListener('input', () => { if (this.isPhone() && $(id).value !== '') $(other).value = ''; });
+    }
     for (const action of ['hide', 'lock', 'copy', 'remove']) $('drawing-' + action).onclick = () => this.action(action);
     $('fib-advanced-toggle').onclick = () => this.toggleAdvancedFibLevels();
     $('fib-template-save').onclick = () => this.saveTemplate();
@@ -376,7 +385,7 @@ export class DrawingEngine {
     this.closeContextMenu();
     this.closeToolMenu();
     if (clearSelection) { this.primary = null; this.selection = new Set(); }
-    this.draft = null; this.drag = null; this.pending = null; this.brushing = false; this.clickCandidate = null; this.tool = 'cursor';
+    this.draft = null; this.drag = null; this.pending = null; this.brushing = false; this.clickCandidate = null; this.mobilePlacement = null; this.tool = 'cursor';
     this.host.dataset.drawingTool = 'cursor';
     this.toolButtons().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === 'cursor')));
     if ($('drawing-help')) $('drawing-help').textContent = 'Çizimi seçin/sürükleyin · çift tık: ayarlar';
@@ -417,6 +426,10 @@ export class DrawingEngine {
       }
       if (!this.draft) {
         this.draft = makeDrawing(this.tool, onePoint(this.tool) ? [point] : [point, point]);
+        if (this.isPhone() && e.pointerType === 'touch' && isPosition(this.draft)) {
+          this.mobilePlacement = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          this.host.setPointerCapture(e.pointerId);
+        }
         if (onePoint(this.tool)) this.finish();
       } else {
         const type = this.draft.type, id = this.draft.id, a = this.draft.points[0];
@@ -464,6 +477,7 @@ export class DrawingEngine {
       d.points = d.points.map(p => ({ time: p.time + dt, price: p.price + dp }));
       if (isPosition(d)) d.target += dp;
     } else if (handle === 'target') d.target = point.price;
+    else if (this.isPhone() && handle === 'width') d.points[1].time = point.time;
     else if (handle === 'entry') d.points[0].price = point.price;
     else if (handle === 'stop') d.points[1].price = point.price;
     else {
@@ -477,6 +491,20 @@ export class DrawingEngine {
     }
   }
   up(e) {
+    if (this.mobilePlacement?.id === e.pointerId) {
+      const placement = this.mobilePlacement;
+      this.mobilePlacement = null;
+      if (this.host.hasPointerCapture(e.pointerId)) this.host.releasePointerCapture(e.pointerId);
+      if (Math.hypot(e.clientX - placement.x, e.clientY - placement.y) >= 10) {
+        const point = this.unproject(e, true);
+        if (point && this.draft) {
+          const id = this.draft.id;
+          this.draft = makeDrawing(this.draft.type, [this.draft.points[0], point]);
+          this.draft.id = id; this.finish();
+        }
+      }
+      return;
+    }
     if (this.brushing) {
       this.brushing = false;
       if (this.host.hasPointerCapture(e.pointerId)) this.host.releasePointerCapture(e.pointerId);
@@ -611,11 +639,11 @@ export class DrawingEngine {
     const price = Number(this.getBars?.().at(-1)?.close);
     for (const d of (this.pending || this.history.doc).drawings) {
       if (d.hidden) continue;
-      const g = renderDrawing(d, p => this.project(p), width, height, this.selection.has(d.id), false, this.selection.size === 1, price);
+      const g = renderDrawing(d, p => this.project(p), width, height, this.selection.has(d.id), false, this.selection.size === 1, price, this.isPhone());
       if (g) fragment.append(g);
     }
     if (this.draft) {
-      const g = renderDrawing(this.draft, p => this.project(p), width, height, false, true, true, price);
+      const g = renderDrawing(this.draft, p => this.project(p), width, height, false, true, true, price, this.isPhone());
       if (g) fragment.append(g);
     }
     this.svg.replaceChildren(fragment);
@@ -743,6 +771,11 @@ export class DrawingEngine {
       const sign = d.type === 'long' ? 1 : -1;
       if (!(sign > 0 ? stop < entry && target > entry : stop > entry && target < entry)) {
         this.status.textContent = 'Stop Loss ve Take Profit entry fiyatının doğru tarafında olmalı';
+        if (this.isPhone()) {
+          let error = $('mobile-drawing-error');
+          if (!error) { error = document.createElement('p'); error.id = 'mobile-drawing-error'; error.setAttribute('role', 'alert'); this.manager.append(error); }
+          error.textContent = this.status.textContent;
+        }
         return false;
       }
       d.points[0].price = entry; d.points[1].price = stop; d.target = target;
@@ -752,9 +785,15 @@ export class DrawingEngine {
       d.riskAmount = Number.isFinite(riskAmount) && riskAmount >= 0 ? riskAmount : undefined;
       d.positionSize = Number.isFinite(positionSize) && positionSize >= 0 ? positionSize : undefined;
       d.accountRiskPercent = Number.isFinite(accountRisk) && accountRisk >= 0 ? accountRisk : undefined;
+      if (this.isPhone()) {
+        if ($('position-risk-amount').value === '') delete d.riskAmount;
+        if ($('position-size').value === '') delete d.positionSize;
+        if ($('position-account-risk').value === '') delete d.accountRiskPercent;
+      }
       d.dynamicColors = $('drawing-dynamic-colors').checked; d.profitColor = $('drawing-profit-color').value; d.lossColor = $('drawing-loss-color').value;
     }
     this.commit(next);
+    if (this.isPhone()) $('mobile-drawing-error')?.remove();
     return true;
   }
   toggleAdvancedFibLevels() {

@@ -44,14 +44,15 @@ test('quote-only TradingView symbols and derived gold/TRY refuse fake candle his
   assert.equal(tv.quote.price, 2500);
 
   const derived = await marketHistory('FX_IDC:XAUTRYG', '1d', null, null, async url => {
-    const gold = url.includes('GC%3DF');
-    const price = gold ? 3000 : 40;
+    assert.ok(!url.includes('GC%3DF'), 'gram gold must not derive from COMEX futures');
+    if (url.includes('scanner.tradingview.com')) return response({ close: 3000, change: 0 });
+    const price = 40;
     return response({ chart: { result: [{ timestamp: [1794751200],
       meta: { regularMarketPrice: price, chartPreviousClose: price },
       indicators: { quote: [{ open: [price], high: [price], low: [price], close: [price], volume: [0] }] } }] } });
   });
-  assert.equal(derived.chartable, true);
-  assert.ok(Math.abs(derived.candles[0].close - 3000 * 40 / 31.1034768) < 0.01);
+  assert.equal(derived.chartable, false, 'without matching spot OHLC, show a derived quote, not invented candles');
+  assert.ok(Math.abs(derived.quote.price - 3000 * 40 / 31.1034768) < 0.01);
 });
 
 test('quotes isolate venue failures and market data is rate limited per account', async () => {

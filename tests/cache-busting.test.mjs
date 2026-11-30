@@ -12,42 +12,43 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 118 },
+  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 119, 'alfa-charts-mobile.css': 1 },
   'assets/alfa-charts.mjs': {
-    'alfa-charts-data.mjs': 15,
-    'alfa-drawings.mjs': 24,
-    'alfa-watchlist.mjs': 17,
+    'alfa-charts-data.mjs': 16,
+    'alfa-drawings.mjs': 25,
+    'alfa-charts-mobile.mjs': 1,
+    'alfa-watchlist.mjs': 18,
     'alfa-chart-studies.mjs': 16,
-    'alfa-mtf.mjs': 5,
-    'alfa-replay-data.mjs': 4,
-    'alfa-public-studies.mjs': 11,
-    'alfa-multichart.mjs': 10,
-    'alfa-paper.mjs': 8,
-    'alfa-research.mjs': 6,
-    'alfa-research-model.mjs': 4
+    'alfa-mtf.mjs': 6,
+    'alfa-replay-data.mjs': 5,
+    'alfa-public-studies.mjs': 12,
+    'alfa-multichart.mjs': 11,
+    'alfa-paper.mjs': 9,
+    'alfa-research.mjs': 7,
+    'alfa-research-model.mjs': 5
   },
   'assets/alfa-watchlist.mjs': {
-    'alfa-charts-data.mjs': 15,
-    'alfa-watchlist-model.mjs': 13
+    'alfa-charts-data.mjs': 16,
+    'alfa-watchlist-model.mjs': 14
   },
   'assets/alfa-multichart.mjs': {
-    'alfa-charts-data.mjs': 15,
-    'alfa-watchlist-model.mjs': 13
+    'alfa-charts-data.mjs': 16,
+    'alfa-watchlist-model.mjs': 14
   },
-  'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 4 },
-  'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 5 },
+  'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 5 },
+  'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 6 },
   'assets/alfa-research.mjs': {
-    'alfa-research-model.mjs': 4,
-    'alfa-research-sync.mjs': 6,
-    'alfa-research-transport.mjs': 4
+    'alfa-research-model.mjs': 5,
+    'alfa-research-sync.mjs': 7,
+    'alfa-research-transport.mjs': 5
   },
-  'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 4 },
-  'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 4 },
-  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 15 },
-  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 15 },
-  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 15 },
-  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 15 },
-  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 15 }
+  'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 5 },
+  'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 5 },
+  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 16 },
+  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 16 },
+  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 16 },
+  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 16 },
+  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 16 }
 };
 
 const stale = [

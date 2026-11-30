@@ -1,6 +1,7 @@
 // Phone-shell smoke test for alfa-charts.html. Anonymous; no credentials or mutations.
 // node tests/browser/alfa-mobile-shell.browser.mjs --url=http(s)://<origin> --playwright=<path/to/playwright/index.mjs>
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 const arg = key => process.argv.find(s => s.startsWith(`--${key}=`))?.split('=').slice(1).join('=');
@@ -290,8 +291,9 @@ try {
   assert.ok(swipePreview.swipePrev.length > 0 && swipePreview.swipeNext.length > 0, 'carousel must show previous and next pairs');
   assert.match(swipePreview.swipeCount, /\d+\s*\/\s*\d+/, 'carousel must show list position');
   await page.mouse.up();
-  // A quick swipe commits as soon as the finger lifts; only a stationary
-  // preview waits for the short dwell.
+  // Revised phone requirement: quick swipes also retain a short stationary
+  // preview after release, instead of navigating as soon as the finger lifts.
+  assert.equal((await read()).activeSymbol, beforeMiddle.activeSymbol, 'release keeps the preview until dwell');
   await page.waitForFunction(symbol => document.querySelector('#symbol')?.value === symbol,
     swipePreview.swipeCurrent, { timeout: 6000 });
   const afterSwipe = await read();
@@ -343,6 +345,14 @@ try {
   const box = await grip.boundingBox();
   const startX = box.x + box.width / 2;
   const startY = box.y + box.height / 2;
+  // The timeframe label updates before the new market request completes.
+  // Axis assertions must use the incoming 3D candles, not an empty transition
+  // array or the outgoing market's still-painted series.
+  await page.waitForFunction(() => {
+    const d = window.__alfaDebug;
+    return d?.interval === '3d' && d.ready && d.history.length > 0 &&
+      d.candles.data().length === d.history.length && document.querySelector('#chart-loading')?.hidden;
+  }, null, { timeout: 30000 });
   const priceDistance = () => page.evaluate(async () => {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const d = window.__alfaDebug, last = d.history.at(-1);
@@ -361,7 +371,9 @@ try {
   const distanceAfter = await priceDistance();
   assert.ok(Math.abs(distanceAfter - distanceBefore) > .5, 'touch axis drag must change actual price spacing, not just margins');
 
-  const shot = 'C:/Users/Pc/AppData/Local/ALFA/PrivateBackups/alfa-mobile-shell.png';
+  const shotDir = path.resolve(arg('shots') || '.qa-reports/mobile-shell');
+  fs.mkdirSync(shotDir, { recursive: true });
+  const shot = path.join(shotDir, 'alfa-mobile-shell.png');
   await page.screenshot({ path: shot, fullPage: false });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, origin, viewport: before.viewport, document: before.doc,

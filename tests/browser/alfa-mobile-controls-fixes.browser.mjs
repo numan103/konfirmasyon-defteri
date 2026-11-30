@@ -1,0 +1,214 @@
+// Deterministic, anonymous phone regressions. All remote market traffic is mocked.
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import fs from 'node:fs';
+const arg = key => process.argv.find(s => s.startsWith(`--${key}=`))?.slice(key.length + 3);
+const origin = arg('url') || 'http://127.0.0.1:8787';
+const { chromium } = await import(pathToFileURL(arg('playwright') || 'C:/Users/Pc/AppData/Local/Temp/opencode/alfa-chart-browser-tests/node_modules/playwright/index.mjs'));
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+const results = [];
+fs.mkdirSync('.qa-reports/mobile-controls', { recursive: true });
+const rows = Array.from({ length: 1000 }, (_, i) => {
+  const t = Date.parse('2026-11-20T12:00:00Z') - (999 - i) * 3600000;
+  const p = 100 + Math.sin(i / 12) * 3;
+  return [t, String(p), String(p + 1), String(p - 1), String(p + .2), '100', t + 3599999, '0'];
+});
+async function boot(width = 390, height = 844) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  page.setDefaultTimeout(5000);
+  await page.addInitScript(() => {
+    localStorage.setItem('alfa-watchlist-migrated:v1:guest', '1');
+    window.WebSocket = class { constructor() { this.readyState = 0; queueMicrotask(() => { this.readyState = 1; this.onopen?.({}); }); } close() { this.readyState = 3; } send() {} };
+  });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith('/klines')) {
+      const end = url.searchParams.get('endTime');
+      return route.fulfill({ json: end ? rows.filter(r => r[0] <= Number(end)).slice(-1000) : rows });
+    }
+    if (url.pathname.startsWith('/api/') || url.origin !== origin) return route.fulfill({ json: { ok: true, quotes: {}, symbols: [] } });
+    return route.continue();
+  });
+  await page.goto(origin + '/alfa-charts.html?debug=1');
+  await page.waitForFunction(() => window.__alfaDebug?.history.length >= 900 && window.__alfaDebug.drawings.ready);
+  await page.evaluate(() => {
+    const w = window.__alfaDebug.watchlist;
+    w.symbols = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT'];
+    w.render();
+  });
+  return { page, context };
+}
+async function check(name, fn, width, height) {
+  if (arg('case') && !name.includes(arg('case'))) return;
+  const { page, context } = await boot(width, height);
+  try {
+    await fn(page, context);
+    await page.screenshot({ path: `.qa-reports/mobile-controls/${name.replace(/[^a-z0-9]+/g, '-')}.png` });
+    results.push({ name, result: 'PASS' });
+  }
+  catch (e) {
+    results.push({ name, result: 'FAIL', error: e.message, state: await page.evaluate(() => ({
+      symbol: document.querySelector('#symbol').value,
+      managerHidden: document.querySelector('#drawing-manager').hidden,
+      formHidden: document.querySelector('#drawing-settings').hidden,
+      selection: window.__alfaDebug.drawings.current()?.type,
+      tool: window.__alfaDebug.drawings.tool,
+      positionHidden: document.querySelector('#drawing-position-fields').hidden
+    })) });
+  }
+  finally { await context.close(); }
+}
+async function touch(context, page, x, y, dx, dy, hold = 0) {
+  const cdp = await context.newCDPSession(page);
+  const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  await send('touchStart', x, y);
+  if (hold) await page.waitForTimeout(hold);
+  for (let i = 1; i <= 6; i++) await send('touchMove', x + dx * i / 6, y + dy * i / 6);
+  await send('touchEnd', x + dx, y + dy);
+  await cdp.detach();
+}
+try {
+  await check('vertical indicator controls receive actual taps', async page => {
+    await page.evaluate(() => { const d = window.__alfaDebug; d.indicators.add('ema'); d.indicators.add('sma'); });
+    const state = await page.locator('#study-legend').evaluate(el => {
+      const chips = [...el.querySelectorAll('.study-chip')].map(c => c.getBoundingClientRect());
+      return { direction: getComputedStyle(el).flexDirection, pointer: getComputedStyle(el).pointerEvents, ys: chips.map(r => r.y) };
+    });
+    assert.equal(state.direction, 'column');
+    assert.equal(state.pointer, 'auto');
+    assert.ok(state.ys[1] > state.ys[0]);
+    await page.locator('#study-legend [data-study-settings]').first().tap();
+    await page.waitForSelector('dialog[open]');
+  });
+  await check('watchlist arrow opens scrollable list and row selects', async page => {
+    await page.tap('#mobile-watchlist-open', { timeout: 1500 });
+    assert.equal(await page.locator('.workspace').evaluate(el => el.classList.contains('no-list')), false);
+    await page.evaluate(() => {
+      const w = window.__alfaDebug.watchlist;
+      w.symbols = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT', 'AVAXUSDT',
+        'DOTUSDT', 'LTCUSDT', 'LINKUSDT', 'BCHUSDT', 'NEARUSDT', 'APTUSDT', 'ATOMUSDT', 'TRXUSDT', 'SUIUSDT', 'ARBUSDT', 'OPUSDT'];
+      w.render();
+    });
+    assert.ok(await page.locator('#watch-rows').evaluate(el => el.scrollHeight > el.clientHeight), 'full watchlist must scroll vertically');
+    await page.locator('#watch-rows').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    assert.ok(await page.locator('#watch-rows').evaluate(el => el.scrollTop > 0));
+    await page.screenshot({ path: '.qa-reports/mobile-controls/watchlist-open-scrolled.png' });
+    await page.tap('.watch-row[data-symbol="ETHUSDT"]');
+    await page.waitForFunction(() => document.querySelector('#symbol').value === 'ETHUSDT');
+    assert.equal(await page.locator('.workspace').evaluate(el => el.classList.contains('no-list')), true);
+  });
+  await check('quick pair swipe waits before committing and resets view', async (page, context) => {
+    await page.evaluate(() => window.__alfaDebug.chart.timeScale().setVisibleLogicalRange({ from: 100, to: 120 }));
+    const box = await page.locator('#mobile-market-pick').boundingBox();
+    await touch(context, page, box.x + box.width / 2, box.y + box.height / 2, 0, -40);
+    assert.equal(await page.locator('#symbol').inputValue(), 'BTCUSDT', 'release must not commit immediately');
+    await page.waitForFunction(() => document.querySelector('#symbol').value !== 'BTCUSDT');
+    await page.waitForFunction(() => window.__alfaDebug.drawings.ready && document.querySelector('#chart-loading').hidden);
+    const range = await page.evaluate(() => window.__alfaDebug.chart.timeScale().getVisibleLogicalRange());
+    assert.ok(range.to > 990 && range.to - range.from >= 60 && range.to - range.from < 100, JSON.stringify(range));
+  });
+  await check('hold exposes axis plus and alarm uses held price', async (page, context) => {
+    const b = await page.locator('#chart').boundingBox();
+    await touch(context, page, b.x + b.width * .65, b.y + b.height * .4, 0, 0, 650);
+    await page.waitForSelector('#mobile-crosshair-alarm:not([hidden])', { timeout: 1500 });
+    const held = Number(await page.locator('#mobile-crosshair-alarm').getAttribute('data-price'));
+    assert.ok(held > 0);
+    await page.tap('#mobile-crosshair-alarm');
+    await page.waitForSelector('dialog[open] #alarm-price');
+    assert.ok(Math.abs(Number(await page.locator('#alarm-price').inputValue()) - held) < .01);
+    assert.equal(await page.locator('.chart-context-menu').count(), 0);
+  });
+  await check('brush touch follows finger without chart pan', async (page, context) => {
+    await page.tap('#mobile-draw-fab-button');
+    await page.tap('#mobile-all-tools [data-group="shapes"]');
+    await page.tap('#mobile-all-tools [data-tool="brush"]');
+    await page.tap('#mobile-tools-close');
+    const b = await page.locator('#chart').boundingBox(), x = b.x + b.width * .25, y = b.y + b.height * .45;
+    await touch(context, page, x, y, 80, 55);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.length === 1);
+    const actual = await page.evaluate(() => {
+      const d = window.__alfaDebug.drawings, p = d.history.doc.drawings[0].points;
+      return { first: d.project(p[0]), last: d.project(p.at(-1)), tool: d.tool };
+    });
+    assert.ok(Math.abs(actual.first.x - (x - b.x)) < 4 && Math.abs(actual.first.y - (y - b.y)) < 4, JSON.stringify(actual));
+    assert.ok(Math.abs(actual.last.x - (x + 80 - b.x)) < 4 && Math.abs(actual.last.y - (y + 55 - b.y)) < 4);
+    assert.equal(actual.tool, 'brush');
+  });
+  await check('position touch drag creates useful box and editable settings', async (page, context) => {
+    for (const tool of ['long', 'short']) {
+      await page.evaluate(tool => window.__alfaDebug.drawings.setTool(tool), tool);
+      const b = await page.locator('#chart').boundingBox(), x = b.x + b.width * .25, y = b.y + b.height * .48;
+      await touch(context, page, x, y, 90, tool === 'long' ? 50 : -50);
+      await page.waitForFunction(tool => window.__alfaDebug.drawings.history.doc.drawings.some(d => d.type === tool), tool, { timeout: 1500 });
+      const d = await page.evaluate(() => window.__alfaDebug.drawings.current());
+      assert.ok(Math.abs(d.points[1].time - d.points[0].time) > 0);
+      assert.ok(tool === 'long' ? d.points[1].price < d.points[0].price && d.target > d.points[0].price : d.points[1].price > d.points[0].price && d.target < d.points[0].price);
+    }
+    const widthHandle = page.locator('.drawing.selected [data-handle="width"]');
+    assert.equal(await widthHandle.count(), 1, 'phone position needs a separate width handle');
+    const oldWidth = await page.evaluate(() => window.__alfaDebug.drawings.current().points[1].time);
+    const hb = await widthHandle.boundingBox();
+    await touch(context, page, hb.x + hb.width / 2, hb.y + hb.height / 2, 32, 0);
+    assert.ok(await page.evaluate(t => window.__alfaDebug.drawings.current().points[1].time > t, oldWidth));
+    await page.tap('#mobile-draw-actions [data-quick="settings"]');
+    await page.fill('#position-risk-amount', '25');
+    await page.locator('#drawing-profit-color').fill('#2962ff');
+    await page.locator('#drawing-settings button[type="submit"]').tap();
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current().riskAmount), 25);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current().positionSize), undefined, 'blank size must not override risk with zero');
+    assert.ok(await page.locator('.drawing.selected rect[fill="#2962ff"]').count() > 0, 'profit color setting must affect the box');
+    await page.fill('#position-stop', await page.locator('#position-entry').inputValue());
+    await page.tap('#drawing-close');
+    assert.equal(await page.locator('#drawing-manager').evaluate(el => el.hidden), false, 'invalid settings stay open');
+    await page.evaluate(() => window.__alfaDebug.drawings.action('lock'));
+    await page.tap('#drawing-close');
+    assert.equal(await page.locator('#drawing-manager').evaluate(el => el.hidden), true, 'read-only locked settings must still close');
+  });
+  await check('landscape mobile legend remains vertical', async page => {
+    assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
+  }, 844, 390);
+  await check('gold uses selected provider and watchlist exposes stale source time', async page => {
+    await page.route('**/api/access', async route => {
+      const body = route.request().postDataJSON();
+      const q = { price: 3600, change: .5, at: Date.now() - 900000, source: 'TradingView · OANDA:XAUUSD' };
+      await route.fulfill({ json: body.op.includes('quotes')
+        ? { ok: true, quotes: { 'OANDA:XAUUSD': q } }
+        : { ok: true, chartable: false, quote: q } });
+    });
+    await page.evaluate(() => {
+      const w = window.__alfaDebug.watchlist;
+      w.symbols = ['BTCUSDT', 'OANDA:XAUUSD']; w.render(); w.select('OANDA:XAUUSD');
+    });
+    await page.waitForFunction(() => window.__alfaDebug.history[0]?.close === 3600);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.ready), true, 'a loaded quote-only feed is ready without being labelled a live candle feed');
+    assert.match(await page.locator('.venue-tag').textContent(), /OANDA/);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.candles.data().length), 0, 'a quote-only feed must not paint synthetic OHLC candles');
+    assert.match(await page.locator('#quote-only-readout').textContent(), /3[.,]600|3600/);
+    await page.evaluate(() => {
+      const w = window.__alfaDebug.watchlist;
+      w.quotes.set('OANDA:XAUUSD', { price: 3600, change: .5, at: Date.now() - 900000, source: 'TradingView · OANDA:XAUUSD' }); w.paintQuotes();
+    });
+    assert.equal(await page.locator('[data-watch-price="OANDA:XAUUSD"]').getAttribute('data-freshness'), 'stale');
+    assert.match(await page.locator('[data-watch-price="OANDA:XAUUSD"]').getAttribute('title'), /OANDA:XAUUSD/);
+  });
+  await check('desktop remains unchanged', async page => {
+    assert.equal(await page.locator('body').evaluate(el => el.classList.contains('chart-first')), true);
+    assert.equal(await page.locator('#mobile-watchlist-open').isVisible(), false);
+  }, 1440, 900);
+  await check('embedded small panes retain compact non-intercepting legend', async page => {
+    await page.goto(origin + '/alfa-charts.html?debug=1&embed=1');
+    await page.waitForFunction(() => window.__alfaDebug?.ready);
+    const state = await page.locator('#study-legend').evaluate(el => ({
+      direction: getComputedStyle(el).flexDirection, pointer: getComputedStyle(el).pointerEvents,
+      chipHeight: el.querySelector('.study-chip')?.getBoundingClientRect().height || 0
+    }));
+    assert.equal(state.direction, 'row');
+    assert.equal(state.pointer, 'none');
+    assert.ok(state.chipHeight < 30);
+  }, 480, 520);
+} finally { await browser.close(); }
+fs.mkdirSync('.qa-reports/mobile-controls', { recursive: true });
+fs.writeFileSync('.qa-reports/mobile-controls/results.json', JSON.stringify(results, null, 2));
+console.log(JSON.stringify(results, null, 2));
+if (results.some(r => r.result === 'FAIL')) process.exitCode = 1;

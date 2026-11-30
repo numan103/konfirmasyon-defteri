@@ -67,6 +67,7 @@ $webSuites = @(
   'alfa-ui-rollout-p5'
 )
 $mobileSuites = @(
+  'alfa-mobile-controls-fixes',
   'alfa-mobile-shell',
   'alfa-econ-overlay',
   'alfa-mobile-ux-batch',

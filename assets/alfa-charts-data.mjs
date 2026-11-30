@@ -22,17 +22,17 @@ const YAHOO = {
   'CME:BTC1!': ['BTC=F', 'CME BTC', 'USD', 'Vadeli'],
   'CBOE:VIX': ['^VIX', 'VIX', 'USD', 'Endeks'],
   'BIST:XU100': ['XU100.IS', 'XU100', 'TRY', 'Endeks'],
-  'TVC:GOLD': ['GC=F', 'Altın', 'USD', 'Vadeli'],
   'TVC:DXY': ['DX-Y.NYB', 'DXY', 'USD', 'Endeks'],
   'FPMARKETS:US100': ['^NDX', 'US100', 'USD', 'Endeks'],
-  'FX:XAUUSD': ['GC=F', 'XAU/USD', 'USD', 'Vadeli yaklaşık'],
-  'FOREXCOM:XAUUSD': ['GC=F', 'XAU/USD', 'USD', 'Vadeli yaklaşık'],
   'OANDA:XAGUSD': ['SI=F', 'XAG/USD', 'USD', 'Vadeli yaklaşık'],
-  'OANDA:XAUUSD': ['GC=F', 'XAU/USD', 'USD', 'Vadeli yaklaşık'],
-  'FX_IDC:XAUTRY': ['GC=F', 'XAU/TRY', 'TRY', 'Vadeli yaklaşık'],
   'FX_IDC:XAUTRYG': ['XAU-TRY-GRAM', 'XAU/TRY gram', 'TRY', 'Türetilmiş'],
 };
 const TV_ONLY = {
+  'TVC:GOLD': 'Altın · spot',
+  'FX:XAUUSD': 'XAU/USD · spot',
+  'FOREXCOM:XAUUSD': 'XAU/USD · spot',
+  'OANDA:XAUUSD': 'XAU/USD · spot',
+  'FX_IDC:XAUTRY': 'XAU/TRY · ons',
   'CRYPTOCAP:TOTAL': 'Toplam kripto piyasası',
   'CRYPTOCAP:TOTAL2': 'Toplam kripto (BTC hariç)',
   'CRYPTOCAP:TOTAL3': 'Toplam kripto (BTC+ETH hariç)',
@@ -74,16 +74,17 @@ export function parseMarketRef(raw) {
     const label = `${base}/${quote} · ${venue} ${perp ? 'Vadeli' : 'Spot'}`;
     return descriptor(ref, venue.toLowerCase(), feedSymbol, venue, perp ? 'perp' : 'spot', label, base, quote);
   }
-  if (venue === 'CRYPTOCAP') {
+  if (TV_ONLY[ref]) {
     const label = TV_ONLY[ref];
-    if (!label) throw new Error('Desteklenmeyen kripto endeksi');
-    return descriptor(ref, 'tv', ref, venue, 'index', label + ' · Kripto Endeksi', ref, '', false);
+    const gold = /XAU|GOLD/.test(ref);
+    return descriptor(ref, 'tv', ref, venue, gold ? 'spot' : 'index',
+      `${label} · ${venue}`, gold ? 'XAU' : ref, gold ? (ref.endsWith('TRY') ? 'TRY' : 'USD') : '', false);
   }
   if (YAHOO[ref]) {
     const [feedSymbol, label, quote, marketType] = YAHOO[ref];
     const derived = marketType === 'Türetilmiş';
     return descriptor(ref, derived ? 'derived' : 'yahoo', feedSymbol, venue, derived ? 'derived' : marketType,
-      `${label} · ${venue}`, ref, quote);
+      `${label} · ${venue}`, ref, quote, !derived);
   }
   if (FX_VENUES.has(venue) && /^[A-Z]{6}$/.test(symbol)) {
     return descriptor(ref, 'yahoo', symbol + '=X', venue, 'forex', `${symbol.slice(0, 3)}/${symbol.slice(3)} · ${venue}`, symbol.slice(0, 3), symbol.slice(3));
@@ -104,6 +105,7 @@ export const FREE_REF_SEEDS = [
   'CRYPTOCAP:TOTAL', 'CRYPTOCAP:TOTAL2', 'CRYPTOCAP:TOTAL3', 'CRYPTOCAP:BTC.D', 'CRYPTOCAP:USDT.D',
   'BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'OKX:ETHUSDT.P', 'TVC:GOLD', 'BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P',
   'FX:XAUUSD', 'FPMARKETS:US100', 'OKX:SOLUSDT', 'OKX:PEPEUSDT.P', 'OKX:BNBUSDT.P',
+  'OANDA:XAUUSD', 'FX_IDC:XAUTRY',
   'BYBIT:BTCUSDT', 'BYBIT:SOLUSDT.P', 'OKX:AVAXUSDT', 'OKX:BTCUSDT', 'OKX:BTCUSDT.P',
   'OKX:ETHUSDT', 'OKX:XRPUSDT',
   'OKX:DOGEUSDT', 'OKX:AVAXUSDT.P', 'OKX:LTCUSDT.P', 'OKX:XRPUSDT.P', 'OKX:SUIUSDT.P',
@@ -266,7 +268,10 @@ function quoteFromTicker(row) {
   const price = Number(row?.lastPrice);
   if (!Number.isFinite(price) || price <= 0) return null;
   const change = Number(row?.priceChangePercent);
-  return { price, change: Number.isFinite(change) ? change : 0, at: Number(row?.closeTime) || Date.now() };
+  const rawAt = Number(row?.closeTime);
+  return { price, change: Number.isFinite(change) ? change : 0,
+    at: rawAt > 0 && Number.isFinite(rawAt) ? Math.min(Date.now(), rawAt) : null,
+    receivedAt: Date.now(), source: `BINANCE · ${row?.symbol || ''}` };
 }
 // Binance's public REST endpoints are CORS-enabled, so the browser reads those
 // quotes directly. The shared /api/access proxy cannot reliably reach Binance
@@ -274,12 +279,13 @@ function quoteFromTicker(row) {
 async function directQuotes(feedSymbols, perp, signal, fetcher) {
   const quotes = new Map(), rows = [];
   if (perp) {
-    const responses = await Promise.all(feedSymbols.map(async symbol => {
+    const responses = await Promise.allSettled(feedSymbols.map(async symbol => {
       const response = await fetcher(`https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${encodeURIComponent(symbol)}`, { signal, cache: 'no-store' });
       if (!response.ok) throw new Error('upstream_http_' + response.status);
       return response.json();
     }));
-    rows.push(...responses);
+    rows.push(...responses.filter(r => r.status === 'fulfilled').map(r => r.value));
+    if (!rows.length) throw responses.find(r => r.status === 'rejected')?.reason || new Error('upstream_empty');
   } else {
     let error = null;
     for (const origin of REST_ORIGINS) try {
@@ -313,27 +319,29 @@ export async function fetchMarketQuotes(refs, signal, fetcher = fetch, providedT
     } else if (parsed.feed === 'binance-perp') binancePerp.push({ ref, feedSymbol: parsed.feedSymbol });
     else others.push(ref);
   }
-  if (binanceSpot.size) try {
+  const jobs = [];
+  if (binanceSpot.size) jobs.push((async () => { try {
     const direct = await directQuotes([...binanceSpot.keys()], false, signal, fetcher);
     for (const [symbol, mapped] of binanceSpot) {
       const quote = direct.get(symbol);
       if (quote) for (const ref of mapped) quotes[ref] = quote;
     }
-  } catch (error) { firstError = error; }
-  if (binancePerp.length) try {
+  } catch (error) { firstError ||= error; } })());
+  if (binancePerp.length) jobs.push((async () => { try {
     const direct = await directQuotes([...new Set(binancePerp.map(item => item.feedSymbol))], true, signal, fetcher);
     for (const { ref, feedSymbol } of binancePerp) {
       const quote = direct.get(feedSymbol);
       if (quote) quotes[ref] = quote;
     }
-  } catch (error) { if (!Object.keys(quotes).length) firstError = error; }
+  } catch (error) { firstError ||= error; } })());
   const free = others.filter(isFreeQuoteRef), gated = others.filter(ref => !isFreeQuoteRef(ref));
-  if (free.length) try {
+  if (free.length) jobs.push((async () => { try {
     Object.assign(quotes, (await proxyRequest(QUOTE_FREE_OP, { refs: free }, signal, fetcher, providedToken)).quotes || {});
-  } catch (error) { if (!Object.keys(quotes).length) firstError = error; }
-  if (gated.length) try {
+  } catch (error) { firstError ||= error; } })());
+  if (gated.length) jobs.push((async () => { try {
     Object.assign(quotes, (await proxyRequest(QUOTE_OP, { refs: gated }, signal, fetcher, providedToken)).quotes || {});
-  } catch (error) { if (!Object.keys(quotes).length) firstError = error; }
+  } catch (error) { firstError ||= error; } })());
+  await Promise.all(jobs);
   if (!Object.keys(quotes).length && firstError) throw firstError;
   return quotes;
 }

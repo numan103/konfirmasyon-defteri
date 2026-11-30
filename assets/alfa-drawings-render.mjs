@@ -7,7 +7,7 @@ function el(tag, attrs, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-export function renderDrawing(d, project, width, height, selected, draft = false, showHandles = true, currentPrice) {
+export function renderDrawing(d, project, width, height, selected, draft = false, showHandles = true, currentPrice, phone = false) {
   const p = d.points.map(project);
   if (p.some(v => !v || !Number.isFinite(v.x) || !Number.isFinite(v.y))) return null;
   const g = el('g', { 'data-id': d.id, role: 'group', 'aria-label': d.type + ' çizimi', class: 'drawing' + (selected ? ' selected' : ''), opacity: draft ? .65 : 1 });
@@ -19,7 +19,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   const palette = live
     ? { loss: style.lossColor, profit: style.profitColor,
         lossPhase: stats.phase === 'loss' || stats.phase === 'stop', profitPhase: stats.phase === 'profit' || stats.phase === 'target' }
-    : { loss: '#ef6677', profit: '#26c89c', lossPhase: false, profitPhase: false };
+    : { loss: phone ? style.lossColor : '#ef6677', profit: phone ? style.profitColor : '#26c89c', lossPhase: false, profitPhase: false };
   const append = node => { g.append(node); return node; };
   function line(x1, y1, x2, y2, c = color, handle, dashOverride) {
     const useDash = dashOverride === undefined ? dash : dashOverride;
@@ -82,9 +82,9 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     }
     line(left, entryY, right, entryY, color, 'entry'); line(left, stopY, right, stopY, palette.loss, 'stop');
     line(left, targetY, right, targetY, palette.profit, 'target');
-    label(left + 4, entryY - 6, `Entry ${fmt(s.entry)} · RR 1:${s.rr.toFixed(2)}`);
-    label(left + 4, stopY + 16, `SL ${fmt(s.stop)} · Risk %${s.riskPercent.toFixed(2)}`, palette.loss);
-    label(left + 4, targetY - 6, `TP ${fmt(s.target)} · Kazanç %${s.gainPercent.toFixed(2)}`, palette.profit);
+    label(left + 4, entryY - 6, phone ? `Giriş ${fmt(s.entry)} · ${s.rr.toFixed(2)}R` : `Entry ${fmt(s.entry)} · RR 1:${s.rr.toFixed(2)}`);
+    label(left + 4, stopY + 16, phone ? `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}` : `SL ${fmt(s.stop)} · Risk %${s.riskPercent.toFixed(2)}`, palette.loss);
+    label(left + 4, targetY - 6, phone ? `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}` : `TP ${fmt(s.target)} · Kazanç %${s.gainPercent.toFixed(2)}`, palette.profit);
     if (live) label(left + 4, entryY + 16, `Anlık ${fmt(s.current)} · ${s.pl >= 0 ? '+' : ''}${fmt(s.pl)} (${s.plPercent >= 0 ? '+' : ''}${s.plPercent.toFixed(2)}%) · ${s.phase === 'target' ? 'TP' : s.phase === 'stop' ? 'SL' : s.phase === 'profit' ? 'Kâr' : s.phase === 'loss' ? 'Zarar' : 'Entry'}`,
       palette.lossPhase ? palette.loss : palette.profit);
     label(left + 4, Math.min(entryY, targetY) + 16, 'Yalnızca analiz · emir açılmaz', '#a3b0c5');
@@ -131,11 +131,12 @@ export function renderDrawing(d, project, width, height, selected, draft = false
         role: 'img', 'aria-label': 'Çizim tutamacı ' + name, class: 'drawing-handle' }));
     }
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
-    else p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
+    else if (!phone || !['long', 'short'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
     if (['long', 'short'].includes(d.type)) {
       const x = (a.x + b.x) / 2;
       handle(x, a.y, 'entry'); handle(x, b.y, 'stop');
       handle(x, project({ time: d.points[0].time, price: d.target }).y, 'target');
+      if (phone) handle(b.x, a.y, 'width');
     }
   }
   if (d.locked && selected) label(a.x + 8, a.y - 16, '🔒 Kilitli');

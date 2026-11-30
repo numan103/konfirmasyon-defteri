@@ -1,8 +1,8 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=15';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=16';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
-  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=13';
+  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=14';
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
@@ -36,7 +36,7 @@ export class ChartWatchlist {
       this.openRowMenu(row?.dataset.symbol || this.getSelected(), event.clientX, event.clientY);
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.refreshQuotes(); }, { signal: this.abort.signal });
-    this.timer = setInterval(() => { if (!document.hidden) this.refreshQuotes(); }, 60000);
+    this.timer = setInterval(() => { if (!document.hidden) this.refreshQuotes(); }, 15000);
     this.start();
   }
   key() { return watchlistKey(this.owner); }
@@ -161,7 +161,7 @@ export class ChartWatchlist {
   setActiveList(id) {
     if (!this.list(id) || id === this.doc.activeListId) return;
     this.doc.activeListId = id; this.doc.symbols = [...this.symbols];
-    this.save(); this.render(); this.openSettingsIfOpen?.();
+    this.save(); this.render(); this.openSettingsIfOpen?.(); this.refreshQuotes();
   }
   toggleStar(ref) {
     const flag = this.doc.flags[ref] ||= {};
@@ -304,44 +304,56 @@ export class ChartWatchlist {
     });
     this.paintQuotes();
   }
-  updateQuote(symbol, price) {
-    this.quotes.set(symbol, { ...this.quotes.get(symbol), price, at: Date.now() }); this.paintQuotes();
+  updateQuote(symbol, price, at = Date.now()) {
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(at) || at <= 0) return;
+    const previous = this.quotes.get(symbol);
+    if (previous?.at > at) return;
+    this.quotes.set(symbol, { ...previous, price, at, receivedAt: Date.now() }); this.paintQuotes();
   }
   paintQuotes() {
     for (const symbol of this.allSymbols()) {
       const q = this.quotes.get(symbol), price = document.querySelector(`[data-watch-price="${symbol}"]`), change = document.querySelector(`[data-watch-change="${symbol}"]`);
       if (!q || !price) continue;
       price.textContent = formatMarketPrice(q.price, this.info(symbol).precision);
-      price.title = new Date(q.at).toLocaleTimeString('tr-TR') + (Date.now() - q.at > 120000 ? ' · güncel olmayabilir' : '');
+      const knownTime = Number.isFinite(q.at) && q.at > 0;
+      const freshness = !knownTime ? 'Kaynak fiyat zamanı bilinmiyor' : Date.now() - q.at > 120000 ? 'Gecikmiş / piyasa kapalı olabilir' : 'Kaynak fiyatı güncel';
+      price.dataset.freshness = !knownTime ? 'unknown' : Date.now() - q.at > 120000 ? 'stale' : 'current';
+      price.title = [q.source || this.info(symbol).label, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
+      price.setAttribute('aria-label', `${price.textContent} · ${price.title}`);
       if (change && Number.isFinite(q.change)) { change.textContent = `${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%`; change.style.color = q.change >= 0 ? '#68bba1' : '#ef6677'; change.title = 'Son 24 saat'; }
     }
   }
   async refreshQuotes() {
-    this.quoteController?.abort();
+    if (typeof document !== 'undefined' && document.body?.classList.contains('embed-chart')) return;
     if (!this.symbols.length || this.abort.signal.aborted) return;
+    // Do not keep cancelling a slow batch every time the UI renders/adds a row.
+    if (this.quoteRefreshing && !this.quoteController?.signal.aborted) return;
+    this.quoteController?.abort();
     const owner = this.owner, symbols = [...this.allSymbols()]; this.quoteController = new AbortController();
-    const signal = AbortSignal.any([this.abort.signal, this.quoteController.signal, AbortSignal.timeout(12000)]);
-    const spot = symbols.filter(isSpotSymbol), others = symbols.filter(s => !isSpotSymbol(s));
-    if (spot.length) for (const origin of REST_ORIGINS) try {
-      const r = await fetch(origin + '/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(spot)), { cache: 'no-store', signal });
-      if (!r.ok) continue;
-      const rows = await r.json(); if (!Array.isArray(rows) || owner !== this.owner) return;
-      for (const row of rows) if (spot.includes(row.symbol) && Number.isFinite(Number(row.lastPrice)) && Number(row.lastPrice) > 0 && Number.isFinite(Number(row.priceChangePercent))) {
-        this.quotes.set(row.symbol, { price: Number(row.lastPrice), change: Number(row.priceChangePercent), at: Math.min(Date.now(), Number(row.closeTime) || 0) });
-      }
-      this.paintQuotes(); break;
-    } catch { if (signal.aborted) return; }
-    if (!others.length || owner !== this.owner || signal.aborted) return;
+    const controller = this.quoteController;
+    this.quoteRefreshing = true;
+    const signal = AbortSignal.any([this.abort.signal, this.quoteController.signal]);
     try {
-      const needsAuth = others.some(ref => !isFreeMarketRef(ref));
+      const needsAuth = symbols.some(ref => !isSpotSymbol(ref) && !isFreeMarketRef(ref));
       const token = needsAuth ? await this.getAccessToken() : '';
-      for (let i = 0; i < others.length; i += 60) {
-        const quotes = await fetchMarketQuotes(others.slice(i, i + 60), signal, fetch, token);
-        if (owner !== this.owner || signal.aborted) return;
-        for (const [ref, quote] of Object.entries(quotes)) this.quotes.set(ref, quote);
-        this.paintQuotes();
-      }
-    } catch { /* One failed venue never clears prices already on screen. */ }
+      if (owner !== this.owner || signal.aborted) return;
+      let offset = 0;
+      await Promise.all(Array.from({ length: Math.min(3, Math.ceil(symbols.length / 20)) }, async () => {
+        while (offset < symbols.length && !signal.aborted && owner === this.owner) {
+          const batch = symbols.slice(offset, offset += 20);
+          try {
+            const quotes = await fetchMarketQuotes(batch, AbortSignal.any([signal, AbortSignal.timeout(12000)]), fetch, token);
+            if (owner !== this.owner || signal.aborted) return;
+            for (const [ref, quote] of Object.entries(quotes)) {
+              const previous = this.quotes.get(ref);
+              if (Number.isFinite(quote.price) && quote.price > 0 && !(previous?.at && quote.at && previous.at > quote.at)) this.quotes.set(ref, quote);
+            }
+            this.paintQuotes();
+          } catch { /* Preserve other batches and stale values; freshness stays honest. */ }
+        }
+      }));
+    } catch { /* Token/network failure never clears the last known quotes. */ }
+    finally { if (controller === this.quoteController) this.quoteRefreshing = false; this.paintQuotes(); }
   }
   closeRowMenu() {
     document.getElementById('watch-context-menu')?.remove();
