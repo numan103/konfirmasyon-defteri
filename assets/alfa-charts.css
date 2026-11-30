@@ -843,10 +843,10 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   .mobile-draw-fab-button[aria-expanded=true]{background:#eaf0f8;color:#263449}
   .mobile-draw-actions{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:22;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:4px;border:1px solid #3a4a68;border-radius:14px;background:#141c2aee;backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;scrollbar-width:none;touch-action:manipulation}
   .mobile-draw-actions::-webkit-scrollbar{display:none}
-  .mobile-undo-redo{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(138px + env(safe-area-inset-bottom));z-index:23;display:flex;flex-direction:column;gap:6px}
-  .mobile-undo-redo button{width:42px;height:42px;display:grid;place-items:center;padding:0;border:1px solid #3a4a68;border-radius:14px;background:#141c2aee;color:#dbe6f8;box-shadow:0 8px 24px #0009;touch-action:manipulation}
-  .mobile-undo-redo button:disabled{opacity:.38}
-  .mobile-undo-redo button .ui-icon{width:18px;height:18px}
+  .mobile-undo-redo{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(58px + env(safe-area-inset-bottom));z-index:23;display:flex;flex-direction:row;gap:3px;background:transparent;border:0;padding:0}
+  .mobile-undo-redo button{width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#dbe6f8;touch-action:manipulation;opacity:.65}
+  .mobile-undo-redo button:disabled{opacity:.25}
+  .mobile-undo-redo button .ui-icon{width:14px;height:14px}
   .mobile-undo-redo[hidden]{display:none}
   body.focus-mode .mobile-draw-fab,body.focus-mode .mobile-draw-actions,body.focus-mode .mobile-draw-hint,body.focus-mode .mobile-undo-redo{display:none!important}
   .mobile-draw-actions button{flex:0 0 44px;min-width:44px;width:44px;height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 2px;border:1px solid transparent;border-radius:10px;background:transparent;color:#b8c9e8;font-size:8px;line-height:1.1;touch-action:manipulation}
@@ -860,8 +860,7 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   .mobile-draw-fab{width:44px;height:44px}
   .mobile-draw-fab-button{width:44px;height:44px;border-radius:14px}
   .mobile-draw-actions{bottom:calc(58px + env(safe-area-inset-bottom));padding:2px}
-  .mobile-undo-redo{bottom:calc(62px + env(safe-area-inset-bottom));gap:4px}
-  .mobile-undo-redo button{width:38px;height:38px}
+  .mobile-undo-redo{bottom:calc(60px + env(safe-area-inset-bottom));gap:2px}
   .mobile-draw-hint{bottom:calc(118px + env(safe-area-inset-bottom));padding:3px 8px;font-size:9px}
 }
 

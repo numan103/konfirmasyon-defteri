@@ -2705,7 +2705,10 @@ function initDrawingQuickUX() {
     undoRedo.hidden = !drawings.ready;
     const desktopUndo = $('drawing-undo'), desktopRedo = $('drawing-redo');
     if (undoButton) undoButton.disabled = !desktopUndo || desktopUndo.disabled;
-    if (redoButton) redoButton.disabled = !desktopRedo || desktopRedo.disabled;
+    if (redoButton) {
+      redoButton.disabled = !desktopRedo || desktopRedo.disabled;
+      redoButton.hidden = !desktopRedo || desktopRedo.disabled;
+    }
   }
     let text = '';
     if (drawings.tool && drawings.tool !== 'cursor') {
