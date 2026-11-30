@@ -11,7 +11,7 @@ import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=18';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=19';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
 import { MtfManager } from './alfa-mtf.mjs?v=6';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -2710,8 +2710,8 @@ function initDrawingQuickUX() {
     const canUndo = !!drawings.ready && ((drawings.history?.past?.length || 0) > 0);
     const canRedo = !!drawings.ready && ((drawings.history?.future?.length || 0) > 0);
     if (undoButton) {
-      undoButton.disabled = !canUndo;
-      undoButton.style.opacity = canUndo ? '0.85' : '0.45';
+      undoButton.disabled = false;
+      undoButton.style.opacity = '0.9';
     }
     if (redoButton) {
       redoButton.hidden = !canRedo;

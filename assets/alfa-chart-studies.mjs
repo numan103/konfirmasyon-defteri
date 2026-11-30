@@ -293,7 +293,7 @@ export class ChartStudies {
           legend.classList.toggle('legend-folded');
           this.sync();
         };
-        legend.prepend(toggle);
+        legend.append(toggle);
       }
       this.wireActive(legend);
       this.updateValues();
