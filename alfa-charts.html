@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/alfa-charts.css?v=69">
-  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=9">
+  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=10">
 </head>
 <body>
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
@@ -148,16 +148,16 @@
             <small id="mobile-swipe-count"></small>
           </div>
           <div id="price-scale-grip" class="price-scale-grip" aria-hidden="true"></div>
+          <div id="mobile-undo-redo" class="mobile-undo-redo" aria-label="Geri al ve yinele" hidden>
+            <button id="mobile-undo" type="button" aria-label="Geri al" title="Geri al (Ctrl+Z)"><span data-icon="undo"></span></button>
+            <button id="mobile-redo" type="button" aria-label="Yinele" title="Yinele (Ctrl+Shift+Z)"><span data-icon="redo"></span></button>
+          </div>
         </div>
         <div id="mobile-draw-hint" class="mobile-draw-hint" role="status" aria-live="polite" hidden></div>
         <div id="mobile-draw-fab" class="mobile-draw-fab" aria-label="Çizim araçları">
           <button id="mobile-draw-fab-button" class="mobile-draw-fab-button" type="button" aria-label="Tüm çizim araçlarını aç · sürüklemek için basılı tut" aria-expanded="false" aria-controls="mobile-tools-sheet"><span data-icon="brush"></span></button>
         </div>
         <div id="mobile-draw-actions" class="mobile-draw-actions" aria-label="Seçili çizim işlemleri" hidden></div>
-        <div id="mobile-undo-redo" class="mobile-undo-redo" aria-label="Geri al ve yinele" hidden>
-          <button id="mobile-undo" type="button" aria-label="Geri al" title="Geri al (Ctrl+Z)"><span data-icon="undo"></span></button>
-          <button id="mobile-redo" type="button" aria-label="Yinele" title="Yinele (Ctrl+Shift+Z)"><span data-icon="redo"></span></button>
-        </div>
         <div class="chart-navigation">
           <small id="drawing-help">Çizim motoru hazırlanıyor…</small>
           <div class="scale-controls"><button id="chart-timezone" type="button" aria-label="Grafik saat dilimi: UTC" title="Grafik saat dilimini değiştir">UTC</button><button id="log-scale" type="button" aria-pressed="false" title="Logaritmik/Lineer fiyat ölçeği">Log</button><button id="auto-scale" type="button" aria-pressed="true" title="Otomatik fiyat ölçeği">Oto</button></div>
