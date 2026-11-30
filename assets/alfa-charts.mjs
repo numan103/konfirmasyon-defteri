@@ -2668,6 +2668,7 @@ function initDrawingQuickUX() {
   });
   undoButton?.addEventListener('click', () => $('drawing-undo')?.click());
   redoButton?.addEventListener('click', () => $('drawing-redo')?.click());
+  let actionsKey = '';
   const renderActions = () => {
     const d = drawings.current();
     if (!d) { actions.hidden = true; return; }
