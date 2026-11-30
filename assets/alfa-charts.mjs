@@ -2639,6 +2639,7 @@ document.addEventListener('fullscreenchange', () => {
 function initDrawingQuickUX() {
   const fab = $('mobile-draw-fab'), fabButton = $('mobile-draw-fab-button');
   const actions = $('mobile-draw-actions'), hint = $('mobile-draw-hint');
+  const undoRedo = $('mobile-undo-redo'), undoButton = $('mobile-undo'), redoButton = $('mobile-redo');
   if (!fab || !fabButton || !actions || !hint) return;
   const LABELS = { brush: 'Fırça', rectangle: 'Kare', text: 'Metin', ruler: 'Ölç', ray: 'Işın', vertical: 'Dikey', arrow: 'Ok',
     horizontal: 'Yatay', trend: 'Trend', fibonacci: 'Fibonacci', long: 'Long', short: 'Short',
@@ -2665,7 +2666,8 @@ function initDrawingQuickUX() {
     if (document.body.classList.contains('tools-open')) closeMobileSheets();
     else openMobileSheet('tools-open');
   });
-  let actionsKey = '';
+  undoButton?.addEventListener('click', () => $('drawing-undo')?.click());
+  redoButton?.addEventListener('click', () => $('drawing-redo')?.click());
   const renderActions = () => {
     const d = drawings.current();
     if (!d) { actions.hidden = true; return; }
@@ -2698,6 +2700,12 @@ function initDrawingQuickUX() {
     const key = selected ? `${d.id}|${!!d.locked}|${!!d.hidden}|${!!$('drawing-undo')?.disabled}|${!!$('drawing-redo')?.disabled}` : '';
     if (key !== actionsKey) { actionsKey = key; renderActions(); }
     fabButton.setAttribute('aria-expanded', String(document.body.classList.contains('tools-open')));
+  if (undoRedo) {
+    undoRedo.hidden = !drawings.ready;
+    const desktopUndo = $('drawing-undo'), desktopRedo = $('drawing-redo');
+    if (undoButton) undoButton.disabled = !desktopUndo || desktopUndo.disabled;
+    if (redoButton) redoButton.disabled = !desktopRedo || desktopRedo.disabled;
+  }
     let text = '';
     if (drawings.tool && drawings.tool !== 'cursor') {
       const label = LABELS[drawings.tool] || drawings.tool;
