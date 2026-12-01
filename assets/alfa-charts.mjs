@@ -873,7 +873,7 @@ if (isMobile) {
     } else if (pricePan.mode === 'range') {
       const { from, to } = pricePan.range;
       const shift = (dy / Math.max(1, host.clientHeight)) * (to - from) * 0.6;
-      rightScale.setVisibleRange({ from: from - shift, to: to - shift });
+      rightScale.setVisibleRange({ from: from + shift, to: to + shift });
     }
   }, true);
   const endPricePan = event => { touches.delete(event.pointerId); pricePan = null; hideMobileDate(1400); };
