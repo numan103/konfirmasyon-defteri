@@ -2679,13 +2679,13 @@ function initDrawingQuickUX() {
     if (document.body.classList.contains('tools-open')) closeMobileSheets();
     else openMobileSheet('tools-open');
   });
-  undoButton?.addEventListener('click', () => {
+  bindMobileTap(undoButton, () => {
     try { drawings?.cancel(); if (drawings?.ready && drawings.history?.undo()) drawings.changed(); } catch {}
   });
-  redoButton?.addEventListener('click', () => {
+  bindMobileTap(redoButton, () => {
     try { drawings?.cancel(); if (drawings?.ready && drawings.history?.redo()) drawings.changed(); } catch {}
   });
-  cursorToggle?.addEventListener('click', () => {
+  bindMobileTap(cursorToggle, () => {
     try { drawings?.setTool('cursor'); syncMobileTools(); } catch {}
   });
   let actionsKey = '';
