@@ -1,5 +1,5 @@
-import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=1';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=3';
+import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=3';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=5';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;
@@ -80,10 +80,7 @@ async function load(force = false) {
     const data = await request(null, '&page=' + index + '&category=' + category + '&coin=' + encodeURIComponent(coin));
     if (!valid()) return;
     const premium = data.access !== 'results';
-    const admin = typeof SITE !== 'undefined' && !!SITE.admin && !!window.siteIsAdmin?.();
     document.body.dataset.mentorAccess = premium ? 'premium' : 'results';
-    // Kümülatif eğri giriş/kayıt yüzeyinde; premium üye ve admin işlem akışında görmez.
-    if (data.summary && !premium && !admin) { const curve = el('div', undefined, 'mentor-curve'); renderMentorCurve(curve, data.summary); root.appendChild(curve); }
     const filters = el('div', undefined, 'mentor-trades-filters');
     for (const [kind, label] of Object.entries(labels)) {
       const button = btn(label + (data.counts?.[kind] != null ? ' · ' + data.counts[kind] : ''), () => { category = kind; index = 0; load(true); });
@@ -128,7 +125,7 @@ async function load(force = false) {
     const pager = el('div', undefined, 'mentor-trades-head');
     const prev = btn('← Önceki', () => { index--; load(true); }); prev.disabled = index === 0;
     const next = btn('Sonraki →', () => { index++; load(true); }); next.disabled = !data.more;
-    pager.append(prev, el('small', 'Liste sayfası ' + (index + 1) + (premium || admin ? ' · Kümülatif eğri giriş ekranında gösterilir.' : ' · Eğri tüm aktarılan teyitli sonuçları kapsar.')), next);
+    pager.append(prev, el('small', 'Liste sayfası ' + (index + 1) + ' · Kümülatif sonuç listenin altında.'), next);
     root.appendChild(pager);
     if (typeof SITE !== 'undefined' && SITE.admin && window.siteIsAdmin?.()) {
       const controls = el('div', undefined, 'mentor-trades-admin');
@@ -153,6 +150,10 @@ async function load(force = false) {
         finally { importButton.disabled = false; }
       });
       controls.append(connect, input, importButton, feedback); root.appendChild(controls);
+    }
+    if (data.summary) {
+      const curve = el('div', undefined, 'mentor-curve mentor-trades-cumulative');
+      renderMentorCurve(curve, data.summary); root.appendChild(curve);
     }
     lastLoad = Date.now();
   } catch {

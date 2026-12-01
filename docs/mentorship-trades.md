@@ -20,6 +20,11 @@ satırlar **teyit bekliyor** görünür. Giriş, stop, yön, kâr tutarı veya p
 özeti uydurulmaz. Fotoğraftaki R OCR ile tahmin edilmez.
 Bu sürüm doğrudan ilk işleme yanıtları eşleştirir; daha karmaşık webhook yanıt
 zincirlerini otomatik olarak birleştirdiğini iddia etmez.
+Tek satırlık bir sonuç yanıt vermeden yalnızca parite adıyla gelirse, aynı
+paritenin **en yakın önceki görselli paylaşımı** (en fazla 21 gün geriye) "önce"
+grafiği olarak bağlanır. Farklı parite, daha yeni mesaj, başka sonuca bağlanmış
+grafik ve çok sembollü özet bu otomatik eşleşmenin dışındadır; bu durumlarda
+sonuç teyit beklemeye devam eder.
 
 Bir kaynak ilk-mesaj/sembol için deterministik ID + CAS kullanılır.
 Tekrar gelen teslimatlar yeni sonuç eklemez; daha yeni açık R düzeltmesi sonucu
@@ -77,23 +82,27 @@ Kalıcı sürümde ayrı kurulum anahtarı yolu yoktur; yönetim yalnızca admin
   işlem/gönderi listesinde tekrar gösterilmez. Sembol/R satırları açıklamadan
   temizlenir, gerçek açıklamalar korunur. Tek sonuçta R tek yerde görünür.
 - Premium: işlem, bias, gönderi, açıklama, kaynak ve kimlik doğrulamalı fotoğraf.
-- Kayıtlı ücretsiz: teyitli, sonuçlanmış kayıtların opak ID/sembol/R/tarih
-  allowlist'i ve iki görseli olan sonuçlar için before/after kapasite bayrağı.
-  Açık işlemler, notlar ve Telegram linkleri verilmez; görseller yalnızca
+- Kayıtlı ücretsiz: teyitli sonuçların opak ID/sembol/R/tarih allowlist'i; çift
+  görselli sonuçlarda before/after, yanıtsız tek sembollü sonuçlarda yalnızca
+  "sonra" görseli ve `needsReview` bayrağı. Bu bayraklı kayıt performans eğrisine
+  girmez. Açık işlemler, notlar ve Telegram linkleri verilmez; görseller yalnızca
   allowlist'teki sonuç ID'leri için kimlik doğrulamalı, aynı kökenli proxy ile
   gelir. Ham dosya ID'si, kaynak mesajı veya medya verisi tarayıcıya çıkmaz.
-- Giriş sayfasının sağındaki İşlemler sekmesi ve üye ana sayfasında günlük
-  kümülatif R: başlangıç 0R, tüm aktarılan teyitli sonuçlar, negatif/0R dahil.
-  Günlük kapanış eğrisidir, gün içi drawdown iddiası değildir. Kayıt sayısı ve
-  veri dönemi görünür; tam geçmiş/bağımsız doğrulanmış getiri iddia edilmez.
+- Giriş sayfasının sağındaki İşlemler sekmesi, üye ana sayfası ve Trader Ahmet
+  işlem akışının **en altı** günlük kümülatif R'yi gösterir: başlangıç 0R, tüm
+  aktarılan teyitli sonuçlar, negatif/0R dahil. Günlük kapanış eğrisidir, gün içi
+  drawdown iddiası değildir. Kayıt sayısı ve veri dönemi görünür; tam
+  geçmiş/bağımsız doğrulanmış getiri iddia edilmez. R etiketleri en fazla bir
+  ondalık gösterir; `1.001` gibi kayan nokta artıkları `+1R` olur.
 - Anonim ziyaretçi yalnızca toplu günlük eğriyi görür; sembol bazlı sonuçlar
   kayıt gerektirir. Bias ve aktif işlem ayrıntıları girişte gösterilmez.
 
 `?summary=1` anonim toplu eğri; `?results=1` kayıtlı üyeye güvenli sonuç listesi.
 Normal liste API'si premium üyeye özel akış, free üyeye güvenli sonuçlar döner.
-`?image=<id>&index=0|1` free üyede yalnızca public allowlist'teki, teyitli ve
-iki görseli olan sonuçlar için açılır; tek görselin "önce" slotu ve teyit
-bekleyen kayıtlar kapalı kalır. `PAGE_TIER.alfatrading=free` sadece sonuç
+`?image=<id>&index=0|1` free üyede yalnızca public allowlist'teki sonuçlar için
+açılır. Teyitli çiftte index 1 "önce", index 0 "sonra"dır. Yanıtsız tek görselli
+kayıtta yalnızca index 0 (sonra) açılır ve kart "teyit bekliyor" der; "önce" slotu
+kapalıdır. `PAGE_TIER.alfatrading=free` sadece sonuç
 sayfasını açar; açık işlem/bias ve ham medya sunucuda premium doğrulanmaya
 devam eder. Eski manuel tam akış free istemcide yüklenmez.
 

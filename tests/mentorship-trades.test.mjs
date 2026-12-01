@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import handler, { parseMentorResults, resultRecords, postRecords, isMentorMessage, sealTrade, openTrade, ingestMentorUpdate, parseMentorWidget, saveMentorResult, publishMentorResults } from '../lib/mentorship-trades.mjs';
-import { classifyMentorPost, cleanMentorText, mentorDescription, completedMentorResults, mentorResultSummary } from '../assets/mentor-feed-model.mjs';
+import { classifyMentorPost, cleanMentorText, mentorDescription, completedMentorResults, publicMentorResults, mentorResultSummary } from '../assets/mentor-feed-model.mjs';
+import { signedR } from '../assets/mentor-curve.mjs';
 import webhook from '../lib/telegram-webhook.mjs';
 const msg = overrides => ({
   message_id: 946, date: 1795019005, message_thread_id: 6,
@@ -58,6 +59,26 @@ test('explicit result lines support signed decimals and multiple symbols without
   assert.deepEqual(parseMentorResults('BTC +2R 0.002'), [{ coin: 'BTC', r: 2 }]);
   for (const value of ['BTC +2R hedef', 'BTC hedef 3R', 'BTC 2R', 'RR 1:3', 'BTC +2R\nBTC -1R']) assert.deepEqual(parseMentorResults(value), []);
 });
+test('R labels drop floating-point crumbs but keep real one-decimal results', () => {
+  assert.equal(signedR(1.001), '+1R');
+  assert.equal(signedR(23.001), '+23R');
+  assert.equal(signedR(-1.001), '-1R');
+  assert.equal(signedR(0.001), '0R');
+  assert.equal(signedR(2.3), '+2,3R');
+  assert.equal(signedR(2.35), '+2,4R');
+  assert.equal(signedR(-2.3), '-2,3R');
+});
+test('cumulative summary rounds to one decimal so tiny artifacts never leak into totals', () => {
+  const [base] = resultRecords(msg());
+  const summary = mentorResultSummary([
+    { ...base, id: 'art-a', r: 1.001, date: base.date },
+    { ...base, id: 'art-b', r: 2.004, date: base.date },
+    { ...base, id: 'art-c', r: -0.003, date: base.date },
+  ]);
+  assert.equal(summary.netR, 3);
+  assert.equal(summary.count, 3);
+  assert.deepEqual(summary.series.map(point => point.cumulativeR), [3]);
+});
 test('only the exact mentorship author and topic are eligible; Public and forwarded/member messages are ignored', () => {
   assert.equal(isMentorMessage(msg()), true);
   for (const changes of [
@@ -81,6 +102,60 @@ test('a multi-coin summary does not attach one coin chart to every result', () =
   const [standalone] = resultRecords(msg({ reply_to_message: undefined, photo: [{ file_id: 'standalone', file_size: 1000 }] }));
   assert.equal(standalone.needsReview, true);
 });
+test('a result that names only its pair links the nearest earlier chart of the same pair', async t => {
+  const f = fixture(t);
+  await ingestMentorUpdate({ message: msg({ message_id: 700, date: 1794000000, text: 'BTC short girdim',
+    reply_to_message: undefined, photo: [{ file_id: 'before-btc', file_size: 1000 }] }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 946, date: 1795019005, text: 'BTC +2.3R',
+    reply_to_message: undefined, photo: [{ file_id: 'after-btc', file_size: 1000 }] }) });
+  const stored = [...f.rows.values()].filter(row => row.id.startsWith('mentortrade_'))
+    .map(row => openTrade(row.id, row.data)).filter(record => record.category === 'result');
+  assert.equal(stored.length, 1);
+  assert.equal(stored[0].originalPhotoId, 'before-btc');
+  assert.equal(stored[0].photoId, 'after-btc');
+  assert.equal(stored[0].needsReview, false);
+  assert.equal(stored[0].rootId, 700);
+  assert.equal(stored[0].pairMatched, true);
+  f.verified(false);
+  const list = await f.request('member', { results: '1' });
+  assert.equal(list.data.records.find(record => record.id === stored[0].id).imageCount, 2);
+});
+
+test('pair-name fallback never crosses pairs or reuses one chart for two results', async t => {
+  const f = fixture(t);
+  await ingestMentorUpdate({ message: msg({ message_id: 710, date: 1794000000, text: 'ETH long girdim',
+    reply_to_message: undefined, photo: [{ file_id: 'before-eth', file_size: 1000 }] }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 711, date: 1794000100, text: 'BTC long girdim',
+    reply_to_message: undefined, photo: [{ file_id: 'before-btc', file_size: 1000 }] }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 946, date: 1795019005, text: 'BTC +2.3R',
+    reply_to_message: undefined, photo: [{ file_id: 'after-1', file_size: 1000 }] }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 947, date: 1795019105, text: 'BTC -1R',
+    reply_to_message: undefined, photo: [{ file_id: 'after-2', file_size: 1000 }] }) });
+  const results = [...f.rows.values()].filter(row => row.id.startsWith('mentortrade_'))
+    .map(row => openTrade(row.id, row.data)).filter(record => record.category === 'result');
+  const first = results.find(record => record.messageId === 946);
+  const second = results.find(record => record.messageId === 947);
+  assert.equal(first.originalPhotoId, 'before-btc');
+  assert.equal(first.needsReview, false);
+  assert.equal(second.originalPhotoId, '');
+  assert.equal(second.needsReview, true, 'a used chart is not attached to a second result');
+});
+
+test('a result that replies to a non-chart post is not re-linked to an older chart by name', async t => {
+  const f = fixture(t);
+  await ingestMentorUpdate({ message: msg({ message_id: 720, date: 1794000000, text: 'BTC short girdim',
+    reply_to_message: undefined, photo: [{ file_id: 'before-btc', file_size: 1000 }] }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 947, date: 1795019105, text: 'BTC +2.3R',
+    reply_to_message: { message_id: 721, date: 1794003600, from: { id: 12345, username: 'traderahmetd' },
+      text: 'Bu işlemde grafik paylaşmadım' }, photo: [{ file_id: 'after-btc', file_size: 1000 }] }) });
+  const result = [...f.rows.values()].filter(row => row.id.startsWith('mentortrade_'))
+    .map(row => openTrade(row.id, row.data)).find(record => record.category === 'result');
+  assert.equal(result.rootId, 721);
+  assert.equal(result.originalPhotoId, '');
+  assert.equal(result.needsReview, false, 'an explicit reply to the trade stays attached to that trade');
+  assert.equal(result.photoId, 'after-btc');
+});
+
 test('premium records are encrypted with row AAD and cannot be read as plaintext', t => {
   fixture(t); const [row] = resultRecords(msg()), encrypted = sealTrade(row.id, row);
   assert.ok(!JSON.stringify(encrypted).includes('BTC'));
@@ -149,10 +224,21 @@ test('free members get before/after bytes only for confirmed results with two sa
     assert.equal(image.headers['X-Content-Type-Options'], 'nosniff');
   }
   assert.equal((await f.request('member', { image: single.id, index: '1' })).status, 403);
-  const unknown = resultRecords(msg({ message_id: 949, text: 'SOL +1R', photo: [{ file_id: 'sol', file_size: 1000 }],
-    reply_to_message: { message_id: 890, from: { id: 12345, username: 'traderahmetd' }, text: 'SOL işlem' } }))[0];
+  const lone = resultRecords(msg({ message_id: 950, text: 'SOL -1R', reply_to_message: undefined,
+    photo: [{ file_id: 'lone-after', file_size: 1000 }] }))[0];
+  lone.images = [jpeg];
+  await saveMentorResult(lone);
+  await publishMentorResults();
+  const refreshed = await f.request('member', { results: '1' });
+  const lonePublic = refreshed.data.records.find(record => record.id === lone.id);
+  assert.equal(lonePublic.needsReview, true);
+  assert.equal(lonePublic.imageCount, 1);
+  assert.equal((await f.request('member', { image: lone.id, index: '0' })).status, 200);
+  assert.equal((await f.request('member', { image: lone.id, index: '1' })).status, 403);
+  const unknown = resultRecords(msg({ message_id: 949, text: 'ADA +1R', photo: [{ file_id: 'ada', file_size: 1000 }],
+    reply_to_message: { message_id: 890, from: { id: 12345, username: 'traderahmetd' }, text: 'ADA işlem' } }))[0];
   assert.equal((await f.request('member', { image: unknown.id })).status, 403);
-  assert.ok(!JSON.stringify(list.data).includes('t.me'));
+  assert.ok(!JSON.stringify(refreshed.data).includes('t.me'));
 });
 test('widget imports require exact author provenance and parse only chart images, not avatars', () => {
   const html = '<div data-post="alfakasim/946"><a class="tgme_widget_message_author_name" href="https://t.me/traderahmetd">Trader Ahmet</a>' +
@@ -214,6 +300,22 @@ test('public projections whitelist completed results and include negative and fl
   const summary = mentorResultSummary(data);
   assert.equal(summary.netR, 1.3); assert.equal(summary.wins, 1); assert.equal(summary.losses, 1); assert.equal(summary.flat, 1);
   assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.3,1.3,1.3]);
+});
+test('public feed shows a lone after photo but keeps it out of the confirmed curve', () => {
+  const [base] = resultRecords(msg());
+  const data = publicMentorResults([
+    { ...base, id: 'confirmed', r: 2.3 },
+    { ...base, id: 'after-only', r: -1, needsReview: true, singleResult: true, imageCount: 1, date: base.date + 86400 },
+    { ...base, id: 'multi-coin', r: 4, needsReview: true, singleResult: false, imageCount: 1, date: base.date + 90000 },
+    { ...base, id: 'no-photo', r: 5, needsReview: true, singleResult: true, imageCount: 0, date: base.date + 95000 },
+  ]);
+  assert.deepEqual(data.map(record => record.id), ['confirmed', 'after-only']);
+  assert.equal(data[0].needsReview, undefined);
+  assert.equal(data[1].needsReview, true);
+  assert.equal(data[1].imageCount, 1);
+  const summary = mentorResultSummary(data);
+  assert.equal(summary.count, 1); assert.equal(summary.netR, 2.3);
+  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.3]);
 });
 test('free member API responses contain no text, links, images, active trades or bias', async t => {
   const f = fixture(t);

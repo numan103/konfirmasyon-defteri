@@ -77,17 +77,51 @@ export function completedMentorResults(records) {
     .map(({ id, coin, r, date, imageCount }) => ({ id, coin, r, date,
       imageCount: Math.min(2, Math.max(0, Number(imageCount) || 0)) }));
 }
+
+// Public feed görünürlüğü: teyitli sonuçların yanı sıra, yanıtsız gelen tek
+// sembollü bir sonuç yalnızca "sonra" fotoğrafıyla yayımlanır. Böyle bir kayıt
+// `needsReview: true` taşır; kümülatif eğriye ve performans özetine girmez.
+// Çok sembollü özetler tek görseli her sembole bağlamadığı için bu yolun dışındadır.
+export function publicMentorResults(records, { projected = false } = {}) {
+  const unique = new Map();
+  for (const record of records) {
+    if (mentorCategory(record) !== 'result' || record.retracted ||
+        !Number.isFinite(record.r) || Math.abs(record.r) > 100 || !/^[A-Z][A-Z0-9]{1,14}$/.test(record.coin || '') ||
+        !Number.isFinite(record.date) || record.date <= 0) continue;
+    const imageCount = Math.min(2, Math.max(0, Number(record.imageCount) || 0));
+    const review = !!record.needsReview;
+    if (review && imageCount < 1) continue;
+    if (review && !projected && record.singleResult !== true) continue;
+    const old = unique.get(record.id);
+    if (old && (record.version || 0) < (old.version || 0)) continue;
+    const next = { id: record.id, coin: record.coin, r: record.r, date: record.date, imageCount };
+    if (review) next.needsReview = true;
+    unique.set(record.id, next);
+  }
+  return [...unique.values()].sort((a,b) => a.date - b.date || a.id.localeCompare(b.id));
+}
+// R ekranları en fazla bir ondalık gösterir. 1.001 gibi kayan nokta artıkları
+// +1R olur; gerçek 2.3 / 2.8 sonuçları korunur.
+export function roundMentorR(value) {
+  const rounded = Math.round((Number(value) || 0) * 10) / 10;
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
 export function mentorResultSummary(results) {
   const byDay = new Map(); let total = 0;
   for (const result of results) {
+    // Teyit bekleyen görseller performans eğrisine ve sayımlara katılmaz.
+    if (result.needsReview) continue;
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(result.date * 1000));
-    byDay.set(day, (byDay.get(day) || 0) + Math.round(result.r * 1000));
+    byDay.set(day, (byDay.get(day) || 0) + Math.round(roundMentorR(result.r) * 10));
   }
   const series = [...byDay].sort(([a],[b]) => a.localeCompare(b)).map(([day, delta]) => {
-    total += delta; return { day, cumulativeR: total / 1000 };
+    total += delta; return { day, cumulativeR: total / 10 };
   });
-  return { count: results.length, netR: total / 1000, wins: results.filter(r => r.r > 0).length,
-    losses: results.filter(r => r.r < 0).length, flat: results.filter(r => r.r === 0).length,
+  const confirmed = results.filter(result => !result.needsReview);
+  return { count: confirmed.length, netR: total / 10,
+    wins: confirmed.filter(r => roundMentorR(r.r) > 0).length,
+    losses: confirmed.filter(r => roundMentorR(r.r) < 0).length,
+    flat: confirmed.filter(r => roundMentorR(r.r) === 0).length,
     series, from: series[0]?.day || null, to: series.at(-1)?.day || null,
     basis: 'Aktarılan ve eşleşmesi teyitli sonuçlar · tüm kayıtlı dönem · başlangıç 0R. Eksiksiz işlem geçmişi veya bağımsız doğrulanmış getiri değildir.' };
 }

@@ -43,7 +43,8 @@ try {
   const root = page.locator('.mentor-trades');
   await root.locator('[data-mentor-trade]').first().waitFor();
   assert.equal(await root.locator('[data-mentor-trade]').count(), 3);
-  assert.equal(await root.locator('.mentor-curve-svg').count(), 0, 'premium trade feed hides the cumulative curve');
+  assert.equal(await root.locator('.mentor-trades-cumulative').count(), 1, 'premium trade feed shows the cumulative curve');
+  assert.equal(await root.evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'premium cumulative curve sits at the bottom');
   const result = root.locator('[data-mentor-trade]').first();
   assert.equal(await result.locator('.mentor-trade-text').innerText(), 'Risk azaltıldı.');
   await result.scrollIntoViewIfNeeded();
@@ -57,13 +58,42 @@ try {
   await page.evaluate(() => { SITE.tier = 'free'; AlfaMentorTrades.refreshContext(); AlfaMentorPreview.refresh(); });
   await page.waitForFunction(() => document.body.dataset.mentorAccess === 'results');
   assert.equal(await root.locator('[data-mentor-trade]').count(), 2);
-  assert.equal(await root.locator('.mentor-curve-svg').count(), 1, 'free members still see the curve in the trade feed');
+  assert.equal(await root.locator('.mentor-trades-cumulative').count(), 1, 'free members still see the curve in the trade feed');
+  assert.equal(await root.evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'free cumulative curve sits at the bottom');
   assert.equal(await root.locator('img').count(), 0);
   assert.equal(await root.locator('a[href*="t.me"]').count(), 0);
   assert.ok(!(await root.innerText()).includes('SECRET'));
   assert.equal(await root.getByRole('button', { name: /^Bias/ }).isDisabled(), true);
-  await page.setViewportSize({ width: 360, height: 900 });
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  // Home uses the same daily renderer: reproduce two separate same-day BTC results.
+  safe.splice(0, safe.length,
+    { id: 'mentortrade_' + 'e'.repeat(64), coin: 'BTC', r: 1.001, date: 1796029200 },
+    { id: 'mentortrade_' + 'f'.repeat(64), coin: 'BTC', r: 1, date: 1796029260 });
+  Object.assign(summary, { count: 2, netR: 2, wins: 2, losses: 0, flat: 0,
+    from: '2026-11-30', to: '2026-11-30', series: [{ day: '2026-11-30', cumulativeR: 2 }] });
+  await page.evaluate(() => {
+    AUTH.user = { id: 'home-rounding-fixture' }; showPage('home', true); AlfaMentorPreview.refresh();
+  });
+  const home = page.locator('#home-results-panel');
+  await home.locator('.mentor-eval-totals > strong').waitFor();
+  assert.equal(await home.locator('.mentor-eval-totals > strong').innerText(), '+2R');
+  assert.equal(await home.locator('.mentor-eval-totals > small').innerText(), 'kümülatif +2R');
+  assert.deepEqual(await home.locator('.mentor-eval-chip em').allTextContents(), ['+1R', '+1R']);
+  assert.doesNotMatch(await home.innerText(), /999R|1[.,]001R/);
+  for (const width of [390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}px ${theme}: no overflow`);
+      assert.equal(await home.locator('.mentor-eval-totals > strong').innerText(), '+2R');
+    }
+  }
+  mode = 'premium';
+  await page.evaluate(() => {
+    AUTH.user = { id: 'admin-fixture' }; SITE.admin = true; SITE.tier = 'admin'; siteIsAdmin = () => true;
+    showPage('alfatrading', true); AlfaMentorTrades.refreshContext();
+  });
+  await root.locator('.mentor-trades-admin').waitFor();
+  assert.equal(await root.evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'admin cumulative result follows admin controls too');
   await page.evaluate(() => { AUTH.user = null; AlfaMentorTrades.refreshContext(); AlfaMentorPreview.refresh(); });
   assert.equal(await root.textContent(), '');
   assert.equal(await page.locator('#lp-live-results').count(), 0, 'landing results tab removed');

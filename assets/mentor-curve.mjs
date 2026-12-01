@@ -1,6 +1,9 @@
-import { mentorResultSummary } from './mentor-feed-model.mjs?v=1';
+import { mentorResultSummary, roundMentorR } from './mentor-feed-model.mjs?v=3';
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
-export const signedR = n => (n > 0 ? '+' : '') + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 }).format(n) + 'R';
+export const signedR = n => {
+  const value = roundMentorR(n);
+  return (value > 0 ? '+' : '') + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(value) + 'R';
+};
 export function renderMentorCurve(host, summary) {
   host.replaceChildren();
   host.append(el('span', 'MENTORSHIP · SONUÇLANAN İŞLEMLER', 'mentor-trades-kicker'));
@@ -37,7 +40,7 @@ const dayKey = date => new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Istan
 const dayLabel = date => new Intl.DateTimeFormat('tr-TR', { timeZone:'Europe/Istanbul', day:'2-digit', month:'short' }).format(new Date(date * 1000));
 export function evaluationRecords(records) {
   return (Array.isArray(records) ? records : [])
-    .filter(r => r && Number.isFinite(r.date) && r.date >= EVALUATION_START &&
+    .filter(r => r && !r.needsReview && Number.isFinite(r.date) && r.date >= EVALUATION_START &&
       typeof r.coin === 'string' && /^[A-Z][A-Z0-9]{1,14}$/.test(r.coin) && Number.isFinite(r.r) && Math.abs(r.r) <= 100)
     .sort((a,b) => a.date - b.date || a.coin.localeCompare(b.coin));
 }
@@ -66,7 +69,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
     const key = dayKey(record.date);
     if (!byDay.has(key)) byDay.set(key, { day:key, date:record.date, delta:0, coins:[] });
     const group = byDay.get(key);
-    group.delta = Math.round((group.delta + record.r) * 1000);
+    group.delta += Math.round(roundMentorR(record.r) * 10);
     group.coins.push(record);
   }
   const list = el('div', undefined, 'mentor-eval-list');
@@ -81,7 +84,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
       moves.appendChild(chip);
     }
     const totals = el('div', undefined, 'mentor-eval-totals');
-    totals.append(el('strong', signedR(group.delta / 1000), group.delta >= 0 ? 'positive' : 'negative'),
+    totals.append(el('strong', signedR(group.delta / 10), group.delta >= 0 ? 'positive' : 'negative'),
       el('small', 'kümülatif ' + signedR(cumulative.get(group.day) || 0)));
     row.append(when, moves, totals); list.appendChild(row);
   }
@@ -90,9 +93,10 @@ export function renderMentorEvaluation(host, records, opts = {}) {
 }
 export function resultTeasers(host, records) {
   host.replaceChildren();
-  if (!records.length) { host.append(el('p', 'Henüz yayımlanabilir sonuç yok.')); return; }
+  const confirmed = (Array.isArray(records) ? records : []).filter(record => record && !record.needsReview);
+  if (!confirmed.length) { host.append(el('p', 'Henüz yayımlanabilir sonuç yok.')); return; }
   const list = el('div', undefined, 'mentor-results-list');
-  for (const record of records.slice(0, 8)) {
+  for (const record of confirmed.slice(0, 8)) {
     const row = el('div', undefined, 'mentor-result-row');
     row.append(el('b', record.coin), el('span', 'Sonuç'), el('strong', signedR(record.r), record.r >= 0 ? 'positive' : 'negative'),
       el('small', new Date(record.date * 1000).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })));

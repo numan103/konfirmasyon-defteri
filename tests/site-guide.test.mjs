@@ -95,7 +95,7 @@ test('tüm buton seçicileri gerçek kaynakta geçiyor', () => {
 });
 
 test('cache/build kimliği aktif sürüm için güncellendi', () => {
-  assert.ok(sw.includes("const CACHE = 'alfa-v157-polish'"));
+  assert.ok(sw.includes("const CACHE = 'alfa-v165-hint-top'"));
   assert.ok(sw.includes("const BUILD_ID = 'b218-polish'"));
   assert.ok(!sw.includes('platform-tour'));
 });

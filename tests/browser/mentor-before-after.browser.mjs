@@ -18,8 +18,13 @@ window.siteFetch = async url => {
   return new Response(new Uint8Array(${JSON.stringify([...png])}), { status: 200, headers: { 'Content-Type': 'image/png' } });
 };
 </script></head><body style="background:#0d0f18;color:#eee;margin:12px">
-<div id="host"></div>
-<script type="module">import { renderMentorBeforeAfter } from '/assets/mentor-before-after.mjs'; window.renderBeforeAfter = renderMentorBeforeAfter;</script>
+<div id="host"></div><div id="evaluation"></div>
+<script type="module">
+import { renderMentorBeforeAfter } from '/assets/mentor-before-after.mjs';
+import { renderMentorEvaluation } from '/assets/mentor-curve.mjs';
+window.renderBeforeAfter = renderMentorBeforeAfter;
+window.renderEvaluation = renderMentorEvaluation;
+</script>
 </body></html>`;
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://local').pathname;
@@ -42,22 +47,40 @@ try {
   const id = 'mentortrade_' + 'a'.repeat(64);
   await page.evaluate(recordId => window.renderBeforeAfter(document.getElementById('host'), [
     { id: recordId, coin: 'BTC', r: 2.3, date: 1795019005, imageCount: 2 },
-    { id: 'mentortrade_' + 'b'.repeat(64), coin: 'ETH', r: -1, date: 1795105405, imageCount: 1 },
+    { id: 'mentortrade_' + 'b'.repeat(64), coin: 'ETH', r: -1, date: 1795105405, imageCount: 1, needsReview: true },
   ]), id);
-  await page.waitForFunction(() => document.querySelectorAll('#host .mentor-ba-card').length === 1 &&
-    document.querySelectorAll('#host .mentor-ba img').length === 2);
+  await page.waitForFunction(() => document.querySelectorAll('#host .mentor-ba-card').length === 2 &&
+    document.querySelectorAll('#host .mentor-ba img').length === 3);
   const text = await page.locator('#host').innerText();
   assert.match(text, /ALFA TOOL · ÖNCE \/ SONRA/);
   assert.match(text, /ÖNCE · İlk grafik/);
   assert.match(text, /SONRA · Sonuç/);
+  assert.match(text, /Önce grafiği eşleşmedi · yalnızca sonuç görseli · teyit bekliyor/);
   assert.match(text, /\+2,3R/);
   assert.ok(!text.includes('Telegram'));
   assert.equal(await page.locator('#host a').count(), 0);
   const calls = await page.evaluate(() => window.imageCalls);
-  assert.equal(calls.length, 2);
-  assert.match(calls[0], /\/api\/ai\?mentorTrades=1&image=mentortrade_[a-f0-9]{64}&index=1/);
-  assert.match(calls[1], /\/api\/ai\?mentorTrades=1&image=mentortrade_[a-f0-9]{64}&index=0/);
+  assert.equal(calls.length, 3);
+  assert.match(calls[0], /\/api\/ai\?mentorTrades=1&image=mentortrade_b{64}&index=0/);
+  assert.match(calls[1], /\/api\/ai\?mentorTrades=1&image=mentortrade_a{64}&index=1/);
+  assert.match(calls[2], /\/api\/ai\?mentorTrades=1&image=mentortrade_a{64}&index=0/);
   assert.ok(calls.every(url => !url.includes('t.me')));
+  // Two distinct trades on the same day must not multiply the previous total.
+  const cases = [
+    { values: [1, -1], daily: '0R', cumulative: 'kümülatif 0R' },
+    { values: [1, 1], daily: '+2R', cumulative: 'kümülatif +2R' },
+    { values: [1, 1, -1], daily: '+1R', cumulative: 'kümülatif +1R' },
+    { values: [1.001, 1, -1], daily: '+1R', cumulative: 'kümülatif +1R' },
+    { values: [2.3, -1], daily: '+1,3R', cumulative: 'kümülatif +1,3R' },
+  ];
+  for (const sample of cases) {
+    await page.evaluate(values => window.renderEvaluation(document.getElementById('evaluation'),
+      values.map((r, i) => ({ id: 'trade-' + i, coin: 'BTC', r,
+        date: Date.parse('2026-11-30T12:00:00+03:00') / 1000 + i }))), sample.values);
+    assert.equal(await page.locator('#evaluation .mentor-eval-totals > strong').innerText(), sample.daily);
+    assert.equal(await page.locator('#evaluation .mentor-eval-totals > small').innerText(), sample.cumulative);
+    assert.doesNotMatch(await page.locator('#evaluation').innerText(), /999R|1[.,]001R/);
+  }
   await page.setViewportSize({ width: 360, height: 780 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);

@@ -9,6 +9,9 @@
 .mentor-ba-top strong { font-size: 12px; }
 .mentor-ba-top small { margin-left: auto; font-size: 10px; color: var(--text-3); }
 .mentor-ba-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.mentor-ba-pair.mentor-ba-single { grid-template-columns: minmax(0, 1fr); }
+.mentor-ba-review { margin: 0 0 8px; font-size: 10.5px; line-height: 1.45; color: var(--text-3); }
+.mentor-ba-pair.mentor-ba-single .mentor-ba-frame img { height: 190px; object-fit: contain; }
 .mentor-ba-shot { min-width: 0; margin: 0; }
 .mentor-ba-frame { display: flex; align-items: center; justify-content: center; min-height: 110px; overflow: hidden; border-radius: 8px; background: var(--bg2); }
 .mentor-ba-frame img { display: block; width: 100%; height: 140px; object-fit: cover; }
