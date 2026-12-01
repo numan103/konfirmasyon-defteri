@@ -66,13 +66,13 @@ try {
     }
   }
   await page.evaluate(() => showPage('review', true));
-  assert.equal(await page.locator('#tab-ek').getAttribute('aria-current'), 'page',
-    'moved member tools keep Extras highlighted as their navigation parent');
+  assert.equal(await page.locator('#tab-ek').isVisible(), false,
+    'Extras remains available as a legacy directory but is not in the member menu');
   await page.evaluate(() => showPage('zaman', true));
   assert.equal(await page.evaluate(() => document.body.dataset.page), 'erisim', 'moving admin tools does not grant member access');
   await page.setViewportSize({ width: 390, height: 1000 });
   await page.goto(origin + '/alfa-charts.html?debug=1');
-  await page.waitForFunction(() => window.__alfaDebug?.history.length > 0 && document.getElementById('trade-tools-menu'));
+  await page.waitForFunction(() => window.__alfaDebug?.history.length > 0 && document.getElementById('trade-tools-shortcuts'));
   assert.equal(await page.locator('dialog').count(), 0, 'unused tools do not add a duplicate dialog to existing chart controls');
   const chartInitial = await page.evaluate(() => ({
     symbol: __alfaDebug.symbol, interval: __alfaDebug.interval, drawings: __alfaDebug.drawings.history.doc,
@@ -80,11 +80,10 @@ try {
   async function open(tool, width, height = 1000) {
     await page.setViewportSize({ width, height });
     if (width <= 600 || (width <= 932 && height <= 500)) {
-      await page.locator('#mobile-menu-open').click();
-      await page.locator(`#mobile-menu-sheet [data-trade-tool="${tool}"]`).click();
+      await page.locator('#chart-trade-tools-entry').click();
+      if (tool === 'checklist') await page.locator('#chart-trade-tools').getByRole('button', { name: 'Checklist', exact: true }).click();
     } else {
-      await page.locator('#trade-tools-menu summary').click();
-      await page.locator(`#trade-tools-menu [data-trade-tool="${tool}"]`).click();
+      await page.locator(`#trade-tools-shortcuts [data-trade-tool="${tool}"]`).click();
     }
     await page.locator('#chart-trade-tools').waitFor();
   }
@@ -173,7 +172,7 @@ try {
   await page.screenshot({ path: '.qa-reports/site-simplification/failure.png' });
   console.error(JSON.stringify({ errors, state: await page.evaluate(() => ({
     connection: document.getElementById('connection')?.textContent,
-    debug: !!window.__alfaDebug, symbol: window.__alfaDebug?.symbol, tool: !!document.getElementById('trade-tools-menu'),
+    debug: !!window.__alfaDebug, symbol: window.__alfaDebug?.symbol, tool: !!document.getElementById('trade-tools-shortcuts'),
     body: document.body.className, menu: document.getElementById('mobile-menu-sheet')?.getBoundingClientRect().toJSON(),
     button: document.querySelector('#mobile-menu-sheet [data-trade-tool]')?.getBoundingClientRect().toJSON(),
   })) }));

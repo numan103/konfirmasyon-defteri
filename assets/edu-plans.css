@@ -64,7 +64,7 @@
 .eduplans-flow b { grid-row: span 2; font-size: 24px; letter-spacing: -.05em; color: var(--pc); }
 .eduplans-flow strong { font-size: 12px; }
 .eduplans-flow span { font-size: 10px; color: var(--text-3); }
-.eduplans-intro { margin-top: 0; }
+.eduplans-intro { margin-top: 24px; }
 .eduplans-grid { align-items: stretch; scroll-margin-top: 110px; }
 .eduplan-cover { position: relative; height: 118px; overflow: hidden; margin: -22px -18px 17px; border-radius: 16px 16px 0 0; background: #0b1020; }
 .eduplan-cover img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
@@ -89,19 +89,39 @@
   .eduplans-flow strong { font-size: 11px; }
   .eduplans-flow span { line-height: 1.5; }
 }
-/* Rev2: anthracite/gold, shorter hero, packages before repeated intro copy. */
-.eduplans { display: flex; flex-direction: column; }
-.eduplans-hero { padding: 18px 22px; gap: 18px; background: #191E26; border-color: #303640; }
+/* One reading order across desktop and phone; surfaces follow the active theme. */
+.eduplans { display: block; color: var(--text); }
+.eduplans-hero { padding: 18px 22px; gap: 18px; background: var(--card); border-color: var(--border); }
 .eduplans h1 { font-size: clamp(24px, 3vw, 34px); }
-.eduplans .eduplan { background: #191E26; border-color: #303640; }
+.eduplans-art img { max-height: 280px; }
+.eduplans .eduplan { background: var(--card); border-color: var(--border); }
+.eduplans .eduplan.featured { border-color: var(--pc); }
 .eduplans .btn.solid { background: #B89A64; border-color: #B89A64; color: #101318; }
+.eduplans-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 30px 0; scroll-margin-top: 110px; }
+.eduplans-rules > h2 { grid-column: 1 / -1; font-size: 22px; margin: 0 0 2px; }
+.eduplans-rule-card { min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+.eduplans-rule-card h3, .eduplans-continuation h3 { font-size: 17px; margin: 0 0 12px; }
+.eduplans-rule-card ul { padding-left: 20px; margin: 0; }
+.eduplans-rule-card li { font-size: 13px; line-height: 1.8; margin: 10px 0; color: var(--text-2); overflow-wrap: anywhere; }
+.eduplans-continuation { grid-column: 1 / -1; padding: 18px 20px; border: 1px solid var(--border); border-left: 3px solid var(--pc); border-radius: 12px; background: var(--panel-alt); }
+.eduplans-continuation p { font-size: 13px; line-height: 1.8; color: var(--text-2); margin: 0; }
+.eduplans .btn { min-height: 44px; }
+.eduplans button:focus-visible, .eduplans a:focus-visible, .eduplans summary:focus-visible { outline: 2px solid var(--pc); outline-offset: 3px; }
+html[data-theme="light"] body[data-page="eduplans"] #eduplans-root {
+  --alfa-bg: #f4f6f8; --alfa-panel: #fff; --alfa-line: #d2d9e2;
+  --alfa-text: #17212d; --alfa-text-2: #3d4b5d; --alfa-text-3: #556375;
+  --alfa-accent: #805d27; --bg: #f4f6f8; --card: #fff; --card-2: #f3f5f8;
+  --text: #17212d; --text-2: #3d4b5d; --text-3: #556375;
+  --panel-alt: #f0f3f6; --border: #d2d9e2; --pc: #805d27; --pc-soft: #805d2710;
+}
+html[data-theme="light"] body[data-page="eduplans"] #eduplans-root .btn.solid {
+  background: #805d27; border-color: #805d27; color: #fff;
+}
 @media (max-width: 680px) {
-  .eduplans-hero { order: -2; padding: 14px; gap: 12px; }
+  .eduplans-hero { padding: 14px; gap: 12px; }
   .eduplans h1 { font-size: 26px; }
-  .eduplans-grid { order: -1; }
-  .eduplans-intro { order: 0; }
-  .eduplans-flow { order: 1; }
-  .eduplans-partnership { order: 2; }
+  .eduplans-rules { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .eduplans-rule-card { padding: 16px; }
   .eduplans-art img { max-height: 180px; }
   .eduplan-cover { display: none; }
   .eduplan { padding: 12px; }

@@ -276,14 +276,14 @@ for (const [label, width, height] of VIEWPORTS) {
       primaryCount: primary.length,
     };
   });
-  assert.equal(edu.heading, 'Sadece izleme. Uygulamaya geç.', `${label}: Alfa Edu headline changed`);
+  assert.equal(edu.heading, 'Bilgiyi işlem disiplinine dönüştür.', `${label}: Alfa Edu headline changed`);
   assert.ok(edu.poster.includes('edu-apply-poster.webp'), `${label}: Peaky Blinders poster is missing`);
   assert.deepEqual(edu.prices, ['$50', '$99', '$250'], `${label}: package prices changed`);
   assert.equal(edu.primaryCount, 3, `${label}: package primary CTAs disappeared`);
   if (width <= 680) {
     assert.ok(edu.heroPad <= 20, `${label}: mobile Edu hero is still tall (${edu.heroPad}px padding)`);
     assert.ok(edu.h1Font <= 30, `${label}: mobile Edu hero title is oversized (${edu.h1Font}px)`);
-    assert.ok(edu.gridTop < edu.introTop, `${label}: package prices still appear after duplicate intro copy`);
+    assert.ok(edu.introTop < edu.gridTop, `${label}: the short comparison heading should precede prices in reading order`);
   }
 
   const partners = await page.evaluate(() => {

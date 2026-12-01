@@ -114,7 +114,6 @@ export function initChartTradeTools({ getContext, embedded = false }) {
   function open(tab, source) {
     opener = source; sync(); select(tab);
     document.getElementById('mobile-menu-close')?.click();
-    document.getElementById('trade-tools-menu')?.removeAttribute('open');
     if (!dialog.isConnected) document.body.append(dialog);
     if (!dialog.open) dialog.showModal();
   }
@@ -127,18 +126,22 @@ export function initChartTradeTools({ getContext, embedded = false }) {
     if (event.target === dialog && (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom)) dialog.close();
   });
-  const menu = el('details', null, 'workspace-menu'); menu.id = 'trade-tools-menu';
-  const summary = el('summary', 'Araçlar'); summary.setAttribute('aria-label', 'Checklist ve hesaplayıcı');
-  const popover = el('div', null, 'workspace-popover');
+  const shortcuts = el('nav', null, 'chart-trade-shortcuts'); shortcuts.id = 'trade-tools-shortcuts';
+  shortcuts.setAttribute('aria-label', 'İşlem araçları');
   for (const [tab, label] of [['checklist', 'Checklist'], ['calculator', 'Hesaplayıcı']]) {
     const desktop = button(label, event => open(tab, event.currentTarget));
-    desktop.dataset.tradeTool = tab; popover.append(desktop);
+    desktop.dataset.tradeTool = tab; shortcuts.append(desktop);
     const mobile = button(label, event => open(tab, event.currentTarget));
     mobile.dataset.tradeTool = tab;
     document.querySelector('#mobile-menu-sheet .menu-grid')?.prepend(mobile);
   }
-  menu.append(summary, popover);
-  document.querySelector('.toolbar .actions')?.prepend(menu);
+  document.querySelector('.chart-navigation')?.prepend(shortcuts);
+  const phoneEntry = button('Checklist · Hesaplayıcı', event => open('calculator', event.currentTarget));
+  phoneEntry.id = 'chart-trade-tools-entry';
+  phoneEntry.setAttribute('aria-label', 'Checklist ve hesaplayıcıyı aç');
+  phoneEntry.setAttribute('aria-controls', dialog.id);
+  phoneEntry.setAttribute('aria-haspopup', 'dialog');
+  document.body.append(phoneEntry);
   // Observe the existing symbol readout; no writes to chart/replay state.
   const readout = document.getElementById('market-picker-text');
   if (readout) new MutationObserver(sync).observe(readout, { childList: true, characterData: true, subtree: true });

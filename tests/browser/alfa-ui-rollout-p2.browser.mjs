@@ -111,7 +111,7 @@ for (const [label, width, height] of [['1440', 1440, 900], ['768', 768, 1024], [
       for (const price of ['$50', '$99', '$250']) {
         assert.ok(m.text.includes(price), `${label}/eduplans: protected price ${price} is missing`);
       }
-      assert.match(m.text, /Sadece izleme\. Uygulamaya geç\./, `${label}/eduplans: protected heading changed`);
+      assert.match(m.text, /Bilgiyi işlem disiplinine dönüştür\./, `${label}/eduplans: education headline missing`);
       assert.match(m.text, /Referanslı satın alımlardan komisyon kazanabiliriz\./, `${label}/eduplans: disclosure removed`);
       assert.match(m.posterSrc || '', /edu-apply-poster\.webp/, `${label}/eduplans: poster src changed`);
     }

@@ -20,21 +20,20 @@ if (root) {
   function render() {
     root.replaceChildren();
     const hero = el('section', undefined, 'eduplans-hero'), copy = el('div');
-    copy.append(el('span', 'ALFA EDU · ' + text('EĞİTİM PAKETLERİ', 'EDUCATION PACKAGES'), 'eduplans-kicker'),
-      el('h1', text('Sadece izleme. Uygulamaya geç.', 'Don’t just watch. Put it into practice.')),
-      el('p', text('Videoyla başla. Canlı eğitimle ilerle. İstersen birebir çalış.', 'Start with videos. Progress with live sessions. Go one-to-one if you choose.'), 'eduplans-lead'));
+    copy.append(el('span', 'ALFA EDU · ' + text('EĞİTİM', 'EDUCATION'), 'eduplans-kicker'),
+      el('h1', text('Bilgiyi işlem disiplinine dönüştür.', 'Turn knowledge into trading discipline.')),
+      el('p', text('Grafiği okumakla başla. Riskini planla, yaklaşımını geliştir. Kendi hızında videolar, canlı uygulama veya sana özel birebir eğitimle ilerle.', 'Start by reading the chart. Plan your risk and develop your approach. Learn through self-paced videos, live practice or tailored one-to-one sessions.'), 'eduplans-lead'));
     const chips = el('div', undefined, 'eduplans-chips');
     [text('∞ Ömür boyu video', '∞ Lifetime videos'), text('◉ Canlı eğitim', '◉ Live training'), text('↗ Birebir odak', '↗ Personal focus')].forEach(label => chips.appendChild(el('span', label)));
     copy.appendChild(chips);
     const actions = el('div', undefined, 'eduplans-actions');
-    const choose = el('button', text('Paketini seç · Katıl ↓', 'Choose your package · Join ↓'), 'btn solid');
+    const choose = el('button', text('Eğitimleri karşılaştır ↓', 'Compare training options ↓'), 'btn solid');
     choose.type = 'button'; choose.onclick = () => root.querySelector('.eduplans-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    actions.append(choose, link(text('Sorum var ↗', 'I have a question ↗'), 'https://t.me/traderahmetd'),
-      link(text('Mevcut derslerime git →', 'Go to my existing courses →'), '?page=egitim'));
+    actions.append(choose, link(text('Derslerime git →', 'Go to my courses →'), '?page=egitim'));
     copy.appendChild(actions);
     const art = el('figure', undefined, 'eduplans-art'), img = el('img');
     img.src = '/assets/edu-apply-poster.webp?v=1';
-    img.alt = text('ALFA EDU eğitim paketleri: sadece izleme değil uygulamaya geç; ömür boyu video, canlı eğitim ve birebir odak posterimi', 'ALFA EDU education packages: not just watching but practising; lifetime videos, live training and personal focus poster');
+    img.alt = text('ALFA EDU eğitim paketleri: video, canlı grup ve birebir eğitim seçenekleri', 'ALFA EDU education: video, live group and one-to-one training options');
     img.loading = 'eager'; img.width = 1122; img.height = 1402;
     art.appendChild(img);
     hero.append(copy, art); root.appendChild(hero);
@@ -43,7 +42,7 @@ if (root) {
       [text('Katılım yolunu seç', 'Choose how to join'), text('USDT / TRC20 veya Breakout', 'USDT / TRC20 or Breakout')],
       [text('Bilgini gönder', 'Submit your details'), text('Onayını siteden takip et', 'Track your review here')]].forEach(([title, body], i) => {
       const step = el('div'); step.append(el('b', '0' + (i + 1)), el('strong', title), el('span', body)); flow.appendChild(step);
-    }); root.appendChild(flow);
+    });
     const partner = el('section', undefined, 'eduplans-partnership');
     partner.setAttribute('aria-label', text('Breakout partnerliği', 'Breakout partnership'));
     const poster = el('img');
@@ -53,7 +52,7 @@ if (root) {
     const partnerCopy = el('div', undefined, 'eduplans-partnership-copy');
     partnerCopy.append(el('span', text('PARTNERLİK DUYURUSU', 'PARTNERSHIP ANNOUNCEMENT'), 'eduplans-kicker'),
       el('h2', 'Breakout × Trader Ahmet'),
-      el('p', text('ALFA kodunu kullan. Aldığın hesabı yaz. Onayını bekle.', 'Use ALFA. Enter your purchased account. Await review.')));
+      el('p', text('ALFA referansıyla uygun ilk hesap alımını eğitim fırsatına dönüştür. Satın almadan önce katılım koşullarını kontrol et.', 'Turn a qualifying first account purchase through ALFA into a training opportunity. Check eligibility before buying.')));
     const codeRow = el('div', undefined, 'eduplans-code');
     const code = el('code', 'ALFA'), copyCode = el('button', text('Kodu kopyala', 'Copy code'), 'btn');
     copyCode.type = 'button';
@@ -72,7 +71,7 @@ if (root) {
       el('small', text('Classic, Pro, Turbo veya başka hesap: aldığını yazabilirsin. Referans/ilk alım ve eğitim uygunluğu manuel incelenir. Otomatik erişim açılmaz.', 'Classic, Pro, Turbo or another account: enter what you purchased. Referral/first-purchase and training eligibility are manually reviewed. No automatic access.')));
     partner.append(poster, partnerCopy);
     const intro = el('div', undefined, 'eduplans-intro');
-    intro.append(el('h2', text('Üç paket. İhtiyacına göre eğitim.', 'Three packages. Training for your needs.')),
+    intro.append(el('h2', text('Nasıl öğrenmek istiyorsun?', 'How would you like to learn?')),
       el('p', text('Üst paket, önceki hakları da içerir. Videolar kalıcı; ders/grup hakları ilk dönem içindir.', 'Higher packages include previous benefits. Videos stay accessible; lessons/groups cover the initial period.')),
       el('p', text('Breakout fırsatları yalnızca bizim referansımızdan ilk kayıt ve uygun ilk hesap alımına özeldir. Başka hesap türünü yazabilirsin; uygunluğu onayda netleşir.', 'Breakout offers apply only to first-time signup through our referral and a qualifying first account purchase. You may enter other account types; eligibility is determined in review.'), 'eduplans-offer-note'));
     root.appendChild(intro);
@@ -85,7 +84,7 @@ if (root) {
       cover.append(photo, el('span', [text('Kendi hızında', 'At your pace'), text('Birlikte ilerle', 'Progress together'), text('Sana özel', 'Made for you')][index])); card.appendChild(cover);
       card.append(el('span', '0' + (index + 1), 'eduplan-level'), el('h3', text(plan.name.tr, plan.name.en)),
         el('div', '$' + plan.usd, 'eduplan-price'),
-        el('div', plan.id === 'video' ? text('Tek ödeme · kalıcı video hakkı', 'One-time · lifetime videos') : text('İlk aylık eğitim paketi', 'Initial monthly training package'), 'eduplan-period'),
+        el('div', plan.id === 'video' ? text('Tek ödeme · kalıcı video hakkı', 'One-time · lifetime videos') : text('İlk ay grup ve belirtilen ders hakları', 'First-month group access and listed lesson allowances'), 'eduplan-period'),
         el('div', text('Breakout referans hesabı: ', 'Breakout reference account: ') + text(plan.account.tr, plan.account.en), 'eduplan-account'));
       const list = el('ul');
       const benefits = [text('Ömür boyu eğitim videoları', 'Lifetime training videos'), text('İlk ay grup erişimi', 'First month of group access')];
@@ -120,7 +119,37 @@ if (root) {
       question.dataset.product = 'education'; question.dataset.plan = plan.id; question.dataset.route = 'undecided'; buttons.appendChild(question);
       card.appendChild(buttons); grid.appendChild(card);
     });
-    root.append(grid, el('p', text('Aldığın hesap farklı mı? Pro / Turbo / 1 Step dahil, gerçek hesap adını forma yaz. Eğitim paketi ve ders hakkı otomatik değişmez; uygunluğu inceleriz.', 'Purchased a different account? Enter the actual name, including Pro / Turbo / 1 Step. Training package and lesson allowances do not change automatically; eligibility is reviewed.'), 'eduplans-account-help'), partner);
+    root.appendChild(grid);
+    const rules = el('section', undefined, 'eduplans-rules'); rules.id = 'education-conditions';
+    const rulesTitle = el('h2', text('Katılım koşulları · İki ayrı yol', 'Joining conditions · Two separate routes'));
+    rulesTitle.id = 'education-conditions-title'; rules.setAttribute('aria-labelledby', rulesTitle.id);
+    rules.appendChild(rulesTitle);
+    function ruleCard(id, title, items) {
+      const card = el('article', undefined, 'eduplans-rule-card'); card.id = id;
+      card.appendChild(el('h3', title));
+      const list = el('ul'); items.forEach(item => list.appendChild(el('li', item))); card.appendChild(list);
+      return card;
+    }
+    rules.append(
+      ruleCard('education-paid-rules', text('Ücretli eğitim', 'Paid training'), [
+        EDU_PLANS.map(plan => text(plan.name.tr, plan.name.en) + ': ' + plan.usd + ' USDT').join(' · '),
+        text('Ödeme USDT / TRC20 ile yapılır. Doğru ağ, alıcı adresi ve sabit tutar başvuru ekranında gösterilir; göndermeden önce kontrol et.', 'Payment uses USDT / TRC20. Check the network, recipient address and fixed amount shown in the application before sending.'),
+        text('Ödemeden sonra TXID ve iletişim bilgilerini bildir. Ödeme manuel incelenir; form göndermek veya işlem kimliği paylaşmak erişimi otomatik açmaz.', 'After payment, submit your TXID and contact details. Payment is manually reviewed; submitting a form or transaction ID does not automatically grant access.'),
+        text('Onayla birlikte video hakkı ömür boyu, grup erişimi ilk ay içindir. Canlı ve özel ders adetleri seçtiğin eğitime bağlıdır; otomatik yenilenmez.', 'After approval, videos are available for life and group access covers the first month. Live and private lesson allowances depend on the selected training and do not renew automatically.'),
+      ]),
+      ruleCard('education-breakout-rules', text('Breakout ile eğitim', 'Training through Breakout'), [
+        text('Yalnızca bizim referansımızdan ilk kayıt ve uygun ilk hesap alımı içindir. ALFA kodunu kullan; referans ve ilk alım uygunluğunu satın almadan önce teyit et.', 'For first signup through our referral and a qualifying first account purchase only. Use ALFA and confirm referral and first-purchase eligibility before buying.'),
+        ...EDU_PLANS.map(plan => text(plan.account.tr, plan.account.en) + ' → ' + text(plan.name.tr, plan.name.en)),
+        text('100K Classic ilk alımında Personal Coaching içindeki özel ders hakkı 2 yerine toplam 4 olur; ayrı bir paket değildir.', 'On a first 100K Classic purchase, Personal Coaching includes 4 private lessons total instead of 2; this is not a separate package.'),
+        text('Hesabın tam adını ve satın alım bilgilerini bildir. Pro / Turbo / 1 Step gibi diğer hesaplarda eğitim uygunluğu ayrıca manuel onaylanır; erişim otomatik açılmaz.', 'Submit the exact account name and purchase details. Other accounts such as Pro / Turbo / 1 Step require manual eligibility approval; access is not automatic.'),
+      ]),
+    );
+    const continuation = el('div', undefined, 'eduplans-continuation');
+    continuation.append(el('h3', text('Videolar kalıcı. Grup devamı koşullu.', 'Videos stay. Continued group access has conditions.')),
+      el('p', text('İkinci aydan itibaren grupta kalmak için bizim referansımızla OKX veya Bybit’e katılıp işlemlerini orada yapman gerekir. Devam uygunluğu doğrulanır; bu şart ömür boyu video hakkını etkilemez.', 'From month two, staying in the group requires joining OKX or Bybit through our referral and carrying out your trading there. Continuing eligibility is verified; this does not affect lifetime video access.')));
+    rules.appendChild(continuation);
+    root.append(flow, rules, partner);
+    partnerCopy.appendChild(el('small', text('Breakout’un işlem, değerlendirme ve ödeme kuralları firmaya aittir. Hesap türüne göre güncel kuralları satın almadan önce Breakout’un kendi sitesinden kontrol et.', 'Breakout sets its own trading, evaluation and payout rules. Before buying, check the current rules for the selected account on Breakout’s own website.')));
     root.appendChild(el('h2', text('Merak edilenler · Kısa cevaplar', 'Quick answers'), 'eduplans-faq-title'));
     const terms = el('div', undefined, 'eduplans-terms');
     const notes = [

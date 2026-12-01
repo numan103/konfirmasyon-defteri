@@ -40,7 +40,7 @@ try {
   assert.equal(await page.locator('#tab-alfacharts').evaluate(el => el.parentElement.classList.contains('nav-links')), true,
     'Charts is a direct primary link, not a one-item Trader dropdown');
   assert.equal(await page.locator('#tab-edustudio').isVisible(), false);
-  assert.equal(await page.locator('#tab-ek').isVisible(), true, 'Extras directory is accessible; its protected tools remain gated');
+  assert.equal(await page.locator('#tab-ek').isVisible(), false, 'Extras does not clutter non-admin navigation');
   assert.equal(await page.evaluate(() => siteIsAdmin()), false);
   assert.equal(await page.evaluate(() => siteCanOpen('trading')), false);
   await page.evaluate(() => { AUTH.user = { id: 'fixture-other', email: 'other@example.test' }; applyTierUi(); });

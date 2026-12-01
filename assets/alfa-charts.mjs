@@ -30,7 +30,7 @@ import { ResearchPanel } from './alfa-research.mjs?v=7';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=5';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
-import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=1';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';

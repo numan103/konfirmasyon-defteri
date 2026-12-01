@@ -12,9 +12,10 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 134, 'alfa-charts-mobile.css': 16,
-    'alfa-chart-trade-tools.css': 1 },
+  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 135, 'alfa-charts-mobile.css': 16,
+    'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {
+    'alfa-chart-trade-tools.mjs': 2,
     'alfa-charts-data.mjs': 16,
     'alfa-drawings.mjs': 25,
     'alfa-charts-mobile.mjs': 1,

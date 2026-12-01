@@ -188,16 +188,15 @@ async function probeNav(page) {
     };
   });
 }
-for (const [view, isAdmin, minLinks] of [['admin', true, 12], ['guest', false, 10]]) {
+for (const [view, isAdmin, minLinks] of [['admin', true, 12], ['guest', false, 7]]) {
   const { context, page, errors } = await open(768, 1024, isAdmin);
   const nav = await probeNav(page);
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
   assert.equal(nav.retired, 0, 'secondary modules no longer inflate the primary navigation');
   assert.deepEqual(nav.broken, [], `768/${view}: unreachable nav links ${JSON.stringify(nav.broken)}`);
-  // The Yönetim dropdown stays reachable for guests so "Borsanı Bağla" remains available;
-  // only the admin-only links inside it may change with the role.
-  assert.equal(nav.adminVisible, true, `768/${view}: admin menu visibility is wrong ${JSON.stringify(nav)}`);
-  assert.deepEqual(nav.adminLinks, isAdmin ? ['', '', ''] : ['none', '', 'none'], `768/${view}: admin dropdown access rules changed`);
+  // Access enrollment remains available from the banner, not an admin-labelled menu.
+  assert.equal(nav.adminVisible, isAdmin, `768/${view}: admin menu visibility is wrong ${JSON.stringify(nav)}`);
+  assert.deepEqual(nav.adminLinks, isAdmin ? ['', '', ''] : ['none', 'none', 'none'], `768/${view}: admin dropdown access rules changed`);
   // Admins see İçerik Stüdyosu instead of the public packages link; visitors must see it.
   assert.equal(nav.eduplansVisible, !isAdmin, `768/${view}: edu packages link visibility is wrong`);
   assert.deepEqual(errors, [], `768/${view}: page errors ${errors}`);

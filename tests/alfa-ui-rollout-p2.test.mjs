@@ -48,7 +48,7 @@ test('phase 2: protected prices, disclosure and poster copy stay intact', () => 
   for (const price of [50, 99, 250]) {
     assert.ok(model.includes(`usd: ${price}`), `education price $${price} changed`);
   }
-  assert.match(plans, /Sadece izleme\. Uygulamaya geç\./);
+  assert.match(plans, /Bilgiyi işlem disiplinine dönüştür\./);
   assert.match(plans, /edu-apply-poster\.webp/);
   assert.match(plans, /Referanslı satın alımlardan komisyon kazanabiliriz\./);
 });
