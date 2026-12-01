@@ -95,6 +95,39 @@ kanalına girişler var. Bu değişiklik koşulların sunumudur; yeni otomatik
 borsa hacim izleyicisi, üyelik migration'ı veya production onay yazımı yok.
 Mevcut hesap izinleri topluca değiştirilmedi.
 
+## Takip: 100/350 paket farkı
+
+Finding: İki paket kartı aynı ağırlıkta görünüyor ve $350'nin $100'e göre ne
+eklediği tek bakışta okunamıyordu.
+Surface: shared
+Root cause: Kartlarda yalnız üç kısa madde vardı; "mentorship içeriği" ile
+"birebir ders" farkı ortak bir tabloda karşılaştırılmıyordu.
+Regression test: `education-simple.browser.mjs` ve `edu-plans.browser.mjs`
+önce FAIL; kart içerik listeleri, "Neler dahil?", 6 satırlık karşılaştırma ve
+dil değişimi doğrulanıyor.
+Fix: `assets/edu-plans.mjs`, `assets/edu-simple.css`, `index.html`.
+- Her kartta program türü etiketi, kime uygun olduğu ve dört maddelik
+  **Neler dahil?** listesi var.
+- Coaching'in ilk maddesi **Mentorship içeriğinin tamamı**; ardından 3 ay
+  boyunca haftada 2 birebir ders, kişisel strateji/risk/psikoloji çalışması ve
+  kendi işlemlerinin değerlendirilmesi geliyor.
+- Mentorship'ta 1 ay boyunca 4 canlı grup dersi ve işlem grubu var; birebir
+  ders yok.
+- `#education-paid` altında **Fark tek bakışta** tablosu: video, birebir ders,
+  kişisel işlem değerlendirmesi, süre, minimum hesap ve odak. Mobilde satırlar
+  yığılıyor, yatay taşma yok.
+- Ana sayfa mini kartında coaching **Mentorship’ın tamamı + 3 ay · haftada 2
+  birebir ders** olarak ayrışıyor.
+- Yeni ders sayısı veya kazanç garantisi uydurulmadı; süre/adetler mevcut
+  25K/50K, 1 ay/4 ders ve 3 ay×2 ders sözleşmesinden türetildi.
+- Sürüm anahtarları: `edu-plans.mjs?v=13`, `edu-simple.css?v=3`.
+
+Doğrulama: unit **1367/1367 PASS**; `education-simple`,
+`edu-plans`, `member-education`, `alfa-ui-f0`, `alfa-ui-rollout-p2`,
+`alfa-ui-refactor-v2`, `alfa-ui-rollout-p5`, `content-workspace` ve
+`education-crm` browser testleri PASS. Bu takip yayımlanmadı; açık onay
+bekliyor.
+
 ## Verification
 
 - `node --test tests/*.test.mjs`: **1367/1367 PASS**;

@@ -50,7 +50,21 @@ try {
       assert.equal(await page.locator('.edu-toc a').count(), 5);
       assert.equal(await page.locator('.edu-curriculum-grid article').count(), 7);
       assert.equal(await page.locator('[data-free-course]').count(), 4);
-      assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Haftada 2.*3 aylık/s);
+      assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /3 ay boyunca haftada 2 birebir ders/);
+      const mentorshipText = await page.locator('article[data-plan="mentorship"]').innerText();
+      const coachingText = await page.locator('article[data-plan="coaching"]').innerText();
+      assert.match(mentorshipText, /NELER DAHİL\?/);
+      assert.match(mentorshipText, /1 ay boyunca 4 canlı grup dersi/);
+      assert.match(mentorshipText, /İşlem grubuna katılım/);
+      assert.doesNotMatch(mentorshipText, /Haftada 2/);
+      assert.match(coachingText, /Mentorship içeriğinin tamamı/);
+      assert.match(coachingText, /haftada 2 birebir ders/);
+      assert.equal(await page.locator('.edu-compare tbody tr').count(), 6);
+      const compareText = await page.locator('.edu-compare').innerText();
+      assert.match(compareText, /Birebir ders/);
+      assert.match(compareText, /25K\+/);
+      assert.match(compareText, /50K\+/);
+      assert.match(compareText, /Fark tek bakışta/);
       assert.doesNotMatch(await page.locator('#eduplans-root').innerText(), /746\.58|50 USDT|99 USDT|250 USDT|toplam 4/);
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme);
@@ -85,6 +99,7 @@ try {
   assert.match(await page.locator('#edu-grid').innerText(), /Teknik Analiz/);
   await page.evaluate(() => showPage('home', true));
   assert.match(await page.locator('#home-education-entry').innerText(), /100.*25K.*350.*50K/s);
+  assert.match(await page.locator('#home-education-entry').innerText(), /Mentorship’ın tamamı.*3 ay/s);
   assert.match(await page.locator('#home-trading-conditions').innerText(), /400\.000 USD.*10K.*Breakout.*Propr/s);
   assert.equal(await page.locator('.site-partners-footer [data-partner="propr"]').first().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   await page.screenshot({ path: '.qa-reports/education-simple/home.png', fullPage: true });

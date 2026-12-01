@@ -75,7 +75,7 @@ test('eski hero posteri yerine okunabilir içindekiler ve küçük partner görs
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=8/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=12/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=13/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');

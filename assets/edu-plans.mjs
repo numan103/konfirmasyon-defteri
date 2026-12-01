@@ -67,15 +67,19 @@ function renderEducation() {
   curriculum.appendChild(subjects); root.appendChild(curriculum);
 
   const paid = section('education-paid', text('Birlikte ilerlemek için iki seçenek', 'Two ways to learn together'));
+  paid.appendChild(el('p', text('İkisi de aynı video programını içerir. Fark, birebir çalışma ve süredir.', 'Both include the same video programme. The difference is one-to-one work and duration.')));
   const grid = el('div', undefined, 'eduplans-grid');
   EDU_OFFERS.forEach(plan => {
     const coaching = plan.id === 'coaching';
     const card = el('article', undefined, 'eduplan' + (coaching ? ' featured' : '')); card.dataset.plan = plan.id;
-    card.append(el('h3', text(plan.name.tr, plan.name.en)), el('div', '$' + plan.usd, 'eduplan-price'),
-      el('p', text('veya ', 'or ') + (plan.minimumAccount / 1000) + text('K+ Breakout / Propr hesabı', 'K+ Breakout / Propr account'), 'eduplan-account'));
+    card.append(el('span', text(coaching ? 'Birebir program' : 'Grup programı', coaching ? 'One-to-one' : 'Group programme'), 'eduplan-tag'),
+      el('h3', text(plan.name.tr, plan.name.en)), el('div', '$' + plan.usd, 'eduplan-price'),
+      el('p', text('veya ', 'or ') + (plan.minimumAccount / 1000) + text('K+ Breakout / Propr hesabı', 'K+ Breakout / Propr account'), 'eduplan-account'),
+      el('p', text(coaching ? 'Kendi işlemleri üzerinden birebir geri bildirim isteyenler için.' : 'Düzenli grup ritmi ve toplulukla birlikte ilerlemek isteyenler için.', coaching ? 'For traders who want one-to-one feedback on their own trades.' : 'For traders who want a steady group rhythm and community.'), 'eduplan-audience'),
+      el('h4', text('Neler dahil?', 'What is included?')));
     const benefits = coaching
-      ? [text('1–1 · Haftada 2 özel ders', '1–1 · Two private lessons per week'), text('3 aylık kişisel gelişim süreci', 'A three-month personal development process'), text('Strateji, risk, psikoloji ve işlem değerlendirmesi', 'Strategy, risk, psychology and trade review')]
-      : [text('Video eğitim + mentorship', 'Video training + mentorship'), text('Canlı uygulama, analiz ve soru-cevap', 'Live practice, analysis and Q&A'), text('İşlem grubuna katılım', 'Trading group participation')];
+      ? [text('Mentorship içeriğinin tamamı', 'Everything in Mentorship'), text('3 ay boyunca haftada 2 birebir ders', 'Two private lessons weekly for three months'), text('Kişisel strateji, risk ve psikoloji çalışması', 'Personal strategy, risk and psychology work'), text('Kendi işlemlerinin birebir değerlendirilmesi', 'One-to-one review of your own trades')]
+      : [text('Tam video eğitim programı', 'The full video programme'), text('1 ay boyunca 4 canlı grup dersi', 'Four live group sessions over one month'), text('Canlı analiz, uygulama ve soru-cevap', 'Live analysis, practice and Q&A'), text('İşlem grubuna katılım', 'Trading group participation')];
     const list = el('ul'); benefits.forEach(benefit => list.appendChild(el('li', benefit))); card.appendChild(list);
     if (coaching) card.appendChild(el('small', text('3 takvim ayı boyunca haftada 2 ders; görüşme günleri birlikte planlanır. Sabit bir toplam ders sayısı varsayılmaz.', 'Two sessions weekly over three calendar months; session dates are agreed together. No fixed total is assumed.')));
     const buttons = el('div', undefined, 'eduplan-buttons');
@@ -87,7 +91,31 @@ function renderEducation() {
     }
     card.appendChild(buttons); grid.appendChild(card);
   });
-  paid.appendChild(grid); root.appendChild(paid);
+  paid.appendChild(grid);
+  const compare = el('div', undefined, 'edu-compare');
+  compare.appendChild(el('h3', text('Fark tek bakışta', 'The difference at a glance')));
+  const table = el('table');
+  table.appendChild(el('caption', text('Mentorship ve Coaching karşılaştırması', 'Mentorship and Coaching comparison'), 'sr-only'));
+  const thead = el('thead'), headRow = el('tr');
+  headRow.append(el('th', ''), el('th', 'Mentorship · $100'), el('th', 'Coaching · $350'));
+  thead.appendChild(headRow); table.appendChild(thead);
+  const tbody = el('tbody');
+  for (const [row, a, b] of [
+    [text('Video eğitim', 'Video programme'), text('Dahil', 'Included'), text('Dahil', 'Included')],
+    [text('Birebir ders', 'One-to-one lessons'), text('Yok', 'None'), text('Haftada 2 · 3 ay', '2 weekly · 3 months')],
+    [text('Kişisel işlem değerlendirmesi', 'Personal trade review'), text('Yok', 'None'), text('Dahil', 'Included')],
+    [text('Program süresi', 'Programme length'), text('1 ay', '1 month'), text('3 ay', '3 months')],
+    [text('Minimum hesap', 'Minimum account'), '25K+', '50K+'],
+    [text('Odak', 'Focus'), text('Grup ritmi ve temel uygulama', 'Group rhythm and core practice'), text('Kişisel plan ve birebir geri bildirim', 'Personal plan and one-to-one feedback')],
+  ]) {
+    const tr = el('tr');
+    const th = el('th', row); th.scope = 'row';
+    const first = el('td', a); first.dataset.label = 'Mentorship';
+    const second = el('td', b); second.dataset.label = 'Coaching';
+    tr.append(th, first, second); tbody.appendChild(tr);
+  }
+  table.appendChild(tbody); compare.appendChild(table); paid.appendChild(compare);
+  root.appendChild(paid);
 
   const partners = section('education-partners', text('Partner hesabıyla katılım', 'Join with a partner account'), 'edu-partner-cards');
   const partnerGrid = el('div', undefined, 'edu-partner-grid');
@@ -119,7 +147,7 @@ function renderHome() {
   for (const plan of EDU_OFFERS) {
     const card = el('article'); card.append(el('h3', text(plan.name.tr, plan.name.en)),
       el('p', '$' + plan.usd + text(' veya ', ' or ') + plan.minimumAccount / 1000 + 'K+ Breakout / Propr'),
-      el('small', plan.id === 'coaching' ? text('3 ay · haftada 2 birebir ders', '3 months · 2 private lessons weekly') : text('Video + canlı çalışma + işlem grubu', 'Video + live practice + trading group')));
+      el('small', plan.id === 'coaching' ? text('Mentorship’ın tamamı + 3 ay · haftada 2 birebir ders', 'All of Mentorship + 3 months · 2 private lessons weekly') : text('Video + 1 ay canlı grup + işlem grubu', 'Video + 1 month live group + trading group')));
     grid.appendChild(card);
   }
   const channel = el('article'); channel.id = 'home-trading-conditions';
