@@ -19,7 +19,7 @@
     border:0;border-radius:6px;background:transparent;color:#f2f6ff;
     font-size:10px;font-variant-numeric:tabular-nums;touch-action:manipulation;opacity:.9;
   }
-  body.mobile-shell:not(.embed-chart) #study-legend-toggle .ui-icon {width:10px;height:10px}
+  body.mobile-shell:not(.embed-chart) #study-legend-toggle .ui-icon {width:12px;height:12px;stroke-width:2.2px}
   body.mobile-light.mobile-shell:not(.embed-chart) #study-legend-toggle {color:#263449}
   body.mobile-light.mobile-shell:not(.embed-chart) .mobile-undo-redo button {color:#263449}
   body.mobile-shell:not(.embed-chart) #study-legend .study-chip-head {min-width:0;flex:1}
