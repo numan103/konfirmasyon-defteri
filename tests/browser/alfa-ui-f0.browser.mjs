@@ -148,6 +148,7 @@ async function probeNav(page) {
     const broken = [];
     let total = 0;
     const check = el => {
+      if (el?.id === 'tab-portfoy-mine') return; // Deliberately retired; asserted hidden separately.
       if (!el || !el.isConnected || el.hidden || el.style.display === 'none' || el.closest('[hidden]')) return;
       total++;
       el.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -188,10 +189,11 @@ async function probeNav(page) {
     };
   });
 }
-// Ek is owner-only; a generic admin now has one fewer navigation item.
-for (const [view, isAdmin, minLinks] of [['admin', true, 11], ['guest', false, 7]]) {
+// Ek is owner-only and Portföyüm is retired: neither is a generic-admin navigation target.
+for (const [view, isAdmin, minLinks] of [['admin', true, 10], ['guest', false, 6]]) {
   const { context, page, errors } = await open(768, 1024, isAdmin);
   const nav = await probeNav(page);
+  assert.equal(await page.locator('#tab-portfoy-mine').evaluate(el => getComputedStyle(el).display), 'none', 'retired personal portfolio stays hidden');
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
   assert.equal(nav.retired, 0, 'secondary modules no longer inflate the primary navigation');
   assert.deepEqual(nav.broken, [], `768/${view}: unreachable nav links ${JSON.stringify(nav.broken)}`);

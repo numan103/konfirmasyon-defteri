@@ -61,9 +61,14 @@ Telegram gönderimi veya bias workflow aktivasyonu yapılmadı.
 - `git diff --check`: PASS; yalnız Windows LF/CRLF uyarıları.
 
 Genel nightly'nin ilk turu 44/51 idi; eski Ek fixture'ları güncellendi.
-İkinci tam tur yayın sırasında henüz tamamlanmamıştı; görülen ara sonuçlarda
-workspace, site-feature-gating ve charts-feature-nav PASS.
-Sonuç gelmeden genel QA yeşil ilan edilmedi. Önceden bilinen iki mobil hata
+İkinci tam tur yayın sırasında henüz tamamlanmamıştı; sonradan **48/51 PASS,
+fail=3, retried=0** olarak tamamlandı (`.qa-reports/all-20261201-201436`).
+Workspace, site-feature-gating ve charts-feature-nav PASS. Ek hata `alfa-ui-f0`
+fixture'ının emekli Portföyüm bağlantısını tıklanabilir beklemesiydi.
+Test, bağlantının CSS ile gizli olduğunu ayrıca doğrulayacak şekilde
+güncellendi; bağımsız F0 turu tüm kontrollerde PASS. Bu takipte ürün kodu
+değişmedi ve yeniden deploy yapılmadı. Son tam nightly hâlâ 48/51 olarak raporlanır.
+Genel QA yeşil ilan edilmedi. Önceden bilinen iki mobil hata
 (44px hedef ve eksik undo) ve genel **BLOCKED / NO-GO** gate korunur.
 Bu yayın yalnız kullanıcının açık release isteğiyle yapılmıştır.
 Production-smoke wrapper çalıştırılmadı.

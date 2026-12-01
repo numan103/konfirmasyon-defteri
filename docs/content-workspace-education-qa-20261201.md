@@ -87,7 +87,14 @@ onaylanır. Gönderilen partner görseli yerel dosya olarak kullanıldı.
   alfa-ui-rollout-p3. Yeni owner-only sözleşmesine göre güncellendiler;
   test atılmadı. `alfa-workspace` ayrıca satır 619'da 10 saniye zaman aşımı verdi.
   Önceden bilinen iki mobil hata: 44px hedef ve eksik undo.
-- Fixture düzeltmeleri sonrası tam nightly yeniden başlatıldı; sonucu bekleniyor.
+- Fixture düzeltmeleri sonrası tam nightly: **48/51 PASS, fail=3, retried=0**;
+  `.qa-reports/all-20261201-201436`. Workspace zaman aşımı tekrar etmedi.
+  İki bilinen mobil hataya ek olarak `alfa-ui-f0`, CSS ile emekliye ayrılan
+  `tab-portfoy-mine` bağlantısını hâlâ erişilebilir hedef sayıyordu.
+  Bu hedef görünürlük sayımından çıkarıldı ve ayrıca computed `display:none`
+  olması açıkça doğrulandı. Son bağımsız `alfa-ui-f0.browser.mjs` turu
+  **PASS** (390/768/1024/1440, tablet admin/guest); ürün kodu değiştirilmedi.
+  Tüm nightly'nin 49/51 geçtiği iddia edilmez: son tam tur 48/51'dir.
   Bir başlatma 1 saniyelik background timeout nedeniyle test sonucu üretmeden
   durdu; normal süre limitiyle yeniden başlatıldı.
 - `git diff --check`: PASS (yalnız Windows LF/CRLF uyarıları).
