@@ -113,7 +113,9 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
 
   for (const [file, copy] of standalonePages) {
     const s = await newPage(width, height);
-    await s.page.goto(origin + '/' + file, { waitUntil: 'domcontentloaded' });
+    // The rollout stylesheet overrides the inline legacy tokens, so wait for it
+    // to apply instead of sampling computed colours during a slow stylesheet fetch.
+    await s.page.goto(origin + '/' + file, { waitUntil: 'load' });
     await s.page.waitForTimeout(70);
     const m = await s.page.evaluate(() => {
       const body = getComputedStyle(document.body);
