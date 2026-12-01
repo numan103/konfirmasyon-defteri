@@ -48,6 +48,11 @@ Production smoke wrapper çalıştırılmadı.
 ## Verification
 
 - Unit: **1367/1367 PASS**.
+- Yayın sonrası tam nightly: **49/51 PASS, fail=2, retried=2**
+  (`.qa-reports/all-20261201-221253`). Kalan iki hata önceden bilinen mobil
+  hatalardır: `alfa-mobile-controls-fixes` (44px hedef) ve
+  `alfa-drawing-experience` (eksik `undo`). Bu yayında bu iki davranış
+  değiştirilmedi.
 - Yerel browser (yayın öncesi): `education-simple`, `edu-plans`,
   `member-education`, `alfa-ui-f0`, `alfa-ui-rollout-p2`,
   `alfa-ui-rollout-p5`, `alfa-ui-refactor-v2`, `content-workspace`,
@@ -76,8 +81,8 @@ Production smoke wrapper çalıştırılmadı.
 
 - Değişiklik eğitim içeriği ve CSS ile sınırlı; auth, ödeme ve erişim
   mantığına dokunulmadı.
-- Ortak `index.html` sürüm anahtarları değişti; diğer sayfalar tüm nightly ile
-  ayrıca doğrulanır.
+- Ortak `index.html` sürüm anahtarları değişti; tam nightly ile diğer
+  sayfalar da doğrulandı (49/51, kalan iki hata bilinen mobil hatalar).
 - Coaching seans günleri manuel planlanır; yeni takvim otomasyonu yoktur.
 - Genel release gate **BLOCKED / NO-GO** kalır; iki bilinen mobil hata
   (`alfa-mobile-controls-fixes` 44px, `alfa-drawing-experience` eksik undo)
