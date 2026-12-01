@@ -1,6 +1,9 @@
 # İçerik Stüdyosu / eğitim / ölçüm düzenlemesi
 
-Durum: Yerel değişiklik; commit, push, staging veya production deploy yapılmadı.
+Durum: Kullanıcının sonraki “tamam yayına al” onayıyla production'a yayımlandı.
+Kaynak `3dc2f49`; deployment `df7eeaf3-07aa-48d5-b639-db778dd93e92`.
+Push/merge veya staging deploy yapılmadı.
+Yayın/rollback kaydı: `docs/content-workspace-production-release-20261201.md`.
 Charts Checklist/Hesaplayıcı dosyaları değiştirilmedi. Genel release gate
 `BLOCKED / NO-GO` olarak kaldı. Gerçek hesap, ödeme veya production yazımı yok.
 
@@ -94,4 +97,4 @@ onaylanır. Gönderilen partner görseli yerel dosya olarak kullanıldı.
 Risk: Ortak site kabuğu, eğitim erişim projeksiyonu ve ölçüm backend'i iki
 yüzeyi etkiler. Telefon Charts/touch kodu değiştirilmedi. Ek UI/rota kısıtı
 çocuk modüllerin backend yetkilendirmesinin yerine geçmez; mevcut izinleri
-korunur. Tam QA yeşil ilan edilmedi; canlıya yayın yapılmadı.
+korunur. Tam QA yeşil ilan edilmedi; yayın yalnız açık kullanıcı onayıyla yapıldı.
