@@ -841,10 +841,11 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   .mobile-draw-fab-button{width:56px;height:56px;display:grid;place-items:center;padding:0;border:0;border-radius:18px;background:#fffffff5;color:#2d394d;box-shadow:none;cursor:grab;touch-action:none}
   .mobile-draw-fab-button .ui-icon{width:23px;height:23px}
   .mobile-draw-fab-button[aria-expanded=true]{background:#eaf0f8;color:#263449}
-  .mobile-draw-actions{position:absolute;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));z-index:22;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:4px;border:1px solid #3a4a68;border-radius:14px;background:#141c2aee;backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;scrollbar-width:none;touch-action:manipulation}
+  .mobile-draw-actions{position:absolute;z-index:22;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:4px;border:1px solid #3a4a68;border-radius:14px;background:#141c2aee;backdrop-filter:blur(10px);box-shadow:0 8px 28px #0009;scrollbar-width:none;touch-action:manipulation;max-width:calc(100% - 24px)}
   .mobile-draw-actions::-webkit-scrollbar{display:none}
+  .mobile-draw-actions button[data-toolbar-grip]{flex:0 0 34px;min-width:34px;width:34px;height:44px;padding:0;border-color:#52688f;background:#1b2738}
   .mobile-undo-redo{position:absolute;left:calc(8px + env(safe-area-inset-left));bottom:calc(40px + env(safe-area-inset-bottom));z-index:23;display:flex;flex-direction:row;gap:3px;background:transparent;border:0;padding:0}
-  .mobile-undo-redo button{width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#f2f6ff;touch-action:manipulation;opacity:.75}
+  .mobile-undo-redo button{width:24px;height:24px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:#f2f6ff;touch-action:manipulation;opacity:.85}
   .mobile-undo-redo button:disabled{opacity:.25}
   .mobile-undo-redo button .ui-icon{width:14px;height:14px}
   .mobile-undo-redo[hidden]{display:none}
@@ -859,7 +860,7 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
 @media(max-width:932px) and (max-height:500px) and (orientation:landscape){
   .mobile-draw-fab{width:44px;height:44px}
   .mobile-draw-fab-button{width:44px;height:44px;border-radius:14px}
-  .mobile-draw-actions{bottom:calc(58px + env(safe-area-inset-bottom));padding:2px}
+  .mobile-draw-actions{padding:2px}
   .mobile-undo-redo{bottom:calc(32px + env(safe-area-inset-bottom));gap:2px}
   .mobile-draw-hint{bottom:calc(118px + env(safe-area-inset-bottom));padding:3px 8px;font-size:9px}
 }

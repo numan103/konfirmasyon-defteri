@@ -58,16 +58,11 @@ try {
   await page.waitForFunction(() => window.__alfaDebug?.drawings?.history?.doc?.drawings?.length === 1, null, { timeout: 8000 });
   assert.equal((await doc()).current?.type, 'fibonacci');
 
-  step = 'mobile-copy';
-  await page.waitForSelector('#mobile-draw-actions [data-quick="copy"]', { state: 'attached', timeout: 5000 });
-  const copy = page.locator('#mobile-draw-actions [data-quick="copy"]');
-  assert.equal(await copy.count(), 1, 'mobile contextual copy action is missing');
-  await copy.click();
-  await page.waitForFunction(() => window.__alfaDebug?.drawings?.history?.doc?.drawings?.length === 2, null, { timeout: 5000 });
-  const copied = await doc();
-  assert.notEqual(copied.selected, null, 'copy must become the selected drawing');
-  assert.ok((await page.evaluate(() => Object.keys(localStorage))).some(k => k.startsWith('alfa-drawings:v1:')), 'drawing document must be persisted locally');
-  await page.screenshot({ path: path.join(shotDir, 'phase7-10-after-copy.png'), fullPage: false });
+  step = 'mobile-selection-actions';
+  await page.waitForSelector('#mobile-draw-actions [data-quick="settings"]', { state: 'attached', timeout: 5000 });
+  await page.waitForSelector('#mobile-draw-actions [data-quick="object-tree"]', { state: 'attached', timeout: 5000 });
+  await page.waitForSelector('#mobile-draw-actions [data-quick="remove"]', { state: 'attached', timeout: 5000 });
+  await page.screenshot({ path: path.join(shotDir, 'phase7-10-selection-actions.png'), fullPage: false });
 
   step = 'mobile-settings';
   await page.click('#mobile-draw-actions [data-quick="settings"]');
@@ -82,10 +77,9 @@ try {
   for (const item of touch) assert.ok(item.h >= 44 && item.w >= 44, `small phone control: ${item.selector} ${item.w}x${item.h}`);
   const managerBox = await page.evaluate(() => {
     const r = document.querySelector('#drawing-manager').getBoundingClientRect();
-    const bar = document.querySelector('#mobile-draw-actions').getBoundingClientRect();
-    return { managerBottom: Math.round(r.bottom), barTop: Math.round(bar.top), left: Math.round(r.left), right: Math.round(r.right) };
+    return { managerBottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) };
   });
-  assert.ok(managerBox.managerBottom <= managerBox.barTop + 1, 'drawing manager must not cover the action bar');
+  assert.ok(managerBox.top >= 0, 'drawing manager must open on screen');
 
   step = 'template-save-load';
   await page.fill('#fib-template-name', 'Mobil Fib');
@@ -127,7 +121,7 @@ try {
   const selectedId = edited.selected;
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__alfaDebug?.ready === true && document.querySelector('#chart-loading')?.hidden === true, null, { timeout: 30000 });
-  await page.waitForFunction(() => window.__alfaDebug?.drawings?.history?.doc?.drawings?.length >= 2, null, { timeout: 10000 });
+  await page.waitForFunction(() => window.__alfaDebug?.drawings?.history?.doc?.drawings?.length >= 1, null, { timeout: 10000 });
   const persisted = await page.evaluate(id => {
     const d = window.__alfaDebug.drawings.history.doc;
     return { drawing: d.drawings.find(x => x.id === id) || null, templates: d.templates.map(t => t.name) };

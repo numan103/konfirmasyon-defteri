@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/alfa-charts.css?v=69">
-  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=12">
+  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=13">
 </head>
 <body>
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
@@ -149,6 +149,7 @@
           </div>
           <div id="price-scale-grip" class="price-scale-grip" aria-hidden="true"></div>
           <div id="mobile-undo-redo" class="mobile-undo-redo" aria-label="Geri al ve yinele" hidden>
+            <button id="mobile-cursor-toggle" type="button" aria-label="İmleç / kaydır" title="Kaydırma modu"><span data-icon="cursor"></span></button>
             <button id="mobile-undo" type="button" aria-label="Geri al" title="Geri al (Ctrl+Z)"><span data-icon="undo"></span></button>
             <button id="mobile-redo" type="button" aria-label="Yinele" title="Yinele (Ctrl+Shift+Z)"><span data-icon="redo"></span></button>
           </div>
@@ -422,6 +423,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=127"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=128"></script>
 </body>
 </html>

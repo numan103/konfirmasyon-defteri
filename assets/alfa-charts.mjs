@@ -2640,6 +2640,7 @@ function initDrawingQuickUX() {
   const fab = $('mobile-draw-fab'), fabButton = $('mobile-draw-fab-button');
   const actions = $('mobile-draw-actions'), hint = $('mobile-draw-hint');
   const undoRedo = $('mobile-undo-redo'), undoButton = $('mobile-undo'), redoButton = $('mobile-redo');
+  const cursorToggle = $('mobile-cursor-toggle');
   if (!fab || !fabButton || !actions || !hint) return;
   const LABELS = { brush: 'Fırça', rectangle: 'Kare', text: 'Metin', ruler: 'Ölç', ray: 'Işın', vertical: 'Dikey', arrow: 'Ok',
     horizontal: 'Yatay', trend: 'Trend', fibonacci: 'Fibonacci', long: 'Long', short: 'Short',
@@ -2672,6 +2673,9 @@ function initDrawingQuickUX() {
   redoButton?.addEventListener('click', () => {
     try { drawings?.cancel(); if (drawings?.ready && drawings.history?.redo()) drawings.changed(); } catch {}
   });
+  cursorToggle?.addEventListener('click', () => {
+    try { drawings?.setTool('cursor'); syncMobileTools(); } catch {}
+  });
   let actionsKey = '';
   const renderActions = () => {
     const d = drawings.current();
@@ -2680,14 +2684,18 @@ function initDrawingQuickUX() {
     // Keep button nodes stable across selection/history changes: replacing a
     // pressed node between touchstart and click silently drops the user's tap.
     if (!actions.children.length) actions.replaceChildren(
+      button('grip', '', () => {}, { title: 'Sürükle' }),
       button('settings', LABELS.settings, () => { drawings.manager.hidden = false; drawings.updatePanel(); }),
-      button('undo', LABELS.undo, () => $('drawing-undo')?.click(), { title: 'Geri al (Ctrl+Z)' }),
-      button('redo', LABELS.redo, () => $('drawing-redo')?.click(), { title: 'Yinele (Ctrl+Shift+Z)' }),
-      button(locked ? 'unlock' : 'lock', locked ? LABELS.unlock : LABELS.lock, () => drawings.action('lock')),
-      button(hidden ? 'show' : 'hide', hidden ? LABELS.show : LABELS.hide, () => drawings.action('hide')),
-      button('copy', LABELS.copy, () => drawings.action('copy'), { title: 'Seçili çizimi kopyala' }),
+      button('object-tree', 'Nesne ağacı', () => $('drawing-manage')?.click(), { title: 'Nesne ağacı' }),
       button('remove', LABELS.remove, () => drawings.action('remove'), { title: 'Seçili çizimi sil (Delete)' })
     );
+    const grip = actions.querySelector('[data-quick="grip"]');
+    if (grip) { grip.dataset.toolbarGrip = 'true'; grip.innerHTML = `${icon('grip')}<span></span>`; }
+    if (!actions._floatingToolbar) {
+      actions._floatingToolbar = new FloatingToolbar({ element: actions, host: panel, key: 'alfa-mobile-draw-actions:v1',
+        dragTarget: '[data-toolbar-grip]', keyboard: false, resetOnDblClick: false,
+        getBounds: () => ({ width: panel.clientWidth, height: panel.clientHeight }) });
+    }
     const lock = actions.querySelector('[data-quick="lock"],[data-quick="unlock"]');
     const visibility = actions.querySelector('[data-quick="hide"],[data-quick="show"]');
     for (const [el, key] of [[lock, locked ? 'unlock' : 'lock'], [visibility, hidden ? 'show' : 'hide']]) {
@@ -2705,6 +2713,7 @@ function initDrawingQuickUX() {
     const key = selected ? `${d.id}|${!!d.locked}|${!!d.hidden}|${!!$('drawing-undo')?.disabled}|${!!$('drawing-redo')?.disabled}` : '';
     if (key !== actionsKey) { actionsKey = key; renderActions(); }
     fabButton.setAttribute('aria-expanded', String(document.body.classList.contains('tools-open')));
+  if (cursorToggle) cursorToggle.hidden = !drawings.ready || drawings.tool === 'cursor';
   if (undoRedo) {
     undoRedo.hidden = !drawings.ready;
     const canUndo = !!drawings.ready && ((drawings.history?.past?.length || 0) > 0);
