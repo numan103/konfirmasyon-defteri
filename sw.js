@@ -1,4 +1,4 @@
-﻿const CACHE = 'alfa-v161-mobile-actions';
+﻿const CACHE = 'alfa-v162-price-pan-arrow';
 const BUILD_ID = 'b218-polish';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {

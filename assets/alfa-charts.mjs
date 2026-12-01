@@ -11,7 +11,7 @@ import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=19';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=20';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
 import { MtfManager } from './alfa-mtf.mjs?v=6';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -851,7 +851,13 @@ if (isMobile) {
     if (touches.size !== 1 || axisStart || event.target.closest('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,#drawing-selection,.selection-toolbar,[data-id],#price-scale-grip') ||
         (host.dataset.drawingTool && host.dataset.drawingTool !== 'cursor')) { pricePan = null; return; }
     const margins = rightScale.options().scaleMargins;
-    pricePan = { id: event.pointerId, x: event.clientX, y: event.clientY, top: margins.top, bottom: margins.bottom };
+    if (autoScale) {
+      pricePan = { mode: 'margins', id: event.pointerId, x: event.clientX, y: event.clientY, top: margins.top, bottom: margins.bottom };
+    } else {
+      const range = rightScale.getVisibleRange();
+      if (!range || range.to <= range.from) { pricePan = null; return; }
+      pricePan = { mode: 'range', id: event.pointerId, y: event.clientY, range };
+    }
     showDateAt(event.clientX);
   }, true);
   host.addEventListener('pointermove', event => {
@@ -859,10 +865,16 @@ if (isMobile) {
     showDateAt(event.clientX);
     const dy = event.clientY - pricePan.y, dx = event.clientX - pricePan.x;
     if (Math.abs(dy) < 10 || Math.abs(dy) < Math.abs(dx) * 1.2) return;
-    const shift = clamp(dy / Math.max(1, host.clientHeight) * .35, -.12, .12);
-    rightScale.applyOptions({ autoScale: true, scaleMargins: {
-      top: clamp(pricePan.top + shift, .06, .32), bottom: clamp(pricePan.bottom - shift, .06, .32)
-    } });
+    if (pricePan.mode === 'margins') {
+      const shift = clamp(dy / Math.max(1, host.clientHeight) * .35, -.12, .12);
+      rightScale.applyOptions({ autoScale: true, scaleMargins: {
+        top: clamp(pricePan.top + shift, .06, .32), bottom: clamp(pricePan.bottom - shift, .06, .32)
+      } });
+    } else if (pricePan.mode === 'range') {
+      const { from, to } = pricePan.range;
+      const shift = (dy / Math.max(1, host.clientHeight)) * (to - from) * 0.6;
+      rightScale.setVisibleRange({ from: from - shift, to: to - shift });
+    }
   }, true);
   const endPricePan = event => { touches.delete(event.pointerId); pricePan = null; hideMobileDate(1400); };
   host.addEventListener('pointerup', endPricePan, true);

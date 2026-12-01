@@ -286,8 +286,8 @@ export class ChartStudies {
         // Up tucks the names away; down brings them back. Keep the glyph local
         // so the shared icon module (and its cache version) stays untouched.
         const foldGlyph = folded
-          ? '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
-          : '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+          ? '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'
+          : '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
         toggle.innerHTML = `${foldGlyph}<span>${shown}</span>`;
         toggle.onclick = () => {
           legend.classList.toggle('legend-folded');
