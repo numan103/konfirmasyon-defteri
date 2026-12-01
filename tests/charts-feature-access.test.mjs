@@ -5,12 +5,12 @@ import vm from 'node:vm';
 import handler, { featureAccess } from '../api/access.mjs';
 
 const member = { id: 'test-member-id', email: 'tester@example.test', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' } };
-test('a service-managed Charts grant never trusts user-editable metadata', () => {
-  assert.equal(featureAccess(member).features.alfacharts, false);
+test('Charts membership access does not depend on metadata or upgrade admin privileges', () => {
+  assert.equal(featureAccess(member).features.alfacharts, true);
   assert.equal(featureAccess(null).features.alfacharts, false);
-  assert.equal(featureAccess({ ...member, user_metadata: { alfa_charts: true, role: 'admin' } }).features.alfacharts, false);
-  assert.equal(featureAccess({ ...member, app_metadata: { alfa_charts: 'true' } }).features.alfacharts, false);
-  assert.equal(featureAccess({ ...member, app_metadata: { alfa_charts: true }, email_confirmed_at: null }).features.alfacharts, false);
+  assert.equal(featureAccess({ ...member, user_metadata: { alfa_charts: true, role: 'admin' } }).features.alfacharts, true);
+  assert.equal(featureAccess({ ...member, app_metadata: { alfa_charts: 'true' } }).features.alfacharts, true);
+  assert.equal(featureAccess({ ...member, app_metadata: { alfa_charts: true }, email_confirmed_at: null }).features.alfacharts, true);
   const granted = featureAccess({ ...member, app_metadata: { ...member.app_metadata, alfa_charts: true } });
   assert.deepEqual(granted, { user_id: member.id, features: { alfacharts: true } });
   assert.equal(Object.hasOwn(granted, 'admin'), false);
@@ -71,16 +71,17 @@ function client() {
   vm.runInContext('async ' + functionSource('loadSiteAccess'), context);
   return context;
 }
-test('Charts tester sees only the granted product; permissions cannot cross accounts', () => {
+test('every signed-in account sees Charts but no admin products are granted', () => {
   const ctx = client();
-  assert.equal(ctx.siteCanOpen('alfacharts'), false);
+  assert.equal(ctx.siteCanOpen('alfacharts'), true);
   ctx.siteApplyAccess({ user_id: member.id, tier: 'free', features: { alfacharts: true } });
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
   for (const page of ['trading', 'edustudio', 'ek', 'pano']) assert.equal(ctx.siteCanOpen(page), false, page);
   ctx.AUTH.user = { id: 'someone-else', email: 'someone@example.test' };
-  assert.equal(ctx.siteCanOpen('alfacharts'), false, 'old session grant is identity-bound');
+  assert.equal(ctx.siteCanOpen('alfacharts'), true, 'new member also receives Charts access');
   ctx.siteApplyAccess({ user_id: member.id, features: { alfacharts: true } });
-  assert.equal(ctx.siteCanOpen('alfacharts'), false, 'another identity response cannot grant access');
+  assert.equal(ctx.siteCanOpen('alfacharts'), true);
+  assert.equal(ctx.SITE.features.alfacharts, false, 'stale responses still cannot mutate another account grant');
   ctx.AUTH.user = null;
   assert.equal(ctx.siteCanOpen('alfacharts'), false);
 });
@@ -107,19 +108,22 @@ test('Extras is owner-only even when another account has admin privileges', () =
   ctx.AUTH.user = null;
   assert.equal(ctx.siteCanOpen('ek'), false);
 });
-test('no session or failed access lookup clears the cached scoped grant', async () => {
+test('failed lookups clear cached grants without removing member navigation; signout removes it', async () => {
   const ctx = client();
   const grant = { user_id: member.id, features: { alfacharts: true } };
   ctx.siteApplyAccess(grant);
   await ctx.loadSiteAccess();
-  assert.equal(ctx.siteCanOpen('alfacharts'), false);
+  assert.equal(ctx.siteCanOpen('alfacharts'), true);
+  assert.equal(ctx.SITE.features.alfacharts, false);
   ctx.siteApplyAccess(grant);
   ctx.siteAccessToken = async () => 'token';
   await ctx.loadSiteAccess();
-  assert.equal(ctx.siteCanOpen('alfacharts'), false);
+  assert.equal(ctx.siteCanOpen('alfacharts'), true);
   ctx.fetch = async () => ({ ok: false, json: async () => ({ ok: false }) });
   ctx.siteApplyAccess(grant);
   await ctx.loadSiteAccess();
+  assert.equal(ctx.siteCanOpen('alfacharts'), true);
+  ctx.AUTH.user = null;
   assert.equal(ctx.siteCanOpen('alfacharts'), false);
 });
 test('desktop and mobile navigation use the scoped decision, including Trader parent visibility', () => {

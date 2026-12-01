@@ -39,6 +39,7 @@ async function open(width, height) {
   await page.waitForFunction(() => typeof showPage === 'function' && typeof hideLanding === 'function', null, { timeout: 30000 });
   await page.evaluate(() => {
     hideLanding();
+    AUTH.user = { id: 'p2-owner', email: 'owner@example.test' }; siteIsOwner = () => true;
     if (typeof SITE !== 'undefined') { SITE.admin = true; SITE.tier = 'admin'; SITE.loaded = true; }
     // Mentoring is gated by a mentor allowlist; the anonymous probe stubs that check.
     if (typeof window.mtAllowed === 'function') window.mtAllowed = () => true;
@@ -83,7 +84,7 @@ for (const [label, width, height] of [['1440', 1440, 900], ['768', 768, 1024], [
         priceFont: price ? getComputedStyle(price).fontFamily : null,
         cumFont: cum ? getComputedStyle(cum).fontFamily : null,
         text: (section?.textContent || '').replace(/\s+/g, ' '),
-        posterSrc: section?.querySelector('.eduplans-art img')?.getAttribute('src') || null,
+        curriculumCount: section?.querySelectorAll('.edu-curriculum-grid article').length || 0,
       };
     }, route);
 
@@ -108,12 +109,12 @@ for (const [label, width, height] of [['1440', 1440, 900], ['768', 768, 1024], [
       assert.match(m.priceFont || '', /IBM Plex Mono/, `${label}/influencer: price font is ${m.priceFont}`);
     }
     if (route === 'eduplans') {
-      for (const price of ['$50', '$99', '$250']) {
+      for (const price of ['$100', '$350']) {
         assert.ok(m.text.includes(price), `${label}/eduplans: protected price ${price} is missing`);
       }
-      assert.match(m.text, /Bilgiyi işlem disiplinine dönüştür\./, `${label}/eduplans: education headline missing`);
-      assert.match(m.text, /Referanslı satın alımlardan komisyon kazanabiliriz\./, `${label}/eduplans: disclosure removed`);
-      assert.match(m.posterSrc || '', /edu-apply-poster\.webp/, `${label}/eduplans: poster src changed`);
+      assert.match(m.text, /Öğren\. Uygula\. Birlikte geliştir\./, `${label}/eduplans: education headline missing`);
+      assert.match(m.text, /Partner bağlantılarından komisyon kazanabiliriz\./, `${label}/eduplans: disclosure removed`);
+      assert.equal(m.curriculumCount, 7, `${label}/eduplans: programme contents missing`);
     }
   }
   assert.deepEqual(errors, [], `${label}: page errors ${errors}`);

@@ -105,8 +105,8 @@ function walk(node, fn) {
 
 test('partner şeridi eğitim sayfasından alınıp ortak alt alana bağlandı', () => {
   assert.ok(html.includes('/assets/site-partners.css?v=4'));
-  assert.ok(html.includes('/assets/site-partners.mjs?v=2'));
-  assert.ok(html.includes('/assets/edu-plans.mjs?v=11'));
+  assert.ok(html.includes('/assets/site-partners.mjs?v=3'));
+  assert.ok(html.includes('/assets/edu-plans.mjs?v=12'));
   assert.ok(html.includes("new CustomEvent('alfa:site-access')"), 'referans linkleri sunucu ayarından yenilenmeli');
   assert.ok(html.includes('window.SITE = SITE;'), 'modüller sunucu linklerini window.SITE üzerinden okuyabilmeli');
   assert.ok(moduleSrc.includes("okx: 'https://www.okx.com/join/CRYPTOAHMET'"));
@@ -117,7 +117,7 @@ test('partner şeridi eğitim sayfasından alınıp ortak alt alana bağlandı',
   assert.ok(!eduPlans.includes("const partners = el('section', undefined, 'edu-partners')"), 'eğitim sayfası şeridi tekrar üretmemeli');
 });
 
-test('ortak şeritteki tüm logolar tıklanabilir, ilk 3 erişilebilir', async () => {
+test('ortak şeritteki tüm logolar tıklanabilir, dört partner erişilebilir', async () => {
   const dom = fakeDom();
   await import('../assets/site-partners.mjs?partners=' + Date.now());
   const api = global.window.AlfaSitePartners;
@@ -130,10 +130,11 @@ test('ortak şeritteki tüm logolar tıklanabilir, ilk 3 erişilebilir', async (
   const expected = [
     ['okx', 'https://www.okx.com/join/CRYPTOAHMET'],
     ['bybit', 'https://partner.bybit.com/b/cryptoahmet'],
-    ['breakout', 'https://www.breakoutprop.com/']
+    ['breakout', 'https://www.breakoutprop.com/'],
+    ['propr', 'https://app.propr.xyz/r/TRADERAHMET']
   ];
-  assert.equal(anchors.length, 12, 'akış kopyaları da gerçek bağlantı olmalı');
-  assert.deepEqual(anchors.slice(0, 3).map(a => [a.dataset.partner, a.href]), expected);
+  assert.equal(anchors.length, 16, 'akış kopyaları da gerçek bağlantı olmalı');
+  assert.deepEqual(anchors.slice(0, 4).map(a => [a.dataset.partner, a.href]), expected);
   for (const a of anchors) {
     assert.equal(a.target, '_blank');
     assert.equal(a.rel, 'noopener noreferrer');
@@ -141,8 +142,8 @@ test('ortak şeritteki tüm logolar tıklanabilir, ilk 3 erişilebilir', async (
 
   const accessible = anchors.filter(a => !a.dataset.clone);
   const clones = anchors.filter(a => a.dataset.clone);
-  assert.equal(accessible.length, 3);
-  assert.equal(clones.length, 9);
+  assert.equal(accessible.length, 4);
+  assert.equal(clones.length, 12);
   assert.ok(clones.every(n => n.getAttribute('aria-hidden') === 'true' && n.getAttribute('tabindex') === '-1'));
   for (const [brand, href] of expected) {
     assert.ok(clones.filter(a => a.dataset.partner === brand).every(a => a.href === href));

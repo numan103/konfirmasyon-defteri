@@ -44,13 +44,13 @@
 <script type="module" src="/assets/member-video.mjs?v=4"></script>
 <link rel="stylesheet" href="/assets/edu-plans.css?v=8">
 <link rel="stylesheet" href="/assets/site-partners.css?v=4">
-<script type="module" src="/assets/site-partners.mjs?v=2"></script>
+<script type="module" src="/assets/site-partners.mjs?v=3"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=4"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=11"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=12"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
-<script type="module" src="/assets/education-crm.mjs?v=4"></script>
-<script type="module" src="/assets/edu-application.mjs?v=5"></script>
+<script type="module" src="/assets/education-crm.mjs?v=5"></script>
+<script type="module" src="/assets/edu-application.mjs?v=6"></script>
 <link rel="stylesheet" href="/assets/mentorship-trades.css?v=5">
 <script type="module" src="/assets/mentorship-trades.mjs?v=7"></script>
 <script type="module" src="/assets/mentor-results-preview.mjs?v=6"></script>
@@ -70,7 +70,7 @@
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=6">
   <script type="module" src="/assets/site-guide.mjs?v=8"></script>
-  <script type="module" src="/assets/site-features.mjs?v=4"></script>
+  <script type="module" src="/assets/site-features.mjs?v=5"></script>
   <script type="module" src="/assets/site-new.mjs?v=5"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
 <script defer src="/assets/edu-feedback.js?v=4"></script>
@@ -5796,6 +5796,7 @@
   })();
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=1">
+<link rel="stylesheet" href="/assets/edu-simple.css?v=2">
 </head>
 <body class="landed">
 <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-label="Gündüz / Gece modu"><span class="tt-thumb"></span></button>
@@ -6212,7 +6213,7 @@
 
 <div class="wrap">
 <div id="tier-banner" style="display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 16px;border-bottom:1px solid var(--border);background:linear-gradient(90deg,rgba(251,191,36,.12),rgba(251,191,36,.03));font-size:12.5px;color:var(--text);">
-  <span>🔒 Kısıtlı erişim — işlem kanalı, eğitim ve portföy detayları için borsanı bağla; premium ücretsiz açılır. Portföy özeti herkese açıktır.</span>
+  <span>Alfa Charts ve ücretsiz eğitim videoları tüm üyelere açık. İşlem kanalına katılım koşullarını ana sayfadan inceleyebilirsin.</span>
   <button type="button" id="tier-banner-btn" class="btn solid" style="padding:6px 12px;font-size:12px;">Borsanı bağla</button>
 </div>
 <div class="nav-hover-zone" aria-hidden="true"></div>
@@ -6224,15 +6225,9 @@
     </a>
     <div class="nav-links">
       <a href="?page=home" class="nav-link on" id="tab-home" data-nav aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
-      <a href="/alfa-charts.html" class="nav-link" id="tab-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span></a>
+      <a href="/alfa-charts.html" class="nav-link" id="tab-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span><i class="new-badge" data-new-feature="charts-members" data-i18n="ui.new">YENİ</i></a>
       <a href="?page=alfatrading" class="nav-link" id="tab-alfatrading" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
-      <div class="nav-drop" id="navdrop-portfoy">
-        <button type="button" class="nav-link drop-btn" id="tab-portfoy" aria-label="Portföy Yönetimi menüsü"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18M16 15h2"/></svg><span id="portfoy-label">Portföy Yönetimi</span><span aria-hidden="true">▾</span><i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></button>
-        <div class="drop-menu">
-          <a href="?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy-alpha" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span>Alfa Portföy</span></a>
-          <a href="?page=portfoy&portfoyTab=mine" class="nav-link" id="tab-portfoy-mine" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span>Portföyüm</span></a>
-        </div>
-      </div>
+      <a href="?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span id="portfoy-label">Alfa Portföy</span></a>
       <a href="?page=eduplans" class="nav-link" id="tab-eduplans" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim</span></a>
       <div class="nav-drop nav-admin-menu" id="nav-admin-menu" hidden>
         <button type="button" class="nav-link drop-btn" id="nav-admin-trigger" aria-label="Yönetim araçları"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M18 6l-2 2M8 16l-2 2"/><circle cx="12" cy="12" r="3"/></svg><span>Yönetim</span><span aria-hidden="true">▾</span></button>
@@ -6280,11 +6275,9 @@
     <div class="nav-mobile-body">
       <div id="nav-mobile-account"></div>
       <a href="?page=home" class="mnav-link" data-nav data-mnav="home" aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
-      <a href="/alfa-charts.html" class="mnav-link" data-mnav="alfacharts" id="mnav-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span></a>
+      <a href="/alfa-charts.html" class="mnav-link" data-mnav="alfacharts" id="mnav-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span><i class="new-badge" data-new-feature="charts-members" data-i18n="ui.new">YENİ</i></a>
       <a href="?page=alfatrading" class="mnav-link" data-nav data-mnav="alfatrading" id="mnav-alfatrading"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
-      <div class="mnav-group" data-mnav="portfoy" id="mnav-portfoy"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span id="mnav-portfoy-label">Portföy Yönetimi</span><i class="new-badge" data-new-feature="portfoy-clone" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Hesabına özel Portföyüm ve çoklu portföy">YENİ</i></div>
-      <a href="?page=portfoy&portfoyTab=alpha" class="mnav-link sub" data-nav data-mnav="portfoy-alpha" id="mnav-portfoy-alpha"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span>Alfa Portföy</span></a>
-      <a href="?page=portfoy&portfoyTab=mine" class="mnav-link sub" data-nav data-mnav="portfoy-mine" id="mnav-portfoy-mine"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M3 11h18"/></svg><span>Portföyüm</span></a>
+      <a href="?page=portfoy&portfoyTab=alpha" class="mnav-link" data-nav data-mnav="portfoy" id="mnav-portfoy"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span id="mnav-portfoy-label">Alfa Portföy</span></a>
       <a href="?page=eduplans" class="mnav-link" data-nav data-mnav="eduplans"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim</span></a>
       <button type="button" class="sg-toggle" id="guide-toggle-mobile" aria-pressed="false" aria-label="Rehber modunu aç"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1.2-1.5 2.5M12 17h.01"/></svg><span class="sg-toggle-label">Rehber</span></button>
       <a href="?page=edustudio" class="mnav-link" data-nav data-mnav="edustudio" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16z"/></svg><span>İçerik Stüdyosu</span></a>
@@ -6640,6 +6633,7 @@
           <div id="home-results-list"></div>
         </div>
       </div>
+<section class="home-education-entry" id="home-education-entry" aria-label="Eğitim ve işlem kanalı katılımı"></section>
 <div class="home-edu" id="home-edu-section">
   <div class="home-edu-head">
     <div>
@@ -13379,7 +13373,8 @@ function infPaintPrices() {
 }
 function infLoadPrices() {
   infPaintPrices();
-  if (!infPriceRequest) infPriceRequest = fetch('/api/ai?influencer=1&op=prices')
+  if (!siteIsOwner()) return;
+  if (!infPriceRequest) infPriceRequest = siteFetch('/api/ai?influencer=1&op=prices')
     .then(async res => { if (!res.ok) throw new Error('prices_unavailable'); return res.json(); })
     .then(data => { if (data.ok) infPriceData = data; })
     .catch(() => { infPriceRequest = null; })
@@ -13387,7 +13382,7 @@ function infLoadPrices() {
 }
 let infAccess = false;
 let infRequest = 0;
-function infUnlocked() { return siteIsAdmin() || infAccess; }
+function infUnlocked() { return siteIsOwner(); }
 function infText(key) { return typeof t === 'function' ? t('pg.influencer.' + key) : key; }
 async function infApi(path = '', body) {
   const res = await siteFetch('/api/ai?influencer=1' + path.replace(/^\?/, '&'), body ? {
@@ -15477,9 +15472,10 @@ function refUnlocked() { return siteIsAdmin() || SITE.tier === 'ref'; }
 function sitePageTier(page) { return PAGE_TIER[page] || 'free'; }
 
 function siteCanOpen(page) {
+  if (page === 'influencer') return siteIsOwner();
   if (page === 'ek') return siteIsOwner();
   if (page === 'alfacharts') {
-    return siteIsAdmin() || !!(AUTH.user && SITE.feature_user_id === AUTH.user.id && SITE.features.alfacharts === true);
+    return !!AUTH.user?.id;
   }
   if (page === 'portfoy') return true; // Summary is free; position data stays server-gated.
   if (page === 'mentoring') {
@@ -15609,7 +15605,10 @@ function applyTierUi() {
   }
   infAccess = false;
   import('/assets/influencer-content.mjs?v=5').then(module => module.clear()).catch(() => {});
-  if (typeof currentPage !== 'undefined' && currentPage === 'influencer') renderInfluencer();
+  if (typeof currentPage !== 'undefined' && currentPage === 'influencer') {
+    if (!siteIsOwner()) showPage('home', true);
+    else renderInfluencer();
+  }
   if (window.AlfaEducationCRM) window.AlfaEducationCRM.refreshContext();
   if (window.AlfaMentorTrades) window.AlfaMentorTrades.refreshContext();
   try { if (typeof renderHomeMagazine === 'function' && currentPage === 'home') renderHomeMagazine(); } catch (e) {}
@@ -15630,6 +15629,7 @@ function applyTierUi() {
     }
     if (p === 'eduplans' && isAdmin) ok = false; // Yönetici menüsünde doğrudan İçerik Stüdyosu.
     if (p === 'ek') ok = siteIsOwner(); // Ek yalnız site sahibine görünür.
+    if (p === 'influencer') ok = siteIsOwner();
     ['tab-', 'mnav-'].forEach(function (pre) {
       const el = document.getElementById(pre + p);
       if (el) el.style.display = ok ? '' : 'none';
@@ -15646,7 +15646,7 @@ function applyTierUi() {
   }
   // Trading terminali Ek'te kalır; Charts için yalnızca sunucu onaylı hesap izni istisnadır.
   // Uyelige gore portfoy adi: yonetici disindakiler paylasilan ozeti gorur.
-  const pfName = (AUTH.user || ref || isAdmin) ? 'Portföy Yönetimi' : 'Paylaşılan Portföy';
+  const pfName = 'Alfa Portföy';
   ['portfoy-label', 'mnav-portfoy-label'].forEach(function (id) {
     const el = document.getElementById(id);
     if (el) el.textContent = pfName;

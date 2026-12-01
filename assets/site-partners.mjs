@@ -6,13 +6,15 @@
 const DEFAULT_LINKS = {
   okx: 'https://www.okx.com/join/CRYPTOAHMET',
   bybit: 'https://partner.bybit.com/b/cryptoahmet',
-  breakout: 'https://www.breakoutprop.com/'
+  breakout: 'https://www.breakoutprop.com/',
+  propr: 'https://app.propr.xyz/r/TRADERAHMET'
 };
 
 const BRANDS = [
   ['OKX', 'okx.svg', 'okx', 'okx'],
   ['Bybit', 'bybit.svg', 'bybit', 'bybit'],
-  ['Breakout', 'breakout.svg', 'breakout', 'breakout']
+  ['Breakout', 'breakout.svg', 'breakout', 'breakout'],
+  ['Propr', 'propr.svg', 'propr', 'propr']
 ];
 
 const created = {};
@@ -31,7 +33,8 @@ function partnerLinks() {
   return {
     okx: configured.okx || DEFAULT_LINKS.okx,
     bybit: configured.bybit || DEFAULT_LINKS.bybit,
-    breakout: DEFAULT_LINKS.breakout
+    breakout: DEFAULT_LINKS.breakout,
+    propr: DEFAULT_LINKS.propr
   };
 }
 
@@ -57,6 +60,7 @@ function syncLang() {
     const brand = anchor.dataset.partner;
     anchor.setAttribute('aria-label', brand === 'breakout'
       ? text('Breakout — ALFA partner kodu', 'Breakout — ALFA partner code')
+      : brand === 'propr' ? text('Propr — traderahmet partner kodu', 'Propr — traderahmet partner code')
       : text(brand.toUpperCase() + ' — referans linki', brand.toUpperCase() + ' — referral link'));
   }
 }

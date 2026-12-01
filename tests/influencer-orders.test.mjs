@@ -36,9 +36,10 @@ function fake(t, { admin = false, orders = [], storage = true } = {}) {
 test('anonymous requests are denied before database access', async () => {
   assert.equal((await call({ headers: {} })).status, 401);
 });
-test('public prices work without login even when FX is unavailable', async t => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 503 }));
-  const r = await call({ headers: {}, query: { op: 'prices' } });
+test('private prices require login even when FX is unavailable', async t => {
+  t.mock.method(globalThis, 'fetch', async url => url.includes('/auth/v1/user') ? Response.json({ id: 'fixture-owner', email: 'ahmetnuman20@gmail.com' }) : Response.json({}, { status: 503 }));
+  assert.equal((await call({ headers: {}, query: { op: 'prices' } })).status, 401);
+  const r = await call({ query: { op: 'prices' } });
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.prices, { video: 50, guided: 90, growth: 175 });
   assert.equal(r.body.currency, 'USDT');
@@ -46,14 +47,14 @@ test('public prices work without login even when FX is unavailable', async t => 
   assert.deepEqual(r.body.prices, INF_PACKAGE_PRICES);
 });
 test('public FX rejects malformed rates without inventing a TRY equivalent', async t => {
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ base: 'USD', amount: 1, date: new Date().toISOString().slice(0, 10), rates: { TRY: -1 } }));
-  const r = await call({ headers: {}, query: { op: 'prices' } });
+  t.mock.method(globalThis, 'fetch', async url => url.includes('/auth/v1/user') ? Response.json({ id: 'fixture-owner', email: 'ahmetnuman20@gmail.com' }) : Response.json({ base: 'USD', amount: 1, date: new Date().toISOString().slice(0, 10), rates: { TRY: -1 } }));
+  const r = await call({ query: { op: 'prices' } });
   assert.equal(r.body.fx, null);
 });
 test('public prices include a dated source for valid FX estimates', async t => {
   const date = new Date().toISOString().slice(0, 10);
-  t.mock.method(globalThis, 'fetch', async () => Response.json({ base: 'USD', amount: 1, date, rates: { TRY: 50 } }));
-  const r = await call({ headers: {}, query: { op: 'prices' } });
+  t.mock.method(globalThis, 'fetch', async url => url.includes('/auth/v1/user') ? Response.json({ id: 'fixture-owner', email: 'ahmetnuman20@gmail.com' }) : Response.json({ base: 'USD', amount: 1, date, rates: { TRY: 50 } }));
+  const r = await call({ query: { op: 'prices' } });
   assert.deepEqual(r.body.fx, { usdTry: 50, date, source: 'Frankfurter / ECB' });
   assert.equal(r.body.prices.video, 50);
 });
@@ -70,22 +71,22 @@ test('admin alone receives private outline even before migration', async t => {
   assert.equal(r.status, 200);
   assert.equal(r.body.outline.length, 10);
 });
-test('pending payment never unlocks content; approved payment does', async t => {
+test('a non-owner pending payment never unlocks private content', async t => {
   fake(t, { orders: [{ status: 'pending' }] });
-  assert.equal((await call()).body.unlocked, false);
+  assert.equal((await call()).status, 403);
 });
-test('approved payment unlocks content', async t => {
+test('even a non-owner approved payment no longer unlocks owner-only content', async t => {
   fake(t, { orders: [{ status: 'approved' }] });
-  assert.equal((await call()).body.unlocked, true);
+  assert.equal((await call()).status, 403);
 });
 test('invalid txid or package is rejected, not sent to Telegram', async t => {
-  const calls = fake(t);
+  const calls = fake(t, { admin: true });
   assert.equal((await call({ method: 'POST', body: { op: 'submit', package: 'video', txid: 'no' } })).status, 400);
   assert.equal((await call({ method: 'POST', body: { op: 'submit', package: '__proto__', txid } })).status, 400);
   assert.equal(calls.filter(c => c.url.includes('api.telegram.org')).length, 0);
 });
 test('valid request is persisted pending, notifies admin privately without topic fallback', async t => {
-  const calls = fake(t);
+  const calls = fake(t, { admin: true });
   const r = await call({ method: 'POST', body: { op: 'submit', package: 'guided', txid, status: 'approved', user_id: 'attacker' } });
   assert.equal(r.status, 200);
   assert.equal(r.body.status, 'pending');
@@ -99,12 +100,12 @@ test('valid request is persisted pending, notifies admin privately without topic
   assert.match(message.text, /90 USDT/);
 });
 test('storage failures do not falsely report payment success or notify admin', async t => {
-  const calls = fake(t, { storage: false });
+  const calls = fake(t, { admin: true, storage: false });
   assert.equal((await call({ method: 'POST', body: { op: 'submit', package: 'video', txid } })).status, 503);
   assert.equal(calls.filter(c => c.url.includes('api.telegram.org')).length, 0);
 });
 
-test('fixed price → pending purchase → admin approval → member history stays one flow', async t => {
+test('legacy owner order flow remains intact while outsiders are denied before and after approval', async t => {
   const state = { orders: [] };
   const calls = [];
   const orderId = '00000000-0000-0000-0000-0000000000aa';
@@ -159,30 +160,29 @@ test('fixed price → pending purchase → admin approval → member history sta
   const member = { authorization: 'Bearer member' };
   const admin = { authorization: 'Bearer admin' };
 
-  const prices = await call({ headers: {}, query: { op: 'prices' } });
+  const prices = await call({ headers: admin, query: { op: 'prices' } });
   assert.equal(prices.body.prices.guided, INF_PACKAGE_PRICES.guided);
   assert.equal(INF_PACKAGE_PRICES.guided, 90);
 
   const before = await call({ headers: member });
-  assert.equal(before.body.unlocked, false);
-  assert.deepEqual(before.body.orders, []);
+  assert.equal(before.status, 403);
 
-  const submitted = await call({ method: 'POST', headers: member,
+  const submitted = await call({ method: 'POST', headers: admin,
     body: { op: 'submit', package: 'guided', txid, priceUsdt: 1, status: 'approved', user_id: 'attacker' } });
   assert.equal(submitted.status, 200);
   assert.equal(submitted.body.status, 'pending');
   const insert = JSON.parse(calls.find(c => c.method === 'POST' && c.url.includes('/rest/v1/influencer_orders')).body);
   assert.equal(insert.package, 'guided');
-  assert.equal(insert.user_id, user('member').id);
+  assert.equal(insert.user_id, user('admin').id);
   assert.ok(!insert.priceUsdt && !insert.status, 'client price/status must never be persisted');
 
-  const pending = await call({ headers: member });
-  assert.equal(pending.body.unlocked, false);
+  const pending = await call({ headers: admin });
+  assert.equal(pending.body.unlocked, true, 'owner access is independent of an order status');
   assert.equal(pending.body.orders[0].status, 'pending');
   assert.equal(pending.body.orders[0].priceUsdt, 90, 'history must carry the fixed package price');
 
   const list = await call({ headers: admin, query: { op: 'list' } });
-  assert.equal(list.body.orders[0].email, 'member@example.com');
+  assert.equal(list.body.orders[0].email, 'ahmetnuman20@gmail.com');
   assert.equal(list.body.orders[0].priceUsdt, 90);
   const notice = JSON.parse(calls.find(c => c.url.includes('api.telegram.org')).body);
   assert.match(notice.text, /90 USDT/);
@@ -191,7 +191,8 @@ test('fixed price → pending purchase → admin approval → member history sta
   assert.equal(approved.status, 200);
   assert.equal(approved.body.ok, true);
 
-  const after = await call({ headers: member });
+  assert.equal((await call({ headers: member })).status, 403);
+  const after = await call({ headers: admin });
   assert.equal(after.body.unlocked, true);
   assert.equal(after.body.orders[0].status, 'approved');
   assert.equal(after.body.orders[0].priceUsdt, 90);

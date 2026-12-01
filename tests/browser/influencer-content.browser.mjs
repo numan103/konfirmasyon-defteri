@@ -193,11 +193,11 @@ try {
   await app.evaluate(() => window.scrollTo(0, 0));
   await app.evaluate(() => {
     siteIsAdmin = () => false; SITE.admin = false; infAccess = false;
-    AUTH.user = { id: 'new-member-fixture' }; renderInfluencer(true);
+    AUTH.user = { id: 'new-member-fixture' }; applyTierUi();
   });
-  assert.equal(await app.locator('#inf-teaser').isVisible(), true, 'new member still sees introduction');
-  assert.equal(await app.locator('#page-influencer > .inf-showcase:visible').count(), 2, 'new member still sees showcase sections');
-  assert.equal(await app.locator('#page-influencer > .inf-faq').isVisible(), true, 'new member still sees customer FAQ');
+  assert.equal(await app.locator('#page-influencer').isVisible(), false, 'switching away from the owner closes the private page');
+  assert.equal(await app.locator('#tab-influencer').isVisible(), false);
+  assert.equal(await app.locator('#mnav-influencer').isVisible(), false);
   assert.equal(await app.locator('#inf-content-library').isVisible(), false);
   await app.close();
   console.log(JSON.stringify({ passed: true, personalProgress:true, recurringReminders:true, privateProgress:true, adminEditor: true, topicMap:true, sectionDrilldown:true, topicDelete:true, savePublishes:true, failedSavePreservesState:true, topicsAndSubheadings: true, multiImageUpload: true, nativeCtrlVPaste: true, multiImageDrop: true, postExamples: true, adminMarketingHidden: true, newMemberMarketingVisible: true, navAutoHide:true, navHoverReveal:true, navKeyboardReveal:true, navMobileReveal:true, videoEmbed: true, save: true, reader: true, mobile: true, logoutClears: true, productionWrites: false }));

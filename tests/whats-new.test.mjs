@@ -112,7 +112,7 @@ test('üst rozet kayıt defterinden beslenir, sabit içerik değildir', () => {
   assert.ok(landing.includes('id="whats-new-btn"'));
   assert.ok(appNav.includes('id="whats-new-btn-app"'));
   assert.ok(!/class="new-badge"/.test(landing));
-   assert.ok(html.includes('/assets/site-features.mjs?v=4'));
+   assert.ok(html.includes('/assets/site-features.mjs?v=5'));
    assert.ok(html.includes('/assets/site-new.mjs?v=5'));
   assert.ok(html.includes('id="wn-list"') && html.includes('id="wn-sub"'));
   assert.ok(!html.includes('Sabah Kartı</b>'), 'panel sabit satır içermemeli');

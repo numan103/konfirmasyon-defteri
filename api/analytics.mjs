@@ -273,7 +273,7 @@ export function sanitizePayload(body, now) {
       url: str(c.url, 180),
       page: PAGE_RE.test(str(c.page, 40)) ? str(c.page, 40) : '',
     };
-    if (c.product === 'education' && ['video', 'live', 'personal'].includes(c.plan) && ['cash', 'breakout', 'breakout100k', 'propr', 'undecided'].includes(c.route) && (c.route !== 'breakout100k' || c.plan === 'personal')) {
+    if (c.product === 'education' && ['video', 'live', 'personal', 'mentorship', 'coaching'].includes(c.plan) && ['cash', 'breakout', 'breakout100k', 'propr', 'undecided'].includes(c.route) && (c.route !== 'breakout100k' || c.plan === 'personal')) {
       item.product = 'education'; item.plan = c.plan; item.route = c.route;
     }
     if (!item.t || (!item.label && !item.url)) return;

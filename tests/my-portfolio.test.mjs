@@ -13,12 +13,11 @@ test('paylaşılan portföy korunur; eski Portföyüm yapısı veri kaybı olmad
   const retired = fs.readFileSync(new URL('../assets/content-workspace.css', import.meta.url), 'utf8');
   assert.match(retired, /#tab-portfoy-mine.*#mnav-portfoy-mine.*#ap2-tab-mine.*#ap2-panel-mine/s);
   assert.match(mod, /const mine = false; \/\/ Retired personal portfolio/);
-  assert.ok(html.includes('id="navdrop-portfoy"') && html.includes('class="nav-link drop-btn" id="tab-portfoy"'));
-  assert.ok(html.includes('class="drop-menu"'));
-  assert.ok(html.includes('id="tab-portfoy-alpha"') && html.includes('<span>Alfa Portföy</span>'));
-  assert.ok(html.includes('id="tab-portfoy-mine"') && html.includes('<span>Portföyüm</span>'));
-  assert.ok(html.includes('id="mnav-portfoy"') && html.includes('class="mnav-link sub"'));
-  assert.ok(html.includes('id="mnav-portfoy-alpha"') && html.includes('id="mnav-portfoy-mine"'));
+  assert.match(html, /<a href="\?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy" data-nav>/);
+  assert.doesNotMatch(html, /id="navdrop-portfoy"/);
+  assert.ok(html.includes('id="portfoy-label">Alfa Portföy</span>'));
+  assert.ok(html.includes('id="mnav-portfoy"'));
+  assert.doesNotMatch(html, /id="(?:tab|mnav)-portfoy-mine"/);
   assert.ok(html.includes('id="ap2-tab-alpha"') && html.includes('id="ap2-tab-mine"'));
   assert.ok(html.includes('aria-controls="ap2-panel-alpha"'));
   assert.ok(html.includes('aria-controls="ap2-panel-mine"'));
@@ -26,7 +25,7 @@ test('paylaşılan portföy korunur; eski Portföyüm yapısı veri kaybı olmad
   assert.ok(html.includes('id="ap2-panel-mine" class="hidden" role="tabpanel"'));
   assert.match(css, /\.ap2-tabs button\.on/);
   assert.match(mod, /function activate\(which\)/);
-  assert.match(html, /portfoyTab=mine/);
+  assert.match(html, /portfoyTab=alpha/);
 });
 
 test('Portföyüm Alfa Portföy kopyası: özet, büyüme, dağılım, hedge, işlem ve fikir panelleri', () => {

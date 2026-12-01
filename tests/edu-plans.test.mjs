@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EDU_PLANS, PRIVATE_LESSON_MINUTES, EDU_PAYMENT, eduApplicationURL, eduQuestionURL } from '../assets/edu-plans-model.mjs';
 test('Alfa Edu packages keep the agreed prices and total lesson allowances', () => {
-  assert.deepEqual(EDU_PLANS.map(p => [p.id, p.usd, p.groupMonths, p.groupLessons, p.privateLessons]), [
+  assert.deepEqual(EDU_PLANS.slice(0, 3).map(p => [p.id, p.usd, p.groupMonths, p.groupLessons, p.privateLessons]), [
     ['video', 50, 1, 0, 0], ['live', 99, 1, 4, 0], ['personal', 250, 1, 4, 2],
   ]);
   assert.deepEqual(PRIVATE_LESSON_MINUTES, { min: 90, max: 180 });
@@ -43,7 +43,8 @@ test('partner assets are local, inert and the shared marquee supports accessible
     assert.doesNotMatch(svg, /<script|<foreignObject|onload=|href=/i);
   }
   assert.ok(fs.statSync(new URL('../assets/partners/breakout-trader-ahmet.jpg', import.meta.url)).size > 10000);
-  assert.match(client, /await navigator.clipboard.writeText\('ALFA'\)/);
+  assert.match(client, /'ALFA'/);
+  assert.match(client, /'traderahmet'/);
   assert.doesNotMatch(client, /aria-hidden/, 'ortak şerit eğitim sayfasında tekrar üretilmemeli');
   assert.match(partners, /aria-hidden/);
   assert.match(partners, /aria-pressed/);
@@ -53,7 +54,7 @@ test('partner assets are local, inert and the shared marquee supports accessible
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /focus-within/);
 });
-test('eğitim paketleri hero posteri sağda, dikey ve kırpılmadan gösterilir', () => {
+test('eski hero posteri yerine okunabilir içindekiler ve küçük partner görselleri gösterilir', () => {
   const poster = fs.readFileSync(new URL('../assets/edu-apply-poster.webp', import.meta.url));
   assert.equal(poster.toString('ascii', 0, 4), 'RIFF');
   assert.equal(poster.toString('ascii', 8, 12), 'WEBP');
@@ -62,10 +63,11 @@ test('eğitim paketleri hero posteri sağda, dikey ve kırpılmadan gösterilir'
   const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/edu-plans.css', import.meta.url), 'utf8');
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(client, /edu-apply-poster\.webp\?v=1/);
-  assert.match(client, /img\.width = 1122; img\.height = 1402/);
-  assert.match(client, /ALFA EDU eğitim paketleri/);
-  assert.match(client, /hero\.append\(copy, art\)/, 'poster hero sağında');
+  assert.doesNotMatch(client, /edu-apply-poster\.webp/);
+  assert.match(client, /CURRICULUM/);
+  assert.match(client, /İçindekiler/);
+  const simple = fs.readFileSync(new URL('../assets/edu-simple.css', import.meta.url), 'utf8');
+  assert.match(simple, /height:150px; object-fit:contain/);
   assert.doesNotMatch(client, /edu-execution\.jpg/);
   assert.doesNotMatch(client, /Fotoğraf temsilidir/);
 
@@ -73,7 +75,7 @@ test('eğitim paketleri hero posteri sağda, dikey ve kırpılmadan gösterilir'
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=8/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=11/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=12/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -84,9 +86,8 @@ test('public package offer is separate from existing course access and has clear
   assert.match(html, /id="tab-eduplans"/);
   assert.match(html, /data-mnav="eduplans"/);
   assert.match(html, /get\('page'\) === 'eduplans'/);
-  for (const phrase of ['ömür boyu', 'İkinci aydan', 'OKX', 'Bybit', '1,5–3', 'manuel', 'otomatik yenilenmez', 'kazanç garantisi verilmez']) assert.ok(client.includes(phrase), phrase);
-  assert.ok(client.includes('Haftalık canlı grup eğitimi'));
-  assert.ok(client.includes('yalnızca bizim referansımızdan ilk kayıt ve uygun ilk hesap alımına'));
+  for (const phrase of ['Ücretsiz', 'OKX', 'Bybit', 'manuel', 'kazanç garantisi verilmez', 'haftada 2', '400.000 USD']) assert.ok(client.includes(phrase), phrase);
+  assert.ok(client.includes('Breakout: ALFA referansıyla uygun ilk hesap alımı.'));
   assert.ok(!client.includes('Coaching Plus'));
   assert.ok(!client.includes('innerHTML'));
   assert.ok(!client.includes('localStorage'));

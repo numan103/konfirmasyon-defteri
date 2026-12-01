@@ -96,7 +96,7 @@ function isAdminUser(user) {
 export function featureAccess(user) {
   return {
     user_id: user?.id || null,
-    features: { alfacharts: isAdminUser(user) || (!!user?.id && !!user.email_confirmed_at && user.app_metadata?.alfa_charts === true) }
+    features: { alfacharts: !!user?.id }
   };
 }
 

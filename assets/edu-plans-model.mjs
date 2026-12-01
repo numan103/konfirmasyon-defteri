@@ -1,3 +1,12 @@
+export const EDU_OFFERS = Object.freeze([
+  { id: 'mentorship', name: { tr: 'Video Eğitim + Mentorship', en: 'Video Training + Mentorship' },
+    usd: 100, minimumAccount: 25000, account: { tr: '25K ve üzeri', en: '25K or above' },
+    groupMonths: 1, groupLessons: 4, privateLessons: 0 },
+  { id: 'coaching', name: { tr: 'Personal Coaching', en: 'Personal Coaching' },
+    usd: 350, minimumAccount: 50000, account: { tr: '50K ve üzeri', en: '50K or above' },
+    groupMonths: 3, groupLessons: 0, privateLessons: null, privateSchedule: { perWeek: 2, months: 3 } },
+]);
+// Existing purchase IDs retain their original prices and lesson allowances.
 export const EDU_PLANS = Object.freeze([
   { id: 'video', name: { tr: 'Video Eğitim', en: 'Video Training' }, usd: 50,
     account: { tr: '10K Classic', en: '10K Classic' }, groupMonths: 1, groupLessons: 0, privateLessons: 0 },
@@ -6,6 +15,7 @@ export const EDU_PLANS = Object.freeze([
   { id: 'personal', name: { tr: 'Personal Coaching', en: 'Personal Coaching' }, usd: 250,
     account: { tr: '50K Classic veya onaylı Pro muadili', en: '50K Classic or an approved Pro equivalent' }, groupMonths: 1, groupLessons: 4, privateLessons: 2,
     upgrade: { account: { tr: '100K Classic', en: '100K Classic' }, privateLessons: 4 } },
+  ...EDU_OFFERS,
 ]);
 export const PRIVATE_LESSON_MINUTES = Object.freeze({ min: 90, max: 180 });
 // Confirmed by the owner: the existing site TRC20 receiving address also serves Alfa Edu.

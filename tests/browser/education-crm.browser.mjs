@@ -42,8 +42,13 @@ try {
     return route.fulfill({ json: { ok: true, admin, tier: admin ? 'admin' : 'free', episode: null } });
   });
   await page.goto((arg('url') || 'http://127.0.0.1:4186') + '/?page=eduplans');
-  await page.locator('[data-edu-apply="personal"][data-edu-route="breakout100k"]').waitFor({ state: 'visible' });
+  await page.locator('[data-edu-apply="coaching"][data-edu-route="breakout"]').waitFor({ state: 'visible' });
   await page.waitForFunction(() => !!window.AlfaEduCheckout);
+  // Re-open a legacy member's contract without advertising it in the public catalogue.
+  await page.evaluate(() => {
+    const legacy = document.createElement('button'); legacy.type = 'button'; legacy.textContent = 'Fixture legacy purchase';
+    legacy.dataset.eduApply = 'personal'; legacy.dataset.eduRoute = 'breakout100k'; document.body.appendChild(legacy);
+  });
   assert.equal(adminReads, 0, 'anonymous page never loads CRM records');
   await page.evaluate(() => {
     AUTH.user = { id: 'member-id', email: 'student@example.com', user_metadata: { name: 'Student <img src=x>' } };

@@ -60,9 +60,9 @@ try {
           const contrast = (fg, bg) => (Math.max(lum(fg), lum(bg)) + .05) / (Math.min(lum(fg), lum(bg)) + .05);
           const hero = getComputedStyle(document.querySelector('.eduplans-hero'));
           const lead = getComputedStyle(document.querySelector('.eduplans-lead'));
-          const rules = getComputedStyle(document.querySelector('.eduplans-rule-card'));
-          const rule = getComputedStyle(document.querySelector('.eduplans-rule-card li'));
-          const cta = getComputedStyle(document.querySelector('.eduplans-actions .btn.solid'));
+          const rules = getComputedStyle(document.querySelector('.eduplans-rules'));
+          const rule = getComputedStyle(document.querySelector('.eduplans-rules p'));
+          const cta = getComputedStyle(document.querySelector('.eduplan-buttons .btn.solid'));
           return { heroLum: lum(hero.backgroundColor), heroContrast: contrast(lead.color, hero.backgroundColor),
             rulesContrast: contrast(rule.color, rules.backgroundColor), ctaContrast: contrast(cta.color, cta.backgroundColor),
             foreground: lead.color, background: hero.backgroundColor };
@@ -77,33 +77,31 @@ try {
     await page.screenshot({ path: `.qa-reports/member-education/education-${width}.png` });
   }
   assert.equal(await page.locator('#tab-eduplans span').innerText(), 'Eğitim');
-  const paid = page.locator('#education-paid-rules'), breakout = page.locator('#education-breakout-rules');
+  const paid = page.locator('#education-conditions'), breakout = paid;
   assert.equal(await paid.isVisible(), true);
   assert.equal(await breakout.isVisible(), true);
   assert.match(await paid.innerText(), /USDT.*TRC20/s);
   assert.match(await paid.innerText(), /TXID/);
   assert.match(await paid.innerText(), /onay/i);
   assert.match(await breakout.innerText(), /ALFA/);
-  assert.match(await breakout.innerText(), /ilk kayıt/);
-  assert.match(await breakout.innerText(), /10K Classic.*25K Classic.*50K Classic/s);
-  assert.match(await breakout.innerText(), /100K Classic.*4/s);
-  assert.match(await page.locator('.eduplans-disclosure').innerText(), /hesap satın alma ücreti değildir/);
-  assert.equal(await page.locator('.eduplan').count(), 3);
-  assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$50', '$99', '$250']);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="cash"]').count(), 3);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout"]').count(), 3);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="propr"]').count(), 3);
+  assert.match(await breakout.innerText(), /ilk hesap alımı/);
+  assert.match(await breakout.innerText(), /25K.*50K/s);
+  assert.match(await paid.innerText(), /Hesap büyüklüğü satın alma ücreti değildir/);
+  assert.equal(await page.locator('.eduplan').count(), 2);
+  assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100', '$350']);
+  assert.equal(await page.locator('.eduplan button[data-edu-route="cash"]').count(), 2);
+  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout"]').count(), 2);
+  assert.equal(await page.locator('.eduplan button[data-edu-route="propr"]').count(), 2);
   assert.equal(await page.locator('#education-free [data-free-course]').count(), 4);
-  assert.match(await page.locator('#education-propr-rules').innerText(), /10K.*25K.*50K/s);
-  assert.equal(await page.locator('#education-propr-rules a').getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
-  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout100k"]').count(), 1);
-  await page.locator('.eduplans-partnership').scrollIntoViewIfNeeded();
+  assert.equal(await page.locator('#education-partners a').last().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
+  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout100k"]').count(), 0);
+  await page.locator('#education-partners').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('#eduplans-root img')].every(img => img.complete && img.naturalWidth > 0));
   await page.evaluate(() => setLang('en'));
   await page.waitForFunction(() => document.querySelector('#tab-eduplans span').textContent === 'Education');
   assert.match(await paid.innerText(), /TRC20/);
-  assert.match(await breakout.innerText(), /first signup/);
+  assert.match(await breakout.innerText(), /first purchase/);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, adminOnlyNavigation: true, roleSwitching: true,
-    educationTermsVisible: true, pricesPreserved: true, bilingual: true, widths: [390, 768, 1024, 1440] }));
+    educationTermsVisible: true, newPricesConfirmed: true, bilingual: true, widths: [390, 768, 1024, 1440] }));
 } finally { await browser.close(); }

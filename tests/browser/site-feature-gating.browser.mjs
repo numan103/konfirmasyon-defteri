@@ -28,7 +28,7 @@ try {
   await page.evaluate(() => showPage('trading'));
   assert.equal(await page.evaluate(() => document.body.dataset.page), 'erisim');
 
-  await page.evaluate(() => { siteIsAdmin = () => true; applyTierUi(); showPage('ek'); });
+  await page.evaluate(() => { AUTH.user = { id: 'fixture-admin', email: 'admin@example.test' }; siteIsAdmin = () => true; applyTierUi(); showPage('ek'); });
   const admin = await state();
   assert.deepEqual(admin, { alfaDesktop: true, alfaMobile: true, tradingNav: false, tradingShortcut: false, ekTrading: false });
   assert.equal(await page.evaluate(() => document.body.dataset.page), 'erisim', 'generic admin is not the Extras owner');

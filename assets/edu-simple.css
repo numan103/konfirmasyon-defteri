@@ -1,0 +1,49 @@
+#eduplans-root.edu-simple { max-width:1080px; }
+#eduplans-root.edu-simple > section { scroll-margin-top:110px; margin:24px 0; }
+#eduplans-root.edu-simple .eduplans-hero { display:block; padding:clamp(22px,4vw,40px); background:var(--card); }
+#eduplans-root.edu-simple h1 { max-width:24ch; }
+#eduplans-root.edu-simple h2 { font-size:clamp(21px,3vw,28px); letter-spacing:-.03em; }
+#eduplans-root.edu-simple p { font-size:14px; line-height:1.75; color:var(--text-2); }
+#eduplans-root.edu-simple .eduplans-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+#eduplans-root.edu-simple .eduplan { padding:26px; }
+#eduplans-root.edu-simple .eduplan h3 { margin-top:0; }
+#eduplans-root.edu-simple .eduplan li { font-size:14px; }
+#eduplans-root.edu-simple .eduplan small { font-size:12px; }
+.edu-toc { display:flex; gap:8px; flex-wrap:wrap; margin-top:24px; }
+.edu-toc strong { width:100%; margin-bottom:4px; font-size:12px; text-transform:uppercase; letter-spacing:.1em; }
+#eduplans-root .edu-toc .btn { min-height:44px; }
+.edu-curriculum-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.edu-curriculum-grid article { padding:18px; border:1px solid var(--border); border-radius:14px; background:var(--card); }
+.edu-curriculum-grid h3 { font-size:15px; margin:0 0 12px; color:var(--text); }
+.edu-curriculum-grid ul { margin:0; padding-left:18px; color:var(--text-2); font-size:13px; line-height:1.9; }
+.edu-partner-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.edu-partner-grid article { padding:18px; border:1px solid var(--border); border-radius:14px; background:var(--card); }
+#eduplans-root.edu-simple .edu-partner-grid img { display:block; width:100%; height:150px; object-fit:contain; background:#0b1018; border-radius:9px; }
+.edu-partner-grid h3 { margin:14px 0 4px; }
+#eduplans-root.edu-simple .eduplans-rules { display:block; padding:24px; background:var(--card); border:1px solid var(--border); border-radius:16px; }
+.home-education-entry { max-width:980px; margin:24px auto; padding:26px; border:1px solid var(--border); border-radius:18px; background:var(--card); }
+.home-education-entry > h2 { margin:8px 0; font-size:28px; letter-spacing:-.03em; }
+.home-education-entry p { color:var(--text-2); line-height:1.7; font-size:14px; }
+.home-education-entry small { color:var(--text-2); line-height:1.7; }
+.home-education-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.home-education-grid article { padding:18px; border:1px solid var(--border); border-radius:12px; min-width:0; }
+.home-education-grid h3 { font-size:16px; margin:0 0 10px; }
+.home-education-entry a { text-decoration:none; }
+.home-education-entry .eduplans-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:18px; }
+.home-education-entry .eduplans-actions a.btn {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 18px;
+  border:1px solid var(--border); border-radius:10px; background:var(--bg); color:var(--text);
+  font-size:13.5px; font-weight:600; line-height:1.45; text-decoration:none;
+}
+.home-education-entry .eduplans-actions a.btn:first-child,
+.home-education-entry .eduplans-actions a.btn:hover { border-color:var(--alfa-gold); }
+@media(max-width:760px) {
+  .edu-curriculum-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .home-education-grid { grid-template-columns:1fr; }
+  #eduplans-root.edu-simple .eduplans-grid { grid-template-columns:1fr; }
+  .home-education-entry { padding:20px; }
+}
+@media(max-width:460px) {
+  .edu-curriculum-grid, .edu-partner-grid { grid-template-columns:1fr; }
+  #eduplans-root.edu-simple .edu-partner-grid img { height:130px; }
+}

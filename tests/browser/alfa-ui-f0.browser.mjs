@@ -51,6 +51,7 @@ async function open(width, height, admin = true) {
   await page.waitForFunction(() => typeof showPage === 'function' && typeof hideLanding === 'function', null, { timeout: 30000 });
   await page.evaluate(isAdmin => {
     hideLanding();
+    AUTH.user = isAdmin ? { id: 'f0-admin', email: 'admin@example.test' } : null;
     if (typeof SITE !== 'undefined') { SITE.admin = isAdmin; SITE.tier = isAdmin ? 'admin' : 'free'; SITE.loaded = true; }
     if (typeof applyTierUi === 'function') applyTierUi();
     showPage('home');
@@ -118,23 +119,21 @@ for (const [label, width, height] of [['768', 768, 1024], ['1024', 1024, 768], [
   await page.click('#nav-mobile-btn');
   await page.waitForTimeout(150);
   const menu = await page.evaluate(() => {
-    const group = document.querySelector('.mnav-group');
+    const group = document.getElementById('mnav-portfoy');
     const body = document.querySelector('.nav-mobile-body');
     const cs = getComputedStyle(group);
-    return { top: parseFloat(cs.paddingTop), bottom: parseFloat(cs.paddingBottom), bodyBottom: parseFloat(getComputedStyle(body).paddingBottom) };
+    return { direct: group.tagName === 'A', bodyBottom: parseFloat(getComputedStyle(body).paddingBottom) };
   });
-  assert.ok(menu.top <= 12, `390: menu group top padding ${menu.top}px is too loose`);
-  assert.ok(menu.bottom <= 6, `390: menu group bottom padding ${menu.bottom}px is too loose`);
+  assert.equal(menu.direct, true, '390: portfolio is a direct link, not a group');
   assert.ok(menu.bodyBottom <= 20, `390: menu body bottom padding ${menu.bodyBottom}px is too loose`);
   await page.evaluate(() => showPage('eduplans'));
   await page.waitForTimeout(100);
   const poster = await page.evaluate(() => {
-    const img = document.querySelector('.eduplans-art img');
+    const img = document.querySelector('.edu-partner-grid img');
     const r = img.getBoundingClientRect();
-    return { w: r.width, h: r.height, max: parseFloat(getComputedStyle(img).maxHeight), overflow: img.scrollWidth > img.clientWidth + 1 };
+    return { w: r.width, h: r.height, overflow: img.scrollWidth > img.clientWidth + 1 };
   });
-  assert.ok(poster.max >= 150 && poster.max <= 220, `390: edu poster max-height ${poster.max}px is unbalanced`);
-  assert.ok(poster.h >= 140 && poster.h <= 220, `390: edu poster rendered ${poster.h}px tall`);
+  assert.ok(poster.h >= 100 && poster.h <= 151, `390: partner image rendered ${poster.h}px tall`);
   assert.ok(poster.w >= 110 && !poster.overflow, `390: edu poster width ${poster.w}px is not balanced`);
   assert.deepEqual(errors, [], `390: page errors ${errors}`);
   console.log('PASS 390 menu density and edu poster');
@@ -190,10 +189,12 @@ async function probeNav(page) {
   });
 }
 // Ek is owner-only and Portföyüm is retired: neither is a generic-admin navigation target.
-for (const [view, isAdmin, minLinks] of [['admin', true, 10], ['guest', false, 6]]) {
+for (const [view, isAdmin, minLinks] of [['admin', true, 8], ['guest', false, 4]]) {
   const { context, page, errors } = await open(768, 1024, isAdmin);
   const nav = await probeNav(page);
-  assert.equal(await page.locator('#tab-portfoy-mine').evaluate(el => getComputedStyle(el).display), 'none', 'retired personal portfolio stays hidden');
+  assert.equal(await page.locator('#tab-portfoy-mine').count(), 0, 'retired personal portfolio entry stays absent');
+  assert.equal(await page.locator('#tab-portfoy').evaluate(el => el.tagName), 'A');
+  assert.equal(await page.locator('#tab-influencer').evaluate(el => getComputedStyle(el).display), 'none', 'Influencer is not a generic admin or guest page');
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
   assert.equal(nav.retired, 0, 'secondary modules no longer inflate the primary navigation');
   assert.deepEqual(nav.broken, [], `768/${view}: unreachable nav links ${JSON.stringify(nav.broken)}`);

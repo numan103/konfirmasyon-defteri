@@ -1,4 +1,5 @@
 import { sendTelegram } from '../lib/telegram.mjs';
+import { isOwnerEmail } from '../lib/auth.mjs';
 import { adminNotifyChatId } from '../lib/admin-notify.mjs';
 import { send, fail } from '../ayna-server/http.mjs';
 import { getUser, db, q } from '../ayna-server/supabase.mjs';
@@ -209,7 +210,6 @@ async function influencerDb(path, method = 'GET', body) {
 }
 export async function influencerHandler(req, res) {
   if (!['GET', 'POST'].includes(req.method)) return influencerReply(res, 405, { ok: false, error: 'method' });
-  if (req.method === 'GET' && req.query?.op === 'prices') return influencerReply(res, 200, await influencerPrices());
   try {
     const token = /^Bearer (.+)$/i.exec(req.headers.authorization || '')?.[1];
     if (!token) return influencerReply(res, 401, { ok: false, error: 'login_required' });
@@ -219,9 +219,9 @@ export async function influencerHandler(req, res) {
     if (!auth.ok) return influencerReply(res, 401, { ok: false, error: 'login_required' });
     const user = await auth.json();
     if (!user.id) return influencerReply(res, 401, { ok: false, error: 'login_required' });
-    const configuredAdmins = [process.env.SITE_ADMIN_EMAILS, process.env.SITE_ADMIN_EMAIL, process.env.SITE_ADMIN_EMAILS_EXTRA].filter(Boolean).join(',');
-    const admins = (configuredAdmins.includes('@') ? configuredAdmins : 'ahmetnuman20@gmail.com,fjortrades@gmail.com,fjortrading@gmail.com').split(',').map(s => s.trim().toLowerCase());
-    const admin = admins.includes(String(user.email || '').toLowerCase());
+    if (!isOwnerEmail(user.email)) return influencerReply(res, 403, { ok: false, error: 'owner_required' });
+    if (req.method === 'GET' && req.query?.op === 'prices') return influencerReply(res, 200, await influencerPrices());
+    const admin = isOwnerEmail(user.email); // Feature owner, independent of other site administrators.
     if (req.method === 'GET') {
       // No storage prerequisite for the admin's private outline.
       if (admin && req.query?.op === 'outline') return influencerReply(res, 200, { ok: true, outline: INF_OUTLINE });

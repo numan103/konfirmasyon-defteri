@@ -148,6 +148,14 @@ test('onaylanmış CRM paketi yalnızca kendi derslerini açar', async () => {
   assert.equal(v[2].url, '', 'alınmayan video paketi kilitli kalır');
   assert.equal(v[2].locked, true);
 });
+test('yeni mentorship ve coaching onayları eski video ve canlı ders kimliklerini de açar', async () => {
+  for (const plan of ['mentorship', 'coaching']) {
+    const res = await channelGet({ user: { id: 'u1', email: 'fixture@test.dev', admin: false },
+      tierRows: [], crmRows: [verifiedRecord('u1', plan)] });
+    assert.equal(videos(res)[1].locked, false, plan);
+    assert.equal(videos(res)[2].locked, false, plan);
+  }
+});
 
 test('reddedilen veya başkasına ait CRM kaydı erişim açmaz', async () => {
   const id = memberPurchaseId('u1', 'live', 'cash');

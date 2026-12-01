@@ -103,15 +103,14 @@ test('only actual admins write; premium/free/anonymous cannot self-authorize', a
   assert.equal((await f.request('admin', body)).status, 200);
   assert.equal(JSON.stringify(f.row()).includes('SECRET_DRAFT'), false);
 });
-test('only approved Influencer users read saved topics; saving publishes every topic', async t => {
+test('only the owner reads saved topics; even approved members are denied', async t => {
   const f = fixture(t);
   await f.request('admin', { data: content(), revision: null });
   assert.equal((await f.request('')).status, 401);
   assert.equal((await f.request('free')).status, 403);
   const paid = await f.request('paid');
-  assert.equal(paid.status, 200);
-  assert.equal(paid.body.data.topics.length, 2);
-  assert.ok(paid.body.data.topics.every(topic => topic.published));
+  assert.equal(paid.status, 403);
+  assert.equal(paid.body.data, undefined);
   assert.ok(openLibrary(f.row().data).topics.every(topic => topic.published));
   assert.equal(paid.headers['Cache-Control'], 'private, no-store');
   assert.equal((await f.request('admin')).body.data.topics.length, 2);
@@ -121,7 +120,7 @@ test('older saved records no longer remain stuck behind the former draft flag', 
   f.seed({ data: sealLibrary(content()), updated_at: '2026-11-01T00:00:00Z' });
   const admin = await f.request('admin'), member = await f.request('paid');
   assert.ok(admin.body.data.topics.every(topic => topic.published));
-  assert.equal(member.body.data.topics.length, 2);
+  assert.equal(member.status, 403);
   assert.equal(f.writes.length, 0, 'reading legacy content does not mutate storage');
 });
 test('conflicting saves never overwrite changes and storage outages fail closed', async t => {
@@ -132,5 +131,5 @@ test('conflicting saves never overwrite changes and storage outages fail closed'
   const updated = content(); updated.topics[0].title = 'Yeni konu';
   assert.equal((await f.request('admin', { data: updated, revision: saved.body.revision })).status, 200);
   f.outage();
-  assert.equal((await f.request('paid')).status, 503);
+  assert.equal((await f.request('admin')).status, 503);
 });

@@ -18,7 +18,7 @@ function fixture(t) {
     const u = new URL(url);
     if (u.pathname.endsWith('/auth/v1/user')) {
       const token = options.headers.Authorization?.replace('Bearer ','');
-      if (['a','b','free'].includes(token)) return Response.json({id:'user-'+token,email:token+'@example.test'});
+      if (['a','b','free'].includes(token)) return Response.json({id:'user-'+token,email:token === 'a' ? 'ahmetnuman20@gmail.com' : token+'@example.test'});
       return Response.json({}, {status:401});
     }
     if (u.pathname.endsWith('/influencer_orders')) return Response.json(u.searchParams.get('user_id')==='eq.user-free'?[]:[{id:'approved'}]);
@@ -38,14 +38,15 @@ function fixture(t) {
   }
   return {request,rows,conflict:()=>{conflict=true;}};
 }
-test('personal progress is authenticated, product-gated, encrypted and isolated between users',async t=>{
+test('owner progress is authenticated and encrypted; other approved identities cannot access it',async t=>{
   const f=fixture(t);
   assert.equal((await f.request('')).status,401);
   assert.equal((await f.request('free')).status,403);
   assert.equal((await f.request('a',{topicId:'viral',op:'complete',userId:'user-b'})).status,200);
   const a=await f.request('a'), b=await f.request('b');
   assert.ok(a.body.data.topics.viral.doneAt>0);
-  assert.deepEqual(b.body.data.topics,{});
+  assert.equal(b.status,403);
+  assert.equal(b.body.data,undefined);
   assert.equal(JSON.stringify([...f.rows.values()]).includes('viral'),false);
   assert.equal((await f.request('a',{topicId:'viral',op:'schedule',intervalDays:7})).body.data.topics.viral.intervalDays,7);
   const unchecked=await f.request('a',{topicId:'viral',op:'uncheck'});

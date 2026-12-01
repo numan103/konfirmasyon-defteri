@@ -1,4 +1,4 @@
-import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=4';
+import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=5';
 const API = '/api/analytics?education=1';
 const t = (tr, en) => window.LANG === 'en' ? en : tr;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -40,6 +40,7 @@ function open(plan, route) {
   }
   header.appendChild(tabs);
   const scroll = el('div', undefined, 'edu-checkout-scroll'); node.appendChild(scroll);
+  if (plan.privateSchedule) scroll.appendChild(el('p', t('3 aylık süreç · haftada 2 birebir özel ders. Günler birlikte planlanır.', 'Three-month programme · two private sessions weekly. Dates are agreed together.')));
   const footer = el('footer', undefined, 'edu-checkout-footer');
   const question = el('a', t('Sorum var ↗', 'I have a question ↗')); question.href = eduQuestionURL(plan.id, window.LANG); question.target = '_blank'; question.rel = 'noopener noreferrer';
   footer.append(el('span', t('🔒 Bilgilerin özel · Manuel onay', '🔒 Private details · Manual review')), question); node.appendChild(footer);
@@ -88,7 +89,7 @@ function open(plan, route) {
   function buildForm(prior) {
     content.replaceChildren();
     const cash = route === 'cash', propr = route === 'propr', provider = propr ? 'Propr' : 'Breakout';
-    const account = route === 'breakout100k' ? '100K Classic' : { video: '10K+', live: '25K+', personal: '50K+' }[plan.id];
+    const account = route === 'breakout100k' ? '100K Classic' : plan.minimumAccount ? plan.minimumAccount / 1000 + 'K+' : { video: '10K+', live: '25K+', personal: '50K+' }[plan.id];
     const steps = el('ol', undefined, 'edu-checkout-steps');
     [cash ? t('Öde', 'Pay') : t('Hesabını al', 'Buy an account'), t('Bilgilerini gönder', 'Submit details'), t('Onay bekle', 'Await review')].forEach((label, i) => { const step = el('li'); step.append(el('b', String(i + 1)), el('span', label)); steps.appendChild(step); });
     content.appendChild(steps);
@@ -128,11 +129,11 @@ function open(plan, route) {
         el('small', t('Paket referansı: ', 'Package reference: ') + account + t(' · Farklı hesapların uygunluğu manuel incelenir.', ' · Other accounts require eligibility review.')));
       layout.appendChild(box);
       const description = field('accountDescription', t('Aldığın hesap', 'Account you purchased'), 160);
-      description.placeholder = t('Örn. 25K · 1 Step Pro / Turbo', 'e.g. 25K · 1 Step Pro / Turbo');
+      description.placeholder = plan.minimumAccount ? account + ' · ' + provider : t('Örn. 25K · 1 Step Pro / Turbo', 'e.g. 25K · 1 Step Pro / Turbo');
       description.minLength = 3;
       description.value = prior?.evidence?.accountDescription || '';
       const presets = el('div', undefined, 'edu-account-presets');
-      for (const value of ['25K · 1 Step Pro', '25K · 1 Step Turbo', '50K Classic']) {
+      for (const value of plan.minimumAccount ? [account.replace('+', '') + ' · ' + provider] : ['25K · 1 Step Pro', '25K · 1 Step Turbo', '50K Classic']) {
         const preset = button(value, () => { description.value = value; description.dispatchEvent(new Event('input')); description.focus(); });
         preset.setAttribute('aria-pressed', String(description.value === value)); presets.appendChild(preset);
       }
@@ -144,7 +145,7 @@ function open(plan, route) {
       field('orderId', t('Sipariş / satın alım numarası', 'Order / purchase reference'), 100).value = prior?.evidence?.orderId || '';
       const refs = el('div', undefined, 'edu-checkout-refs'); refs.append(form.elements.accountId.parentNode, form.elements.orderId.parentNode); form.appendChild(refs);
       check('firstPurchaseClaim', propr
-        ? t('traderahmet referansıyla ilk kayıt ve ilk alım yaptığımı beyan ediyorum.', 'I declare first signup and first purchase through traderahmet.')
+        ? t('traderahmet kodu ve partner bağlantısıyla alım yaptığımı beyan ediyorum.', 'I declare a purchase through traderahmet and the partner link.')
         : t('ALFA ile ilk kayıt ve ilk alım yaptığımı beyan ediyorum.', 'I declare first signup and first purchase through ALFA.'));
     }
     const note = field('note', t('Ek açıklama (isteğe bağlı)', 'Additional note (optional)'), 500); note.required = false;
@@ -158,7 +159,8 @@ function open(plan, route) {
       event.preventDefault(); if (!form.reportValidity() || submit.disabled || !valid()) return;
       const body = { op: 'submitPurchase', plan: plan.id, route, name: current.user_metadata?.name || '', consent: form.elements.consent.checked, acknowledgePending: form.elements.acknowledgePending.checked, note: form.elements.note.value };
       if (cash) body.txid = form.elements.txid.value.trim();
-      else Object.assign(body, { breakoutEmail: form.elements.breakoutEmail.value, accountId: form.elements.accountId.value, orderId: form.elements.orderId.value, accountType: 'custom', accountDescription: form.elements.accountDescription.value, firstPurchaseClaim: form.elements.firstPurchaseClaim.checked });
+      else Object.assign(body, { breakoutEmail: form.elements.breakoutEmail.value, accountId: form.elements.accountId.value, orderId: form.elements.orderId.value, accountType: 'custom', accountDescription: form.elements.accountDescription.value,
+        ...(route === 'propr' ? { partnerPurchaseClaim: form.elements.firstPurchaseClaim.checked } : { firstPurchaseClaim: form.elements.firstPurchaseClaim.checked }) });
       submit.disabled = true; status.textContent = t('Bildirimin kaydediliyor…', 'Saving your notification…');
       try {
         const out = await api(body); if (!valid()) return;

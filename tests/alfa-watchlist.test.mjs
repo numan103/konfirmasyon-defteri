@@ -117,7 +117,7 @@ test('public-link imports have a bounded per-account rate limit', () => {
   assert.equal(allowWatchlistImport('another-rate-test', 100000), true);
   assert.equal(allowWatchlistImport('rate-test-only', 160001), true);
 });
-test('existing access API requires Charts permission for link imports and does not write any storage', async () => {
+test('access API allows every signed-in member to import links without storage writes', async () => {
   const saved = globalThis.fetch; let granted = false; const calls = [];
   globalThis.fetch = async (url, opts = {}) => {
     calls.push({ url, method: opts.method || 'GET' });
@@ -132,7 +132,7 @@ test('existing access API requires Charts permission for link imports and does n
   };
   try {
     assert.equal((await invoke(false)).statusCode, 401);
-    assert.equal((await invoke(true)).statusCode, 403);
+    assert.equal((await invoke(true)).statusCode, 200);
     granted = true; const response = await invoke(true);
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.symbols.length, 2);

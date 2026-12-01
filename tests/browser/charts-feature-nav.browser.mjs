@@ -30,10 +30,10 @@ try {
     applyTierUi();
   }, granted);
   await apply(false);
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), false);
+  assert.equal(await page.locator('#tab-alfacharts').isVisible(), false, 'anonymous navigation stays signed-out');
   await page.evaluate(() => { AUTH.user = { id: 'fixture-tester', email: 'tester@example.test' }; });
   await apply(false);
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), false);
+  assert.equal(await page.locator('#tab-alfacharts').isVisible(), true, 'all signed-in members have Charts');
   await apply(true);
   assert.equal(await page.locator('#tab-alfacharts').isVisible(), true);
   assert.equal(await page.locator('#mnav-alfacharts').isVisible(), true);
@@ -44,8 +44,8 @@ try {
   assert.equal(await page.evaluate(() => siteIsAdmin()), false);
   assert.equal(await page.evaluate(() => siteCanOpen('trading')), false);
   await page.evaluate(() => { AUTH.user = { id: 'fixture-other', email: 'other@example.test' }; applyTierUi(); });
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), false, 'account switch removes old tester navigation');
+  assert.equal(await page.locator('#tab-alfacharts').isVisible(), true, 'another signed-in member also has Charts');
   await apply(false);
-  assert.equal(await page.locator('#mnav-alfacharts').isVisible(), false);
+  assert.equal(await page.locator('#mnav-alfacharts').isVisible(), true);
   console.log(JSON.stringify({ passed: true, scopedTesterDesktopAndMobile: true, noAdminUpgrade: true, accountIsolation: true, realMemberLogin: false }));
 } finally { await browser.close(); }

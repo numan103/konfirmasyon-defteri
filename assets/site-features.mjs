@@ -8,6 +8,7 @@ import { contentIsNew } from './content-freshness.mjs?v=1';
 export const NEW_DAYS = 2;
 
 export const FEATURES = [
+  { id: 'charts-members', label: 'Alfa Charts herkese açık', desc: 'Yeni kayıt ve premium üyeler için grafik, çizimler ve indikatörler.', url: '/alfa-charts.html', page: 'alfacharts', icon: '📈', since: '2026-12-01' },
   // Önceden yayına alınanlar: iki günlük pencere doldu.
   { id: 'defter', label: 'Check List', desc: 'İşlem öncesi kriterleri puanla, kararını ver.', url: '?page=defter', page: 'defter', icon: '✅', since: '2026-11-01' },
   { id: 'review', label: 'Haftalık Değerlendirme', desc: 'Haftalık RR, eğri ve retrospektif.', url: '?page=review', page: 'review', icon: '📊', since: '2026-11-01' },

@@ -36,6 +36,6 @@ test('phase 4: privacy and trust copy in admin dialogs stays intact', () => {
   assert.match(html, /Ziyaretler anonim ölçülür; ham IP adresi saklanmaz\./);
   assert.match(html, /Yazdıkların hesabına özel cihaz taslağı olarak korunur/);
   assert.match(html, /Doğrulama borsadan yapılır\./);
-  assert.match(plans, /Bilgiyi işlem disiplinine dönüştür\./);
+  assert.match(plans, /Öğren\. Uygula\. Birlikte geliştir\./);
   assert.match(plans, /form göndermek veya işlem kimliği paylaşmak erişimi otomatik açmaz/);
 });

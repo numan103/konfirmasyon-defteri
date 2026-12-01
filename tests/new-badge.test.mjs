@@ -37,7 +37,7 @@ test('yeni özellik sayfa başlıkları ve ek kartları rozet taşır', () => {
 test('her YENİ rozeti özellik kayıt defterindeki bir kimliğe bağlı', () => {
   const tags = [...html.matchAll(/<i class="new-badge" data-new-feature="([^"]+)"/g)].map(m => m[1]);
   assert.equal(tags.length, 6);
-  assert.deepEqual([...new Set(tags)], ['portfoy-clone', 'defter', 'review', 'pano', "' + c.page + '"]);
+  assert.deepEqual([...new Set(tags)], ['charts-members', 'defter', 'review', 'pano', "' + c.page + '"]);
   assert.ok(html.includes('/assets/site-features.mjs'), '1 haftalık ömür kayıt defteri yüklenmeli');
   const corners = [...html.matchAll(/<span class="new-corner[^"]*" data-new-feature="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(corners, ['morning-checkin', 'checkin-config', 'daily-tasks', 'ayna-sync']);

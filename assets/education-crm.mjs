@@ -1,5 +1,5 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=2';
-import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=2';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=5';
+import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=3';
 const API = '/api/analytics?education=1';
 const root = document.createElement('section'); root.className = 'education-crm'; root.id = 'education-crm'; root.hidden = true;
 let records = null, exchange = null, interest = null, loading = false, error = '', truncated = false, editor = null, lastOwner = '', lastFetched = 0;
@@ -69,7 +69,8 @@ function render() {
     kpi('Alımı onaylandı', totals.verified, 'yönetici doğrulaması'),
     kpi('Girilen tahsilat', money(totals.cash), totals.cashEntries + ' onaylı kayıtta girilmiş'),
     kpi('Girilen komisyon', money(totals.commission), totals.commissionEntries + ' onaylı kayıtta girilmiş'),
-    kpi('Kalan özel ders', totals.privateRemaining, 'onaylı paket hakları'),
+    kpi('Kalan özel ders', totals.privateRemaining, 'sabit adetli paket hakları; coaching hariç'),
+    kpi('Coaching süreci', totals.scheduledCoaching, 'haftada 2 ders · 3 ay'),
     kpi('Grup süresi dolan', totals.groupExpired, 'girilen tarihlere göre'));
   root.appendChild(cards);
   root.appendChild(el('p', 'Toplamlar bu sayfadaki CRM kayıtlarının tüm tarihlerini kapsar. Tutar boşsa bilinmiyor kabul edilir; paket fiyatı, Breakout hesap büyüklüğü veya tahmini komisyon gelir yazılmaz. Bu ekran muhasebe defteri değildir.'));
@@ -95,7 +96,7 @@ function render() {
       const amounts = el('td'); amounts.append(el('span', 'Tahsilat: ' + money(record.cashReceivedUsd)), el('span', 'Komisyon: ' + money(record.commissionReceivedUsd)));
       const lessons = el('td'), allowed = allowance(record);
       const groupLabels = { unverified: 'Alım onaylı değil', undated: 'Grup tarihi girilmedi', scheduled: 'Grup dönemi başlamadı', active: 'Tarihe göre ilk grup dönemi aktif', expired: 'Grup dönemi doldu' };
-      lessons.append(el('span', 'Özel: ' + record.privateUsed + ' / ' + allowed.private + ' kullanıldı'), el('span', 'Ortak: ' + record.groupUsed + ' / ' + allowed.group + ' kullanıldı'), el('small', groupLabels[groupState(record)]), el('small', record.groupStart ? record.groupStart + ' → ' + record.groupEnd : ''));
+      lessons.append(el('span', allowed.schedule ? 'Birebir: haftada ' + allowed.schedule.perWeek + ' ders · ' + allowed.schedule.months + ' ay · kullanılan: ' + record.privateUsed : 'Özel: ' + record.privateUsed + ' / ' + allowed.private + ' kullanıldı'), el('span', 'Ortak: ' + record.groupUsed + ' / ' + allowed.group + ' kullanıldı'), el('small', groupLabels[groupState(record)]), el('small', record.groupStart ? record.groupStart + ' → ' + record.groupEnd : ''));
       const linked = exchange?.rows?.find(member => member.user_id === record.memberId);
       const exchangeCell = el('td', linked ? (linked.exchange || '').toUpperCase() + ' · ' + linked.status : 'Doğrulanmış üye ID eşleşmesi yok');
       const action = el('td'); action.appendChild(button('İncele / düzenle', () => edit(record)));
@@ -181,7 +182,7 @@ function edit(record) {
     const wrap = el('label', undefined, 'edu-consent'), node = el('input'); node.type = 'checkbox'; node.name = name; node.checked = checked; fields[name] = node; wrap.append(node, el('span', label)); form.appendChild(wrap);
   }
   checkbox('confirmPurchase', 'Alımı manuel olarak kontrol ettim; ziyaret veya başvuruyu satış saymıyorum.', record?.stage === 'verified');
-  checkbox('firstPurchaseConfirmed', 'Partner referansı, ilk kayıt/uygun ilk hesap alımı şartı ve eğitim hesap büyüklüğünü kontrol ettim.', !!record?.firstPurchaseConfirmed);
+  checkbox('firstPurchaseConfirmed', 'Partner referansını, gerekli alım şartlarını ve eğitim hesap büyüklüğünü kontrol ettim.', !!record?.firstPurchaseConfirmed);
   if (record?.evidence?.eligibilityReviewRequired) checkbox('accountEligibilityConfirmed', 'Yazılan gerçek hesap türü/büyüklüğü bu eğitim paketine ve varsa 100K yükseltmesine uygundur; ayrıca kontrol ettim.', !!record.accountEligibilityConfirmed);
   const limits = el('p'); form.appendChild(limits);
   function updateLimits() {
@@ -190,7 +191,7 @@ function edit(record) {
     upgrade.disabled = fields.plan.value !== 'personal';
     if (upgrade.disabled && fields.route.value === 'breakout100k' && !record) fields.route.value = 'breakout';
     const allowed = allowance({ ...record, plan: fields.plan.value, route: fields.route.value });
-    fields.privateUsed.max = String(allowed.private); fields.groupUsed.max = String(allowed.group);
+    fields.privateUsed.max = String(allowed.schedule ? 1000 : allowed.private); fields.groupUsed.max = String(allowed.group);
     limits.textContent = 'Paket hakkı: ' + allowed.private + ' özel, ' + allowed.group + ' ortak ders. Video hakkı kalıcıdır; grup devamı ayrı doğrulama gerektirir.';
     fields.verification.required = fields.stage.value === 'verified';
     fields.confirmPurchase.required = fields.stage.value === 'verified';

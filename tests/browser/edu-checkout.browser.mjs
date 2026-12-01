@@ -21,7 +21,7 @@ try {
   });
   await page.goto((arg('url') || 'http://127.0.0.1:4186') + '/?page=eduplans');
   await page.waitForFunction(() => !!window.AlfaEduCheckout);
-  await page.locator('[data-edu-apply="video"][data-edu-route="cash"]').click();
+  await page.locator('[data-edu-apply="mentorship"][data-edu-route="cash"]').click();
   let dialog = page.locator('dialog.edu-checkout');
   const centered = async () => dialog.evaluate(node => {
     const r = node.getBoundingClientRect();
@@ -40,7 +40,7 @@ try {
   dialog = page.locator('dialog.edu-checkout');
   await dialog.locator('[name="txid"]').waitFor();
   assert.equal(await centered(), true, 'payment dialog must be centered');
-  assert.equal(await dialog.locator('.edu-checkout-payment strong').innerText(), '50 USDT');
+  assert.equal(await dialog.locator('.edu-checkout-payment strong').innerText(), '100 USDT');
   assert.equal(await dialog.locator('code').innerText(), 'TPipnkFzdUF8Vb5cPpuwNLyRR6wcePxqG6');
   await dialog.locator('[name="txid"]').fill('a'.repeat(64));
   await dialog.locator('[name="consent"]').check();
@@ -49,23 +49,23 @@ try {
   await dialog.locator('[name="acknowledgePending"]').check();
   await dialog.locator('button[type="submit"]').click();
   await dialog.getByRole('status').filter({ hasText: 'Eğitim onayı bekliyor' }).waitFor();
-  assert.equal(submitted[0].route, 'cash'); assert.equal(submitted[0].plan, 'video');
+  assert.equal(submitted[0].route, 'cash'); assert.equal(submitted[0].plan, 'mentorship');
   assert.equal(Object.hasOwn(submitted[0], 'cashReceivedUsd'), false);
   assert.equal(await dialog.locator('code').count(), 0, 'payment instruction is removed after successful notification');
   await dialog.getByRole('button', { name: 'Kapat', exact: true }).click();
-  await page.locator('[data-edu-apply="video"][data-edu-route="cash"]').click();
+  await page.locator('[data-edu-apply="mentorship"][data-edu-route="cash"]').click();
   await page.waitForFunction(() => document.querySelector('dialog.edu-checkout')?.textContent.includes('Onay bekliyor'));
   assert.equal(await page.locator('dialog.edu-checkout [name="txid"]').count(), 0, 'pending applicants are not asked to pay again');
   await page.locator('dialog.edu-checkout').getByRole('button', { name: 'Kapat', exact: true }).click();
-  await page.locator('[data-edu-apply="live"][data-edu-route="breakout"]').click();
+  await page.locator('[data-edu-apply="coaching"][data-edu-route="breakout"]').click();
   dialog = page.locator('dialog.edu-checkout');
   await dialog.locator('[name="accountId"]').waitFor();
   assert.equal(await centered(), true, 'Breakout dialog must be centered');
-  assert.equal(await dialog.getByRole('link', { name: 'Breakout’tan hesap al ↗' }).getAttribute('href'), 'https://www.breakoutprop.com/');
-  assert.match(await dialog.innerText(), /25K Classic/);
-  await dialog.getByRole('button', { name: '25K · 1 Step Turbo', exact: true }).click();
-  assert.equal(await dialog.locator('[name="accountDescription"]').inputValue(), '25K · 1 Step Turbo');
-  await dialog.locator('[name="accountDescription"]').fill('25K 1 Step Pro — kendi hesabım');
+  assert.equal(await dialog.getByRole('link', { name: 'Breakout hesabı al ↗' }).getAttribute('href'), 'https://www.breakoutprop.com/');
+  assert.match(await dialog.innerText(), /50K/);
+  await dialog.getByRole('button', { name: '50K · Breakout', exact: true }).click();
+  assert.equal(await dialog.locator('[name="accountDescription"]').inputValue(), '50K · Breakout');
+  await dialog.locator('[name="accountDescription"]').fill('50K 1 Step Pro — kendi hesabım');
   await dialog.locator('[name="breakoutEmail"]').fill('breakout@example.com');
   await dialog.locator('[name="accountId"]').fill('ACC123'); await dialog.locator('[name="orderId"]').fill('ORDER123');
   await dialog.locator('[name="firstPurchaseClaim"]').check(); await dialog.locator('[name="consent"]').check(); await dialog.locator('[name="acknowledgePending"]').check();
@@ -80,7 +80,7 @@ try {
   await dialog.locator('button[type="submit"]').click();
   await dialog.getByRole('status').filter({ hasText: 'Eğitim onayı bekliyor' }).waitFor();
   assert.equal(submitted[1].route, 'breakout'); assert.equal(submitted[1].accountId, 'ACC123');
-  assert.equal(submitted[1].accountDescription, '25K 1 Step Pro — kendi hesabım');
+  assert.equal(submitted[1].accountDescription, '50K 1 Step Pro — kendi hesabım');
   assert.equal(submitted[1].accountType, 'custom');
   assert.equal(page.url().includes('t.me'), false, 'enrollment does not redirect to a Telegram DM');
   await page.evaluate(() => { AUTH.user = null; AlfaEduCheckout.refreshContext(); });

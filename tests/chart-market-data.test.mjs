@@ -115,7 +115,7 @@ test('public market upstreams send a browser-compatible User-Agent', async () =>
   assert.equal(quotes['FX:EURUSD'].price, 1.1);
 });
 
-test('existing access API gates market ops by Charts grant and keeps responses private/no-store', async () => {
+test('market ops accept any signed-in member and keep responses private/no-store', async () => {
   const saved = globalThis.fetch;
   let granted = false;
   const calls = [];
@@ -132,7 +132,7 @@ test('existing access API gates market ops by Charts grant and keeps responses p
   };
   try {
     assert.equal((await invoke(false, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' })).statusCode, 401);
-    assert.equal((await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' })).statusCode, 403);
+    assert.equal((await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' })).statusCode, 200);
     granted = true;
     const history = await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' });
     assert.equal(history.statusCode, 200);
