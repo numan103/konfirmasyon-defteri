@@ -2692,9 +2692,16 @@ function initDrawingQuickUX() {
     const grip = actions.querySelector('[data-quick="grip"]');
     if (grip) { grip.dataset.toolbarGrip = 'true'; grip.innerHTML = `${icon('grip')}<span></span>`; }
     if (!actions._floatingToolbar) {
-      actions._floatingToolbar = new FloatingToolbar({ element: actions, host: panel, key: 'alfa-mobile-draw-actions:v1',
+      const toolbar = new FloatingToolbar({ element: actions, host: panel, key: 'alfa-mobile-draw-actions:v1',
         dragTarget: '[data-toolbar-grip]', keyboard: false, resetOnDblClick: false,
         getBounds: () => ({ width: panel.clientWidth, height: panel.clientHeight }) });
+      actions._floatingToolbar = toolbar;
+      try {
+        if (!localStorage.getItem('alfa-mobile-draw-actions:v1')) {
+          toolbar.place(12, Math.max(12, panel.clientHeight - actions.offsetHeight - 90));
+          toolbar.save();
+        }
+      } catch {}
     }
     const lock = actions.querySelector('[data-quick="lock"],[data-quick="unlock"]');
     const visibility = actions.querySelector('[data-quick="hide"],[data-quick="show"]');

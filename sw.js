@@ -1,4 +1,4 @@
-﻿const CACHE = 'alfa-v160-mobile-contrast';
+﻿const CACHE = 'alfa-v161-mobile-actions';
 const BUILD_ID = 'b218-polish';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
