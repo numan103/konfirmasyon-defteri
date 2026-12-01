@@ -16,18 +16,12 @@ test('YENİ rozeti marka adında değil, yeni özellik girişlerinde gösterilir
   assert.ok(!mobileHead.includes('new-badge'), 'mobil menü başlığında marka yanında rozet olmamalı');
 });
 
-test('üç yeni özellik bağlantısı masaüstü ve mobilde rozet taşır', () => {
-  for (const id of ['tab-defter', 'tab-review', 'tab-pano']) {
-    const link = new RegExp('<a [^>]*id="' + id + '"[^>]*>[\\s\\S]*?</a>').exec(html);
-    assert.ok(link, id + ' bağlantısı bulunmalı');
-    assert.match(link[0], /<span data-i18n="[^"]+">/, id + ' etiketi çevrilebilir span içinde olmalı');
-    assert.match(link[0], /class="new-badge"[^>]*>YENİ<\/i>/, id + ' rozet taşımalı');
+test('ikincil araçlar sade menüde tekrarlanmaz; rozetleri sayfalarında korunur', () => {
+  for (const id of ['tab-defter', 'tab-review', 'tab-pano', 'mnav-defter', 'mnav-review', 'mnav-pano']) {
+    assert.ok(!html.includes('id="' + id + '"'), id + ' ana menüden taşındı');
   }
-  for (const id of ['mnav-defter', 'mnav-review', 'mnav-pano']) {
-    const link = new RegExp('<a [^>]*id="' + id + '"[^>]*>[\\s\\S]*?</a>').exec(html);
-    assert.ok(link, id + ' bağlantısı bulunmalı');
-    assert.match(link[0], /<span data-i18n="[^"]+">/, id + ' etiketi çevrilebilir span içinde olmalı');
-    assert.match(link[0], /class="new-badge"[^>]*>YENİ<\/i>/, id + ' rozet taşımalı');
+  for (const feature of ['defter', 'review', 'pano']) {
+    assert.ok(html.includes('class="new-badge" data-new-feature="' + feature + '"'), feature + ' sayfa rozeti korunmalı');
   }
 });
 
@@ -42,8 +36,8 @@ test('yeni özellik sayfa başlıkları ve ek kartları rozet taşır', () => {
 
 test('her YENİ rozeti özellik kayıt defterindeki bir kimliğe bağlı', () => {
   const tags = [...html.matchAll(/<i class="new-badge" data-new-feature="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(tags.length, 12);
-  assert.deepEqual([...new Set(tags)], ['defter', 'review', 'pano', 'portfoy-clone', "' + c.page + '"]);
+  assert.equal(tags.length, 6);
+  assert.deepEqual([...new Set(tags)], ['portfoy-clone', 'defter', 'review', 'pano', "' + c.page + '"]);
   assert.ok(html.includes('/assets/site-features.mjs'), '1 haftalık ömür kayıt defteri yüklenmeli');
   const corners = [...html.matchAll(/<span class="new-corner[^"]*" data-new-feature="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(corners, ['morning-checkin', 'checkin-config', 'daily-tasks', 'ayna-sync']);

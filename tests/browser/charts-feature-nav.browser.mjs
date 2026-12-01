@@ -37,9 +37,10 @@ try {
   await apply(true);
   assert.equal(await page.locator('#tab-alfacharts').isVisible(), true);
   assert.equal(await page.locator('#mnav-alfacharts').isVisible(), true);
-  assert.equal(await page.locator('#tab-alfacharts').evaluate(el => el.closest('.nav-drop').style.display), '');
+  assert.equal(await page.locator('#tab-alfacharts').evaluate(el => el.parentElement.classList.contains('nav-links')), true,
+    'Charts is a direct primary link, not a one-item Trader dropdown');
   assert.equal(await page.locator('#tab-edustudio').isVisible(), false);
-  assert.equal(await page.locator('#tab-ek').isVisible(), false);
+  assert.equal(await page.locator('#tab-ek').isVisible(), true, 'Extras directory is accessible; its protected tools remain gated');
   assert.equal(await page.evaluate(() => siteIsAdmin()), false);
   assert.equal(await page.evaluate(() => siteCanOpen('trading')), false);
   await page.evaluate(() => { AUTH.user = { id: 'fixture-other', email: 'other@example.test' }; applyTierUi(); });

@@ -1,0 +1,18 @@
+html.chart-checklist-embed .navbar,
+html.chart-checklist-embed .nav-hover-zone,
+html.chart-checklist-embed .nav-mobile,
+html.chart-checklist-embed .nav-mobile-backdrop,
+html.chart-checklist-embed .tv-bar,
+html.chart-checklist-embed #home-ticker,
+html.chart-checklist-embed #tier-banner,
+html.chart-checklist-embed #admin-view-switch,
+html.chart-checklist-embed .econ-news { display: none !important; }
+html.chart-checklist-embed .wrap { max-width: none; margin: 0; padding: 8px; }
+html.chart-checklist-embed #page-defter { scroll-margin-top: 0; }
+html.chart-checklist-embed .chart-checklist-context {
+  margin: 0 0 12px; padding: 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--card); color: var(--text); font-size: 13px;
+}
+html.chart-checklist-embed input,
+html.chart-checklist-embed select,
+html.chart-checklist-embed textarea { font-size: max(16px, 1em); }

@@ -30,6 +30,7 @@ import { ResearchPanel } from './alfa-research.mjs?v=7';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=5';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=1';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
@@ -3167,6 +3168,10 @@ function dispose() {
   drawings.dispose(); watchlist.dispose(); sessionBoxes.dispose(); observer.disconnect(); chart.remove();
 }
 window.addEventListener('pagehide', dispose, { once: true });
+initChartTradeTools({
+  embedded: isEmbed,
+  getContext: () => ({ symbol, price: displayedMarket?.symbol === symbol ? history.at(-1)?.close : null }),
+});
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 window.addEventListener('online', () => { if (!disposed&&!replayMode) loadMarket(); });
 window.addEventListener('offline', () => { connection('İnternet bağlantısı yok · fiyat güncel değil', 'error'); });

@@ -135,9 +135,10 @@ test('defter, haftalık değerlendirme ve çalışma panosu premium üyelere aç
   assert.match(tier, /review:\s*'ref'/);
   assert.match(tier, /pano:\s*'ref'/);
 
-  for (const id of ['tab-defter', 'tab-review', 'tab-pano', 'mnav-defter', 'mnav-review', 'mnav-pano']) {
-    assert.ok(html.includes('id="' + id + '"'), id + ' menüde olmalı');
+  for (const page of ['review', 'pano']) {
+    assert.ok(html.includes("page: '" + page + "'"), page + ' Ek dizininde olmalı');
   }
+  assert.ok(html.includes('/assets/chart-checklist-embed.mjs?v=1'), 'checklist Charts içinde mevcut yetkiyle açılır');
   assert.ok(!html.includes('id="pano-room"'), 'oda değiştirici kaldırılmalı');
   assert.ok(!html.includes('store=pano&room='), 'pano isteği oda göndermemeli');
   assert.ok(html.includes("return 'm-' + String(AUTH.user.id).toLowerCase()"), 'istemci üye anahtarını kullanmalı');

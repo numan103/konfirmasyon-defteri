@@ -32,7 +32,7 @@ const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
   assert.ok(html.includes('/assets/site-guide.css?v=6'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=7'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=8'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));

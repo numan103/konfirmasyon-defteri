@@ -78,7 +78,8 @@ try {
   await preview.locator('#lp-live-trades .mentor-curve-headline strong.positive').waitFor({ state:'attached' });
   assert.match(await preview.locator('#lp-live-trades .mentor-curve-headline strong.positive').innerText(), /\+1,8R/);
   // Actual navigation handlers, not static DOM swaps controlled by the parent.
-  await preview.evaluate(() => document.getElementById('tab-calc').click());
+  // Calculator is now in Charts; its legacy deep link stays backwards compatible.
+  await preview.evaluate(() => showPage('calc'));
   await preview.waitForFunction(() => document.body.dataset.page === 'calc');
   await preview.locator('#tab-alfatrading').click();
   await preview.locator('.mentor-trade h3').first().waitFor();

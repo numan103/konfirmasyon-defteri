@@ -183,13 +183,16 @@ async function probeNav(page) {
       isAdminFn: typeof siteIsAdmin === 'function' ? siteIsAdmin() : null,
       adminLinks: ['tab-edustudio', 'tab-erisim', 'tab-analitik'].map(id => document.getElementById(id)?.style.display),
       scrollable: row.scrollWidth >= row.clientWidth,
+      retired: [...row.querySelectorAll('a')].filter(el =>
+        ['butce', 'defter', 'calc', 'review', 'pano', 'zaman', 'strateji'].includes(new URL(el.href).searchParams.get('page'))).length,
     };
   });
 }
-for (const [view, isAdmin, minLinks] of [['admin', true, 15], ['guest', false, 5]]) {
+for (const [view, isAdmin, minLinks] of [['admin', true, 12], ['guest', false, 10]]) {
   const { context, page, errors } = await open(768, 1024, isAdmin);
   const nav = await probeNav(page);
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
+  assert.equal(nav.retired, 0, 'secondary modules no longer inflate the primary navigation');
   assert.deepEqual(nav.broken, [], `768/${view}: unreachable nav links ${JSON.stringify(nav.broken)}`);
   // The Yönetim dropdown stays reachable for guests so "Borsanı Bağla" remains available;
   // only the admin-only links inside it may change with the role.
