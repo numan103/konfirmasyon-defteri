@@ -7,9 +7,12 @@ const css = fs.readFileSync(new URL('../assets/my-portfolio.css', import.meta.ur
 // Windows checkout'lar CRLF kullanabiliyor; regex/indexOf tabanlı iddialar LF'ye normalizasyon gerektirir.
 const mod = fs.readFileSync(new URL('../assets/my-portfolio.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-test('portföy menüsü Trader gibi dropdown, içerik Alfa Portföy / Portföyüm sekmeleri', () => {
+test('paylaşılan portföy korunur; eski Portföyüm yapısı veri kaybı olmadan emekliye ayrılır', () => {
   assert.ok(html.includes('/assets/my-portfolio.css?v=6'));
-  assert.ok(html.includes('/assets/my-portfolio.mjs?v=5'));
+  assert.ok(html.includes('/assets/my-portfolio.mjs?v=6'));
+  const retired = fs.readFileSync(new URL('../assets/content-workspace.css', import.meta.url), 'utf8');
+  assert.match(retired, /#tab-portfoy-mine.*#mnav-portfoy-mine.*#ap2-tab-mine.*#ap2-panel-mine/s);
+  assert.match(mod, /const mine = false; \/\/ Retired personal portfolio/);
   assert.ok(html.includes('id="navdrop-portfoy"') && html.includes('class="nav-link drop-btn" id="tab-portfoy"'));
   assert.ok(html.includes('class="drop-menu"'));
   assert.ok(html.includes('id="tab-portfoy-alpha"') && html.includes('<span>Alfa Portföy</span>'));
@@ -76,7 +79,7 @@ test('premium kilidi yalnızca Alfa Portföy panelini etkiler, hesaba özel Port
   assert.match(mod, /window\.renderAlfaPortfoy2\(\)/);
 });
 
-test('Portföyüm kripto pozisyonları canlı fiyatlıyor (yeni API yok, yerel kayda yazmaz)', () => {
+test('emekli Portföyüm fiyat yardımcıları korunur ama otomatik başlatılmaz', () => {
   assert.ok(html.includes('id="mp-price-refresh"'));
   assert.ok(html.includes('id="mp-price-status"'));
   assert.ok(html.includes('data-state="idle"'));
@@ -96,7 +99,8 @@ test('Portföyüm kripto pozisyonları canlı fiyatlıyor (yeni API yok, yerel k
 
   assert.match(mod, /setInterval\(maybeRefresh, PRICE_TTL\)/);
   assert.match(mod, /refreshPrices\(true\);\n  \} else if/);
-  assert.match(mod, /window\.AlfaMyPortfolio = \{ activate, refresh: render, markActive, refreshPrices, normSym \}/);
+  assert.match(mod, /window\.AlfaMyPortfolio = \{ activate, refresh\(\) \{\}, markActive, refreshPrices\(\) \{\}, normSym \}/);
+  assert.doesNotMatch(mod, /\nbind\(\);\nstate = load\(\);/);
   assert.match(mod, /function normSym\(s\)/);
   assert.match(mod, /v\.endsWith\('USDT'\)/, 'BTC/USDT ve BTCUSDT aynı sembol');
 });

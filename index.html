@@ -47,10 +47,10 @@
 <script type="module" src="/assets/site-partners.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=4"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=10"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=11"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
-<script type="module" src="/assets/education-crm.mjs?v=3"></script>
-<script type="module" src="/assets/edu-application.mjs?v=4"></script>
+<script type="module" src="/assets/education-crm.mjs?v=4"></script>
+<script type="module" src="/assets/edu-application.mjs?v=5"></script>
 <link rel="stylesheet" href="/assets/mentorship-trades.css?v=5">
 <script type="module" src="/assets/mentorship-trades.mjs?v=7"></script>
 <script type="module" src="/assets/mentor-results-preview.mjs?v=6"></script>
@@ -93,7 +93,7 @@
 <script src="/assets/shared-documents.js?v=1"></script>
 <script src="/assets/portfolio-recovery.js?v=1"></script>
 <link rel="stylesheet" href="/assets/my-portfolio.css?v=6">
-<script type="module" src="/assets/my-portfolio.mjs?v=5"></script>
+<script type="module" src="/assets/my-portfolio.mjs?v=6"></script>
 <link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=2">
 <style id="alfa-ui-v2-global">
   /* Rev2: common navigation and brand shell. Kept here so pilot CSS stays scoped. */
@@ -5795,6 +5795,7 @@
     });
   })();
   </script>
+<link rel="stylesheet" href="/assets/content-workspace.css?v=1">
 </head>
 <body class="landed">
 <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-label="Gündüz / Gece modu"><span class="tt-thumb"></span></button>
@@ -7382,7 +7383,7 @@
   <div id="page-edustudio" class="hidden">
     <header class="edu-author-head">
       <div><div class="edu-kicker">ALFA EDU · İÇERİK YÖNETİMİ</div><h1>İçerik Stüdyosu</h1>
-      <p>Eğitim → bölüm → konu → not/video sırasını buradan yönet. Örn. “Range” bir bölüm, “Swing Dip ve Tepelerde Range” onun içindeki bir konudur; açıklama ve videoyu konunun içine ekle. Yazdıkların hesabına özel cihaz taslağı olarak korunur; “Kaydet” ile sunucuya kaydedilir.</p></div>
+      <p>Günlük paylaşımlar ve eğitim kütüphanesi, iki ayrı çalışma alanında. İçeriğini seç, düzenle ve önizle. Yazdıkların hesabına özel cihaz taslağı olarak korunur; değişiklikler yalnız kaydettiğinde yayınlanır.</p></div>
       <div class="edu-author-actions">
         <button type="button" class="btn" id="edu-author-preview">İçeriği önizle</button>
         <button type="button" class="btn" id="edu-author-student">Yayındaki öğrenci görünümü ↗</button>
@@ -7392,8 +7393,8 @@
     </header>
     <div id="edu-author-status" role="status" aria-live="polite"></div>
     <div id="edu-author-modes" class="edu-author-actions" role="group" aria-label="İçerik türü">
-      <button type="button" class="btn" data-author-mode="daily" aria-pressed="true">Günlük Notlar</button>
-      <button type="button" class="btn" data-author-mode="course" aria-pressed="false">Eğitim İçerikleri</button>
+      <button type="button" class="btn" data-author-mode="daily" aria-pressed="true"><strong>01 · Günlük Notlar</strong><small>Ana sayfa akışı · yayın ve taslaklar</small></button>
+      <button type="button" class="btn" data-author-mode="course" aria-pressed="false"><strong>02 · Eğitim İçerikleri</strong><small>Kütüphane · bölüm, konu ve dersler</small></button>
     </div>
     <details id="edu-author-drafts"><summary id="edu-author-drafts-title">Taslaklar</summary><div id="edu-author-draft-list"></div></details>
     <div class="edu-author-grid">
@@ -7405,6 +7406,11 @@
             <button class="btn" type="button" id="edu-telegram-refresh">Listeyi yenile</button>
             <button class="btn" type="button" id="edu-telegram-check">Bağlantıyı kontrol et</button>
           </div>
+          <div class="studio-library-filters">
+            <label>Notlarda ara<input type="search" id="edu-daily-search" placeholder="Başlık veya içerik…" oninput="chFilterDailyInbox()"></label>
+            <label>Yayın durumu<select id="edu-daily-publication" onchange="chFilterDailyInbox()"><option value="all">Tüm notlar</option><option value="daily">Yayında</option><option value="hidden">Yayından kaldırılan</option></select></label>
+          </div>
+          <p id="edu-daily-count" role="status" aria-live="polite"></p>
           <div id="edu-telegram-status" role="status"></div><div id="edu-telegram-list"></div>
         </details>
         <div id="edu-course-manager" class="hidden"><input type="search" id="edu-author-search" class="edu-search" placeholder="Bu bölümde konu/not ara…" aria-label="Seçili bölümde konu veya not ara"><aside id="edu-author-tree" class="panel"></aside></div>
@@ -15459,6 +15465,10 @@ function siteIsAdmin() {
   return !!(SITE.admin || siteIsAdminEmail());
 }
 
+function siteIsOwner() {
+  return !!AUTH.user && String(AUTH.user.email || '').trim().toLowerCase() === ADMIN_EMAIL;
+}
+
 // Eski cagri noktalari icin korunuyor: amAllowed artik "yonetici mi" demek.
 function amAllowed() { return siteIsAdmin(); }
 
@@ -15467,6 +15477,7 @@ function refUnlocked() { return siteIsAdmin() || SITE.tier === 'ref'; }
 function sitePageTier(page) { return PAGE_TIER[page] || 'free'; }
 
 function siteCanOpen(page) {
+  if (page === 'ek') return siteIsOwner();
   if (page === 'alfacharts') {
     return siteIsAdmin() || !!(AUTH.user && SITE.feature_user_id === AUTH.user.id && SITE.features.alfacharts === true);
   }
@@ -15618,7 +15629,7 @@ function applyTierUi() {
       ok = need === 'free' || (need === 'ref' ? ref : isAdmin);
     }
     if (p === 'eduplans' && isAdmin) ok = false; // Yönetici menüsünde doğrudan İçerik Stüdyosu.
-    if (p === 'ek' && !isAdmin) ok = false; // Üye menüsü yalnızca temel girişleri gösterir.
+    if (p === 'ek') ok = siteIsOwner(); // Ek yalnız site sahibine görünür.
     ['tab-', 'mnav-'].forEach(function (pre) {
       const el = document.getElementById(pre + p);
       if (el) el.style.display = ok ? '' : 'none';
@@ -15667,7 +15678,7 @@ function applyTierUi() {
   // Admin-only sayfalarin ana sayfa kartlarini non-admin'de gizle
   ['data', 'karne', 'ek', 'strategies', 'analiz', 'indicators', 'designer'].forEach(function (p) {
     const card = document.querySelector('.home-card[href="?page=' + p + '"]');
-    if (card) card.style.display = isAdmin ? '' : 'none';
+    if (card) card.style.display = (p === 'ek' ? siteIsOwner() : isAdmin) ? '' : 'none';
   });
   // Mobil grup basliklari (Edu / Trader) bos kalirsa gizle
   document.querySelectorAll('.mnav-group').forEach(function (g) {
@@ -26023,6 +26034,15 @@ function renderEduCatalog() {
     if (target) cont.textContent = (target.done ? eduT('edu.continue', 'Kaldığın yerden devam et') : eduT('edu.start', 'Başla'));
   }
 }
+window.eduOpenFreeTopic = async function (id) {
+  if (!['teknik', 'temel', 'psikoloji', 'onchain'].includes(id)) return;
+  await loadChannels();
+  if (currentPage !== 'egitim') return;
+  channelOpen = null; eduAccessView = 'mine'; eduFilter = id;
+  const search = document.getElementById('edu-search'); if (search) search.value = '';
+  renderChannelView();
+  document.getElementById('edu-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 let homeEduSelected = null;
 async function renderHomeEdu() {
@@ -27058,6 +27078,8 @@ async function chLoadTelegramInbox() {
     data.items.forEach(item => {
       const article = document.createElement('article'), h = document.createElement('strong'), p = document.createElement('p');
       article.dataset.dailyId = item.id; article.classList.toggle('on', chForm.dailyId === item.id);
+      article.dataset.publication = item.publication || '';
+      article.dataset.searchText = (item.title + ' ' + (item.excerpt || item.body || '')).toLocaleLowerCase('tr');
       h.textContent = item.title; p.textContent = String(item.excerpt || item.body || '').slice(0, 260); p.style.whiteSpace = 'pre-wrap';
       article.append(h, p);
       const badge = document.createElement('small'); badge.textContent = item.publication === 'daily' ? '● Ana sayfada yayında' : item.publication === 'hidden' ? '○ Yayından kaldırıldı' : 'Önceki sürüm kaydı';
@@ -27077,7 +27099,20 @@ async function chLoadTelegramInbox() {
       if (item.manualOverride && item.source === 'telegram') { const info = document.createElement('p'); info.className = 'ch-paste-help'; info.textContent = 'Stüdyoda düzenlendi · Telegram tekrarları bu değişikliği veya yayından kaldırmayı geri almaz.'; article.appendChild(info); }
       list.appendChild(article);
     });
+    chFilterDailyInbox();
   } catch { if (AUTH.user?.id === account && epoch === chWorkspaceEpoch) status.textContent = 'Telegram kutusuna ulaşılamadı. Günlük notlarını elle ekleyebilir, kutuyu sonra yenileyebilirsin.'; }
+}
+function chFilterDailyInbox() {
+  const query = (document.getElementById('edu-daily-search')?.value || '').trim().toLocaleLowerCase('tr');
+  const publication = document.getElementById('edu-daily-publication')?.value || 'all';
+  const items = [...document.querySelectorAll('#edu-telegram-list article[data-daily-id]')];
+  let count = 0;
+  items.forEach(item => {
+    const match = (!query || item.dataset.searchText.includes(query)) && (publication === 'all' || item.dataset.publication === publication);
+    item.hidden = !match; if (match) count++;
+  });
+  const status = document.getElementById('edu-daily-count');
+  if (status) status.textContent = items.length ? count + ' / ' + items.length + ' not' + (count ? '' : ' · Eşleşen not bulunamadı.') : 'Henüz günlük not yok.';
 }
 function chSetStudioMode(mode, load = true) {
   if (!chIsAdmin()) return;
@@ -27602,7 +27637,7 @@ function renderEduStudioTree() {
   const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n; };
   const button = (text, action, parent = tree) => { const b = el('button', text); b.type = 'button'; b.className = 'btn'; b.addEventListener('click', action); parent.appendChild(b); return b; };
   const levels = el('ol'); levels.className = 'edu-author-levels'; levels.setAttribute('aria-label', 'İçerik hiyerarşisi');
-  [['1 · Eğitim (kanal)', 'Örn. Ücretli Teknik Eğitim'], ['2 · Bölüm', 'Örn. Range'], ['3 · Konu', 'Örn. Swing Dip ve Tepelerde Range']].forEach(([label, example]) => {
+  [['1 · Eğitim (kanal)', 'Örn. Alfa Eğitim Kütüphanesi'], ['2 · Bölüm', 'Örn. Range'], ['3 · Konu', 'Örn. Swing Dip ve Tepelerde Range']].forEach(([label, example]) => {
     const li = el('li'); li.className = 'edu-author-level';
     li.appendChild(el('strong', label)); li.appendChild(el('small', example)); levels.appendChild(li);
   });
@@ -31169,7 +31204,6 @@ function anaMagKey(index) {
 }
 function anaMagCurrentKey() {
   if (typeof currentPage !== 'undefined' && currentPage === 'news' && typeof magIndex === 'number') return anaMagKey(magIndex);
-  if (typeof currentPage !== 'undefined' && currentPage === 'home' && typeof hmrIndex === 'number') return anaMagKey(hmrIndex);
   return '';
 }
 function anaMagEntry(key) {

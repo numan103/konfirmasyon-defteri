@@ -24,7 +24,7 @@ try {
       SITE_REF_LINKS: {}, currentPage: 'home', infAccess: false, bindAccessForm() {},
     });
   }, html);
-  await page.addScriptTag({ content: tiers + '\n' + ['siteIsAdminEmail', 'siteIsAdmin', 'refUnlocked', 'sitePageTier', 'siteCanOpen', 'siteApplyAccess', 'applyTierUi'].map(source).join('\n') });
+  await page.addScriptTag({ content: tiers + '\n' + ['siteIsAdminEmail', 'siteIsAdmin', 'siteIsOwner', 'refUnlocked', 'sitePageTier', 'siteCanOpen', 'siteApplyAccess', 'applyTierUi'].map(source).join('\n') });
   const apply = async granted => page.evaluate(granted => {
     siteApplyAccess({ user_id: AUTH.user?.id, tier: 'free', admin: false, features: { alfacharts: granted } });
     applyTierUi();

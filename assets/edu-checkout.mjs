@@ -35,7 +35,7 @@ function open(plan, route) {
   heading.append(el('span', 'ALFA EDU · ' + t('KATILIM', 'ENROLLMENT'), 'eduplans-kicker'), el('h2', plan.name[window.LANG === 'en' ? 'en' : 'tr']));
   header.append(heading, close); node.appendChild(header);
   const tabs = el('div', undefined, 'edu-checkout-tabs'); tabs.setAttribute('aria-label', t('Katılım yolu', 'Enrollment route'));
-  for (const [label, next] of [['USDT · TRC20','cash'],['Breakout',route === 'breakout100k' ? route : 'breakout']]) {
+  for (const [label, next] of [['USDT · TRC20','cash'],['Breakout',route === 'breakout100k' ? route : 'breakout'],['Propr','propr']]) {
     const tab = button(label, () => { if (next !== route) open(plan, next); }); tab.setAttribute('aria-pressed', String(next === route)); tabs.appendChild(tab);
   }
   header.appendChild(tabs);
@@ -87,7 +87,8 @@ function open(plan, route) {
   }
   function buildForm(prior) {
     content.replaceChildren();
-    const cash = route === 'cash', account = route === 'breakout100k' ? '100K Classic' : { video: '10K Classic', live: '25K Classic', personal: '50K Classic' }[plan.id];
+    const cash = route === 'cash', propr = route === 'propr', provider = propr ? 'Propr' : 'Breakout';
+    const account = route === 'breakout100k' ? '100K Classic' : { video: '10K+', live: '25K+', personal: '50K+' }[plan.id];
     const steps = el('ol', undefined, 'edu-checkout-steps');
     [cash ? t('Öde', 'Pay') : t('Hesabını al', 'Buy an account'), t('Bilgilerini gönder', 'Submit details'), t('Onay bekle', 'Await review')].forEach((label, i) => { const step = el('li'); step.append(el('b', String(i + 1)), el('span', label)); steps.appendChild(step); });
     content.appendChild(steps);
@@ -117,11 +118,13 @@ function open(plan, route) {
       txid.value = prior?.evidence?.txid || '';
     } else {
       const box = el('div', undefined, 'edu-checkout-payment');
-      const poster = el('img'); poster.src = '/assets/partners/breakout-trader-ahmet.jpg'; poster.alt = 'Breakout × Trader Ahmet · ALFA'; poster.className = 'edu-checkout-partner-art'; box.appendChild(poster);
-      const buy = el('a', t('Breakout’tan hesap al ↗', 'Buy an account on Breakout ↗'), 'btn solid');
-      buy.href = 'https://www.breakoutprop.com/'; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
-      box.append(el('strong', t('Kodun: ALFA', 'Your code: ALFA')), buy,
-        el('p', t('Classic, Pro, Turbo veya başka bir hesap: aldığını forma yaz.', 'Classic, Pro, Turbo or another account: enter what you purchased.')),
+      if (!propr) {
+        const poster = el('img'); poster.src = '/assets/partners/breakout-trader-ahmet.jpg'; poster.alt = 'Breakout × Trader Ahmet · ALFA'; poster.className = 'edu-checkout-partner-art'; box.appendChild(poster);
+      }
+      const buy = el('a', provider + t(' hesabı al ↗', ' · Buy an account ↗'), 'btn solid');
+      buy.href = propr ? 'https://app.propr.xyz/r/TRADERAHMET' : 'https://www.breakoutprop.com/'; buy.target = '_blank'; buy.rel = 'noopener noreferrer';
+      box.append(el('strong', t('Kodun: ', 'Your code: ') + (propr ? 'traderahmet' : 'ALFA')), buy,
+        el('p', t('Aldığın hesabın büyüklüğünü ve tam adını forma yaz.', 'Enter the size and exact name of the account you purchased.')),
         el('small', t('Paket referansı: ', 'Package reference: ') + account + t(' · Farklı hesapların uygunluğu manuel incelenir.', ' · Other accounts require eligibility review.')));
       layout.appendChild(box);
       const description = field('accountDescription', t('Aldığın hesap', 'Account you purchased'), 160);
@@ -136,11 +139,13 @@ function open(plan, route) {
       description.oninput = () => [...presets.children].forEach(node => node.setAttribute('aria-pressed', String(description.value === node.textContent)));
       const nameLabel = description.parentNode, nameGroup = el('div', undefined, 'edu-account-name');
       nameLabel.replaceWith(nameGroup); nameGroup.append(nameLabel, presets);
-      field('breakoutEmail', t('Breakout kayıt e-postası', 'Breakout signup email'), 160, 'email').value = prior?.evidence?.email || current.email || '';
-      field('accountId', t('Breakout hesap kimliği', 'Breakout account ID'), 100).value = prior?.evidence?.accountId || '';
+      field('breakoutEmail', provider + t(' kayıt e-postası', ' signup email'), 160, 'email').value = prior?.evidence?.email || current.email || '';
+      field('accountId', provider + t(' hesap kimliği', ' account ID'), 100).value = prior?.evidence?.accountId || '';
       field('orderId', t('Sipariş / satın alım numarası', 'Order / purchase reference'), 100).value = prior?.evidence?.orderId || '';
       const refs = el('div', undefined, 'edu-checkout-refs'); refs.append(form.elements.accountId.parentNode, form.elements.orderId.parentNode); form.appendChild(refs);
-      check('firstPurchaseClaim', t('ALFA ile ilk kayıt ve ilk alım yaptığımı beyan ediyorum.', 'I declare first signup and first purchase through ALFA.'));
+      check('firstPurchaseClaim', propr
+        ? t('traderahmet referansıyla ilk kayıt ve ilk alım yaptığımı beyan ediyorum.', 'I declare first signup and first purchase through traderahmet.')
+        : t('ALFA ile ilk kayıt ve ilk alım yaptığımı beyan ediyorum.', 'I declare first signup and first purchase through ALFA.'));
     }
     const note = field('note', t('Ek açıklama (isteğe bağlı)', 'Additional note (optional)'), 500); note.required = false;
     const extra = el('details', undefined, 'edu-checkout-extra'); extra.append(el('summary', t('＋ Not ekle', '＋ Add a note')), note.parentNode); form.appendChild(extra);
@@ -170,7 +175,7 @@ document.addEventListener('click', event => {
   const trigger = event.target.closest?.('[data-edu-apply][data-edu-route]');
   if (!trigger) return;
   const plan = EDU_PLANS.find(plan => plan.id === trigger.dataset.eduApply), route = trigger.dataset.eduRoute;
-  if (!plan || !['cash','breakout','breakout100k'].includes(route) || (route === 'breakout100k' && !plan.upgrade)) return;
+  if (!plan || !['cash','breakout','breakout100k','propr'].includes(route) || (route === 'breakout100k' && !plan.upgrade)) return;
   open(plan, route);
 });
 function context() {

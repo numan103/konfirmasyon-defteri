@@ -67,7 +67,7 @@ function client() {
     SITE_REF_LINKS: {}, window: { dispatchEvent() {} }, CustomEvent: class {},
     siteAccessToken: async () => '', fetch: async () => { throw new Error('offline'); },
   });
-  for (const name of ['siteIsAdminEmail', 'siteIsAdmin', 'refUnlocked', 'sitePageTier', 'siteCanOpen', 'siteApplyAccess']) vm.runInContext(functionSource(name), context);
+  for (const name of ['siteIsAdminEmail', 'siteIsAdmin', 'siteIsOwner', 'refUnlocked', 'sitePageTier', 'siteCanOpen', 'siteApplyAccess']) vm.runInContext(functionSource(name), context);
   vm.runInContext('async ' + functionSource('loadSiteAccess'), context);
   return context;
 }
@@ -96,6 +96,16 @@ test('site admin list covers the requested and live Fjor accounts', () => {
   }
   ctx.AUTH.user = { id: 'other-id', email: 'other@example.test' };
   assert.equal(ctx.siteIsAdminEmail(), false);
+});
+test('Extras is owner-only even when another account has admin privileges', () => {
+  const ctx = client();
+  ctx.SITE.admin = true;
+  ctx.AUTH.user = { id: 'other-admin', email: 'other@example.test' };
+  assert.equal(ctx.siteCanOpen('ek'), false);
+  ctx.AUTH.user = { id: 'fixture-owner', email: 'ADMIN@example.test' };
+  assert.equal(ctx.siteCanOpen('ek'), true);
+  ctx.AUTH.user = null;
+  assert.equal(ctx.siteCanOpen('ek'), false);
 });
 test('no session or failed access lookup clears the cached scoped grant', async () => {
   const ctx = client();

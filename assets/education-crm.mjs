@@ -1,5 +1,5 @@
 import { EDU_PLANS } from './edu-plans-model.mjs?v=2';
-import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=1';
+import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=2';
 const API = '/api/analytics?education=1';
 const root = document.createElement('section'); root.className = 'education-crm'; root.id = 'education-crm'; root.hidden = true;
 let records = null, exchange = null, interest = null, loading = false, error = '', truncated = false, editor = null, lastOwner = '', lastFetched = 0;
@@ -15,7 +15,7 @@ function button(text, handler) { const node = el('button', text, 'btn'); node.ty
 const errors = {
   conflict: 'Kayıt başka yerde değişti veya zaten mevcut. Listeyi yenileyip kaydı aç.',
   verification_required: 'Alımı onaylamak için açık onay kutusu ve doğrulama referansı gerekir.',
-  first_purchase_required: 'Breakout alımı için ilk kayıt/ilk alım uygunluğunu ayrıca doğrula.',
+  first_purchase_required: 'Partner hesabı için referans/ilk kayıt/ilk alım uygunluğunu ayrıca doğrula.',
   invalid_contact: 'Geçerli e-posta veya @Telegram kullanıcı adı gir.',
   invalid_lesson_count: 'Kullanılan ders sayısı paket hakkını aşamaz.',
   invalid_group_period: 'Grup başlangıç ve bitiş tarihlerini birlikte, doğru sırada gir.',
@@ -133,7 +133,7 @@ async function load(force = false) {
 function edit(record) {
   if (!admin() || editor) return;
   const owner = AUTH.user.id, dialog = el('dialog'); editor = dialog; dialog.className = 'education-crm-editor'; dialog.setAttribute('aria-label', 'Eğitim kaydı');
-  dialog.append(el('h2', record ? 'Eğitim kaydını incele' : 'Manuel eğitim kaydı'), el('p', 'Alım onayı erişim açmaz. Ödeme, Breakout ilk alımı ve Pro muadilliği manuel doğrulanmalıdır. İletişim/paket/alım yolu kayıt oluşturulduktan sonra değişmez.'));
+  dialog.append(el('h2', record ? 'Eğitim kaydını incele' : 'Manuel eğitim kaydı'), el('p', 'Başvuru otomatik erişim açmaz. Ödeme, Breakout/Propr referans alımı ve eğitim uygunluğu manuel doğrulanmalıdır. İletişim/paket/alım yolu kayıt oluşturulduktan sonra değişmez.'));
   if (record?.note) dialog.appendChild(el('p', 'Öğrenci talebi: ' + record.note));
   if (record?.lastApplication) dialog.appendChild(el('p', 'Son form talebi (kimlik/alım teyidi değildir): ' + (record.lastApplication.name || '') + ' · ' + (record.lastApplication.note || '') + ' · ' + record.lastApplication.at));
   if (record?.evidence) {
@@ -150,7 +150,7 @@ function edit(record) {
       evidence.append(el('p', 'Alınan hesap (üye beyanı): ' + (proof.accountDescription || proof.accountSize + ' · ' + proof.accountType)),
         el('p', 'Seçilen paket referansı: ' + (proof.requestedAccountSize || proof.accountSize || '—') + ' · Kod ' + proof.partnerCode),
         el('p', 'Kayıt e-postası: ' + proof.email), el('p', 'Hesap ID: ' + proof.accountId), el('p', 'Sipariş: ' + proof.orderId),
-        el('p', 'Hesap/sipariş eşleşmesini, ALFA referansını, ilk kayıt/uygun ilk alımı ve varsa Pro muadilliğini manuel kontrol et. Şifre veya API anahtarı isteme.'));
+        el('p', 'Hesap/sipariş eşleşmesini, ' + (proof.kind === 'propr' ? 'Propr / traderahmet' : 'Breakout / ALFA') + ' referansını, ilk kayıt/uygun ilk alımı ve eğitim için gerekli hesap büyüklüğünü manuel kontrol et. Şifre veya API anahtarı isteme.'));
     }
     if (record.evidenceHistory?.length) evidence.appendChild(el('small', record.evidenceHistory.length + ' önceki belge bildirimi kayıt içinde korunuyor.'));
     dialog.appendChild(evidence);
@@ -181,7 +181,7 @@ function edit(record) {
     const wrap = el('label', undefined, 'edu-consent'), node = el('input'); node.type = 'checkbox'; node.name = name; node.checked = checked; fields[name] = node; wrap.append(node, el('span', label)); form.appendChild(wrap);
   }
   checkbox('confirmPurchase', 'Alımı manuel olarak kontrol ettim; ziyaret veya başvuruyu satış saymıyorum.', record?.stage === 'verified');
-  checkbox('firstPurchaseConfirmed', 'Breakout referans/ilk kayıt/uygun ilk hesap alımı şartını ve varsa Pro muadilini kontrol ettim.', !!record?.firstPurchaseConfirmed);
+  checkbox('firstPurchaseConfirmed', 'Partner referansı, ilk kayıt/uygun ilk hesap alımı şartı ve eğitim hesap büyüklüğünü kontrol ettim.', !!record?.firstPurchaseConfirmed);
   if (record?.evidence?.eligibilityReviewRequired) checkbox('accountEligibilityConfirmed', 'Yazılan gerçek hesap türü/büyüklüğü bu eğitim paketine ve varsa 100K yükseltmesine uygundur; ayrıca kontrol ettim.', !!record.accountEligibilityConfirmed);
   const limits = el('p'); form.appendChild(limits);
   function updateLimits() {

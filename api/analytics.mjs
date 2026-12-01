@@ -273,7 +273,7 @@ export function sanitizePayload(body, now) {
       url: str(c.url, 180),
       page: PAGE_RE.test(str(c.page, 40)) ? str(c.page, 40) : '',
     };
-    if (c.product === 'education' && ['video', 'live', 'personal'].includes(c.plan) && ['cash', 'breakout', 'breakout100k', 'undecided'].includes(c.route) && (c.route !== 'breakout100k' || c.plan === 'personal')) {
+    if (c.product === 'education' && ['video', 'live', 'personal'].includes(c.plan) && ['cash', 'breakout', 'breakout100k', 'propr', 'undecided'].includes(c.route) && (c.route !== 'breakout100k' || c.plan === 'personal')) {
       item.product = 'education'; item.plan = c.plan; item.route = c.route;
     }
     if (!item.t || (!item.label && !item.url)) return;
@@ -530,6 +530,13 @@ function isRealVisit(s) {
   return (s.clicks || []).some(function (c) { return String((c && c.url) || '').indexOf('funnel:') === 0; });
 }
 
+function excludedAnalyticsMember(session, emailMap) {
+  const email = String(session?.member && emailMap[session.member.id]?.email || '').trim().toLowerCase();
+  const excluded = ['ahmetnuman20@gmail.com', 'deneme123@gmail.com', 'deneme1234@gmail.com',
+    ...String(process.env.ANALYTICS_EXCLUDED_EMAILS || '').split(',').map(value => value.trim().toLowerCase())];
+  return !!email && excluded.includes(email);
+}
+
 export function summarizeSessions(rows, opts) {
   const o = opts || {};
   const now = o.now || Date.now();
@@ -581,6 +588,8 @@ export function summarizeSessions(rows, opts) {
   (Array.isArray(rows) ? rows : []).forEach(function (row) {
     const s = normalizeSession(row);
     if (!s) return;
+    // Resolved server-side identities only; never trust a posted email.
+    if (excludedAnalyticsMember(s, emailMap)) return;
     if (s.bot) { totals.botSessions++; return; }
     if (s.admin && !includeAdmin) { totals.adminSessions++; return; }
     if (Date.parse(s.last) < since) return;
@@ -599,15 +608,16 @@ export function summarizeSessions(rows, opts) {
     if (s.activeMs > 0) { activeSum += s.activeMs; activeCount++; }
 
     const smag = s.mag && typeof s.mag === 'object' ? s.mag : null;
-    if (smag) {
+    if (smag && s.pages.news?.v > 0) {
       const smagPages = smag.pages && typeof smag.pages === 'object' ? smag.pages : {};
-      let hasMagRead = Math.round(num(smag.opens, 1000000)) > 0;
+      let hasMagRead = false;
       MAG_KEYS.forEach(function (k) {
+        if (['cover', 'toc', 'outro'].includes(k)) return;
         const p = smagPages[k];
         if (!p) return;
         const v = Math.round(num(p.v, 1000000));
         const ms = Math.round(num(p.ms, MAX_ACTIVE_MS));
-        if (!v && !ms) return;
+        if (ms < MIN_REAL_MS) return;
         hasMagRead = true;
         const e = magPageMap.get(k);
         e.views += v;
@@ -1027,24 +1037,26 @@ async function fetchMemberEmailMap() {
 }
 
 // Erisim tablosundan yalnizca toplu status sayilari (PII yok, admin-only GET).
-async function readAccessSummary() {
+export function summarizeAccessRows(rows, emailMap = {}) {
+  const result = { verified: 0, pending: 0, total: 0 };
+  (Array.isArray(rows) ? rows : []).forEach(row => {
+    if (!row || excludedAnalyticsMember({ member: { id: row.user_id } }, emailMap)) return;
+    result.total++;
+    if (row.status === 'verified') result.verified++;
+    else if (row.status === 'pending') result.pending++;
+  });
+  return result;
+}
+
+async function readAccessSummary(emailMap = {}) {
   const key = serviceKey();
   if (!key) return { verified: 0, pending: 0, total: 0 };
   try {
-    const url = SUPABASE_URL + '/rest/v1/site_access?select=status&limit=1000';
+    const url = SUPABASE_URL + '/rest/v1/site_access?select=user_id,status&limit=1000';
     const r = await fetch(url, { headers: sbHeaders(key), signal: AbortSignal.timeout(8000) });
     if (!r.ok) return { verified: 0, pending: 0, total: 0 };
     const rows = await r.json().catch(function () { return []; });
-    let verified = 0;
-    let pending = 0;
-    let total = 0;
-    (Array.isArray(rows) ? rows : []).forEach(function (x) {
-      total += 1;
-      if (!x || !x.status) return;
-      if (x.status === 'verified') verified += 1;
-      else if (x.status === 'pending') pending += 1;
-    });
-    return { verified: verified, pending: pending, total: total };
+    return summarizeAccessRows(rows, emailMap);
   } catch (e) {
     return { verified: 0, pending: 0, total: 0 };
   }
@@ -1124,8 +1136,9 @@ export default async function handler(req, res) {
       includeAdmin: includeAdmin,
       emailMap: emailMap,
     });
-    const interest = educationInterest(out.rows, { now, days, includeAdmin });
-    const accessSummary = await readAccessSummary();
+    const interestRows = out.rows.filter(row => !excludedAnalyticsMember(row.data, emailMap));
+    const interest = educationInterest(interestRows, { now, days, includeAdmin });
+    const accessSummary = await readAccessSummary(emailMap);
 
     return send(res, 200, Object.assign({
       ok: true,

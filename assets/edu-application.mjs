@@ -1,5 +1,5 @@
 import { EDU_PLANS } from './edu-plans-model.mjs?v=4';
-import './edu-checkout.mjs?v=3';
+import './edu-checkout.mjs?v=4';
 const en = () => window.LANG === 'en';
 const t = (a, b) => en() ? b : a;
 const el = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };
@@ -20,6 +20,7 @@ document.addEventListener('click', event => {
   try { if (typeof AUTH !== 'undefined' && AUTH.user?.email) contact.value = AUTH.user.email; } catch {}
   const routeLabel = el('label', t('İlgilendiğin katılım yolu', 'Preferred way to join')), route = el('select'); route.name = 'route';
   const options = [['cash', t('Eğitim ücreti: $' + plan.usd, 'Education fee: $' + plan.usd)], ['breakout', t('Breakout: ' + plan.account.tr, 'Breakout: ' + plan.account.en)]];
+  options.push(['propr', 'Propr · ' + { video: '10K+', live: '25K+', personal: '50K+' }[plan.id]]);
   if (plan.upgrade) options.push(['breakout100k', t('100K Classic · 4 özel ders', '100K Classic · 4 private lessons')]);
   options.forEach(([value, label]) => { const option = el('option', label); option.value = value; route.appendChild(option); });
   routeLabel.appendChild(route); form.appendChild(routeLabel);

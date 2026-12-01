@@ -39,7 +39,7 @@ if (root) {
     hero.append(copy, art); root.appendChild(hero);
     const flow = el('section', undefined, 'eduplans-flow'); flow.setAttribute('aria-label', text('Üç adımda katıl', 'Join in three steps'));
     [[text('Paketini seç', 'Choose a package'), text('Video · Canlı · Birebir', 'Video · Live · Personal')],
-      [text('Katılım yolunu seç', 'Choose how to join'), text('USDT / TRC20 veya Breakout', 'USDT / TRC20 or Breakout')],
+      [text('Katılım yolunu seç', 'Choose how to join'), text('USDT / TRC20, Breakout veya Propr', 'USDT / TRC20, Breakout or Propr')],
       [text('Bilgini gönder', 'Submit your details'), text('Onayını siteden takip et', 'Track your review here')]].forEach(([title, body], i) => {
       const step = el('div'); step.append(el('b', '0' + (i + 1)), el('strong', title), el('span', body)); flow.appendChild(step);
     });
@@ -74,6 +74,20 @@ if (root) {
     intro.append(el('h2', text('Nasıl öğrenmek istiyorsun?', 'How would you like to learn?')),
       el('p', text('Üst paket, önceki hakları da içerir. Videolar kalıcı; ders/grup hakları ilk dönem içindir.', 'Higher packages include previous benefits. Videos stay accessible; lessons/groups cover the initial period.')),
       el('p', text('Breakout fırsatları yalnızca bizim referansımızdan ilk kayıt ve uygun ilk hesap alımına özeldir. Başka hesap türünü yazabilirsin; uygunluğu onayda netleşir.', 'Breakout offers apply only to first-time signup through our referral and a qualifying first account purchase. You may enter other account types; eligibility is determined in review.'), 'eduplans-offer-note'));
+    const free = el('section', undefined, 'eduplans-free'); free.id = 'education-free';
+    free.append(el('span', text('01 · ÜCRETSİZ EĞİTİM', '01 · FREE EDUCATION'), 'eduplans-kicker'),
+      el('h2', text('Temelini ücretsiz oluştur.', 'Build your foundation for free.')),
+      el('p', text('Bu konular ücretli paket değildir. Eğitim kütüphanesinde ücretsiz içeriklerle başla.', 'These topics are not paid packages. Start with free content in the course library.')));
+    const freeTopics = el('div', undefined, 'eduplans-free-topics');
+    [['teknik', 'Teknik Analiz', 'Technical Analysis'], ['temel', 'Temel Analiz', 'Fundamental Analysis'],
+      ['psikoloji', 'Trade Psikolojisi', 'Trading Psychology'], ['onchain', 'Onchain Analizi', 'Onchain Analysis']].forEach(([id, tr, en]) => {
+      const entry = link(text(tr, en) + ' →', '?page=egitim');
+      entry.dataset.freeCourse = id;
+      entry.onclick = event => { event.preventDefault(); window.showPage('egitim'); window.eduOpenFreeTopic?.(id); };
+      freeTopics.appendChild(entry);
+    });
+    free.appendChild(freeTopics); root.appendChild(free);
+    intro.prepend(el('span', text('02 · ÜCRETLİ EĞİTİM', '02 · PAID EDUCATION'), 'eduplans-kicker'));
     root.appendChild(intro);
     const grid = el('div', undefined, 'eduplans-grid');
     EDU_PLANS.forEach((plan, index) => {
@@ -82,10 +96,10 @@ if (root) {
       photo.src = '/assets/' + { video: 'edu-technical.jpg', live: 'edu-fundamental.jpg', personal: 'edu-advanced.jpg' }[plan.id];
       photo.alt = text('Temsili eğitim ve grafik görseli', 'Illustrative training and chart photo'); photo.width = 960; photo.height = 540; photo.loading = 'lazy';
       cover.append(photo, el('span', [text('Kendi hızında', 'At your pace'), text('Birlikte ilerle', 'Progress together'), text('Sana özel', 'Made for you')][index])); card.appendChild(cover);
-      card.append(el('span', '0' + (index + 1), 'eduplan-level'), el('h3', text(plan.name.tr, plan.name.en)),
+      card.append(el('span', '0' + (index + 1), 'eduplan-level'), el('h3', plan.id === 'live' ? text('Mentorship', 'Mentorship') : text(plan.name.tr, plan.name.en)),
         el('div', '$' + plan.usd, 'eduplan-price'),
         el('div', plan.id === 'video' ? text('Tek ödeme · kalıcı video hakkı', 'One-time · lifetime videos') : text('İlk ay grup ve belirtilen ders hakları', 'First-month group access and listed lesson allowances'), 'eduplan-period'),
-        el('div', text('Breakout referans hesabı: ', 'Breakout reference account: ') + text(plan.account.tr, plan.account.en), 'eduplan-account'));
+        el('div', text('Breakout veya Propr: ', 'Breakout or Propr: ') + { video: '10K+', live: '25K+', personal: '50K+' }[plan.id], 'eduplan-account'));
       const list = el('ul');
       const benefits = [text('Ömür boyu eğitim videoları', 'Lifetime training videos'), text('İlk ay grup erişimi', 'First month of group access')];
       if (plan.groupLessons) benefits.push(text('Haftalık canlı grup eğitimi · ilk ay 4 ders', 'Weekly live group training · 4 lessons in the first month'));
@@ -111,7 +125,8 @@ if (root) {
         return button;
       }
       buttons.append(checkout(text(plan.usd + ' USDT · TRC20 ile katıl', plan.usd + ' USDT · Join via TRC20'), 'cash', true),
-        checkout(text('Breakout hesabıyla katıl', 'Join with a Breakout account'), 'breakout'));
+        checkout(text('Breakout hesabıyla katıl', 'Join with a Breakout account'), 'breakout'),
+        checkout(text('Propr hesabıyla katıl', 'Join with a Propr account'), 'propr'));
       if (plan.upgrade) {
         buttons.appendChild(checkout(text('100K alımını bildir · 4 özel ders', 'Submit 100K purchase · 4 private lessons'), 'breakout100k'));
       }
@@ -149,6 +164,18 @@ if (root) {
       el('p', text('İkinci aydan itibaren grupta kalmak için bizim referansımızla OKX veya Bybit’e katılıp işlemlerini orada yapman gerekir. Devam uygunluğu doğrulanır; bu şart ömür boyu video hakkını etkilemez.', 'From month two, staying in the group requires joining OKX or Bybit through our referral and carrying out your trading there. Continuing eligibility is verified; this does not affect lifetime video access.')));
     rules.appendChild(continuation);
     root.append(flow, rules, partner);
+    const propr = el('section', undefined, 'eduplans-propr'); propr.id = 'education-propr-rules';
+    const proprCopy = el('div'), proprPoster = el('img');
+    proprPoster.src = '/assets/partners/propr-trader-ahmet.jpg?v=1';
+    proprPoster.alt = 'Propr × Trader Ahmet · app.propr.xyz/r/TRADERAHMET';
+    proprPoster.width = 1125; proprPoster.height = 2000; proprPoster.loading = 'lazy';
+    proprCopy.append(el('span', text('PARTNER · PROPR', 'PARTNER · PROPR'), 'eduplans-kicker'),
+      el('h2', 'Propr × Trader Ahmet'),
+      el('p', text('10K+ → Video eğitim · 25K+ → Mentorship + işlem grubu · 50K+ → Birebir eğitim ve ek dersler. Üst seviye önceki eğitim haklarını içerir.', '10K+ → Video training · 25K+ → Mentorship + trading group · 50K+ → Personal training and additional lessons. Higher tiers include previous training benefits.')),
+      el('p', text('Kod: traderahmet', 'Code: traderahmet')),
+      link(text('Propr’dan hesap al ↗', 'Buy an account on Propr ↗'), 'https://app.propr.xyz/r/TRADERAHMET', 'btn solid'),
+      el('small', text('Referans üzerinden alımını başvuruda bildir. Hesap büyüklüğü satın alma fiyatı değildir. Alım ve eğitim uygunluğu manuel doğrulanır; otomatik erişim veya kazanç garantisi yoktur. İşlem kuralları Propr’a aittir.', 'Submit your referral purchase for review. Account size is not the purchase price. Purchase and training eligibility are manually verified; no automatic access or profit guarantee. Propr sets its own trading rules.')));
+    propr.append(proprPoster, proprCopy); root.appendChild(propr);
     partnerCopy.appendChild(el('small', text('Breakout’un işlem, değerlendirme ve ödeme kuralları firmaya aittir. Hesap türüne göre güncel kuralları satın almadan önce Breakout’un kendi sitesinden kontrol et.', 'Breakout sets its own trading, evaluation and payout rules. Before buying, check the current rules for the selected account on Breakout’s own website.')));
     root.appendChild(el('h2', text('Merak edilenler · Kısa cevaplar', 'Quick answers'), 'eduplans-faq-title'));
     const terms = el('div', undefined, 'eduplans-terms');

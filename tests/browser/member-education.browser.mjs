@@ -19,11 +19,12 @@ try {
   await page.locator('#eduplans-root .eduplan').first().waitFor();
   for (const width of [390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    for (const role of ['admin', 'guest', 'free', 'ref']) {
+    for (const role of ['owner', 'admin', 'guest', 'free', 'ref']) {
       await page.evaluate(role => {
         AUTH.user = role === 'guest' ? null : { id: 'education-role-' + role, email: role + '@example.test' };
-        SITE.admin = role === 'admin'; SITE.tier = role === 'guest' ? 'free' : role; SITE.loaded = true;
+        SITE.admin = ['owner', 'admin'].includes(role); SITE.tier = role === 'guest' ? 'free' : role; SITE.loaded = true;
         siteIsAdmin = () => !!SITE.admin;
+        siteIsOwner = () => AUTH.user?.id === 'education-role-owner';
         hideLanding(); showLanding = () => {}; applyTierUi(); showPage('eduplans', true);
       }, role);
       const state = await page.evaluate(() => ({
@@ -34,11 +35,12 @@ try {
           document.querySelector(`[data-mnav="${name}"]`).style.display === 'none'),
         lessonGate: siteCanOpen('edustudio'),
       }));
-      assert.equal(state.adminHidden, role !== 'admin', `${width}/${role}: admin menu must be admin-only`);
-      assert.equal(state.extrasHidden, role !== 'admin', `${width}/${role}: Extras stays out of member navigation`);
-      assert.equal(state.mobileExtrasHidden, role !== 'admin');
-      assert.deepEqual(state.mobileAdminLinks, [role !== 'admin', role !== 'admin', role !== 'admin']);
-      assert.equal(state.lessonGate, role === 'admin', 'navigation changes do not grant studio access');
+      const admin = ['owner', 'admin'].includes(role);
+      assert.equal(state.adminHidden, !admin, `${width}/${role}: admin menu must be admin-only`);
+      assert.equal(state.extrasHidden, role !== 'owner', `${width}/${role}: Extras is owner-only`);
+      assert.equal(state.mobileExtrasHidden, role !== 'owner');
+      assert.deepEqual(state.mobileAdminLinks, [!admin, !admin, !admin]);
+      assert.equal(state.lessonGate, admin, 'navigation changes do not grant studio access');
       for (const theme of ['light', 'dark']) {
         await page.evaluate(theme => {
           document.documentElement.setAttribute('data-theme', theme);
@@ -90,6 +92,10 @@ try {
   assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$50', '$99', '$250']);
   assert.equal(await page.locator('.eduplan button[data-edu-route="cash"]').count(), 3);
   assert.equal(await page.locator('.eduplan button[data-edu-route="breakout"]').count(), 3);
+  assert.equal(await page.locator('.eduplan button[data-edu-route="propr"]').count(), 3);
+  assert.equal(await page.locator('#education-free [data-free-course]').count(), 4);
+  assert.match(await page.locator('#education-propr-rules').innerText(), /10K.*25K.*50K/s);
+  assert.equal(await page.locator('#education-propr-rules a').getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   assert.equal(await page.locator('.eduplan button[data-edu-route="breakout100k"]').count(), 1);
   await page.locator('.eduplans-partnership').scrollIntoViewIfNeeded();
   await page.waitForFunction(() => [...document.querySelectorAll('#eduplans-root img')].every(img => img.complete && img.naturalWidth > 0));

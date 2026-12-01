@@ -18,6 +18,7 @@ const mpMarkup = mpMatch[0];
 
 const pageHtml = user => `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="/assets/my-portfolio.css">
+<link rel="stylesheet" href="/assets/content-workspace.css?v=1">
 <style>:root{--bg:#0c0d1b;--bg-2:#121426;--card:#161832;--border:#262a4e;--text:#edefff;--text-2:#b8bcd9;--text-3:#7d82a6;--pc:#7b78f5;--pc-soft:#262952;--green:#34d399;--red:#f87171;--amber:#fbbf24;--acc-soft:#262952;--acc-2:#a78bfa}
 body{background:var(--bg);color:var(--text);font:14px sans-serif;margin:12px}*{box-sizing:border-box}.hidden{display:none!important}.btn{padding:6px 10px;cursor:pointer}
 .ch-note-view{background:var(--card);color:var(--text);border:1px solid var(--border);padding:16px;border-radius:12px}
@@ -80,64 +81,25 @@ try {
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), bodyBefore);
   assert.equal(await page.evaluate(() => localStorage.getItem('alfa_daily_note_theme')), 'oled');
 
-  await page.locator('#ap2-tab-mine').click();
-  assert.equal(await page.locator('#ap2-panel-mine').isVisible(), true);
-  assert.equal(await page.locator('#ap2-panel-alpha').isVisible(), false);
-  assert.equal(await page.locator('#ap2-tab-mine').getAttribute('aria-selected'), 'true');
-  await page.locator('#mp-add').click();
-  await page.locator('#mp-f-sym').fill('BTC');
-  await page.locator('#mp-f-amount').fill('20000');
-  await page.locator('#mp-f-cost').fill('40000');
-  await page.locator('#mp-f-price').fill('42000');
-  await page.locator('#mp-f-save').click();
-  assert.deepEqual(errors, [], errors.join(' | '));
-  assert.equal(await page.locator('#mp-f-err').innerText(), '', 'form error: ' + await page.locator('#mp-f-err').innerText());
-  await page.waitForFunction(() => document.querySelectorAll('#mp-grid .ap2-card').length === 1);
-  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('alfa_my_portfolios_student-a')));
-  const pf = stored.items[stored.active];
-  assert.equal(pf.positions[0].symbol, 'BTC');
-  assert.equal(pf.positions[0].side, 'LONG');
-  assert.ok(Math.abs(pf.positions[0].qty - 0.5) < 1e-9, 'tutar / giriş fiyatı = adet');
-  assert.match(await page.locator('#mp-summary-area').innerText(), /\+1\.000,00 \$/);
-  assert.match(await page.locator('#mp-title').innerText(), /Portföyüm/);
-
-  // Canlı fiyat: stub'lanan Binance yanıtı kartı, özeti ve durumu günceller; yerel kayda yazmaz.
-  await page.evaluate(() => window.AlfaMyPortfolio.refreshPrices(true));
-  await page.waitForFunction(() => document.querySelector('#mp-grid .ap2-card-prices')?.innerText.includes('63.000,00'));
-  assert.match(await page.locator('#mp-summary-area').innerText(), /\+11\.500,00 \$/, '0.5 BTC * (63000-40000)');
-  assert.match(await page.locator('#mp-price-status').innerText(), /CANLI/);
-  assert.equal(await page.locator('#mp-price-status').getAttribute('data-state'), 'live');
-  assert.ok(await page.evaluate(() => window.__priceFetchCount >= 1), 'canlı fiyat fetch çağrısı yapıldı');
-  assert.equal(await page.evaluate(() => {
-    const d = JSON.parse(localStorage.getItem('alfa_my_portfolios_student-a'));
-    return d.items[d.active].positions[0].price;
-  }), 42000, 'canlı fiyat kalıcı veriye yazılmaz');
-
-  await page.locator('#mp-grid [data-mp-edit]').first().click();
-  await page.locator('#mp-f-price').fill('50000');
-  await page.locator('#mp-f-save').click();
-  await page.waitForFunction(() => document.querySelector('#mp-grid .ap2-card-prices')?.innerText.includes('50.000,00'));
-
-  page.once('dialog', d => d.accept('Uzun Vadeli'));
-  await page.locator('#mp-new').click();
-  await page.waitForFunction(() => document.querySelectorAll('#mp-select option').length === 2);
-  assert.match(await page.locator('#mp-title').innerText(), /Uzun Vadeli/);
-  assert.equal(await page.locator('#mp-grid .ap2-card').count(), 0, 'yeni portföy boş başlar');
-  await page.locator('#mp-select').selectOption({ index: 0 });
-  assert.equal(await page.locator('#mp-grid .ap2-card').count(), 1, 'portföyler birbirinden ayrı');
-
-  await page.reload();
-  await page.waitForFunction(() => !!window.AlfaMyPortfolio);
-  await page.evaluate(() => window.setupTheme());
-  assert.match(await page.locator('.ch-note-view').getAttribute('class'), /daily-theme-oled/);
-  await page.locator('#ap2-tab-mine').click();
-  assert.equal(await page.locator('#mp-grid .ap2-card').count(), 1, 'kendi cihazında kalıcı');
-
-  await page.goto(origin + '/?user=student-b');
-  await page.waitForFunction(() => !!window.AlfaMyPortfolio);
-  await page.locator('#ap2-tab-mine').click();
-  assert.equal(await page.locator('#mp-grid .ap2-card').count(), 0, 'başka üyenin pozisyonu görünmez');
-  assert.equal(await page.evaluate(() => localStorage.getItem('alfa_my_portfolios_student-b') === null), true);
+   // Owner retired this feature: test preservation instead of creating new positions.
+   const archived = JSON.stringify({ active: 'old', items: { old: { name: 'Fixture archive', positions: [{ symbol: 'BTC', qty: .5 }] } } });
+   await page.evaluate(value => localStorage.setItem('alfa_my_portfolios_student-a', value), archived);
+   assert.equal(await page.locator('#ap2-tab-mine').isVisible(), false);
+   await page.evaluate(() => window.AlfaMyPortfolio.activate('mine'));
+   assert.equal(await page.locator('#ap2-panel-mine').isVisible(), false);
+   assert.equal(await page.locator('#ap2-panel-alpha').isVisible(), true);
+   await page.evaluate(() => { window.AlfaMyPortfolio.refresh(); window.AlfaMyPortfolio.refreshPrices(true); });
+   assert.equal(await page.evaluate(() => window.__priceFetchCount), 0, 'retired module makes no price requests');
+   await page.reload();
+   await page.waitForFunction(() => !!window.AlfaMyPortfolio);
+   await page.evaluate(() => window.setupTheme());
+   assert.match(await page.locator('.ch-note-view').getAttribute('class'), /daily-theme-oled/);
+   assert.equal(await page.evaluate(() => localStorage.getItem('alfa_my_portfolios_student-a')), archived);
+   await page.goto(origin + '/?user=student-b');
+   await page.waitForFunction(() => !!window.AlfaMyPortfolio);
+   assert.equal(await page.locator('#ap2-panel-mine').isVisible(), false);
+   assert.equal(await page.evaluate(() => localStorage.getItem('alfa_my_portfolios_student-b')), null);
+   assert.equal(await page.evaluate(() => localStorage.getItem('alfa_my_portfolios_student-a')), archived, 'old account data remains untouched');
 
   await page.setViewportSize({ width: 360, height: 780 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

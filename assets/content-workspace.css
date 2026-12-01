@@ -1,0 +1,57 @@
+/* Retired entry points only. Local portfolio records are deliberately preserved. */
+#tab-portfoy-mine, #mnav-portfoy-mine, #ap2-tab-mine, #ap2-panel-mine,
+[data-new-feature="portfoy-clone"] { display:none !important; }
+
+#eduplans-root :is(.eduplans-free,.eduplans-propr) {
+  border:1px solid var(--border); border-radius:18px; padding:clamp(20px,3vw,32px);
+  background:var(--card); margin:24px 0; color:var(--text);
+}
+#eduplans-root :is(.eduplans-free,.eduplans-propr) p { color:var(--text-2); line-height:1.7; max-width:82ch; }
+#eduplans-root .eduplans-propr small { display:block; margin-top:16px; line-height:1.6; color:var(--text-2); }
+#eduplans-root .eduplans-propr { display:grid; grid-template-columns:180px minmax(0,1fr); gap:28px; align-items:center; }
+#eduplans-root .eduplans-propr img { width:100%; height:auto; border-radius:12px; }
+#eduplans-root .eduplans-free-topics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:20px; }
+#eduplans-root .eduplans-free-topics a { white-space:normal; min-height:56px; }
+
+body[data-page="edustudio"] #page-edustudio { max-width:1280px; margin:auto; }
+body[data-page="edustudio"] .edu-author-head {
+  padding:28px; border:1px solid var(--border); border-radius:20px;
+  background:var(--card); align-items:center;
+}
+body[data-page="edustudio"] .edu-author-head h1 { font-size:clamp(24px,3vw,34px); letter-spacing:-.04em; margin:6px 0 12px; }
+body[data-page="edustudio"] .edu-author-head p { max-width:64ch; line-height:1.7; }
+body[data-page="edustudio"] #edu-author-modes {
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0;
+}
+body[data-page="edustudio"] #edu-author-modes button {
+  min-height:80px; padding:18px 22px; border-radius:14px; text-align:left;
+  display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+  white-space:normal; background:var(--card); color:var(--text); border:1px solid var(--border);
+}
+body[data-page="edustudio"] #edu-author-modes button small { font-size:12px; font-weight:400; color:var(--text-2); }
+body[data-page="edustudio"] #edu-author-modes button[aria-pressed="true"] { border-color:var(--pc); background:var(--pc-soft); }
+body[data-page="edustudio"] .edu-author-grid { grid-template-columns:minmax(260px,340px) minmax(0,1fr); gap:20px; }
+body[data-page="edustudio"] .edu-author-card { border-radius:16px; padding:22px; min-width:0; }
+body[data-page="edustudio"] #edu-telegram-inbox { max-height:65vh; overflow:auto; scrollbar-width:thin; }
+body[data-page="edustudio"] #edu-telegram-inbox article { padding:16px; border:1px solid var(--border); border-radius:12px; margin:10px 0; }
+body[data-page="edustudio"] #edu-telegram-inbox article.on { border-color:var(--pc); background:var(--pc-soft); }
+body[data-page="edustudio"] #edu-telegram-inbox p { line-height:1.6; color:var(--text-2); }
+body[data-page="edustudio"] #edu-author-form label { line-height:1.6; }
+body[data-page="edustudio"] #edu-author-form :is(input,textarea,select) { border-radius:10px; }
+body[data-page="edustudio"] .studio-library-filters { display:grid; gap:10px; margin:18px 0; }
+body[data-page="edustudio"] .studio-library-filters label { display:grid; gap:6px; font-size:12px; color:var(--text-2); }
+body[data-page="edustudio"] .studio-library-filters :is(input,select) {
+  width:100%; min-width:0; min-height:44px; border:1px solid var(--border); border-radius:10px;
+  padding:10px 12px; color:var(--text); background:var(--bg); font:inherit; font-size:16px;
+}
+body[data-page="edustudio"] #edu-daily-count { font-size:12px; color:var(--text-2); }
+body[data-page="edustudio"] #edu-telegram-list article[hidden] { display:none; }
+@media(max-width:760px) {
+  #eduplans-root .eduplans-propr { grid-template-columns:minmax(0,1fr); }
+  #eduplans-root .eduplans-propr img { max-width:200px; justify-self:center; }
+  #eduplans-root .eduplans-free-topics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body[data-page="edustudio"] .edu-author-grid { grid-template-columns:minmax(0,1fr); }
+  body[data-page="edustudio"] .edu-author-head { padding:20px; }
+  body[data-page="edustudio"] #edu-author-modes button { padding:14px; }
+  body[data-page="edustudio"] #edu-author-form :is(input,textarea,select) { font-size:16px; }
+}

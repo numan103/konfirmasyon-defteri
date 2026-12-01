@@ -43,6 +43,7 @@ async function open(width, height) {
   await page.evaluate(() => {
     hideLanding();
     if (typeof SITE !== 'undefined') { SITE.admin = true; SITE.tier = 'admin'; SITE.loaded = true; }
+    siteIsOwner = () => true; // Synthetic owner role exercises the owner-only Ek layout.
     if (typeof applyTierUi === 'function') applyTierUi();
   });
   return { context, page, errors };

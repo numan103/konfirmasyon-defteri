@@ -188,7 +188,8 @@ async function probeNav(page) {
     };
   });
 }
-for (const [view, isAdmin, minLinks] of [['admin', true, 12], ['guest', false, 7]]) {
+// Ek is owner-only; a generic admin now has one fewer navigation item.
+for (const [view, isAdmin, minLinks] of [['admin', true, 11], ['guest', false, 7]]) {
   const { context, page, errors } = await open(768, 1024, isAdmin);
   const nav = await probeNav(page);
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
