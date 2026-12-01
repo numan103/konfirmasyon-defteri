@@ -104,7 +104,7 @@ function renderEducation() {
     [text('Video eğitim', 'Video programme'), text('Dahil', 'Included'), text('Dahil', 'Included')],
     [text('Birebir ders', 'One-to-one lessons'), text('Yok', 'None'), text('Haftada 2 · 3 ay', '2 weekly · 3 months')],
     [text('Kişisel işlem değerlendirmesi', 'Personal trade review'), text('Yok', 'None'), text('Dahil', 'Included')],
-    [text('Program süresi', 'Programme length'), text('1 ay', '1 month'), text('3 ay', '3 months')],
+    [text('Süre', 'Duration'), text('1 ay grup programı', '1-month group programme'), text('3 ay birebir program', '3-month one-to-one programme')],
     [text('Minimum hesap', 'Minimum account'), '25K+', '50K+'],
     [text('Odak', 'Focus'), text('Grup ritmi ve temel uygulama', 'Group rhythm and core practice'), text('Kişisel plan ve birebir geri bildirim', 'Personal plan and one-to-one feedback')],
   ]) {
