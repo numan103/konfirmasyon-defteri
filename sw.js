@@ -1,4 +1,4 @@
-﻿const CACHE = 'alfa-v164-touch-bindings';
+﻿const CACHE = 'alfa-v165-hint-top';
 const BUILD_ID = 'b218-polish';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
