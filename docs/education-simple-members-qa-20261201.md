@@ -110,7 +110,10 @@ Mevcut hesap izinleri topluca değiştirilmedi.
 - `edu-checkout.browser.mjs`: **PASS**; 100 USDT, değişmeyen TRC20 adresi,
   login handoff, TXID ve onay beyanı, mükerrer ödeme önleme, 50K Breakout
   formu, serbest hesap adı, mobil merkezleme ve logout temizliği.
-- Full nightly `-MaxAttempts 1` başlatıldı; sonuç henüz bekleniyor.
+- Tam nightly `-MaxAttempts 1`: **49/51 PASS, fail=2, retried=0**
+  (`.qa-reports/all-20261201-213208`). Kalan iki hata önceden bilinen mobil
+  hatalardır: `alfa-mobile-controls-fixes` (44px) ve
+  `alfa-drawing-experience` (eksik undo).
 - `git diff --check`: PASS; yalnız Windows LF/CRLF uyarıları.
 - Görseller: `.qa-reports/education-simple/education-{width}.png`, `home.png`.
   Desktop ve telefon görünümü gözle incelendi; DOM/state temel sözleşmedir.
