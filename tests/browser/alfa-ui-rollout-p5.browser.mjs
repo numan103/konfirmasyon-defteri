@@ -225,7 +225,9 @@ for (const [label, width, height] of [['1440', 1440, 900], ['1024', 1024, 768], 
   console.log('PASS light SPA rollout tokens');
 
   for (const [file] of standalonePages) {
-    await page.goto(origin + '/' + file, { waitUntil: 'domcontentloaded' });
+    // Same stylesheet race as the dark pass: sample tokens only after the
+    // rollout stylesheet has actually loaded.
+    await page.goto(origin + '/' + file, { waitUntil: 'load' });
     await page.waitForTimeout(60);
     const m = await page.evaluate(() => {
       const body = getComputedStyle(document.body);
