@@ -224,7 +224,7 @@ try {
   assert.equal(completed.selectedClass, true);
   assert.equal(completed.actions.display, 'flex', 'contextual edit actions must take over from the tool sheet');
   assert.equal(completed.fab.display, 'flex', 'the single FAB stays available with a selection');
-  for (const key of ['settings', 'undo', 'redo', 'lock', 'hide', 'remove']) {
+  for (const key of ['settings', 'object-tree', 'remove']) {
     assert.ok(completed.actionButtons.some(b => b.key === key && b.w >= 44 && b.h >= 44), `missing edit action: ${key}`);
   }
   assert.match(completed.hint, /seçildi/i);
@@ -234,26 +234,28 @@ try {
   await page.screenshot({ path: path.join(shotDir, 'phase2-03-edit-actions.png'), fullPage: false });
 
   step = 'lock';
-  await page.click('#mobile-draw-actions [data-quick="lock"]');
+  await page.click('#mobile-draw-actions [data-quick="object-tree"]');
+  const objectRow = page.locator(`[data-object-id="${completed.drawing.id}"]`);
+  await objectRow.locator('[data-object-action="lock"]').click();
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.locked === true, null, { timeout: 4000 });
-  await page.click('#mobile-draw-actions [data-quick="unlock"]');
+  await objectRow.locator('[data-object-action="lock"]').click();
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.locked !== true, null, { timeout: 4000 });
 
   step = 'hide';
-  await page.click('#mobile-draw-actions [data-quick="hide"]');
+  await objectRow.locator('[data-object-action="hide"]').click();
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.hidden === true, null, { timeout: 4000 });
-  await page.waitForSelector('#mobile-draw-actions [data-quick="show"]', { state: 'visible', timeout: 4000 });
   const hiddenState = await state();
   assert.equal(hiddenState.actions.display, 'flex', 'hidden drawing must remain editable to allow unhiding');
-  await page.click('#mobile-draw-actions [data-quick="show"]');
+  await objectRow.locator('[data-object-action="hide"]').click();
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.hidden !== true, null, { timeout: 4000 });
 
   step = 'undo-redo';
-  await page.click('#mobile-draw-actions [data-quick="undo"]');
+  await page.click('#drawing-close');
+  await page.click('#mobile-undo');
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.hidden === true, null, { timeout: 4000 });
   const undone = await state();
   assert.ok(undone.drawing?.hidden, 'undo must reverse the last edit');
-  await page.click('#mobile-draw-actions [data-quick="redo"]');
+  await page.click('#mobile-redo');
   await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.hidden !== true, null, { timeout: 4000 });
   const restored = (await state()).drawing;
 

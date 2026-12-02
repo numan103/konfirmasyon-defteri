@@ -57,7 +57,7 @@
   body.mobile-shell:not(.embed-chart) .drawing-handle {r:10px;stroke-width:2px}
   body.mobile-shell:not(.embed-chart) #mobile-tf-cluster {position:relative;display:flex;align-items:center;justify-content:center;flex:0 0 69px;width:69px;height:33px}
   body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts {display:flex;position:absolute;bottom:48px;right:0;gap:3px}
-  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button {width:33px;height:33px;min-width:33px;min-height:33px;padding:0;border:1px solid #34446466;border-radius:10px;background:#18213366;color:#dbe6f8;font-size:9px;touch-action:manipulation;backdrop-filter:blur(6px)}
+  body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button {width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:1px solid #34446466;border-radius:10px;background:#18213366;color:#dbe6f8;font-size:9px;touch-action:manipulation;backdrop-filter:blur(6px)}
   body.mobile-shell:not(.embed-chart) .mobile-tf-shortcuts button[aria-pressed=true] {border-color:var(--accent);color:#fff;background:#263653aa}
   body.mobile-shell.drawing-selected .mobile-tf-shortcuts {display:none}
 }

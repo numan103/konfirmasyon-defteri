@@ -1,0 +1,192 @@
+// Real Chromium assertions for TradingView-style watchlist row actions,
+// list switching, symbol search and multi-chart handoff. Guest/local only.
+// node tests/browser/alfa-watchlist-flows.browser.mjs --playwright=<path> --url=http://127.0.0.1:8832
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+
+const arg = key => process.argv.find(s => s.startsWith(`--${key}=`))?.split('=').slice(1).join('=');
+const { chromium } = await import(pathToFileURL(path.resolve(arg('playwright') || 'node_modules/playwright/index.mjs')));
+const browser = await chromium.launch({ executablePath: arg('chrome') || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 950 }, serviceWorkers: 'block' });
+await context.addInitScript(() => {
+  if (!/^https?:$/.test(location.protocol)) return;
+  if (sessionStorage.getItem('__watchlistFlowsSeed')) return;
+  localStorage.setItem('alfa-watchlist:v1:guest', JSON.stringify({
+    version: 2, name: 'İzleme listesi', symbols: ['BTCUSDT', 'ETHUSDT'], activeListId: 'main',
+    lists: [
+      { id: 'main', name: 'Spot ana', symbols: ['BTCUSDT', 'ETHUSDT'], color: '#7da4ff', collapsed: false,
+        sections: [{ id: 'trend', name: 'Trend', symbols: ['BTCUSDT'] }] },
+      { id: 'fx', name: 'Forex', symbols: ['FX:EURUSD', 'FX:XAUUSD'], color: '#d5b16a', collapsed: false }
+    ]
+  }));
+  localStorage.setItem('alfa-watchlist:tv-migrated:v1:guest', '1');
+  sessionStorage.setItem('__watchlistFlowsSeed', '1');
+});
+const page = await context.newPage(), errors = [], results = [];
+page.on('pageerror', e => errors.push(e.message));
+const origin = arg('url') || 'http://127.0.0.1:4181';
+const debug = (fn, value) => page.evaluate(fn, value);
+const state = () => debug(() => {
+  const w = window.__alfaDebug.watchlist;
+  return {
+    doc: structuredClone(w.doc), symbols: [...w.symbols], all: w.allSymbols(),
+    active: w.doc.activeListId, symbol: window.__alfaDebug.symbol,
+    multi: window.__alfaDebug.multiState,
+    title: document.getElementById('watchlist-title')?.textContent,
+    count: document.getElementById('watch-count')?.textContent,
+    rows: [...document.querySelectorAll('#watch-rows [data-symbol]')].map(n => n.dataset.symbol)
+  };
+});
+const ready = () => page.waitForFunction(() => window.__alfaDebug?.ready && window.__alfaDebug.drawings.ready &&
+  document.querySelector('#chart-loading')?.hidden === true, null, { timeout: 45000 });
+const test = async (name, fn) => { await fn(); results.push(name); console.log('PASS', name); };
+const row = ref => page.locator(`#watch-rows [data-symbol="${ref}"]`);
+const openRowMenu = async ref => {
+  await row(ref).click({ button: 'right' });
+  await page.waitForFunction(() => document.getElementById('watch-context-menu')?.contains(document.querySelector('[data-watch-action="open"]')), null, { timeout: 5000 });
+};
+const resetSinglePane = async () => {
+  await debug(() => {
+    const m = window.__alfaDebug.multiChart;
+    for (const pane of [...m.state.panes].slice(1)) m.removePane(pane.id);
+    m.state.panes[0].symbol = 'BTCUSDT';
+    m.state.panes[0].interval = window.__alfaDebug.interval;
+    m.state.active = m.state.panes[0].id;
+    m.state.layout = 1;
+  });
+  await page.waitForFunction(() => window.__alfaDebug.multiState.panes.length === 1 &&
+    window.__alfaDebug.multiState.panes[0].symbol === 'BTCUSDT', null, { timeout: 5000 });
+};
+const waitSymbol = symbol => page.waitForFunction(value => window.__alfaDebug.symbol === value, symbol, { timeout: 15000 });
+
+try {
+  await page.goto(origin + '/alfa-charts.html?debug=1&symbol=BTCUSDT');
+  await ready();
+
+  await test('watchlist lists switch and persist the active list without losing refs', async () => {
+    const initial = await state();
+    assert.equal(initial.active, 'main');
+    assert.deepEqual(initial.rows, ['BTCUSDT', 'ETHUSDT']);
+    assert.equal(initial.count, '2');
+    assert.match(initial.title, /Spot ana/);
+    await page.selectOption('#watch-list', 'fx');
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.doc.activeListId === 'fx', null, { timeout: 5000 });
+    const fx = await state();
+    assert.deepEqual(fx.rows, ['FX:EURUSD', 'FX:XAUUSD']);
+    assert.equal(fx.count, '2');
+    assert.match(fx.title, /Forex/);
+    assert.deepEqual(fx.all, ['BTCUSDT', 'ETHUSDT', 'FX:EURUSD', 'FX:XAUUSD']);
+    await page.reload(); await ready();
+    const restored = await state();
+    assert.equal(restored.active, 'fx');
+    assert.deepEqual(restored.rows, ['FX:EURUSD', 'FX:XAUUSD']);
+    await page.selectOption('#watch-list', 'main');
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.doc.activeListId === 'main', null, { timeout: 5000 });
+  });
+
+  await test('watchlist filter narrows visible rows without mutating stored symbols', async () => {
+    await page.fill('#watch-filter', 'eth');
+    await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].map(n => n.dataset.symbol).join() === 'ETHUSDT', null, { timeout: 5000 });
+    const filtered = await state();
+    assert.deepEqual(filtered.rows, ['ETHUSDT']);
+    assert.deepEqual(filtered.symbols, ['BTCUSDT', 'ETHUSDT']);
+    await page.fill('#watch-filter', '');
+    await page.waitForFunction(() => document.querySelectorAll('#watch-rows [data-symbol]').length === 2, null, { timeout: 5000 });
+  });
+
+  await test('row context menu assigns a symbol to a section', async () => {
+    await openRowMenu('ETHUSDT');
+    await page.click('#watch-context-menu [data-watch-action="section:trend"]');
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.doc.lists.find(l => l.id === 'main').sections[0].symbols.includes('ETHUSDT'), null, { timeout: 5000 });
+    const moved = await state();
+    assert.deepEqual(moved.doc.lists.find(l => l.id === 'main').sections[0].symbols, ['BTCUSDT', 'ETHUSDT']);
+    assert.equal(await page.locator('#watch-context-menu').count(), 0);
+    await page.reload(); await ready();
+    const restored = await state();
+    assert.deepEqual(restored.doc.lists.find(l => l.id === 'main').sections[0].symbols, ['BTCUSDT', 'ETHUSDT']);
+  });
+
+  await test('row context menu open switches the live chart symbol', async () => {
+    assert.equal((await state()).symbol, 'BTCUSDT');
+    await openRowMenu('ETHUSDT');
+    await page.click('#watch-context-menu [data-watch-action="open"]');
+    await waitSymbol('ETHUSDT');
+    const opened = await state();
+    assert.equal(await row('ETHUSDT').getAttribute('aria-pressed'), 'true');
+    assert.equal(await row('BTCUSDT').getAttribute('aria-pressed'), 'false');
+    assert.equal(opened.doc.activeListId, 'main');
+    await debug(() => window.__alfaDebug.watchlist.select('BTCUSDT'));
+    await waitSymbol('BTCUSDT');
+  });
+
+  await test('single-mode watchlist row click replaces the active pane instead of adding a tab', async () => {
+    await resetSinglePane();
+    await debug(() => window.__alfaDebug.multiChart.setOpen(false));
+    assert.equal((await state()).multi.panes.length, 1);
+    assert.equal((await state()).symbol, 'BTCUSDT');
+    await row('ETHUSDT').click();
+    await waitSymbol('ETHUSDT');
+    const clicked = await state();
+    assert.equal(clicked.symbol, 'ETHUSDT');
+    assert.equal(clicked.multi.open, false);
+    assert.equal(clicked.multi.panes.length, 1, 'watchlist click must not append a chart tab');
+    assert.equal(clicked.multi.panes[0].symbol, 'ETHUSDT');
+    assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
+    assert.equal(await page.locator('#chart-tabs #chart-tab-add').count(), 1);
+    await debug(() => window.__alfaDebug.watchlist.select('BTCUSDT'));
+    await waitSymbol('BTCUSDT');
+  });
+
+  await test('row context menu split opens a new multi-chart pane', async () => {
+    await resetSinglePane();
+    await openRowMenu('ETHUSDT');
+    await page.click('#watch-context-menu [data-watch-action="split"]');
+    await page.waitForFunction(() => window.__alfaDebug.multiState.open && window.__alfaDebug.multiState.panes.length === 2, null, { timeout: 8000 });
+    const split = await state();
+    assert.deepEqual(split.multi.panes.map(p => p.symbol), ['BTCUSDT', 'ETHUSDT']);
+    assert.equal(split.multi.panes.find(p => p.id === split.multi.active)?.symbol, 'ETHUSDT');
+    assert.equal(await page.locator('#multi-chart').isVisible(), true);
+  });
+
+  await test('row context menu transfer changes the active pane without adding one', async () => {
+    await resetSinglePane();
+    await debug(() => window.__alfaDebug.multiChart.setOpen(true));
+    await openRowMenu('ETHUSDT');
+    await page.click('#watch-context-menu [data-watch-action="transfer"]');
+    await page.waitForFunction(() => window.__alfaDebug.multiState.panes.find(p => p.id === window.__alfaDebug.multiState.active)?.symbol === 'ETHUSDT', null, { timeout: 8000 });
+    const transferred = await state();
+    assert.equal(transferred.multi.panes.length, 1);
+    assert.equal(transferred.symbol, 'BTCUSDT', 'transfer must not silently replace the main chart symbol');
+    assert.equal(await page.locator('#multi-chart').isVisible(), true);
+  });
+
+  await test('symbol search picker filters, adds and opens a non-Spot ref with its identity intact', async () => {
+    await debug(() => window.__alfaDebug.multiChart.setOpen(false));
+    await page.click('#watch-add');
+    await page.waitForFunction(() => document.getElementById('symbol-query') && document.querySelectorAll('#symbol-results .symbol-result').length > 0, null, { timeout: 10000 });
+    await page.selectOption('#symbol-venue', 'OANDA');
+    await page.fill('#symbol-query', 'XAG');
+    await page.waitForFunction(() => [...document.querySelectorAll('#symbol-results [data-open-symbol]')]
+      .some(n => n.dataset.openSymbol === 'OANDA:XAGUSD'), null, { timeout: 8000 });
+    const refs = await page.locator('#symbol-results [data-open-symbol]').evaluateAll(nodes => nodes.map(n => n.dataset.openSymbol));
+    assert.ok(refs.length > 0);
+    assert.ok(refs.every(ref => ref.includes('XAG')), refs.join(','));
+    await page.click('#symbol-results [data-add-symbol="OANDA:XAGUSD"]');
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.allSymbols().includes('OANDA:XAGUSD'), null, { timeout: 5000 });
+    assert.equal(await page.locator('#symbol-results [data-add-symbol="OANDA:XAGUSD"]').isDisabled(), true);
+    await page.click('#symbol-results [data-open-symbol="OANDA:XAGUSD"]');
+    await waitSymbol('OANDA:XAGUSD');
+    const opened = await state();
+    assert.equal(opened.doc.activeListId, 'main');
+    assert.ok(opened.all.includes('OANDA:XAGUSD'));
+    assert.equal(await page.locator('.symbol-dialog').count(), 0);
+  });
+
+  assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ passed: results.length, tests: results, pageErrors: errors,
+    persistence: 'Guest/local only; authenticated cloud sync NOT verified' }, null, 2));
+} catch (error) {
+  console.error('FAIL', error.stack, '\nCompleted:', results, '\nPage errors:', errors);
+  process.exitCode = 1;
+} finally { await browser.close(); }

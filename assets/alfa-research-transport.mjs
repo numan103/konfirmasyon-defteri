@@ -1,4 +1,4 @@
-import { validatePacket,packetMetadata,candleDelta,canonical } from './alfa-research-model.mjs?v=5';
+import { validatePacket,packetMetadata,candleDelta,canonical } from './alfa-research-model.mjs?v=6';
 export class SupabaseResearchTransport{
   constructor(client,owner){this.client=client;this.owner=owner;}
   async guard(){

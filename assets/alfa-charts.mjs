@@ -1,36 +1,36 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=16';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=17';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=25';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=28';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=19';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=21';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=6';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=20';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
-import { MtfManager } from './alfa-mtf.mjs?v=6';
+import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
-import { replayRange } from './alfa-replay-data.mjs?v=5';
+import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
-import { PublicStudiesManager } from './alfa-public-studies.mjs?v=12';
-import { initMultiChart } from './alfa-multichart.mjs?v=11';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=3';
+import { PublicStudiesManager } from './alfa-public-studies.mjs?v=13';
+import { initMultiChart } from './alfa-multichart.mjs?v=12';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=5';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=2';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
-import { PaperTradingPanel } from './alfa-paper.mjs?v=9';
-import { ResearchPanel } from './alfa-research.mjs?v=7';
-import { packetBars,validatePacket } from './alfa-research-model.mjs?v=5';
+import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
+import { ResearchPanel } from './alfa-research.mjs?v=8';
+import { packetBars,validatePacket } from './alfa-research-model.mjs?v=6';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
-import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=2';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=3';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
@@ -86,6 +86,7 @@ const syncGate = syncSession ? createMessageGate({
 hydrateIcons();
 let studiesUI = null, watchlist = null, publicStudies = null, multiChart = null, rightPanel = null, pricePrecisionKey = '';
 const scriptState = { runs: 0, lastResult: null, error: null };
+let scriptGeneration = 0;
 const SCRIPT_CODE_KEY = 'alfa-script-code:v1';
 const CHART_SHARE_ENDPOINT = '/api/edu-shared?kind=chart';
 const SHARE_BRANDING = 'A · alfa charts';
@@ -388,8 +389,8 @@ if (isMobile) {
   });
   renderMobileTools();
   queueMicrotask(() => { mobileToolsReady = true; syncMobileTools(); });
+  document.addEventListener('alfa-drawings-favorites-changed', renderMobileTools);
 
-  $('mobile-tools-slot')?.append($('drawing-tools'));
   toolsToggle?.addEventListener('click', () => {
     if (document.body.classList.contains('tools-open')) closeSheets();
     else openSheet('tools-open');
@@ -1026,7 +1027,7 @@ function requestOlderHistory() {
   if (!olderRequest) olderRequest = loadOlderHistory().finally(() => { olderRequest = null; });
   return olderRequest;
 }
-let replayMode = false, replayFull = [], replayIndex = 0, replayTimer = null, replaySpeed = 1;
+let replayMode = false, replayFull = [], replayIndex = 0, replayTimer = null, replayPlaying = false, replaySpeed = 1;
 let replayDisplayBars = null, replayDisplayInterval = null;
 let olderController = null;
 let replayEngine = null, replayStartIndex = 0, liveDrawingState = null, replayMtfEnabled = false;
@@ -1419,19 +1420,24 @@ async function loadOlderHistory() {
   }
 }
 function applyReplaySlice() {
-  if (replayDisplayBars?.length && interval !== replayEngine.timeframe &&
-      candleCloseTime(replayDisplayBars.at(-1).time, interval) < replayEngine.clock) {
-    pauseReplay();
-    void changeReplayDisplayTimeframe(interval);
+  if (!replayEngine) return;
+  // Rendering follows the committed display timeframe. The replay engine keeps
+  // its own execution timeframe so paper trading and the clock never jump.
+  const displayTimeframe = replayDisplayInterval || interval;
+  const displayStep = candleCloseTime(0, displayTimeframe);
+  const windowExhausted = replayDisplayBars?.length &&
+    replayDisplayBars.every(bar => candleCloseTime(bar.time, displayTimeframe) <= replayEngine.clock);
+  if (windowExhausted && !replayBusy) {
+    void changeReplayDisplayTimeframe(displayTimeframe, { keepPlaying: true });
     return;
   }
-  const sliced = replayDisplayBars && interval !== replayEngine.timeframe
-    ? replayDisplayBars.filter(bar => candleCloseTime(bar.time, interval) <= replayEngine.clock)
+  const sliced = replayDisplayBars && displayTimeframe !== replayEngine.timeframe
+    ? replayDisplayBars.filter(bar => candleCloseTime(bar.time, displayTimeframe) <= replayEngine.clock)
     : replayEngine.snapshot();
   replayIndex = replayEngine.index;
   history = sliced;
   seriesBars = sliced;
-  sessionLevels.replayBoundary={clock:replayEngine.clock,step:candleCloseTime(0,interval)};
+  sessionLevels.replayBoundary={clock:replayEngine.clock,step:displayStep};
   syncSeriesData(history);
   try { indicators.updateAll(history); } catch {}
   studiesUI?.updateValues();
@@ -1452,11 +1458,13 @@ function applyReplaySlice() {
   if (info) info.textContent = new Date(replayEngine.clock * 1000).toISOString() + ' · Confirmed';
   connection('REPLAY · yalnızca kapanmış mumlar', 'replay');
 }
-async function changeReplayDisplayTimeframe(next) {
+async function changeReplayDisplayTimeframe(next, { keepPlaying = false } = {}) {
   if (!replayMode || !replayEngine) return;
   const engine = replayEngine, previous = replayDisplayInterval || engine.timeframe;
   if (replayBusy) { interval = previous; updateUI(); return; }
-  pauseReplay();
+  // A data-block refill must not end an active playback session; an explicit
+  // timeframe change from the UI still pauses it.
+  if (!keepPlaying) pauseReplay();
   const request = new AbortController();
   replayRequest?.abort(); replayRequest = request; replayBusy = true;
   try {
@@ -1594,7 +1602,7 @@ function exitReplay() {
   if (!replayMode) return;
   if(!paper.canLeave())return;
   replayRequest?.abort(); replayBusy=false;
-  if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+  pauseReplay(); replayPicking = false;
   replayMode = false;
   replayDisplayBars = null; replayDisplayInterval = null;
   pendingHistoricalView = null; displayedMarket = null;
@@ -1602,6 +1610,8 @@ function exitReplay() {
   paper.stop();
   sessionLevels.replayBoundary=null;
   document.body.classList.remove('replay-mode');
+  document.body.classList.remove('replay-more-open');
+  $('replay-more')?.setAttribute('aria-expanded', 'false');
   const bar = $('replay-bar');
   if (bar) bar.hidden = true;
   try { $('live').disabled = false; } catch {}
@@ -1623,39 +1633,60 @@ function exitReplay() {
   replayEngine=null;
   loadMarket();
 }
-async function stepReplay(delta) {
-  if (!replayMode) return;
-  pauseReplay();
-  if(replayBusy)return;
-  if(delta>0 && replayEngine.exhausted) {
-    replayBusy=true;
-    const engine=replayEngine, request=new AbortController(); replayRequest=request;
+async function stepReplay(delta, { fromPlayback = false } = {}) {
+  if (!replayMode || !replayEngine) return;
+  // Playback drives this same function. A manual step stops playback; a tick
+  // keeps playback armed so an exhausted data block does not end the session.
+  if (!fromPlayback || !replayPlaying) pauseReplay();
+  if (replayBusy) return;
+  if (delta > 0 && replayEngine.exhausted) {
+    replayBusy = true;
+    const engine = replayEngine, request = new AbortController(); replayRequest = request;
     try {
-      connection('Replay veri bloğu yükleniyor · duraklatıldı','replay');
-      const next=candleCloseTime(engine.lastTime,engine.timeframe);
-      const bars=await fetchHistory(symbol,engine.timeframe,request.signal,fetch,Date.now()-1,next*1000);
-      if(engine!==replayEngine || !replayMode)return;
-      engine.now=Date.now()/1000;
-      const count=engine.append(bars);
-      if(!count){connection('Son kapanmış muma ulaşıldı · Durdur ile canlıya dönün','replay');return;}
-    }catch(error){if(replayMode)connection('Replay duraklatıldı: '+error.message,'error');return;}
-    finally{replayBusy=false;}
+      connection('Replay veri bloğu yükleniyor','replay');
+      const next = candleCloseTime(engine.lastTime, engine.timeframe);
+      const bars = await fetchHistory(symbol, engine.timeframe, request.signal, fetch, Date.now() - 1, next * 1000);
+      if (engine !== replayEngine || !replayMode || request.signal.aborted) return;
+      engine.now = Date.now() / 1000;
+      const count = engine.append(bars);
+      if (!count) {
+        connection('Son kapanmış muma ulaşıldı · Durdur ile canlıya dönün', 'replay');
+        pauseReplay();
+        return;
+      }
+    } catch (error) {
+      if (replayMode && error?.name !== 'AbortError') {
+        pauseReplay(); connection('Replay duraklatıldı: ' + error.message, 'error');
+      }
+      return;
+    } finally { if (replayRequest === request) replayBusy = false; }
   }
   try { replayEngine.step(delta); applyReplaySlice(); }
-  catch(error) { connection(error.message,'error'); }
+  catch (error) { pauseReplay(); connection(error.message, 'error'); }
+}
+function replayIntervalMs() {
+  const speed = Number($('replay-speed').value) || 1;
+  return Math.max(50, 1000 / speed);
+}
+function scheduleReplayTick(delay = replayIntervalMs()) {
+  if (replayTimer) clearTimeout(replayTimer);
+  replayTimer = setTimeout(() => { void replayTick(); }, delay);
+}
+async function replayTick() {
+  replayTimer = null;
+  if (!replayMode || !replayPlaying) return;
+  if (replayBusy) { scheduleReplayTick(120); return; }
+  await stepReplay(1, { fromPlayback: true });
+  if (replayMode && replayPlaying && !replayBusy) scheduleReplayTick();
 }
 function playReplay() {
-  if (!replayMode || replayTimer || replayBusy) return;
-  const speed = Number($('replay-speed').value) || 1;
-  const intervalMs = Math.max(50, 1000 / speed);
-  replayTimer = setInterval(() => {
-    if (replayEngine.exhausted) { pauseReplay(); stepReplay(1); return; }
-    try { replayEngine.step(1); applyReplaySlice(); }
-    catch(error) { pauseReplay(); connection(error.message,'error'); }
-  }, intervalMs);
+  if (!replayMode || replayPlaying || replayBusy) return;
+  replayPlaying = true;
+  scheduleReplayTick();
 }
 function pauseReplay() {
-  if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+  replayPlaying = false;
+  if (replayTimer) { clearTimeout(replayTimer); replayTimer = null; }
 }
 function restartReplay() {
   if (!replayMode || replayBusy) return;
@@ -2095,7 +2126,11 @@ function openTfPicker() {
 }
 renderTimeframes();
 watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => symbol,
-  onSelect: next => setActiveSymbol(next),
+  // Phones return to the chart after a pick; the timeframe is untouched.
+  onSelect: next => {
+    setActiveSymbol(next);
+    if (isMobile) toggleList(false);
+  },
   onHover: ref => prefetchMarket(ref, interval),
   getAccessToken: marketAccessToken,
   getLegacyCloud: owner => { try { return cloudSettings?.legacyWatchlist(owner) || null; } catch { return null; } },
@@ -2634,7 +2669,7 @@ $('watch-mobile-close')?.addEventListener('click', event => {
   toggleList(false);
 });
 $('list-toggle').addEventListener('click', () => toggleList(workspace.classList.contains('no-list')));
-toggleList(!matchMedia('(max-width:600px)').matches);
+toggleList(!matchMedia('(max-width:600px), (max-width:932px) and (max-height:500px) and (orientation:landscape)').matches);
 if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
 $('fullscreen').addEventListener('click', async () => {
   try {
@@ -2771,7 +2806,7 @@ initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
     const input = document.querySelector('dialog[open] #alarm-price');
     if (input) input.value = String(price);
   } });
-// Desktop tool rail: horizontal, grip-draggable and position-persistent.
+// Desktop tool rail: vertical, grip-draggable and position-persistent.
 if (!isMobile) {
   const rail = document.querySelector('.drawing-space'), work = document.querySelector('.workarea');
   const pencil = $('mobile-tools-toggle');
@@ -2915,41 +2950,49 @@ function openAlarmManager(editingId = null) {
   const opts = (map, selected) => Object.entries(map).map(([value, label]) =>
     `<option value="${escapeHTML(value)}" ${value === selected ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('');
   const muted = loadMuted();
-  const rows = mine.length ? mine.map(a => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #242f42;">
-    <span style="flex:1"><strong>${escapeHTML(alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · devre dışı' : a.triggered ? ' · tetiklendi' : a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}<br><small>${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></span>
-    <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle">✎</button>
-    <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled !== false ? '⏸' : '▶'}</button>
-    <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
-    <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene">▶</button>
-    <button data-del-alarm="${escapeHTML(a.id)}">Sil</button></div>`).join('')
-    : '<p style="color:#8e9eb6">Bu sembolde alarm yok. Koşulları, sesi ve bildirim kanalını aşağıdan seçebilirsin.</p>';
-  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat Alarmları · ${symbol}</h3><p>Tarayıcı bildirimi, özel ses, Telegram ve webhook</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
-    <aside id="alarm-scope" class="chart-scope-note" role="note" aria-label="Alarmın çalışma kapsamı"><p class="alarm-scope-quick">Yalnızca bu sekme açıkken · 7/24 sunucu alarmı değildir.</p><strong>Bu grafiğe bağlı yerel alarm · ${escapeHTML(symbol)}</strong>
+  const rows = mine.length ? mine.map(a => `<div class="alarm-row" data-alarm-id="${escapeHTML(a.id)}">
+    <div class="alarm-row-main"><span class="alarm-row-title"><strong>${escapeHTML(alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · devre dışı' : a.triggered ? ' · tetiklendi' : a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}</span>
+      <small class="alarm-row-meta">${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></div>
+    <div class="alarm-row-actions" role="group" aria-label="${escapeHTML(symbol)} alarm işlemleri">
+      <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle" aria-label="Düzenle">✎</button>
+      <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled !== false ? '⏸' : '▶'}</button>
+      <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
+      <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene" aria-label="Sesi dene">▶</button>
+      <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">Sil</button>
+    </div></div>`).join('')
+    : '<p class="alarm-empty">Bu sembolde alarm yok. Koşulu ve fiyatı seçerek ilk alarmı oluşturabilirsin.</p>';
+  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat alarmı · ${escapeHTML(symbol)}</h3><p>Hızlı koşul kurulumu · yerel kayıt</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+    <aside id="alarm-scope" class="chart-scope-note alarm-scope" role="note" aria-label="Alarmın çalışma kapsamı"><p class="alarm-scope-quick"><strong>Yalnızca bu sekme açıkken çalışır · 7/24 sunucu alarmı değildir.</strong></p>
+      <details id="alarm-scope-details"><summary>Çalışma sınırlarını oku</summary><strong>Bu grafiğe bağlı yerel alarm · ${escapeHTML(symbol)}</strong>
       <p>Bu grafik açık ve canlı veri alırken yalnızca seçili sembolün alarmları kontrol edilir. Sembolü değiştirince önceki sembol bu grafikte izlenmez.</p>
       <p>Sekme/cihaz kapalıyken, bağlantı yokken veya Replay sırasında çalışmaz. Tarayıcı arka plandaki sekmeyi duraklatabilir. <strong>7/24 sunucu alarmı değildir.</strong></p>
-      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></aside>
-    <form id="alarm-form" class="chart-settings-form" aria-describedby="alarm-scope">
-      <fieldset><legend>KOŞUL</legend><div class="setting-grid">
+      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></details></aside>
+    <form id="alarm-form" class="chart-settings-form alarm-form" aria-describedby="alarm-scope">
+      <fieldset class="alarm-primary"><legend>HIZLI KURULUM</legend><div class="alarm-primary-grid">
+        <label>Sembol<input id="alarm-symbol" type="text" value="${escapeHTML(symbol)}" readonly aria-readonly="true"></label>
         <label>Koşul<select id="alarm-cond">${opts(ALARM_CONDITIONS, 'above')}</select></label>
         <label>Fiyat<input id="alarm-price" type="number" step="any" placeholder="Fiyat"></label>
-        <label>Yüzde (%)<input id="alarm-pct" type="number" min="0.01" max="100" step="0.01" value="1"></label>
-        <label>Not<input id="alarm-note" maxlength="120" placeholder="Not (opsiyonel)"></label>
-      </div></fieldset>
-      <fieldset><legend>BİLDİRİM</legend><div class="setting-grid">
-        <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
         <label>Tekrar<select id="alarm-repeat">${opts(ALARM_REPEATS, settings.repeat)}</select></label>
-        <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
-        <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
-        <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
-        <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
-      </div><small id="alarm-permission-hint">Tarayıcı bildirimi için izin, Telegram için Alfa Charts oturumu gerekir. Webhook hedefi tarayıcıdan gelen HTTPS isteğine izin vermelidir.</small></fieldset>
-      <div class="settings-actions"><button id="alarm-permission" type="button">Bildirim izni ver</button><button id="alarm-add" type="submit">Alarm ekle</button></div>
-      <p id="alarm-save-error" class="form-error" role="alert" hidden style="color:#ef5350;margin:8px 0"></p>
+      </div><div class="alarm-primary-actions"><span class="alarm-primary-hint">Sembol: açık grafik · kayıt: bu cihaz</span>
+        <button id="alarm-add" class="apply" type="submit">Alarm oluştur</button></div>
+        <p id="alarm-save-error" class="form-error" role="alert" hidden></p>
+      </fieldset>
+      <details id="alarm-advanced" class="alarm-advanced"><summary id="alarm-advanced-toggle"><span>Gelişmiş ayarlar</span><small>Ses, bildirim, not, yüzde ve kanallar</small></summary>
+        <div class="alarm-advanced-body"><div class="setting-grid">
+          <label>Yüzde (%)<input id="alarm-pct" type="number" min="0.01" max="100" step="0.01" value="1"></label>
+          <label>Not<input id="alarm-note" maxlength="120" placeholder="Not (opsiyonel)"></label>
+          <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
+          <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
+          <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
+          <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
+          <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
+        </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir.</small>
+        <button id="alarm-permission" type="button">Bildirim izni ver</button></div></details>
     </form>
-    <div id="alarm-list">${rows}</div>
-    <div style="display:flex;justify-content:space-between;margin-top:12px;gap:8px;flex-wrap:wrap;">
-      <button id="alarm-history" type="button" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Tetikleme geçmişi (${loadAlarmHistory().length})</button>
-      <button id="alarm-close" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Kapat</button>
+    <div id="alarm-list" class="alarm-list"><div class="alarm-list-head"><strong>Kayıtlı alarmlar</strong><span>${mine.length} alarm · ${escapeHTML(symbol)}</span></div>${rows}</div>
+    <div class="alarm-footer">
+      <button id="alarm-history" type="button">Tetikleme geçmişi (${loadAlarmHistory().length})</button>
+      <button id="alarm-close" type="button">Kapat</button>
     </div>`, 'alarm-dialog');
   const box = m.box;
   m.overlay.setAttribute('aria-label', 'Fiyat alarmları');
@@ -2977,6 +3020,8 @@ function openAlarmManager(editingId = null) {
   box.querySelector('#alarm-close-x').onclick = m.close;
   box.querySelector('#alarm-test-sound').onclick = () => { const s = currentSettings(); playAlarmSound(s.sound, s.volume); };
   box.querySelector('#alarm-permission').onclick = async () => {
+    const advanced = box.querySelector('#alarm-advanced');
+    if (advanced) advanced.open = true;
     try {
       const permission = await Notification.requestPermission();
       box.querySelector('#alarm-permission-hint').textContent = permission === 'granted' ? 'Bildirim izni verildi; alarmın çalışma kapsamı değişmez.' : 'Bildirim izni verilmedi. Diğer kanallar yalnızca kendi izinleri ve bağlantı koşulları uygunsa gönderim yapabilir.';
@@ -3082,14 +3127,17 @@ studiesUI = new ChartStudies({ indicators, catalog: INDICATOR_CATALOG, managers:
 async function runUserStudy(code) {
   const allBars = seriesBars?.length ? seriesBars : history;
   const bars = allBars.slice(-600);
+  const generation = scriptGeneration;
   try {
     const result = await runSandboxedScript({ code, bars, startIndex: Math.max(0, allBars.length - bars.length) });
+    if (generation !== scriptGeneration) return result;
     paintCustomScript(result, bars);
     scriptState.runs += 1;
     scriptState.lastResult = result;
     scriptState.error = null;
     return result;
   } catch (error) {
+    if (generation !== scriptGeneration) throw error;
     scriptState.error = error.message;
     scriptState.lastResult = { ok: false, error: error.message };
     clearCustomScriptSeries();
@@ -3104,9 +3152,16 @@ rightPanel = initRightPanel({
   alarmLabel: alarm => alarmConditionLabel(alarm),
   openAlarms: () => openAlarmManager(),
   openObjectTree: () => { drawings.manager.hidden = false; drawings.updatePanel(); },
+  closeObjectTree: () => { drawings.manager.hidden = true; },
   getDrawings: () => drawings.history.doc.drawings || [],
   runScript: runUserStudy,
-  storageKey: SCRIPT_CODE_KEY
+  storageKey: SCRIPT_CODE_KEY,
+  onReset: () => {
+    ++scriptGeneration;
+    clearCustomScriptSeries();
+    scriptState.lastResult = null;
+    scriptState.error = null;
+  }
 });
 function openScriptEditor() {
   if (workspace.classList.contains('no-list')) toggleList(true);
@@ -3187,6 +3242,8 @@ if (new URLSearchParams(location.search).has('debug')) {
     sendSync: (type, payload) => syncGate?.send(type, payload, { force: true }) || null,
     applyMainSync, getMainSyncState,
     get replayClock(){return replayEngine?.clock;}, get replayBusy() { return replayBusy; },
+    get replayPlaying() { return replayPlaying; }, get replayTimeframe() { return replayEngine?.timeframe; },
+    get replayIndex() { return replayIndex; },
     get loadingOlder() { return loadingOlder; }, get history() { return history; },
     get interval() { return interval; }, get symbol() { return symbol; },
     get viewConfig() { return { ...viewConfig }; }, get historyCache() { return marketHistoryCache; },
@@ -3253,10 +3310,14 @@ $('replay-timeline')?.addEventListener('input', () => {
   withSyncApply(() => chart.timeScale().setVisibleLogicalRange({from:Math.max(0,replayIndex-100),to:replayIndex+8}));
 });
 $('replay-restart').addEventListener('click', restartReplay);
-$('replay-stop').addEventListener('click', exitReplay);
+$('replay-exit').addEventListener('click', exitReplay);
+$('replay-more')?.addEventListener('click', () => {
+  const open = document.body.classList.toggle('replay-more-open');
+  $('replay-more').setAttribute('aria-expanded', String(open));
+});
 $('paper-toggle').addEventListener('click',()=>paper.toggle());
 $('research-toggle').addEventListener('click',()=>research.toggle());
-$('replay-speed').addEventListener('change',()=>{ const playing=!!replayTimer;pauseReplay();if(playing)playReplay(); });
+$('replay-speed').addEventListener('change',()=>{ const playing=replayPlaying;pauseReplay();if(playing)playReplay(); });
 $('replay-save').addEventListener('click',()=>{
   if(!replayMode)return;
   if(paper.ownerId!==currentUserKey()){connection('Hesap değişti; önce Replay oturumunu durdurun','error');return;}

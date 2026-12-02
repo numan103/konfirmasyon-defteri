@@ -13,65 +13,77 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // keep reaching the broken path.
 const expected = {
   'index.html': { 'edu-plans.mjs': 14, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
-    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4 },
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2 },
   'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 6 },
   'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 6, 'edu-curriculum.mjs': 1 },
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 6 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 6 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 6 },
-  'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 135, 'alfa-charts-mobile.css': 16,
+  'alfa-charts.html': { 'alfa-charts.css': 91, 'alfa-charts.mjs': 136, 'alfa-charts-mobile.css': 17,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {
-    'alfa-chart-trade-tools.mjs': 2,
-    'alfa-charts-data.mjs': 16,
-    'alfa-drawings.mjs': 25,
+    'alfa-chart-trade-tools.mjs': 3,
+    'alfa-charts-data.mjs': 17,
+    'alfa-drawings.mjs': 28,
     'alfa-charts-mobile.mjs': 1,
-    'alfa-watchlist.mjs': 19,
+    'alfa-watchlist.mjs': 21,
+    'alfa-session-boxes.mjs': 7,
+    'alfa-right-panel.mjs': 5,
     'alfa-chart-studies.mjs': 20,
-    'alfa-mtf.mjs': 6,
-    'alfa-replay-data.mjs': 5,
-    'alfa-public-studies.mjs': 12,
-    'alfa-multichart.mjs': 11,
-    'alfa-paper.mjs': 9,
-    'alfa-research.mjs': 7,
-    'alfa-research-model.mjs': 5
+    'alfa-mtf.mjs': 7,
+    'alfa-replay-data.mjs': 6,
+    'alfa-public-studies.mjs': 13,
+    'alfa-multichart.mjs': 12,
+    'alfa-paper.mjs': 10,
+    'alfa-research.mjs': 8,
+    'alfa-research-model.mjs': 6
   },
-  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 16 },
+  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 17 },
+  'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3 },
   'assets/alfa-watchlist.mjs': {
-    'alfa-charts-data.mjs': 16,
-    'alfa-watchlist-model.mjs': 14
+    'alfa-charts-data.mjs': 17,
+    'alfa-watchlist-model.mjs': 15
   },
   'assets/alfa-multichart.mjs': {
-    'alfa-charts-data.mjs': 16,
-    'alfa-watchlist-model.mjs': 14
+    'alfa-charts-data.mjs': 17,
+    'alfa-watchlist-model.mjs': 15
   },
-  'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 5 },
-  'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 6 },
+  'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 6 },
+  'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 7 },
   'assets/alfa-research.mjs': {
-    'alfa-research-model.mjs': 5,
-    'alfa-research-sync.mjs': 7,
-    'alfa-research-transport.mjs': 5
+    'alfa-research-model.mjs': 6,
+    'alfa-research-sync.mjs': 8,
+    'alfa-research-transport.mjs': 6
   },
-  'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 5 },
-  'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 5 },
-  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 16 },
-  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 16 },
-  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 16 },
-  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 16 },
-  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 16 }
+  'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 6 },
+  'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 6 },
+  'assets/alfa-research-model.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 17 },
+  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 17 }
 };
 
 const stale = [
-  'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
-  'alfa-charts.css?v=68',
+  'alfa-charts-data.mjs?v=16', 'alfa-charts-data.mjs?v=15', 'alfa-charts-mobile.css?v=16',
+  'alfa-chart-trade-tools.mjs?v=2', 'chart-checklist-embed.mjs?v=1', 'alfa-watchlist-model.mjs?v=14',
+  'alfa-charts.mjs?v=135', 'alfa-charts.css?v=90',
+  'alfa-drawings.mjs?v=27', 'alfa-watchlist.mjs?v=20', 'alfa-multichart.mjs?v=11',
+  'alfa-charts.mjs?v=131', 'alfa-charts.css?v=88', 'alfa-charts.css?v=89',
+  'alfa-drawings.mjs?v=26', 'alfa-watchlist.mjs?v=19', 'alfa-multichart.mjs?v=10',
+  'alfa-session-boxes.mjs?v=6',
+  'alfa-charts.mjs?v=130', 'alfa-charts.mjs?v=129', 'alfa-charts.mjs?v=128', 'alfa-charts.mjs?v=127', 'alfa-charts.mjs?v=126', 'alfa-charts.mjs?v=125', 'alfa-charts.mjs?v=124', 'alfa-charts.mjs?v=123', 'alfa-charts.mjs?v=122', 'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
+  'alfa-charts.css?v=87', 'alfa-charts.css?v=86', 'alfa-charts.css?v=85', 'alfa-charts.css?v=84', 'alfa-charts.css?v=83', 'alfa-charts.css?v=82', 'alfa-charts.css?v=81', 'alfa-charts.css?v=80', 'alfa-charts.css?v=79', 'alfa-charts.css?v=78', 'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',
-  'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
+  'alfa-drawings.mjs?v=25', 'alfa-drawings.mjs?v=24', 'alfa-drawings.mjs?v=23', 'alfa-drawings.mjs?v=22', 'alfa-drawings.mjs?v=21', 'alfa-drawings.mjs?v=20',
   'alfa-chart-studies.mjs?v=15', 'alfa-chart-studies.mjs?v=14',
-  'alfa-watchlist.mjs?v=16', 'alfa-watchlist.mjs?v=15', 'alfa-watchlist.mjs?v=14', 'alfa-watchlist.mjs?v=13',
+  'alfa-watchlist.mjs?v=18', 'alfa-watchlist.mjs?v=17', 'alfa-watchlist.mjs?v=16', 'alfa-watchlist.mjs?v=15', 'alfa-watchlist.mjs?v=14', 'alfa-watchlist.mjs?v=13',
   'alfa-watchlist-model.mjs?v=12', 'alfa-watchlist-model.mjs?v=11', 'alfa-watchlist-model.mjs?v=10',
   'alfa-excursions.mjs?v=3', 'alfa-excursions.mjs?v=2',
-  'alfa-lab.mjs?v=4', 'alfa-lab.mjs?v=3',
-  'alfa-paper.mjs?v=7', 'alfa-paper.mjs?v=6',
+  'alfa-lab.mjs?v=5', 'alfa-lab.mjs?v=4', 'alfa-lab.mjs?v=3',
+  'alfa-paper.mjs?v=8', 'alfa-paper.mjs?v=7', 'alfa-paper.mjs?v=6',
   'alfa-mtf.mjs?v=4', 'alfa-mtf.mjs?v=3',
   'alfa-multichart.mjs?v=9', 'alfa-multichart.mjs?v=8',
   'alfa-public-studies.mjs?v=10', 'alfa-public-studies.mjs?v=9',
@@ -79,7 +91,9 @@ const stale = [
   'alfa-research-model.mjs?v=3', 'alfa-research-model.mjs?v=2',
   'alfa-research.mjs?v=5', 'alfa-research.mjs?v=4',
   'alfa-research-sync.mjs?v=5', 'alfa-research-sync.mjs?v=4',
-  'alfa-research-transport.mjs?v=3', 'alfa-research-transport.mjs?v=2'
+  'alfa-research-transport.mjs?v=3', 'alfa-research-transport.mjs?v=2',
+  'alfa-right-panel.mjs?v=4', 'alfa-right-panel.mjs?v=3',
+  'alfa-object-tree.mjs?v=2', 'alfa-object-tree.mjs?v=1'
 ];
 
 test('anonymous quote modules are cache-busted at every import hop', () => {

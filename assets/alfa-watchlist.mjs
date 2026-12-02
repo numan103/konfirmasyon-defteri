@@ -1,8 +1,9 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=16';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=17';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
-  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=14';
+  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=15';
+// UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
@@ -20,17 +21,24 @@ export class ChartWatchlist {
     this.markets = SYMBOLS.map(symbol => ({ symbol, base: symbol.replace('USDT', ''), quote: 'USDT', precision: 2 }));
     this.marketIndex = new Map(this.markets.map(market => [market.symbol, market]));
     this.doc = normalizeWatchlistDocument(null, SYMBOLS); this.owner = null; this.migrationGeneration = 0; this.search = '';
-    this.pickerFilters = { query: '', venue: '', quote: '' };
+    this.pickerFilters = { query: '', venue: '', market: '', quote: '' };
     this.catalogState = 'loading'; this.account();
     $('watch-add').onclick = () => this.openPicker();
-    $('watch-import').onclick = () => this.openImport();
-    $('watch-export').onclick = () => this.export();
-    $('watch-share').onclick = () => this.share();
-    $('watch-settings').onclick = () => this.openSettings();
+    // UX Polish 3: import/export/settings/share live in one secondary menu so
+    // the primary header stays about the active list and adding symbols.
+    $('watch-more').onclick = () => this.toggleWatchOverflow();
+    $('watch-import').onclick = () => { this.closeWatchOverflow(); this.openImport(); };
+    $('watch-export').onclick = () => { this.closeWatchOverflow(); this.export(); };
+    $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
+    $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
     $('watch-list-add').onclick = () => this.openSettings();
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
     $('watch-filter').oninput = e => { this.search = e.target.value; this.render(); };
     $('symbol').onchange = e => this.select(e.target.value);
+    document.addEventListener('pointerdown', event => {
+      if (!$('watch-overflow')?.hidden && !event.target.closest?.('#watch-overflow, #watch-more')) this.closeWatchOverflow();
+    }, { signal: this.abort.signal });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') this.closeWatchOverflow(); }, { signal: this.abort.signal });
     $('watch-rows').addEventListener('contextmenu', event => {
       const row = event.target.closest?.('[data-symbol]');
       event.preventDefault();
@@ -41,6 +49,18 @@ export class ChartWatchlist {
     this.start();
   }
   key() { return watchlistKey(this.owner); }
+  toggleWatchOverflow() {
+    const menu = $('watch-overflow');
+    if (!menu) return;
+    menu.hidden = !menu.hidden;
+    $('watch-more')?.setAttribute('aria-expanded', String(!menu.hidden));
+  }
+  closeWatchOverflow() {
+    const menu = $('watch-overflow');
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    $('watch-more')?.setAttribute('aria-expanded', 'false');
+  }
   get symbols() { return activeList(this.doc)?.symbols || []; }
   set symbols(value) {
     const list = activeList(this.doc);
@@ -224,12 +244,11 @@ export class ChartWatchlist {
     const info = this.info(ref), venue = esc(info.venue), kind = esc((info.marketType || '').toUpperCase() || 'Spot');
     const flag = this.doc.flags[ref] || {}, color = FLAG_COLORS.includes(flag.color) ? flag.color : '';
     const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><small data-watch-change="${esc(ref)}">—</small></span>` : '';
-    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
+    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
       <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
       ${quote}</button>
-      ${this.settings.showFlags ? `<button type="button" class="watch-flag" data-watch-flag="${esc(ref)}"${color ? ` style="--flag-color:${color}"` : ''} aria-label="${esc(ref)} renk bayrağı" title="Renk bayrağı: ${color || 'yok'}">${icon('list')}</button>` : ''}
       <button type="button" class="watch-star${flag.starred ? ' on' : ''}" data-watch-star="${esc(ref)}" aria-pressed="${!!flag.starred}" aria-label="${esc(ref)} favorisi" title="Favori / klasik listelerde üste al">${icon('star')}</button>
-      <button type="button" class="watch-remove" data-remove-symbol="${esc(ref)}" aria-label="${esc(ref)} listeden çıkar" title="Listeden çıkar · ${kind}">${icon('close')}</button></div>`;
+      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button></div>`;
   }
   render() {
     const selected = this.getSelected();
@@ -271,9 +290,12 @@ export class ChartWatchlist {
       b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.symbol));
       b.addEventListener('focus', () => this.onHover?.(b.dataset.symbol));
     });
-    $('watch-rows').querySelectorAll('[data-remove-symbol]').forEach(b => b.onclick = () => this.remove(b.dataset.removeSymbol));
     $('watch-rows').querySelectorAll('[data-watch-star]').forEach(b => b.onclick = () => this.toggleStar(b.dataset.watchStar));
-    $('watch-rows').querySelectorAll('[data-watch-flag]').forEach(b => b.onclick = () => this.cycleFlag(b.dataset.watchFlag));
+    $('watch-rows').querySelectorAll('[data-watch-row-menu]').forEach(b => b.onclick = event => {
+      event.stopPropagation();
+      const rect = b.getBoundingClientRect();
+      this.openRowMenu(b.dataset.watchRowMenu, rect.right, rect.bottom);
+    });
     $('watch-rows').querySelectorAll('[data-watch-group]').forEach(b => b.onclick = () => {
       const key = b.dataset.watchGroup;
       if (this.settings.collapsedGroups[key]) delete this.settings.collapsedGroups[key];
@@ -390,7 +412,10 @@ export class ChartWatchlist {
       ${sections.length ? '<button type="button" data-watch-action="section:none" role="menuitem">Bölümden çıkar</button>' : ''}
       <button type="button" data-watch-action="open" role="menuitem">Bu grafikte aç</button>
       <button type="button" data-watch-action="split" role="menuitem">Yeni panede böl</button>
-      <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>`;
+      <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>
+      <button type="button" data-watch-action="star" role="menuitem">Favoriyi aç / kapat</button>
+      <button type="button" data-watch-action="flag" role="menuitem">Renk bayrağı</button>
+      <button type="button" data-watch-action="remove" role="menuitem">Listeden çıkar</button>`;
     document.body.append(menu);
     const x = Math.min(clientX, window.innerWidth - menu.offsetWidth - 8);
     const y = Math.min(clientY, window.innerHeight - menu.offsetHeight - 8);
@@ -411,6 +436,9 @@ export class ChartWatchlist {
       }
       else if (action === 'split') this.onSplit?.(ref);
       else if (action === 'transfer') this.onTransfer?.(ref);
+      else if (action === 'star') this.toggleStar(ref);
+      else if (action === 'flag') this.cycleFlag(ref);
+      else if (action === 'remove') this.remove(ref);
     });
     const outside = event => { if (!menu.contains(event.target)) this.closeRowMenu(); };
     const escape = event => { if (event.key === 'Escape') this.closeRowMenu(); };
@@ -506,48 +534,79 @@ export class ChartWatchlist {
     input.oninput = render;
     render(); input.focus();
   }
+  // Quick access is derived from data the watchlist already owns: the live
+  // chart symbol, the current list and starred flags. No recents schema is added.
+  quickSymbols() {
+    const refs = [this.getSelected(), ...this.symbols.slice(0, 4),
+      ...Object.entries(this.doc.flags || {}).filter(([, flag]) => flag?.starred).map(([ref]) => ref)];
+    return [...new Set(refs.filter(ref => { try { parseMarketRef(ref); return true; } catch { return false; } }))].slice(0, 8);
+  }
   openPicker() {
     this.modal?.close();
-    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ekle</h3><p>Binance Spot · borsa, vadeli, forex, endeks ve kripto endeksleri</p></div><button id="symbols-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
-      <label class="study-search">${icon('search')}<input id="symbol-query" placeholder="BTC, OKX:ETHUSDT.P, XAUUSD, CRYPTOCAP:TOTAL…" aria-label="Sembol ara"></label>
-      <div class="symbol-filters"><label>Borsa <select id="symbol-venue"><option value="">Tümü</option>${['BINANCE', 'OKX', 'BYBIT', 'CME', 'CBOE', 'BIST', 'TVC', 'FX', 'FX_IDC', 'OANDA', 'FOREXCOM', 'FPMARKETS', 'CRYPTOCAP'].map(v => `<option>${v}</option>`).join('')}</select></label>
-        <label>Karşılık <select id="symbol-quote"><option value="">Tümü</option><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>BNB</option><option>TRY</option><option>EUR</option></select></label><small id="catalog-status"></small><button id="catalog-retry" type="button">Yenile</button></div>
-      <div id="symbol-results" class="symbol-results"></div><p class="menu-note">Farklı borsa ve vadeli semboller Spot ile değiştirilmez; kendi borsası ve piyasa türüyle listeye eklenir. ÜCRETSİZ etiketliler giriş yapmadan açılır; liste yalnızca bu cihazda, hesabına özel saklanır.</p>`, 'symbol-dialog');
+    const marketTypes = ['SPOT', ...new Set(foreignMarkets().map(m => (m.marketType || '').toUpperCase()).filter(Boolean))].sort();
+    const quick = this.quickSymbols();
+    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ara</h3><p>Borsa, piyasa ve karşılık filtreleri</p></div><button id="symbols-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+      <label class="study-search symbol-search-primary">${icon('search')}<input id="symbol-query" placeholder="BTC, ETH, XAUUSD, OKX:ETHUSDT.P…" aria-label="Sembol ara"></label>
+      <div class="symbol-quick" aria-label="Mevcut verilerden hızlı erişim"><span>Hızlı erişim</span>${quick.map(ref =>
+        `<button type="button" class="symbol-quick-chip" data-quick-symbol="${esc(ref)}">${esc(ref)}</button>`).join('')}</div>
+      <fieldset class="symbol-filter-groups"><legend>Filtreler</legend>
+        <label>Borsa <select id="symbol-venue"><option value="">Tümü</option>${['BINANCE', 'OKX', 'BYBIT', 'CME', 'COMEX', 'CBOE', 'BIST', 'TVC', 'FX', 'FX_IDC', 'OANDA', 'FOREXCOM', 'FPMARKETS', 'CRYPTOCAP'].map(v => `<option>${v}</option>`).join('')}</select></label>
+        <label>Piyasa <select id="symbol-market"><option value="">Tümü</option>${marketTypes.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>
+        <label>Karşılık <select id="symbol-quote"><option value="">Tümü</option><option>USDT</option><option>USDC</option><option>BTC</option><option>ETH</option><option>BNB</option><option>TRY</option><option>EUR</option></select></label>
+        <small id="catalog-status" role="status"></small><button id="catalog-retry" type="button">Yenile</button>
+      </fieldset>
+      <div class="symbol-result-head" aria-hidden="true"><span>Sembol</span><span>Borsa</span><span>Piyasa</span><span></span></div>
+      <div id="symbol-results" class="symbol-results"></div>
+      <p class="menu-note">Farklı borsa sembolleri kendi piyasa türüyle eklenir. ÜCRETSİZ etiketliler giriş yapmadan açılır; liste yalnızca bu cihazda, hesabına özel saklanır.</p>`, 'symbol-dialog');
     modal.overlay.setAttribute('aria-label', 'Sembol arama');
     modal.box.querySelector('#symbols-close').onclick = modal.close;
     this.renderPicker = () => {
       if (!modal.overlay.open) return;
       const q = modal.box.querySelector('#symbol-query').value.toUpperCase().replace(/[ /]/g, '').replace(/^BINANCE:/, '');
       const quote = modal.box.querySelector('#symbol-quote').value, venue = modal.box.querySelector('#symbol-venue').value;
-      const spots = (!venue || venue === 'BINANCE') ? this.markets
+      const marketType = modal.box.querySelector('#symbol-market').value;
+      const matchesMarket = type => !marketType || String(type || 'SPOT').toUpperCase() === marketType;
+      const spots = (!venue || venue === 'BINANCE') && matchesMarket('SPOT') ? this.markets
         .filter(m => (!quote || m.quote === quote) && (!q || m.symbol.includes(q)))
         .map(m => ({ ref: m.symbol, base: m.base, quote: m.quote, venue: 'BINANCE', marketType: 'SPOT', chartable: true })) : [];
-      const foreign = foreignMarkets().filter(m => (!venue || m.venue === venue) && (!quote || m.quote === quote) &&
+      const foreign = foreignMarkets().filter(m => (!venue || m.venue === venue) && matchesMarket(m.marketType) &&
+        (!quote || m.quote === quote) &&
         (!q || m.key.includes(q) || m.feedSymbol.toUpperCase().includes(q) || m.label.toUpperCase().includes(q)))
-        .map(m => ({ ref: m.key, base: m.base, quote: m.quote, venue: m.venue, marketType: (m.marketType || '').toUpperCase(), chartable: m.chartable, free: isFreeMarketRef(m.ref) }));
+        .map(m => ({ ref: m.key, base: m.base, quote: m.quote, venue: m.venue, marketType: (m.marketType || '').toUpperCase(),
+          label: m.label + (m.feedSymbol === 'GC=F' ? ' · GC=F vadeli verisi (spot değil)' : ''),
+          chartable: m.chartable, free: isFreeMarketRef(m.key) }));
       const results = [...spots, ...foreign].slice(0, 80);
       const status = modal.box.querySelector('#catalog-status');
       status.textContent = this.catalogState === 'loading' ? 'Binance kataloğu yükleniyor…' :
-        this.catalogState === 'error' ? 'Binance kataloğuna ulaşılamadı; diğer borsalar yine eklenebilir.' : results.length + ' sembol';
+        this.catalogState === 'error' ? 'Binance kataloğuna ulaşılamadı; diğer borsalar yine eklenebilir.' :
+          results.length ? `${results.length} sembol` : 'Desteklenen kaynaklarda eşleşme yok';
       modal.box.querySelector('#symbol-results').innerHTML = results.map(m => {
-        const ref = esc(m.ref), added = this.allSymbols().includes(m.ref);
-        return `<div class="symbol-result"><button data-open-symbol="${ref}"><strong>${esc(m.base)} <small>${m.quote ? '/ ' + esc(m.quote) : ''}</small></strong>
-          <small class="venue-badge">${esc(m.venue)} · ${esc(m.marketType || 'SPOT')}${m.chartable === false ? ' · CANLI' : ''}${m.free ? ' · ÜCRETSİZ' : ''}</small></button>
-          <button data-add-symbol="${ref}" aria-label="${ref} listeye ekle" ${added ? 'disabled' : ''}>${icon(added ? 'check' : 'plus')}</button></div>`;
-      }).join('') || '<p class="study-empty">Eşleşen sembol yok.</p>';
+        const ref = esc(m.ref), added = this.allSymbols().includes(m.ref), kind = esc(m.marketType || 'SPOT');
+        return `<div class="symbol-result"><button type="button" data-open-symbol="${ref}" aria-label="${ref} grafiğini aç">
+          <strong data-result-symbol>${esc(m.base)} <small>${m.quote ? '/ ' + esc(m.quote) : ''}</small></strong>
+          <small class="venue-badge"><span data-result-venue>${esc(m.venue)}</span> · <span data-result-market>${kind}${m.chartable === false ? ' · CANLI' : ''}${m.free ? ' · ÜCRETSİZ' : ''}</span></small>
+          <span class="symbol-result-hint">${esc(m.label || ref)}</span></button>
+          <button type="button" data-add-symbol="${ref}" aria-label="${ref} listeye ekle" ${added ? 'disabled' : ''}>${icon(added ? 'check' : 'plus')}</button></div>`;
+      }).join('') || '<p class="symbol-empty">Desteklenmeyen kaynak veya sembol. Yalnızca listelenen borsalardan seçim yapabilirsin.</p>';
       modal.box.querySelectorAll('[data-add-symbol]').forEach(b => b.onclick = () => this.add(b.dataset.addSymbol));
       modal.box.querySelectorAll('[data-open-symbol]').forEach(b => {
-      b.onclick = () => { this.add(b.dataset.openSymbol); this.select(b.dataset.openSymbol); modal.close(); };
-      b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.openSymbol));
-      b.addEventListener('focus', () => this.onHover?.(b.dataset.openSymbol));
-    });
+        b.onclick = () => { this.add(b.dataset.openSymbol); this.select(b.dataset.openSymbol); modal.close(); };
+        b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.openSymbol));
+        b.addEventListener('focus', () => this.onHover?.(b.dataset.openSymbol));
+      });
     };
-    const query = modal.box.querySelector('#symbol-query'), venue = modal.box.querySelector('#symbol-venue'), quote = modal.box.querySelector('#symbol-quote');
-    query.value = this.pickerFilters.query; venue.value = this.pickerFilters.venue; quote.value = this.pickerFilters.quote;
-    const rememberFilters = () => { this.pickerFilters = { query: query.value, venue: venue.value, quote: quote.value }; };
+    const query = modal.box.querySelector('#symbol-query'), venue = modal.box.querySelector('#symbol-venue');
+    const market = modal.box.querySelector('#symbol-market'), quote = modal.box.querySelector('#symbol-quote');
+    query.value = this.pickerFilters.query; venue.value = this.pickerFilters.venue;
+    market.value = this.pickerFilters.market; quote.value = this.pickerFilters.quote;
+    const rememberFilters = () => { this.pickerFilters = { query: query.value, venue: venue.value, market: market.value, quote: quote.value }; };
     query.oninput = () => { rememberFilters(); this.renderPicker(); };
     quote.onchange = () => { rememberFilters(); this.renderPicker(); };
     venue.onchange = () => { rememberFilters(); this.renderPicker(); };
+    market.onchange = () => { rememberFilters(); this.renderPicker(); };
+    modal.box.querySelectorAll('[data-quick-symbol]').forEach(button => button.onclick = () => {
+      query.value = button.dataset.quickSymbol; rememberFilters(); this.renderPicker(); query.focus();
+    });
     modal.box.querySelector('#catalog-retry').onclick = async () => { this.catalogState = 'loading'; this.renderPicker(); await this.loadCatalog(true); this.renderPicker(); };
     this.renderPicker(); query.focus();
   }

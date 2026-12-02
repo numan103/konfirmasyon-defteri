@@ -17,7 +17,10 @@ const step=async(delta=1)=>{
   await page.waitForFunction(c=>window.__alfaDebug.replayClock!==c,clock);
 };
 const tester=async()=>page.locator('#paper-panel [data-filter="tester"]').click();
-const paper=async()=>page.locator('#paper-panel [data-filter="all"]').first().click();
+const paper=async()=>{
+  await page.locator('#paper-panel [data-filter="paper"]').click();
+  await page.locator('#paper-panel .paper-subnav [data-filter="all"]').click();
+};
 async function create(strategyId,direction){
   const price=await page.evaluate(()=>window.__alfaDebug.history.at(-1).close);
   await page.locator('#paper-panel [data-action="new"]').click();
@@ -114,7 +117,7 @@ try{
   await page.locator('[data-tester-filter="direction"]').selectOption('long');
   assert.match(await page.locator('#paper-status').textContent(),/Yerel kayıt başarısız/);
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.unsaved.size),1);
-  page.once('dialog',d=>d.dismiss());await page.click('#replay-stop');
+  page.once('dialog',d=>d.dismiss());await page.click('#replay-exit');
   assert.equal(await page.evaluate(()=>document.body.classList.contains('replay-mode')),true);
   await page.evaluate(()=>{Storage.prototype.setItem=window.__strategySetItem;delete window.__strategySetItem;});
   await page.locator('[data-tester-reset]').click();
@@ -133,7 +136,7 @@ try{
     return {serialized,blocked,cleared:p.engine===null&&p.tester.context===null,hidden:p.root.hidden};
   });
   assert.deepEqual(isolation,{serialized:null,blocked:true,cleared:true,hidden:true});
-  await page.click('#replay-stop');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
+  await page.click('#replay-exit');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
   assert.equal(await page.evaluate(()=>window.__alfaDebug.paper.tester.context),null);
   assert.deepEqual(errors,[]);assert.deepEqual(orderRequests,[]);assert.deepEqual(imageUploads,[]);
   console.log(JSON.stringify({passed:true,source:'real Binance',strategyTaggedManualTrades:2,comparison:true,filters:true,customCategory:true,

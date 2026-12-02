@@ -195,10 +195,10 @@ try {
     assert.equal(await page.locator('#paper-panel [data-filter="tester"]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#strategy-tester').isVisible(), true);
     assert.match(await page.locator('#strategy-tester').textContent(), /Performans|İşlem|Sermaye|Net R|Toplam/);
-    for (const id of ['replay-play', 'replay-pause', 'replay-prev', 'replay-next', 'replay-restart', 'replay-stop', 'replay-timeline', 'replay-speed']) {
+    for (const id of ['replay-play', 'replay-pause', 'replay-prev', 'replay-next', 'replay-restart', 'replay-exit', 'replay-timeline', 'replay-speed']) {
       assert.equal(await page.locator('#' + id).isVisible(), true, id);
     }
-    await page.click('#replay-stop');
+    await page.click('#replay-exit');
     await page.waitForFunction(() => !document.body.classList.contains('replay-mode'));
   });
 

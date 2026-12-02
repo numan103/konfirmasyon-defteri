@@ -4,6 +4,23 @@ import fs from 'node:fs';
 import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice, positionStats, makeDrawing, validDrawing, validateDocument, DrawingHistory,
   emptyDocument, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, clone } from '../assets/alfa-drawings-model.mjs';
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
+import { DrawingEngine } from '../assets/alfa-drawings.mjs';
+
+test('magnet tolerance is measured in screen pixels and never teleports distant anchors', () => {
+  const engine = Object.create(DrawingEngine.prototype);
+  engine.magnet = true;
+  engine.getBars = () => [{ time: 100, open: 100, high: 110, low: 90, close: 105 }];
+  engine.series = { priceToCoordinate: price => 300 - price * 2 };
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 100, price: 110 });
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 150 }), { time: 101, price: 150 });
+  engine.series.priceToCoordinate = price => Math.log(price) * 100;
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 111 }), { time: 100, price: 110 });
+  engine.magnet = false;
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
+  engine.magnet = true;
+  engine.series.priceToCoordinate = () => null;
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
+});
 const a = { time: 1700000000, price: 60000 }, b = { time: 1700036000, price: 65000 };
 const docWith = (...drawings) => ({ ...emptyDocument(), drawings });
 test('Fibonacci retraces from second anchor, including exact 0.382 mathematics in both directions', () => {

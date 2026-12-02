@@ -171,7 +171,7 @@ try {
     for (const tf of ['5m', '4h']) {
       const shortcut = page.locator(`[data-mobile-quick-tf="${tf}"]`);
       const b = await shortcut.boundingBox();
-      assert.ok(b.width >= 44 && b.height >= 44);
+      assert.ok(b.width >= 44 && b.height >= 44, `${tf} shortcut target must be at least 44px: ${JSON.stringify(b)}`);
       await shortcut.tap();
       await page.waitForFunction(tf => window.__alfaDebug.interval === tf && new URL(location.href).searchParams.get('interval') === tf, tf);
       assert.equal(await shortcut.getAttribute('aria-pressed'), 'true');
@@ -231,6 +231,9 @@ try {
     await touch(context, page, hb.x + hb.width / 2, hb.y + hb.height / 2, 32, 0);
     assert.ok(await page.evaluate(t => window.__alfaDebug.drawings.current().points[1].time > t, oldWidth));
     await page.tap('#mobile-draw-actions [data-quick="settings"]');
+    if (!(await page.locator('#drawing-advanced').evaluate(el => el.open))) {
+      await page.tap('#drawing-advanced > summary');
+    }
     await page.fill('#position-risk-amount', '25');
     await page.locator('#drawing-profit-color').fill('#2962ff');
     await page.locator('#drawing-settings button[type="submit"]').tap();

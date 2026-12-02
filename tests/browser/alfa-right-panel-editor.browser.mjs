@@ -82,6 +82,16 @@ function onBar(ctx) {
   assert.ok(result.plots[0].values.filter(v => v === 7).length >= 100, 'sandbox globals must be unavailable');
   assert.match(await page.locator('#script-output').textContent(), /Sandbox test/);
   assert.equal(await page.evaluate(() => document.querySelectorAll('canvas').length > 0), true);
+  assert.equal(await page.evaluate(() => window.__alfaDebug.customScriptSeries), 1,
+    'a successful run must leave exactly one custom plot on the chart');
+
+  // Resetting the example must not leave the chart or the stored result showing
+  // the previous user script. This is the state users see after clicking reset.
+  await page.click('#script-reset');
+  await page.waitForFunction(() => window.__alfaDebug.scripts.lastResult === null &&
+    window.__alfaDebug.customScriptSeries === 0, null, { timeout: 5000 });
+  assert.match(await page.locator('#script-code').inputValue(), /study\(/);
+  assert.match(await page.locator('#script-output').textContent(), /Örnek script geri yüklendi/);
 
   await page.fill('#script-code', 'function onBar(ctx) { missingFunction(); }');
   await page.click('#script-run');
@@ -89,6 +99,8 @@ function onBar(ctx) {
   assert.match(await page.locator('#script-output').textContent(), /missingFunction/);
 
   await page.click('#script-reset');
+  await page.waitForFunction(() => window.__alfaDebug.scripts.lastResult === null &&
+    window.__alfaDebug.customScriptSeries === 0, null, { timeout: 5000 });
   assert.match(await page.locator('#script-code').inputValue(), /study\(/);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, sections: sections.length, spacing: true, actions: true, data: true, sandbox: true, errors: true }));

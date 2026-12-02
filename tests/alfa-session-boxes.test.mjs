@@ -1,6 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeSessionBoxes, SESSION_BOX_DEFS, parseHM, sessionBoxWindowTs } from '../assets/alfa-session-boxes-model.mjs';
+import { SessionBoxesManager } from '../assets/alfa-session-boxes.mjs';
+
+test('session appearance defaults and legacy settings preserve schedules', () => {
+  const manager = Object.create(SessionBoxesManager.prototype);
+  const saved = globalThis.localStorage;
+  try {
+    globalThis.localStorage = { getItem: () => JSON.stringify({ days: 3, utc: { asia: { start: '01:00', end: '05:00' } } }) };
+    const config = manager.loadConfig();
+    assert.equal(config.labels, true);
+    assert.equal(config.radius, 0);
+    assert.deepEqual(config.colors, Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id, d.color])));
+    assert.equal(config.days, 3);
+    assert.equal(config.utc.asia.start, '01:00');
+    globalThis.localStorage = { getItem: () => JSON.stringify({ labels: false, radius: 99, colors: { asia: '#123456', london: 'bad' } }) };
+    const styled = manager.loadConfig();
+    assert.equal(styled.labels, false);
+    assert.equal(styled.radius, 30);
+    assert.equal(styled.colors.asia, '#123456');
+    assert.equal(styled.colors.london, SESSION_BOX_DEFS[1].color);
+  } finally {
+    if (saved === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = saved;
+  }
+});
 
 const DAY = 86400;
 // Three full days of 1m bars ending Monday 2026-01-05 23:59 UTC.

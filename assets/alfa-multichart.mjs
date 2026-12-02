@@ -1,7 +1,7 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
-import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=16';
+import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=17';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
-import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=14';
+import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=15';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -410,6 +410,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
 
   function setOpen(next) {
     state.open = !!next; save();
+    if (state.open) setLayoutMenu(false);
     document.body.classList.toggle('multi-open', state.open);
     const single = $('chart-panel-single'), multi = $('multi-chart');
     if (single) single.hidden = state.open;
@@ -449,17 +450,22 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
       }
       return;
     }
-    const ref = state.panes.find(p => p.symbol === key);
-    if (ref) {
-      if (ref.id !== state.active) { state.active = ref.id; save(); renderTabs(); }
-      if (intervalChanged) { ref.interval = interval; save(); renderMulti(true); }
-      else renderMulti();
+    // Single-chart mode is not a tab editor. A watchlist/market pick updates
+    // the pane the user is already looking at; only an explicit "+ Grafik" or
+    // the split action may append a new pane.
+    const pane = state.panes.find(p => p.id === state.active) || state.panes[0];
+    if (pane) {
+      const nextInterval = intervalChanged && validInterval(interval) ? interval : pane.interval;
+      if (pane.symbol !== key || pane.interval !== nextInterval) {
+        pane.symbol = key;
+        pane.interval = nextInterval;
+        save(); renderTabs(); renderMulti();
+      }
       return;
     }
     if (!isMarketSymbol(String(symbol || ''))) return;
-    const pane = { id: nextId++, symbol: key, interval };
-    if (state.panes.length >= 6) state.panes.shift();
-    state.panes.push(pane); state.active = pane.id; save(); renderTabs(); renderMulti(true);
+    const created = { id: nextId++, symbol: key, interval };
+    state.panes.push(created); state.active = created.id; save(); renderTabs(); renderMulti(true);
   }
 
   function refreshPaneControls() {
@@ -531,24 +537,50 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     document.querySelectorAll('.layout-buttons [data-layout]').forEach(b =>
       b.setAttribute('aria-pressed', String(Number(b.dataset.layout) === state.layout)));
   }
+  function setLayoutMenu(open) {
+    const menu = $('multi-layout-menu'), button = $('multi-toggle');
+    if (!menu) return;
+    menu.hidden = !open;
+    button?.setAttribute('aria-expanded', String(!!open));
+    if (open) menu.querySelector('[data-layout]')?.focus();
+  }
   function renderLayoutButtons() {
-    const host = document.querySelector('.layout-buttons');
-    if (!host) return;
-    host.innerHTML = LAYOUTS.map(count => {
-      const [cols, rows] = LAYOUT_GRID[count];
-      return `<button type="button" data-layout="${count}" title="${count} grafik düzeni" aria-label="${count} grafik düzeni" aria-pressed="${count === state.layout}" style="--cols:${cols};--rows:${rows}"><span class="layout-grid" aria-hidden="true">${'<i></i>'.repeat(count)}</span><span class="layout-count">${count}</span></button>`;
-    }).join('');
-    host.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => applyLayout(Number(b.dataset.layout)));
+    document.querySelectorAll('.layout-buttons').forEach(host => {
+      host.innerHTML = LAYOUTS.map(count => {
+        const [cols, rows] = LAYOUT_GRID[count];
+        return `<button type="button" data-layout="${count}" title="${count} grafik düzeni" aria-label="${count} grafik düzeni" aria-pressed="${count === state.layout}" style="--cols:${cols};--rows:${rows}"><span class="layout-grid" aria-hidden="true">${'<i></i>'.repeat(count)}</span><span class="layout-count">${count}</span></button>`;
+      }).join('');
+      host.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => applyLayout(Number(b.dataset.layout)));
+    });
   }
   function applyLayout(count) {
     if (!CAPACITY[count]) return;
     state.layout = count;
     paintLayoutButtons();
-    setOpen(true);
-    onStatus?.(`${count} grafik düzeni açıldı`, 'ok');
+    setLayoutMenu(false);
+    if (count === 1) {
+      setOpen(false);
+      onStatus?.('Tek grafik düzenine dönüldü', 'ok');
+    } else {
+      setOpen(true);
+      onStatus?.(`${count} grafik düzeni açıldı`, 'ok');
+    }
   }
   renderLayoutButtons();
-  $('multi-toggle')?.addEventListener('click', () => setOpen(!state.open));
+  $('multi-toggle')?.addEventListener('click', event => {
+    event.stopPropagation();
+    const menu = $('multi-layout-menu');
+    setLayoutMenu(menu?.hidden !== false);
+  });
+  document.addEventListener('click', event => {
+    const menu = $('multi-layout-menu');
+    if (!menu || menu.hidden) return;
+    if (event.target.closest('.multi-picker')) return;
+    setLayoutMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setLayoutMenu(false);
+  });
   $('multi-exit')?.addEventListener('click', () => setOpen(false));
   $('multi-add')?.addEventListener('click', () => openAddDialog());
   window.addEventListener('message', onPaneMessage);

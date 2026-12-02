@@ -28,6 +28,11 @@ const catalogue = async () => {
 };
 const add = async type => { await page.locator(`[data-add="${type}"]`).click(); };
 const close = async () => { await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog[open]')); };
+const openAlarmAdvanced = async () => {
+  if (await page.evaluate(() => document.querySelector('#alarm-advanced')?.open === true)) return;
+  await page.click('#alarm-advanced-toggle');
+  await page.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
+};
 const shot = async name => { if (output) { await fs.mkdir(output, { recursive: true }); await page.screenshot({ path: path.join(output, name + '.png') }); } };
 try {
   await page.goto(origin + '/alfa-charts.html?debug=1'); await ready();
@@ -76,10 +81,19 @@ try {
         const bar = d.history.at(-30), rect = document.getElementById('chart').getBoundingClientRect();
         const value = ema.series[0].data().find(row => row.time === bar.time).value;
         const format = n => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 8 }).format(n);
-        return { id: ema.id, x: rect.x + d.chart.timeScale().timeToCoordinate(bar.time),
-          y: rect.y + d.candles.priceToCoordinate(bar.close), hover: format(value),
+        const x = rect.x + d.chart.timeScale().timeToCoordinate(bar.time);
+        const preferredY = rect.y + d.candles.priceToCoordinate(bar.close);
+        // Legend chips can cover the nominal price coordinate; hit-test the
+        // chart canvas so the mouse actually reaches Lightweight Charts.
+        const candidates = [preferredY, ...Array.from({ length: 13 }, (_, i) => rect.y + rect.height * (0.2 + i * 0.05))];
+        const hitY = candidates.find(y => {
+          const el = document.elementFromPoint(x, y);
+          return el?.tagName === 'CANVAS' && el.closest('#chart');
+        });
+        return { id: ema.id, x, y: hitY ?? preferredY, hit: hitY != null, hover: format(value),
           last: format(ema.series[0].data().at(-1).value) };
       });
+      assert.ok(probe.hit, JSON.stringify(probe));
       await page.mouse.move(probe.x, probe.y);
       try {
         await page.waitForFunction(({ id, value }) => document.querySelector(`[data-study-values="${id}"]`)?.textContent === value,
@@ -194,6 +208,7 @@ try {
     assert.equal(await page.locator('#alarm-repeat option').count(), 3);
     assert.equal(await page.locator('#alarm-telegram').count(), 1);
     assert.equal(await page.locator('#alarm-webhook').count(), 1);
+    await openAlarmAdvanced();
     await page.selectOption('#alarm-cond', 'pctUp');
     await page.selectOption('#alarm-sound', 'chime');
     await page.selectOption('#alarm-repeat', 'three');
@@ -221,6 +236,7 @@ try {
     });
     await page.click('#alarm-toggle');
     await page.waitForFunction(() => !!document.querySelector('#alarm-form'));
+    await openAlarmAdvanced();
     await page.fill('#alarm-price', '12345');
     await page.fill('#alarm-note', 'quota test');
     await page.click('#alarm-add');
@@ -316,13 +332,15 @@ try {
     await page.reload(); await ready();
     assert.equal(await page.locator('#drawing-favs').count(), 0);
     await page.click('#drawing-favorites-edit');
-    await page.click('.tool-flyout [data-favorite=trend]');
-    assert.equal(await page.locator('.tool-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
+    await page.waitForSelector('.favorites-flyout .favorites-empty');
+    await page.click('.favorites-flyout [data-action="edit-all"]');
+    await page.click('.tool-flyout:not(.favorites-flyout) [data-favorite=trend]');
+    assert.equal(await page.locator('.tool-flyout:not(.favorites-flyout) [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
     assert.deepEqual(await state(() => JSON.parse(localStorage.getItem('alfa-draw-fav:v1'))), ['trend']);
     await page.reload(); await ready();
     await page.click('#drawing-favorites-edit');
-    assert.equal(await page.locator('.tool-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('.favorites-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
     await page.keyboard.press('Escape');
   });
   await test('searchable venue picker, bounded TXT import and scoped watchlist persistence', async () => {
@@ -349,6 +367,8 @@ try {
     assert.match(await page.locator('[data-open-symbol="OKX:ETHUSDT.P"] .venue-badge').textContent(), /OKX · PERP/);
     await close();
     assert.equal(await state(() => window.__alfaDebug.watchlist.symbols.includes('XRPUSDT')), true);
+    await page.click('#watch-more');
+    await page.waitForFunction(() => document.getElementById('watch-overflow')?.hidden === false, null, { timeout: 3000 });
     await page.click('#watch-import');
     await page.fill('#watchlist-source', 'BINANCE:BTCUSDT,BINANCE:DOGEUSDT,BYBIT:BTCUSDT,BINANCE:BTCUSDT.P,OKX:XAUTUSDT,CBOE:VIX,CRYPTOCAP:TOTAL,OANDA:EURUSD,<img onerror=alert(1)>');
     await page.click('#watchlist-preview');
@@ -411,9 +431,14 @@ try {
         m.state.layout = 1;
       });
       await page.click('#multi-toggle');
+      await page.waitForSelector('#multi-layout-menu', { state: 'visible' });
+      assert.equal(await state(() => window.__alfaDebug.multiState.open), false,
+        'layout picker must not split before the user chooses');
+      await page.click('#multi-layout-menu [data-layout="2"]');
       await page.waitForFunction(() => document.body.classList.contains('multi-open') && !document.getElementById('multi-chart').hidden);
       assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
       assert.equal(await state(() => window.__alfaDebug.multiState.open), true);
+      assert.equal(await state(() => window.__alfaDebug.multiState.layout), 2);
       await page.click('#view-menu > summary'); await page.click('[data-layout="2"]'); await page.keyboard.press('Escape');
       assert.equal(await state(() => document.getElementById('multi-grid').dataset.layout), '2');
       assert.equal(await page.locator('#multi-grid .multi-cell').count(), 2);
@@ -609,7 +634,22 @@ try {
     assert.ok(targetX != null && targetX >= 0, JSON.stringify({ targetX, targetTime, childRange }));
     const chartBox = await f1.locator('#chart').boundingBox();
     assert.ok(chartBox);
-    await page.mouse.move(chartBox.x + targetX, chartBox.y + 120);
+    // Study legends can cover the top of the plot. Hit-test the chart canvas at
+    // the target time instead of assuming a fixed vertical offset.
+    const chartRect = await f1.evaluate(() => {
+      const r = document.querySelector('#chart').getBoundingClientRect();
+      return { left: r.left, top: r.top, height: r.height };
+    });
+    const targetOffsetY = await f1.evaluate(({ x, top, height }) => {
+      const candidates = Array.from({ length: 13 }, (_, i) => top + Math.round(height * (0.2 + i * 0.05)));
+      for (const y of candidates) {
+        const el = document.elementFromPoint(x, y);
+        if (el?.tagName === 'CANVAS' && el.closest('#chart')) return Math.round(y - top);
+      }
+      return null;
+    }, { x: chartRect.left + targetX, top: chartRect.top, height: chartRect.height });
+    assert.ok(targetOffsetY != null, JSON.stringify({ targetX, targetTime, chartRect }));
+    await page.mouse.move(chartBox.x + targetX, chartBox.y + targetOffsetY);
     await page.waitForFunction(time => window.__alfaDebug.mainSync.lastAppliedFromPane?.type === 'crosshair'
       && window.__alfaDebug.mainSync.lastAppliedFromPane.payload?.time === time, targetTime, { timeout: 10000 });
     await f2.waitForFunction(time => window.__alfaDebug.sync.lastAppliedSync?.type === 'crosshair'
@@ -655,6 +695,25 @@ try {
     await ready();
   });
   await test('object tree: Ctrl multi-select, grouping, bulk delete, undo and rename', async () => {
+    const layering = await page.evaluate(() => ({
+      rail: Number(getComputedStyle(document.querySelector('.drawing-space')).zIndex),
+      paneLabels: [...document.querySelectorAll('.pane-study-label')].map(el => Number(getComputedStyle(el).zIndex))
+    }));
+    assert.ok(layering.paneLabels.every(z => z < layering.rail),
+      `pane labels must not block the draggable drawing rail: ${JSON.stringify(layering)}`);
+    const railHit = await page.locator('#drawing-tools [data-group=lines]').evaluate(button => {
+      const r = button.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      const chain = el => {
+        const out = [];
+        for (; el; el = el.parentElement) {
+          const s = getComputedStyle(el);
+          out.push({ tag: el.tagName, id: el.id, cls: el.className, z: s.zIndex, position: s.position, style: el.getAttribute('style') });
+        }
+        return out;
+      };
+      return { receives: button.contains(hit), hit: chain(hit), button: chain(button) };
+    });
+    assert.equal(railHit.receives, true, `drawing rail must receive real pointer hits: ${JSON.stringify(railHit)}`);
     await page.evaluate(() => { const d = window.__alfaDebug.drawings; d.history.commit({ ...d.history.doc, drawings: [] }); });
     const plot = await state(() => { const d = window.__alfaDebug.drawings, r = d.host.getBoundingClientRect(); return { x: r.x, y: r.y, ...d.dimensions() }; });
     for (const [index, offset] of [.3, .6].entries()) {

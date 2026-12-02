@@ -6,7 +6,9 @@
 **Ortam:** Yerel statik sunucu `http://127.0.0.1:8827`, anonimis / guest oturum, gerçek kullanıcı hesabı yok, production yazma/yayınlama yok.
 **Amaç:** Kullanıcı işi başlatıp düzenleyip kaydedip yeniden açarken TradingView'e kıyasla belirgin bir kullanım kopukluğu yaşamamalı.
 
-## Durum matrisi
+> **Güncel sonuç:** Bu dosyanın sonundaki **“Yeniden denetim — `tv-parity-audit-3`”** bölümü nihai durumları verir. Aşağıdaki matris ilk turun tarihi kaydıdır.
+
+## İlk tur durum matrisi (tarihi)
 
 | # | Alan (video zaman kodu) | Durum | Kısa gerekçe |
 |---|---|---|---|
@@ -136,3 +138,49 @@ Tüm koşular `attempts=1` (retry yok). Regresyon testleri düzeltme öncesi kod
 - Çizim/indikatör koşullu alarmlar, yeni lisanslı veri sağlayıcıları, oturum açmış kullanıcı akışları kapsam dışı.
 - Nesne ağacının bazı eylemleri kodda mevcut olup tarayıcı assertion'ı olmadığı için `PARTIAL` kaldı.
 - Production deploy, push, merge veya production veri değişikliği yapılmadı. `docs/alfa-charts-release-readiness.md` `BLOCKED / NO-GO` olarak korundu (gate kullanıcı tarafından değiştirilmedi).
+
+## Yeniden denetim — `tv-parity-audit-3` (2026-11-28)
+
+**Baseline:** `ae8e33b` (izole worktree). **Ortam:** yerel statik sunucu `http://127.0.0.1:8832`, anonim/guest oturum, gerçek hesap yok, production yazma/yayınlama yok.
+**Yöntem:** Önce mevcut kodu okuyup gerçek Chromium akışlarıyla kanıt boşluklarını ayırdım; test-first yaklaşımıyla eksik davranışları assertion'a bağladım, yalnızca gerçek kopukluklarda ürün kodu değiştirdim. `window.__alfaDebug` durum kaynağı olarak kullanıldı; ekran görüntüleri `.qa-reports/` altında kanıt, sözleşme değil.
+**Kapsam kararı:** Pine derleyicisi, kural tabanlı strateji motoru, gerçek hesap bulut senkronu, lisanslı veri sağlayıcıları ve gerçek webhook/Telegram teslimi bu turda eklenmedi; bunlar `UNVERIFIED` / kapsam dışı olarak bırakıldı.
+
+### Nihai durum matrisi
+
+| # | Alan | Nihai durum | Gerekçe |
+|---|---|---|---|
+| 1 | Drawing Tools — `00:12–01:24` | `WORKING` (denetlenen kapsam) | Masaüstü ve mobil giriş yüzeyi, grup/favori/görünürlük ve araç ikonu eşleşmesi gerçek tarayıcıda kanıtlı. Extension/fan/channel aileleri kapsam dışı. |
+| 2 | Watchlist — `01:36–02:24` | `WORKING` (guest/local) · cloud `UNVERIFIED` | Liste geçişi, kalıcılık, filtre, satır eylemleri, çoklu grafik handoff'u ve sembol ekleme 7/7 PASS. Oturum açmış bulut senkronizasyonu doğrulanamadı. |
+| 3 | Object Tree — `02:24–03:48` | `WORKING` | Satır gizle/aç/kilitle/sil+undo, select-all, grup/collapse/ungroup, öne/arkaya, arama ve ayar değişikliği 9/9 PASS. |
+| 4 | Pine Editor / Strategy Lab — `04:00–04:48` | `PARTIAL` — kullanılabilirlik `WORKING`, Pine `UNVERIFIED` | Şablon, filtre, provenance, kaydet/aç, kum havuzu ve hata mesajları mevcut; sıfırlama sonrası bayat plot'lar düzeltildi. Pine uyumluluğu/derleyici/kural motoru yok. |
+| 5 | Symbol Search — `05:00–05:36` | `WORKING` (katalog kapsamı) · lisanslı sağlayıcı `UNVERIFIED` | Borsa/quote filtreleri, non-Spot kimliği koruyarak ekle/aç ve panel eşlemesi doğrulandı. Ücretli/kapalı kaynaklar için sahte enstrüman üretilmiyor. |
+| 7 | Advanced Alert Experience — `07:36–08:46` | `PARTIAL` — yerel akışlar `WORKING`, teslimat `UNVERIFIED` | Altı koşul, tetikleme geçmişi, aç/kapat, sessize alma, düzenleme, silme ve ikinci hızlı alarm 8/8 PASS. Gerçek teslimat, çizim/indikatör koşulu ve 7/24 sunucu alarmı yok. |
+
+> **#6 Chart Actions & Bar Replay** ilk turdaki `WORKING` durumunu korudu; bu yeniden denetimde ürün kodu değiştirilmedi.
+
+### Alan bazlı kanıt
+
+- **Drawing Tools:** `tests/browser/alfa-drawings.browser.mjs` 23/23 PASS (grup ikonu, favoriler, görünürlük kalıcılığı). Gerçek gap: mobil kategori ikonu aktif aracı değil her zaman ilk aracı gösteriyordu. Regresyon önce `the category icon must mirror the armed tool, not always the first tool` / `Cannot access 'drawings' before initialization` ile FAIL etti; `dc35eae` sonrası PASS. Bu bilinçli değişiklik `#mobile-all-tools [data-tool]` sayısını 3'ten 8'e çıkardığı için `alfa-mobile-shell.browser.mjs` sayacı stale hale geldi; `41d8e36` seçiciyi `:not([data-group])` ile doğru kapsama aldı. Mobil QA yeniden koşuldu.
+- **Object Tree:** `tests/browser/alfa-object-tree-actions.browser.mjs` 9/9 PASS. Öncesinde kodda var olan eylemlerin çoğu için tarayıcı assertion'ı yoktu; davranış değiştirilmedi, kanıt eklendi (`d6a10d2`). Paylaşılan `assets/alfa-drawings.mjs` riski nedeniyle mobil QA tekrarlandı.
+- **Watchlist / Symbol Search:** `tests/browser/alfa-watchlist-flows.browser.mjs` 7/7 PASS; aktif liste reload sonrası korunuyor, filtre depoyu mutasyona uğratmıyor, bağlam menüsü `open`/`split`/`transfer`/bölüm taşıma çalışıyor, `OANDA:XAGUSD` kimliği korunarak eklenip açılıyor (`7f0270a`). Oturum açmış kullanıcı verisi kullanılmadı.
+- **Advanced Alerts:** `tests/browser/alfa-alarm-management.browser.mjs` 8/8 PASS; gerçek fiyat verisiyle `above` alarmı tetiklenip geçmiş kaydı yazıyor, `below` tetiklenmiyor, scope metni korunuyor, toggle/mute/edit/delete/history ve grafik sağ tık doğrulandı (`1dfc2c4`). Dış API yazma isteği gözlenmedi; webhook/Telegram teslimi `UNVERIFIED`.
+- **Strategy Lab usability:** Mevcut `alfa-lab.browser.mjs` ve `alfa-right-panel-editor.browser.mjs` zaten şablon, filtre, provenance, kaydet/reload, kum havuzu güvenliği ve okunabilir hataları kapsıyordu. Yeni gerçek gap: `script-reset` kodu geri yüklüyordu ama grafiğe çizilmiş eski plot'ları ve `scriptState.lastResult` değerini bırakıyordu. `71c9fb6` bunu `window.__alfaDebug.scripts.lastResult === null && customScriptSeries === 0` ile kilitleyip pre-fix timeout olarak FAIL etti; `3ffae1c` sıfırlamada serileri/state'i temizledi ve çalışan bir koşunun sonra geri çizilmesini generation guard ile engelledi. Pine uyumluluğu iddia edilmiyor.
+
+### Son doğrulama
+
+```text
+node --test tests/*.test.mjs                     -> 1239 pass, 0 fail
+powershell ... scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1
+  -> total=34 pass=34 fail=0 retried=0   report=.qa-reports/web-20261128-130628
+powershell ... scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8832 -Unit -MaxAttempts 1
+  -> total=11 pass=11 fail=0 retried=0   report=.qa-reports/mobile-20261128-131453
+```
+
+Tüm koşular `MaxAttempts 1` (retry yok). Odaklı suite'ler: object tree 9/9, drawings 23/23, watchlist flows 7/7, alarm management 8/8, right-panel editor PASS. Cache busting: entrypoint `alfa-charts.mjs?v=120`, `alfa-right-panel.mjs?v=4`; `tests/cache-busting.test.mjs` güncel/stale sürümleri doğruluyor.
+
+### Risk ve yayın durumu
+
+- Paylaşılan çizim motoru ve grafik/script bağlantısı mobil yüzeyi de etkiliyor; tüm shared değişikliklerden sonra mobil QA 11/11 PASS.
+- `script-reset` temizliği kullanıcı scriptini yeniden çalıştırmaz; bir sonraki veri yüklemesinde kayıtlı örnek kod zaten yeniden çiziliyor.
+- `alfa-mobile-shell` sayacı, kategori ikonu düzeltmesinin bilinçli `data-tool` eklemesine göre güncellendi; ürün davranışı değiştirilmedi.
+- Push, merge, staging/production deploy yapılmadı. `docs/alfa-charts-release-readiness.md` `BLOCKED / NO-GO` olarak korundu.

@@ -30,8 +30,11 @@ if (-not (Test-Path $Playwright)) {
 $webSuites = @(
   'alfa-chart-scope',
   'alfa-drawings',
+  'alfa-object-tree-actions',
+  'alfa-object-tree-ux',
   'alfa-multichart',
   'alfa-multichart-layouts',
+  'alfa-session-appearance',
   'alfa-indicator-pane',
   'alfa-desk-pane-density',
   'alfa-desktop-streamline',
@@ -42,11 +45,15 @@ $webSuites = @(
   'alfa-history-navigation',
   'alfa-open-interest',
   'alfa-workspace',
+  'alfa-alarm-management',
+  'alfa-alarm-ux',
   'alfa-workspace-persistence',
   'alfa-cloud-settings-flow',
   'alfa-cloud-resolution',
   'alfa-replay',
   'alfa-replay-controls',
+  'alfa-replay-stepping',
+  'alfa-replay-exit',
   'alfa-paper',
   'alfa-strategy',
   'alfa-research',
@@ -57,14 +64,18 @@ $webSuites = @(
   'alfa-ux-eight',
   'alfa-feature-discovery',
   'alfa-watchlist-tv',
+  'alfa-watchlist-flows',
+  'alfa-watchlist-ux',
   'alfa-ux-corrections',
-  'alfa-ui-refactor-v2'
-  'alfa-ui-f0'
-  'alfa-ui-rollout-p1'
-  'alfa-ui-rollout-p2'
-  'alfa-ui-rollout-p3'
-  'alfa-ui-rollout-p4'
-  'alfa-ui-rollout-p5'
+  'alfa-ui-refactor-v2',
+  'alfa-ui-f0',
+  'alfa-ui-rollout-p1',
+  'alfa-ui-rollout-p2',
+  'alfa-ui-rollout-p3',
+  'alfa-ui-rollout-p4',
+  'alfa-ui-rollout-p5',
+  'alfa-ux-polish',
+  'alfa-drawing-ux'
 )
 $mobileSuites = @(
   'alfa-mobile-controls-fixes',
@@ -79,7 +90,12 @@ $mobileSuites = @(
   'alfa-mobile-chart-interactions',
   'alfa-mobile-drawing-pro',
   'alfa-mobile-watchlist-pro',
-  'alfa-mobile-alarm-trust'
+  'alfa-watchlist-ux',
+  'alfa-alarm-ux',
+  'alfa-object-tree-ux',
+  'alfa-mobile-alarm-trust',
+  'alfa-drawing-ux',
+  'alfa-mobile-guest-access'
 )
 $smokeSuites = @(
   'alfa-mobile-chart-interactions',

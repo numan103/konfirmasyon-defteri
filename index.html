@@ -57,7 +57,7 @@
 <link rel="stylesheet" href="/assets/mentor-before-after.css?v=3">
 <script type="module" src="/assets/mentor-before-after.mjs?v=4"></script>
 <link rel="stylesheet" href="/assets/chart-checklist-embed.css?v=1">
-<script type="module" src="/assets/chart-checklist-embed.mjs?v=1"></script>
+<script type="module" src="/assets/chart-checklist-embed.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/edu-feedback.css?v=4">
 <link rel="stylesheet" href="/assets/economic-news.css?v=3">
 <script type="module" src="/assets/economic-news.mjs?v=3"></script>
@@ -1417,6 +1417,7 @@
   .auth-alt { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
   .auth-link { background: transparent; border: none; color: var(--pc); font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 2px; }
   .auth-link:hover { text-decoration: underline; }
+  .auth-link.auth-guest { display: block; width: 100%; min-height: 32px; margin-top: 10px; text-align: center; text-decoration: underline; }
   .auth-msg { font-size: 12.5px; line-height: 1.5; margin-top: 12px; min-height: 18px; text-align: center; }
   .auth-msg.err { color: var(--red); }
   .auth-msg.ok { color: var(--green); }
@@ -6164,6 +6165,7 @@
           <button type="button" class="auth-link hidden" id="back-login" data-i18n="auth.back">← Girişe dön</button>
         </div>
         <button type="button" class="auth-link hidden" id="resend-verify" style="margin-top:6px;">Doğrulama e-postasını tekrar gönder</button>
+        <a class="auth-link auth-guest" id="auth-guest" href="/alfa-charts.html">Misafir olarak grafiğe devam et</a>
         <div class="auth-msg" id="au-msg" role="status" aria-live="polite"></div>
       </form>
       <p class="auth-note">Hesap oluşturmak ücretsizdir. Eğitim paketleri ve ek erişimler ayrıca belirtilir. <a href="/gizlilik.html">Gizlilik</a> · <a href="/kullanim.html">Kullanım şartları</a></p>
@@ -30771,6 +30773,7 @@ function authError(err) {
   if (seconds && /security|request|rate/i.test(m)) return 'Güvenlik nedeniyle yeni bağlantı istemeden önce ' + seconds[1] + ' saniye beklemelisin.';
   if (code === 'over_email_send_rate_limit' || /email.*rate limit/i.test(m)) return 'E-posta servisinin gönderim sınırına ulaşıldı. Bu bir şifre hatası değil. Daha sonra tekrar dene; açık oturumun varsa üst menüdeki Şifre düğmesini kullanabilirsin.';
   if (code === 'reauthentication_needed') return 'Güvenlik için yeniden giriş yapman gerekiyor. Şifren henüz değiştirilmedi.';
+  if (/Invalid JWT|invalid token|jwt/i.test(m)) return 'Oturum doğrulanamadı. Lütfen tekrar giriş yap; hesapsız devam etmek için grafiğe misafir olarak açabilirsin.';
   if (/Invalid login/i.test(m)) return 'E-posta veya şifre hatalı.';
   if (/already registered/i.test(m)) return 'Bu e-posta zaten kayıtlı. Giriş yapmayı dene.';
   if (/Email not confirmed/i.test(m)) return 'E-postan henüz onaylanmamış. Gelen kutunu kontrol et.';

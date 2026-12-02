@@ -90,7 +90,10 @@ try {
   await page.fill('#replay-date', new Date(replayTime * 1000).toISOString().slice(0, 16));
   await page.click('#replay-date-start');
   await page.waitForFunction(() => document.body.classList.contains('replay-mode'), null, { timeout: 10000 });
+  await page.click('#replay-more');
+  await page.waitForFunction(() => document.body.classList.contains('replay-more-open'), null, { timeout: 4000 });
   await page.click('#paper-toggle');
+  await page.click('#replay-more');
   await page.waitForFunction(() => document.querySelector('#paper-panel')?.hidden === false, null, { timeout: 6000 });
   const paper = await snapshot();
   assert.ok(paper.paper.badge.box && paper.paper.badge.box.h >= 24, 'permanent simulation badge must be visible');
@@ -101,7 +104,8 @@ try {
   await page.waitForTimeout(200);
   const testerTab = await snapshot();
   assert.match(testerTab.paper.badge.text, /EMİR YOK/i, 'badge must survive tab switches');
-  await page.click('#paper-panel [data-filter="all"]');
+  await page.click('#paper-panel [data-filter="paper"]');
+  await page.click('#paper-panel .paper-subnav [data-filter="all"]');
   await page.waitForTimeout(200);
   const allTab = await snapshot();
   assert.match(allTab.paper.badge.text, /EMİR YOK/i, 'badge must survive re-render');
@@ -151,7 +155,8 @@ try {
     return { toolbar: box('.toolbar'), chart: box('#chart'), watchlist: box('#watchlist') };
   });
   assert.equal(desktop.toolbar.display, 'flex');
-  assert.ok(desktop.chart.w >= 1100 && desktop.watchlist.w >= 240);
+  // UX Polish 3: chart-first desktop shell keeps a narrower, usable panel.
+  assert.ok(desktop.chart.w >= 1180 && desktop.watchlist.w >= 200 && desktop.watchlist.w <= 220);
   assert.deepEqual(desktopErrors, []);
   await desktopContext.close();
 

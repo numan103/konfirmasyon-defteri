@@ -4,12 +4,23 @@ const $ = id => document.getElementById(id);
 
 export function initRightPanel({
   getSymbol, getInterval, getBars, getAlarms, alarmLabel,
-  openAlarms, openObjectTree, getDrawings, runScript, storageKey
+  openAlarms, openObjectTree, closeObjectTree, getDrawings, runScript, storageKey, onReset
 }) {
   const code = $('script-code');
   const output = $('script-output');
+  const panel = $('right-panel');
   let currentResult = null;
   let lastRun = 0;
+
+  function setMode(mode) {
+    panel.dataset.mode = mode;
+    $('right-mode-watch').setAttribute('aria-pressed', String(mode === 'watch'));
+    $('right-mode-objects').setAttribute('aria-pressed', String(mode === 'objects'));
+  }
+  // Every manager exit (X, chart click, Escape, tool flow) must return the
+  // right panel to its normal stacked view, not leave the objects mode behind.
+  new MutationObserver(() => { if ($('drawing-manager').hidden) setMode('watch'); })
+    .observe($('drawing-manager'), { attributes: true, attributeFilter: ['hidden'] });
 
   const readSavedCode = () => {
     try { return localStorage.getItem(storageKey) || DEFAULT_SCRIPT; } catch { return DEFAULT_SCRIPT; }
@@ -63,16 +74,23 @@ export function initRightPanel({
 
   $('right-alarm-open').addEventListener('click', openAlarms);
   $('right-object-open').addEventListener('click', openObjectTree);
+  $('right-mode-objects').addEventListener('click', () => { setMode('objects'); openObjectTree(); });
+  $('right-mode-watch').addEventListener('click', () => { setMode('watch'); closeObjectTree?.(); });
   $('script-run').addEventListener('click', execute);
   $('script-reset').addEventListener('click', () => {
+    // A run started before the reset must never repaint the chart afterwards.
+    ++lastRun;
     code.value = DEFAULT_SCRIPT;
     saveCode(code.value);
+    currentResult = null;
     setOutput('Örnek script geri yüklendi.', 'ok');
+    onReset?.();
   });
   code.value = readSavedCode();
 
   return {
     update,
+    setMode,
     execute,
     focus() { code.focus({ preventScroll: true }); code.select(); },
     get result() { return currentResult; },

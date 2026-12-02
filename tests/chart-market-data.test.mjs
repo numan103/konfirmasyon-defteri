@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import { marketHistory, marketQuotes, allowMarketData, allowPublicMarketData } from '../lib/chart-market-data.mjs';
 import handler from '../api/access.mjs';
 import { LEGACY_TV_LIST } from '../assets/alfa-watchlist-model.mjs';
+import { parseMarketRef, isFreeMarketRef } from '../assets/alfa-charts-data.mjs';
+import { foreignMarkets } from '../assets/alfa-watchlist-model.mjs';
+
+test('gold futures history is explicit and never replaces a broker spot symbol', async () => {
+  const futures = parseMarketRef('COMEX:GC1!');
+  assert.equal(futures.feedSymbol, 'GC=F');
+  assert.equal(futures.chartable, true);
+  assert.equal(isFreeMarketRef('COMEX:GC1!'), true);
+  assert.ok(foreignMarkets().some(m => m.key === 'COMEX:GC1!'));
+  for (const ref of ['TVC:GOLD', 'FX:XAUUSD', 'OANDA:XAUUSD']) {
+    const spot = parseMarketRef(ref);
+    assert.equal(spot.chartable, false, `${ref} has no matching broker history`);
+    assert.notEqual(spot.feedSymbol, 'GC=F', 'spot must not borrow futures OHLC');
+  }
+  const result = await marketHistory('COMEX:GC1!', '1h', null, null, async url => {
+    assert.match(url, /finance\/chart\/GC%3DF\?/);
+    return response({ chart: { result: [{ timestamp: [1794751200],
+      indicators: { quote: [{ open: [3600], high: [3602], low: [3599], close: [3601], volume: [10] }] } }] } });
+  });
+  assert.equal(result.chartable, true);
+  assert.equal(result.candles[0].close, 3601);
+});
 
 const bar = (ms, open, high, low, close, volume = 5) => [ms, String(open), String(high), String(low), String(close), String(volume)];
 const response = value => ({ ok: true, json: async () => value, text: async () => JSON.stringify(value), headers: { get: () => null } });

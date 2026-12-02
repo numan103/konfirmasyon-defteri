@@ -67,6 +67,7 @@ try {
   step = 'mobile-settings';
   await page.click('#mobile-draw-actions [data-quick="settings"]');
   await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === false && !document.querySelector('#drawing-fib-fields')?.hidden, null, { timeout: 5000 });
+  await page.locator('#drawing-advanced summary').click();
   const touch = await page.evaluate(() => {
     const targets = ['#fib-levels', '#fib-template-name', '#fib-template-save', '#fib-templates', '#fib-template-load', '#drawing-settings > button[type=submit]'];
     return targets.map(selector => {

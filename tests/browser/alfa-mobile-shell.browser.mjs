@@ -81,7 +81,7 @@ try {
       toolsHidden: document.body.classList.contains('tools-hidden'),
       starPressed: checked('#mobile-tools-star'),
       toolsInSheet: document.querySelector('#mobile-tools-sheet')?.contains(document.querySelector('#drawing-tools')),
-      toolButtonCount: document.querySelectorAll('#drawing-tools button').length,
+      toolButtonCount: document.querySelectorAll('#mobile-tools-sheet #drawing-tools button').length,
       allToolTabs: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length,
       allToolButtons: document.querySelectorAll('#mobile-all-tools [data-tool]').length,
       chartLoadingHidden: document.querySelector('#chart-loading')?.hidden === true,
@@ -131,8 +131,9 @@ try {
   assert.equal(before.doc.w, before.viewport.w, 'document must not scroll horizontally');
   assert.equal(before.chartTouchAction, 'none', 'chart touch gestures must stay inside the chart');
   assert.equal(before.toolsOpen, false);
-  assert.equal(before.toolsInSheet, true, 'drawing tools must live in the mobile sheet');
-  assert.ok(before.toolButtonCount > 4, 'drawing tool buttons must render in the sheet');
+  assert.equal(before.toolsInSheet, false, 'the desktop rail must not be duplicated inside the mobile sheet');
+  assert.equal(before.toolButtonCount, 0, 'the mobile sheet must use its own single tool surface');
+  assert.equal(before.allToolTabs, 7, 'favorites and supported tool categories must use the tabbed sheet');
   assert.ok(before.marketStrip && before.marketStrip.h >= 36, 'compact strip must be visible');
   assert.ok(before.studyChipCount > 0, 'indicator chips must be embedded in the legend');
   assert.equal(before.chartLoadingHidden, true, 'loading overlay must clear after data arrives');
@@ -339,6 +340,9 @@ try {
   assert.equal((await read()).shareOpen, true);
   await page.click('#mobile-share-close');
   await page.waitForFunction(() => !document.body.classList.contains('share-open'));
+  // The 3D switch can clear history while market data reloads; wait for bars
+  // before measuring price-scale coordinates.
+  await page.waitForFunction(() => window.__alfaDebug?.history?.length > 0, null, { timeout: 10000 });
 
   const grip = await page.$('#price-scale-grip');
   assert.ok(grip, 'price scale grip must exist');

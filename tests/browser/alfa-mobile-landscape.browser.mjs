@@ -25,6 +25,7 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 const errors = [];
+const test = async (name, fn) => { await fn(); console.log('PASS', name); };
 page.on('pageerror', error => errors.push(error.message));
 
 const metrics = () => page.evaluate(() => {
@@ -52,6 +53,48 @@ const metrics = () => page.evaluate(() => {
     range: window.__alfaDebug?.chart?.timeScale?.().getVisibleLogicalRange?.() || null
   };
 });
+
+const replayLayout = () => page.evaluate(() => {
+  const rect = element => {
+    if (!element) return null;
+    const b = element.getBoundingClientRect();
+    return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom),
+      w: Math.round(b.width), h: Math.round(b.height) };
+  };
+  const overlap = (a, b) => !a || !b ? 0 :
+    Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) *
+    Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const chart = document.getElementById('chart')?.getBoundingClientRect();
+  const chartRect = rect(document.getElementById('chart'));
+  const bar = rect(document.getElementById('replay-bar'));
+  const home = rect(document.getElementById('chart-home'));
+  const title = document.getElementById('market-title');
+  const titleRect = rect(title);
+  const titleHit = titleRect ? document.elementFromPoint(Math.round(titleRect.left + 8),
+    Math.round(titleRect.top + titleRect.h / 2)) : null;
+  const axis = [...document.querySelectorAll('#chart canvas')].map(rect)
+    .filter(r => r && chart && r.top >= chart.bottom - 32);
+  return {
+    replayMode: document.body.classList.contains('replay-mode'),
+    viewport: { w: innerWidth, h: innerHeight },
+    home, title: titleRect, bar, chart: chartRect, strip: rect(document.querySelector('.mobile-market-strip')), axis,
+    homeTitleOverlap: overlap(home, titleRect),
+    titleHitId: titleHit?.id || null,
+    barStripOverlap: overlap(bar, rect(document.querySelector('.mobile-market-strip'))),
+    barAxisOverlap: axis.reduce((sum, r) => sum + overlap(bar, r), 0),
+    horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - innerWidth)
+  };
+});
+const assertReplayLayout = (label, m) => {
+  assert.equal(m.replayMode, true, `${label}: replay session must stay active`);
+  assert.ok(m.homeTitleOverlap === 0, `${label}: replay title overlaps the back button ${JSON.stringify(m)}`);
+  assert.notEqual(m.titleHitId, 'chart-home', `${label}: back button intercepts the replay title`);
+  assert.equal(m.barStripOverlap, 0, `${label}: replay dock covers the bottom strip ${JSON.stringify(m)}`);
+  assert.equal(m.barAxisOverlap, 0, `${label}: replay dock covers chart axes ${JSON.stringify(m)}`);
+  assert.ok(m.chart.h >= 300, `${label}: replay chart too small ${m.chart.h}px`);
+  assert.ok(m.strip.h >= 44 && m.strip.h <= 56, `${label}: bottom strip lost thumb targets ${JSON.stringify(m)}`);
+  assert.ok(m.horizontalOverflow <= 1, `${label}: horizontal overflow ${m.horizontalOverflow}px`);
+};
 
 const closeSheet = async () => {
   await page.click('#mobile-tools-close', { force: true }).catch(() => {});
@@ -141,6 +184,37 @@ try {
   assert.equal(portraitAfter.activeTool, 'fibonacci');
   assert.deepEqual(portraitAfter.drawing, drawn.drawing, 'drawing coordinates must survive the return to portrait');
   assert.ok(Math.abs(portraitAfter.range.from - drawn.range.from) < 2, 'visible range start drifted after returning to portrait');
+
+  await test('replay layout clears the back button and dock in both orientations', async () => {
+    await page.click('#mobile-menu-open');
+    await page.waitForFunction(() => document.body.classList.contains('menu-open'), null, { timeout: 4000 });
+    await page.click('#menu-replay');
+    await page.waitForSelector('#replay-date-start', { timeout: 5000 });
+    const time = await page.evaluate(() => window.__alfaDebug.history[600].time);
+    await page.fill('#replay-date', new Date(time * 1000).toISOString().slice(0, 16));
+    await page.click('#replay-date-start');
+    await page.waitForFunction(() => document.body.classList.contains('replay-mode') &&
+      document.getElementById('replay-bar')?.hidden === false, null, { timeout: 30000 });
+
+    const portraitReplay = await replayLayout();
+    assert.equal(portraitReplay.replayMode, true, 'replay must survive the phone shell');
+    assert.notEqual(portraitReplay.titleHitId, 'chart-home', 'portrait replay title must not sit under the back button');
+    assert.ok(portraitReplay.horizontalOverflow <= 1, 'portrait replay must not overflow horizontally');
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(700);
+    const landscapeReplay = await replayLayout();
+    await page.screenshot({ path: path.join(shotDir, 'phase2-landscape-replay.png'), fullPage: false });
+    assertReplayLayout('landscape replay', landscapeReplay);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(700);
+    const restoredReplay = await replayLayout();
+    await page.screenshot({ path: path.join(shotDir, 'phase2-portrait-replay.png'), fullPage: false });
+    assert.equal(restoredReplay.replayMode, true, 'replay must survive landscape back to portrait');
+    assert.notEqual(restoredReplay.titleHitId, 'chart-home', 'portrait replay title must not fall under the back button');
+    assert.ok(restoredReplay.horizontalOverflow <= 1, 'restored portrait replay must not overflow horizontally');
+  });
 
   assert.deepEqual(errors, [], 'page errors');
   console.log(JSON.stringify({ result: 'PASS', portraitBefore, drawn, landscape, portraitAfter, errors }, null, 2));

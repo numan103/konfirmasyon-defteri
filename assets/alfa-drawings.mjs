@@ -2,9 +2,13 @@ import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocu
 import { renderDrawing } from './alfa-drawings-render.mjs?v=10';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
 import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
-import { ObjectTree } from './alfa-object-tree.mjs?v=2';
+import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
+// Magnet mode should feel like a snap, not a teleport: only OHLC values within
+// this many screen pixels of the pointer are accepted.
+const MAGNET_TOLERANCE_PX = 12;
+const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
 export const TOOL_GROUPS = [
   { id: 'lines', name: 'Çizgiler ve oklar', tools: ['trend', 'horizontal', 'vertical', 'ray', 'arrow'] },
@@ -22,6 +26,7 @@ export class DrawingEngine {
     this.market = 'BTCUSDT'; this.tool = 'cursor'; this.selected = null; this.history = new DrawingHistory();
     this.magnet = false; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
+    this.propertyDrafts = new Map(); this.propertyDraftId = null;
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.classList.add('drawing-overlay'); this.svg.setAttribute('aria-label', 'Fiyat ve zaman koordinatlı çizimler');
     host.append(this.svg);
@@ -121,10 +126,17 @@ export class DrawingEngine {
       if (dt < bestDt) { bestDt = dt; best = b; }
     }
     if (!best) return point;
+    const y = this.series.priceToCoordinate(point.price);
+    if (y == null) return point;
     const ohlc = [best.open, best.high, best.low, best.close];
     let price = point.price, bestDp = Infinity;
-    for (const v of ohlc) { const dp = Math.abs(v - point.price); if (dp < bestDp) { bestDp = dp; price = v; } }
-    return { time: best.time, price };
+    for (const v of ohlc) {
+      const candidateY = this.series.priceToCoordinate(v);
+      if (candidateY == null) continue;
+      const dp = Math.abs(candidateY - y);
+      if (dp < bestDp) { bestDp = dp; price = v; }
+    }
+    return bestDp <= MAGNET_TOLERANCE_PX ? { time: best.time, price } : point;
   }
   unproject(e, clamp = false) {
     if (!this.getBars().length || (!clamp && !this.inPlot(e))) return null;
@@ -152,7 +164,7 @@ export class DrawingEngine {
   buildUI() {
     this.renderToolbars();
     $('drawing-all-tools').onclick = e => this.openToolMenu(Object.keys(TOOLS), 'Tüm çizim araçları', e.currentTarget);
-    $('drawing-favorites-edit').onclick = e => this.openToolMenu(Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t)), 'Favori araçlar', e.currentTarget);
+    $('drawing-favorites-edit').onclick = e => this.openFavoritesMenu(e.currentTarget);
     $('drawing-undo').onclick = () => { this.cancel(); if (this.ready && this.history.undo()) this.changed(); };
     $('drawing-redo').onclick = () => { this.cancel(); if (this.ready && this.history.redo()) this.changed(); };
     $('drawing-manage').onclick = () => { this.manager.hidden = !this.manager.hidden; this.updatePanel(); };
@@ -199,10 +211,16 @@ export class DrawingEngine {
     this.favs = Object.keys(TOOLS).filter(t => this.favs.includes(t));
     this.saveFavs(); this.renderToolbars();
     this.flyout?.querySelectorAll('[data-favorite]').forEach(b => b.setAttribute('aria-pressed', String(this.favs.includes(b.dataset.favorite))));
+    // The phone sheet and the compact favorites menu both mirror this single
+    // global list; neither keeps a second persisted copy.
+    document.dispatchEvent(new CustomEvent('alfa-drawings-favorites-changed'));
+    if (this.flyout?.classList.contains('favorites-flyout') && this.favoritesAnchor) {
+      this.openFavoritesMenu(this.favoritesAnchor);
+    }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
-  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
-    ...document.querySelectorAll('#mobile-all-tools [data-tool]')]; }
+  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
+    ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
       const label = toolNames[tool] || TOOLS[tool][1];
@@ -228,6 +246,63 @@ export class DrawingEngine {
       this.toolbar.append(groupButton);
     }
     this.toolbar.append(make('ruler', false), make('delete', false));
+    // TradingView-like rail: the same global favorites list, but as one-click
+    // buttons stacked under the groups instead of a separate overlay strip.
+    const favorites = $('drawing-rail-favorites');
+    if (favorites) {
+      favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      favorites.hidden = this.favs.length === 0;
+    }
+  }
+  placeToolMenu(menu, anchor) {
+    (document.fullscreenElement || document.body).append(menu);
+    const r = anchor.getBoundingClientRect();
+    menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 10)) + 'px';
+    this.flyout = menu;
+    menu.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation(); this.closeToolMenu(); anchor.focus();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const buttons = [...menu.querySelectorAll('button')], index = buttons.indexOf(document.activeElement);
+        buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
+      }
+    });
+    menu.querySelector('button')?.focus();
+  }
+  openFavoritesMenu(anchor) {
+    if (!this.ready) return;
+    this.favoritesAnchor = anchor;
+    this.closeToolMenu();
+    const menu = document.createElement('div'); menu.className = 'tool-flyout favorites-flyout';
+    menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Favori çizim araçları');
+    const heading = document.createElement('div'); heading.className = 'menu-heading';
+    heading.textContent = 'FAVORİLER · TEK TIK';
+    menu.append(heading);
+    if (!this.favs.length) {
+      const empty = document.createElement('p'); empty.className = 'favorites-empty';
+      empty.textContent = 'Henüz favori araç yok. Tümünü düzenle ile ekleyebilirsiniz.';
+      menu.append(empty);
+    }
+    for (const tool of this.favs) {
+      const row = document.createElement('div'); row.className = 'tool-row';
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = tool;
+      b.innerHTML = icon(tool) + `<span>${toolNames[tool] || TOOLS[tool][1]}</span>`;
+      b.title = `${toolNames[tool] || TOOLS[tool][1]} · tek tıkla seç`;
+      b.setAttribute('aria-pressed', String(tool === this.tool));
+      b.addEventListener('click', () => this.setTool(tool));
+      const star = document.createElement('button'); star.type = 'button'; star.dataset.favorite = tool;
+      star.setAttribute('aria-label', `${toolNames[tool] || TOOLS[tool][1]} favorilerden çıkar`);
+      star.setAttribute('aria-pressed', 'true'); star.title = 'Favorilerden çıkar';
+      star.innerHTML = icon('star'); star.onclick = () => this.toggleFav(tool);
+      row.append(b, star); menu.append(row);
+    }
+    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'favorites-edit-all';
+    edit.dataset.action = 'edit-all'; edit.innerHTML = icon('settings') + '<span>Tümünü düzenle</span>';
+    edit.setAttribute('aria-label', 'Tüm favori araçları düzenle');
+    edit.onclick = () => this.openToolMenu(menuTools(), 'Favori araçlar', anchor);
+    menu.append(edit);
+    this.placeToolMenu(menu, anchor);
   }
   openToolMenu(tools, title, anchor) {
     if (!this.ready) return;
@@ -247,20 +322,7 @@ export class DrawingEngine {
       star.innerHTML = icon('star'); star.onclick = () => this.toggleFav(tool);
       row.append(b, star); menu.append(row);
     }
-    (document.fullscreenElement || document.body).append(menu);
-    const r = anchor.getBoundingClientRect();
-    menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 10)) + 'px';
-    this.flyout = menu;
-    menu.addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
-        e.preventDefault(); e.stopPropagation(); this.closeToolMenu(); anchor.focus();
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const buttons = [...menu.querySelectorAll('button')], index = buttons.indexOf(document.activeElement);
-        buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus();
-      }
-    });
-    menu.querySelector('button')?.focus();
+    this.placeToolMenu(menu, anchor);
   }
   closeToolMenu() {
     this.flyout?.remove(); this.flyout = null;
@@ -692,27 +754,74 @@ export class DrawingEngine {
       return row;
     }));
   }
+  propertyFieldKey(el) {
+    if (el.id) return el.id;
+    const anchor = el.closest('[data-anchor]');
+    if (!anchor) return null;
+    return `anchor-${anchor.dataset.anchor}-${el.dataset.time !== undefined ? 'time' : 'price'}`;
+  }
+  capturePropertyDraft(id) {
+    const form = $('drawing-settings');
+    if (!id || form.hidden) return;
+    const values = {};
+    form.querySelectorAll('[data-edit], [data-time], [data-price]').forEach(el => {
+      const key = this.propertyFieldKey(el);
+      if (key) values[key] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    this.propertyDrafts.set(id, values);
+  }
+  restorePropertyDraft(id) {
+    const draft = this.propertyDrafts.get(id);
+    if (!draft) return false;
+    $('drawing-settings').querySelectorAll('[data-edit], [data-time], [data-price]').forEach(el => {
+      const key = this.propertyFieldKey(el);
+      if (!key || !(key in draft)) return;
+      if (el.type === 'checkbox') el.checked = !!draft[key]; else el.value = draft[key];
+    });
+    return true;
+  }
   updatePanel() {
     this.tree?.render();
     $('drawing-empty').hidden = !!this.history.doc.drawings.length;
-    const d = this.current(), form = $('drawing-settings');
-    form.hidden = !d || this.selection.size !== 1;
+    const d = this.current(), form = $('drawing-settings'), single = !!d && this.selection.size === 1;
+    const nextId = single ? d.id : null;
+    // Switching selection must not discard unsaved form values. Snapshot the
+    // previous object before the shared form is repopulated for the next one.
+    if (this.propertyDraftId && this.propertyDraftId !== nextId) this.capturePropertyDraft(this.propertyDraftId);
+    this.propertyDraftId = nextId;
+    form.hidden = !single;
     $('drawing-selected-name').textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d ? d.name || toolNames[d.type] : '';
-    if (!d || this.selection.size !== 1) { this.renderCoordinateEditor(null); return; }
+    $('drawing-property-type').textContent = single ? toolNames[d.type] : this.selection.size > 1 ? `${this.selection.size} nesne` : '—';
+    $('drawing-property-hint').hidden = single;
+    if (!single) { this.renderCoordinateEditor(null); return; }
     this.renderCoordinateEditor(d);
     const style = normalizeStyle(d);
-    $('drawing-color').value = style.color; $('drawing-width').value = style.width;
-    $('drawing-line-style').value = style.lineStyle; $('drawing-fill-color').value = style.fillColor;
-    $('drawing-fill-opacity').value = style.fillOpacity; $('drawing-corner-radius').value = style.cornerRadius;
-    $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
-    $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
+    if (!this.restorePropertyDraft(d.id)) {
+      $('drawing-color').value = style.color; $('drawing-width').value = style.width;
+      $('drawing-line-style').value = style.lineStyle; $('drawing-fill-color').value = style.fillColor;
+      $('drawing-fill-opacity').value = style.fillOpacity; $('drawing-corner-radius').value = style.cornerRadius;
+      $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
+      $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
+      $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
+      if (d.type === 'fibonacci') {
+        $('fib-levels').value = d.levels.join(', ');
+        $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
+        $('fib-template-name').value = '';
+      }
+      if (isPosition(d)) {
+        $('position-entry').value = d.points[0].price; $('position-stop').value = d.points[1].price; $('position-target').value = d.target;
+        $('position-risk-amount').value = d.riskAmount ?? '';
+        $('position-size').value = d.positionSize ?? '';
+        $('position-account-risk').value = d.accountRiskPercent ?? '';
+      }
+    }
     $('drawing-dynamic-fields').hidden = !isPosition(d);
     $('drawing-text-row').hidden = !['text', 'label'].includes(d.type); $('drawing-font-row').hidden = !['text', 'label'].includes(d.type);
-    $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
+    $('fib-template-fields').hidden = d.type !== 'fibonacci';
     $('drawing-position-fields').hidden = !isPosition(d);
+    $('position-risk-fields').hidden = !isPosition(d);
     if (d.type === 'fibonacci') {
-      $('fib-levels').value = d.levels.join(', '); $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
       const hasAdvanced = EXTENSION_LEVELS.every(n => d.levels.includes(n));
       $('fib-advanced-toggle').textContent = hasAdvanced ? 'Gelişmiş seviyeleri kaldır' : 'Gelişmiş seviyeleri ekle';
       $('fib-templates').replaceChildren();
@@ -721,13 +830,7 @@ export class DrawingEngine {
       });
       $('fib-template-load').disabled = d.locked || !this.history.doc.templates.length;
     }
-    if (isPosition(d)) {
-      $('position-entry').value = d.points[0].price; $('position-stop').value = d.points[1].price; $('position-target').value = d.target;
-      $('position-risk-amount').value = d.riskAmount ?? '';
-      $('position-size').value = d.positionSize ?? '';
-      $('position-account-risk').value = d.accountRiskPercent ?? '';
-      this.showLiveStats(d);
-    }
+    if (isPosition(d)) this.showLiveStats(d);
     form.querySelectorAll('[data-edit]').forEach(el => { el.disabled = d.locked; });
     $('drawing-lock').textContent = d.locked ? 'Kilidi aç' : 'Kilitle';
     $('drawing-hide').textContent = d.hidden ? 'Göster' : 'Gizle';
@@ -794,6 +897,7 @@ export class DrawingEngine {
     }
     this.commit(next);
     if (this.isPhone()) $('mobile-drawing-error')?.remove();
+    this.propertyDrafts.delete(d.id);
     return true;
   }
   toggleAdvancedFibLevels() {

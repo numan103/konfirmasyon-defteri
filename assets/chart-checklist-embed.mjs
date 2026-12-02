@@ -1,6 +1,6 @@
 // Reuse the existing member checklist, its personal criteria and its access gate.
 // No auth tokens are copied into URLs/messages and no settings are auto-created.
-import { parseMarketRef } from './alfa-charts-data.mjs?v=16';
+import { parseMarketRef } from './alfa-charts-data.mjs?v=17';
 
 const params = new URLSearchParams(location.search);
 if (window.parent !== window && params.get('chartTool') === 'checklist' && params.get('page') === 'defter') {

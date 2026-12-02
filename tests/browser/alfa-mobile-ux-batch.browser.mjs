@@ -137,8 +137,12 @@ try {
   assert.equal(fabInitial.gripMissing, true, 'the separate FAB drag grip must be removed');
   assert.equal(fabInitial.buttons, 1, 'the FAB must expose only the brush button');
   assert.ok(fabInitial.w >= 44 && fabInitial.h >= 44, `brush FAB must stay thumb-sized: ${fabInitial.w}x${fabInitial.h}`);
-  assert.ok(fabInitial.rgb.length >= 3 && fabInitial.rgb.slice(0, 3).every(v => v >= 215),
-    `brush FAB must stay neutral/white, not blue: ${fabInitial.background}`);
+  const fabIconRgb = (await page.evaluate(() => getComputedStyle(document.querySelector('#mobile-draw-fab-button')).color)
+    || '').match(/\d+/g)?.map(Number) || [];
+  assert.ok(fabInitial.rgb.length >= 3 && fabInitial.rgb.slice(0, 3).every(v => v <= 90),
+    `brush FAB must match the dark chart theme: ${fabInitial.background}`);
+  assert.ok(fabIconRgb.length >= 3 && fabIconRgb.slice(0, 3).every(v => v >= 180),
+    `brush FAB needs a light icon on the dark surface: ${fabIconRgb.join(',')}`);
   assert.doesNotMatch(fabInitial.background, /41,\s*98,\s*255|30,\s*64,\s*175/, 'brush FAB must not use the blue accent');
 
   const fabBox = await boxOf('#mobile-draw-fab-button');

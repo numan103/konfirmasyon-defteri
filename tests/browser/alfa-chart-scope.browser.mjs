@@ -59,6 +59,8 @@ try {
   assert.match(await scope.textContent(), /7\/24 sunucu alarmı değildir/);
   assert.match(await scope.textContent(), /Replay sırasında çalışmaz/);
   const scopeText = await scope.textContent();
+  await page.locator('#alarm-advanced-toggle').click();
+  await page.waitForFunction(() => document.querySelector('#alarm-advanced')?.open === true, null, { timeout: 3000 });
   await page.locator('#alarm-permission').click();
   await page.waitForFunction(() => document.getElementById('alarm-permission-hint').textContent.includes('Bildirim izni verilmedi'));
   assert.equal(await scope.textContent(), scopeText, 'permission feedback must never hide the alarm scope');

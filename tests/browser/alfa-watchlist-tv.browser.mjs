@@ -35,6 +35,12 @@ const shot = async (page, name) => {
   await fs.mkdir(output, { recursive: true });
   await page.screenshot({ path: path.join(output, name + '.png') });
 };
+// UX Polish 3 groups settings with import/export in the secondary watchlist menu.
+const openWatchSettings = async page => {
+  await page.click('#watch-more');
+  await page.waitForFunction(() => document.getElementById('watch-overflow')?.hidden === false, null, { timeout: 3000 });
+  await page.click('#watch-settings');
+};
 
 try {
   await context.addInitScript(seed => {
@@ -160,7 +166,7 @@ try {
       localStorage.setItem('alfa-watchlist:tv-migrated:v1:guest', '1');
     });
     await page.reload(); await ready(page);
-    await page.click('#watch-settings');
+    await openWatchSettings(page);
     await page.click('#ws-restore');
     const restored = await state(page);
     assert.deepEqual(restored.doc.lists.find(l => l.id === 'main').symbols, ['BTCUSDT', 'XRPUSDT']);
@@ -169,6 +175,8 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     await page.click('#multi-toggle');
+    await page.waitForSelector('#multi-layout-menu', { state: 'visible' });
+    await page.click('#multi-layout-menu [data-layout="2"]');
     await page.waitForFunction(() => document.body.classList.contains('multi-open'));
     await page.click('#multi-add');
     for (const ref of ['FX:XAUUSD', 'CRYPTOCAP:TOTAL', 'OKX:HBARUSDT.P', 'BTCUSDT']) {
@@ -186,7 +194,7 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     await page.selectOption('#watch-list', 'tv-classic');
-    await page.click('#watch-settings');
+    await openWatchSettings(page);
     await page.fill('#ws-name', 'Klasik FX/Kripto');
     await page.click('#ws-save');
     await page.selectOption('#ws-sort', 'venue');
@@ -212,6 +220,29 @@ try {
     assert.equal(snapshot.doc.settings.groupBy, 'type');
     assert.equal(snapshot.doc.settings.compact, true);
     assert.equal(snapshot.doc.settings.showQuotes, false);
+  });
+
+  await test('Bybit and gold catalogue rows disclose anonymous access and source', async () => {
+    await page.evaluate(() => window.__alfaDebug.watchlist.openPicker());
+    await page.selectOption('#symbol-venue', 'BYBIT');
+    for (const ref of ['BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT', 'BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P']) {
+      const row = page.locator(`[data-open-symbol="${ref}"]`);
+      assert.equal(await row.count(), 1);
+      assert.match(await row.textContent(), /ÜCRETSİZ/, `${ref} is available without login`);
+      assert.match(await row.locator('.symbol-result-hint').textContent(), /BYBIT/);
+    }
+    await page.selectOption('#symbol-venue', '');
+    await page.fill('#symbol-query', 'GOLD');
+    await page.fill('#symbol-query', 'GC=F');
+    const gold = page.locator('[data-open-symbol="COMEX:GC1!"]');
+    assert.match(await gold.textContent(), /ÜCRETSİZ/);
+    assert.match(await gold.locator('.symbol-result-hint').textContent(), /GC=F.*vadeli/i, 'gold must disclose its futures source, not claim spot');
+    await page.fill('#symbol-query', 'TVC:GOLD');
+    const spot = page.locator('[data-open-symbol="TVC:GOLD"]');
+    assert.match(await spot.textContent(), /CANLI/);
+    assert.doesNotMatch(await spot.locator('.symbol-result-hint').textContent(), /GC=F/, 'spot refs must retain the selected quote provider');
+    await page.click('#symbols-close');
+    await page.evaluate(() => { window.__alfaDebug.watchlist.pickerFilters = { query: '', venue: '', market: '', quote: '' }; });
   });
 
   await test('symbol picker filters survive close and reopen', async () => {
@@ -252,8 +283,8 @@ try {
         }
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}px overflow`);
-      const box = await page.locator('#watch-settings').boundingBox();
-      assert.ok(box && box.x >= 0 && box.x + box.width <= width, `${width}px settings button`);
+      const box = await page.locator('#watch-more').boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width, `${width}px watchlist secondary-menu button`);
       await shot(page, 'watchlist-tv-' + width);
     }
   });

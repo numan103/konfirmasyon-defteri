@@ -27,9 +27,9 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 ## Mobile shell
 
 - At least five centered pairs must be visible in the bottom carousel.
-- A stationary preview commits after roughly `0.5s`; a quick swipe commits on release.
+- Current released phone behavior uses a less-sensitive swipe preview and an explicit pair tap to commit; stationary preview and release alone do not switch markets. This supersedes the older `0.5s` auto-commit contract.
 - No visible “wait half a second” copy.
-- The FAB and edit actions must not overlap the pair strip and must not block menu/pair hit targets.
+- The FAB and edit actions must not overlap the pair strip and must not block menu/pair hit targets. Current phone edit actions are settings / object tree / remove; lock and visibility remain available in the object tree, while undo / redo use the dedicated phone controls.
 - Phone touch never opens the desktop drawing context menu; the date readout stays visible on touch hold.
 - Phone sheets close on a downward swipe from the sheet body; a stationary tap inside the sheet keeps it open.
 - Dialogs on phones use at most three quarters of the viewport and keep backdrop blur at or below `1px`.

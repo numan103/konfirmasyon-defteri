@@ -118,7 +118,7 @@ try{
   await page.locator('#lab-excursion-analysis').scrollIntoViewIfNeeded();
   if(arg('screenshot'))await page.screenshot({path:arg('screenshot')});
   // A saved financial snapshot is not a price path and must not borrow the current symbol's candles.
-  await page.click('#replay-stop');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
+  await page.click('#replay-exit');await page.waitForFunction(()=>window.__alfaDebug.ready,null,{timeout:45000});
   await page.locator('#symbol').selectOption('ETHUSDT');
   await page.waitForFunction(()=>window.__alfaDebug.ready&&document.getElementById('market-title').textContent.includes('ETHUSDT'));
   await start();await lab();await page.locator('[data-lab-filter="scope"]').selectOption('saved');
@@ -130,7 +130,7 @@ try{
     return {context:p.lab.context,report:p.lab.excursions.report,cache:p.lab.excursions.cache.size};
   });
   assert.deepEqual(isolation,{context:null,report:null,cache:0});
-  await page.click('#replay-stop');
+  await page.click('#replay-exit');
   assert.deepEqual(errors,[]);assert.deepEqual(orders,[]);
   console.log(JSON.stringify({passed:true,source:'real Binance',manualTrades:2,postHocBoundaryTestTrade:1,longShort:true,strategyFilters:true,
     independentActiveOhlcCheck:true,immutableTradingState:true,graphs:9,rewind:true,saveRestore:true,archiveNoFabrication:true,

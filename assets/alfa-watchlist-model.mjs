@@ -1,4 +1,4 @@
-import { SYMBOLS, isMarketRef, isSpotSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=16';
+import { SYMBOLS, isMarketRef, isSpotSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=17';
 export const WATCHLIST_LIMIT = 200;
 export const IMPORT_LIMIT = 2000;
 export const IMPORT_BYTES = 512 * 1024;
@@ -333,6 +333,7 @@ export function tradingViewSymbolURL(value) {
 
 // A compact catalogue for the picker; imports are never limited to this list.
 const CURATED = [
+  'COMEX:GC1!',
   'BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT', 'BNBUSDT', 'ADAUSDT', 'AVAXUSDT',
   'BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P',
   'OKX:BTCUSDT', 'OKX:ETHUSDT', 'OKX:SOLUSDT', 'OKX:XRPUSDT', 'OKX:DOGEUSDT', 'OKX:AVAXUSDT', 'OKX:INJUSDT', 'OKX:PYTHUSDT', 'OKX:USDTTRY', 'OKX:XAUTUSDT',

@@ -66,7 +66,9 @@ async function selectTool(type, target = page, touch = false) {
       await target.locator('#menu-tools').tap();
       await target.waitForFunction(() => document.body.classList.contains('tools-open'), null, { timeout: 5000 });
     }
-    const direct = target.locator(`#mobile-all-tools [data-tool="${type}"]`);
+    // Group buttons also carry data-tool for their mirrored icon; exclude them
+    // so the root view does not look like the tool is already reachable.
+    const direct = target.locator(`#mobile-all-tools [data-tool="${type}"]:not([data-group])`);
     if (!(await direct.count())) {
       await target.locator(`#mobile-tools-tabs [data-tool-category="${categories[type]}"]`).tap();
       await direct.waitFor({ state: 'visible' });
@@ -111,6 +113,9 @@ async function handleDrag(id, handle, dx, dy) {
   await page.mouse.down(); await page.mouse.move(p.x + dx, p.y + dy, { steps: 10 }); await page.mouse.up();
 }
 const test = async (name, fn) => { await fn(); results.push({ name, passed: true }); console.log('PASS', name); };
+const openAdvanced = async () => {
+  if (!(await page.locator('#drawing-advanced').evaluate(n => n.open))) await page.locator('#drawing-advanced summary').click();
+};
 try {
   await page.goto(origin + '/alfa-charts.html?debug=1');
   await waitMarket('BTCUSDT', '1H');
@@ -118,6 +123,54 @@ try {
     assert.equal(await page.locator('#drawing-tools button').count(), 8);
     assert.equal(await debug(() => window.__alfaDebug.history.length), 1000);
     assert.match(await page.locator('#drawing-status').textContent(), /Misafir/);
+    assert.equal(await page.locator('#drawing-rail-favorites button:disabled').count(), 0,
+      'favorites become usable as soon as the initial market is ready');
+  });
+  await test('Desktop group button mirrors the armed tool and flyout favorite state', async () => {
+    const group = '#drawing-tools [data-group="lines"]';
+    await page.click(group);
+    await page.click('.tool-flyout [data-tool="ray"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'ray');
+    assert.equal(await page.getAttribute(group, 'data-tool'), 'ray');
+    assert.equal(await page.getAttribute(group, 'aria-pressed'), 'true');
+    await page.click(group);
+    assert.equal(await page.getAttribute('.tool-flyout [data-tool="ray"]', 'aria-pressed'), 'true');
+    const star = page.locator('.tool-flyout [data-favorite="ray"]');
+    const original = await star.getAttribute('aria-pressed');
+    await star.click();
+    assert.equal(await star.getAttribute('aria-pressed'), String(original !== 'true'));
+    assert.equal(await debug(() => window.__alfaDebug.drawings.favs.includes('ray')), original !== 'true');
+    await star.click();
+    assert.equal(await star.getAttribute('aria-pressed'), original);
+    await page.keyboard.press('Escape');
+    await page.click('#drawing-tools [data-tool="cursor"]');
+  });
+  await test('Favorite tools are one-click buttons inside the left rail', async () => {
+    const rail = await debug(() => {
+      const list = document.getElementById('drawing-tools');
+      const favorites = document.getElementById('drawing-rail-favorites');
+      const actions = document.querySelector('.rail-actions');
+      return {
+        exists: !!favorites,
+        afterTools: !!favorites && list.compareDocumentPosition(favorites) & Node.DOCUMENT_POSITION_FOLLOWING,
+        beforeActions: !!favorites && favorites.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+        tools: [...(favorites?.querySelectorAll('[data-tool]') || [])].map(b => b.dataset.tool),
+        pressed: [...(favorites?.querySelectorAll('[data-tool]') || [])].map(b => b.getAttribute('aria-pressed')),
+      };
+    });
+    assert.equal(rail.exists, true);
+    assert.ok(rail.afterTools, 'favorites sit directly under the tool groups');
+    assert.ok(rail.beforeActions, 'favorites sit above magnet/visibility actions');
+    assert.deepEqual(rail.tools, await debug(() => window.__alfaDebug.drawings.favs), 'buttons follow the persisted global favorite order');
+    const groups = await page.locator('#drawing-tools').boundingBox();
+    const favorites = await page.locator('#drawing-rail-favorites').boundingBox();
+    assert.ok(groups.height > groups.width, 'desktop tools form a vertical rail');
+    assert.ok(favorites.y >= groups.y + groups.height, 'favorite buttons sit below the groups');
+    await page.click('#drawing-rail-favorites [data-tool="horizontal"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'horizontal');
+    assert.equal(await page.getAttribute('#drawing-rail-favorites [data-tool="horizontal"]', 'aria-pressed'), 'true');
+    await page.click('#drawing-tools [data-tool="cursor"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'cursor');
   });
   let horizontal, trend, fib, long;
   await test('Horizontal Line draws and moves with a real pointer drag', async () => {
@@ -134,6 +187,35 @@ try {
     await handleDrag(trend.id, 'p1', 45, 25);
     const after = await lastDrawing();
     assert.deepEqual(after.points[0], trend.points[0]); assert.notDeepEqual(after.points[1], trend.points[1]);
+  });
+  await test('Magnet snaps near OHLC but leaves distant anchors free', async () => {
+    const result = await debug(() => {
+      const e = window.__alfaDebug.drawings;
+      const original = e.magnet;
+      e.setMagnet(true);
+      const bar = e.getBars().at(-20);
+      const y = e.project({ time: bar.time, price: bar.close }).y;
+      const nearPrice = e.series.coordinateToPrice(y + 3);
+      const farPrice = e.series.coordinateToPrice(y + 80);
+      // Keep the real chart projection but use one fixed OHLC candidate, so
+      // a live candle's wick cannot accidentally coincide with the far probe.
+      const getBars = e.getBars;
+      try {
+        e.getBars = () => [{ ...bar, open: bar.close, high: bar.close, low: bar.close }];
+        const near = e.snapPoint({ time: bar.time, price: nearPrice });
+        const far = e.snapPoint({ time: bar.time, price: farPrice });
+        return { bar: { time: bar.time, close: bar.close }, near, far, farInput: farPrice };
+      } finally { e.getBars = getBars; e.setMagnet(original); }
+    });
+    assert.equal(result.near.time, result.bar.time);
+    assert.equal(result.near.price, result.bar.close, 'OHLC near the pointer must still snap');
+    assert.equal(result.far.price, result.farInput, 'a distant magnet candidate must not yank the anchor');
+    assert.equal(result.far.time, result.bar.time);
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), true);
+    assert.equal(await page.getAttribute('#magnet-toggle', 'aria-pressed'), 'true');
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
   });
   await test('Fibonacci 0.382 renders the mathematically correct price', async () => {
     fib = await create('fibonacci', [[.22, .72], [.7, .23]]);
@@ -180,6 +262,7 @@ try {
   });
   await test('Fibonacci settings add/remove levels, reverse, style and persist a template', async () => {
     await page.locator('#drawing-manage').click();
+    await openAdvanced();
     await page.locator('#fib-levels').fill('0, 0.382, 0.618, 0.705, 1, 1.618');
     await page.locator('#drawing-color').fill('#ffcc00');
     await page.locator('#drawing-width').fill('3');
@@ -242,6 +325,7 @@ try {
     const d = await lastDrawing();
     await page.locator('#drawing-manage').click();
     await page.locator(`#drawing-objects [data-object-id="${d.id}"]`).click();
+    await openAdvanced();
     await page.locator('#drawing-line-style').selectOption('dashed');
     await page.locator('#drawing-corner-radius').fill('12');
     await page.locator('#drawing-fill-color').fill('#123456');
@@ -528,6 +612,27 @@ try {
     assert.equal(await count(), before + 1, 'a single brush tap must not add a drawing');
     assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'brush', 'brush must stay armed after a single tap');
     await page.locator('#drawing-tools [data-tool=cursor]').click();
+  });
+  await test('Drawings visibility toggle persists across reload', async () => {
+    const reloadReady = async () => {
+      const title = (await page.locator('#market-title').textContent()).trim();
+      await page.reload();
+      await page.waitForFunction(value => window.__alfaDebug?.ready && window.__alfaDebug.drawings.ready &&
+        document.getElementById('market-title')?.textContent.trim() === value, title, { timeout: 45000 });
+    };
+    await page.evaluate(() => localStorage.setItem('alfa-drawings-visible:v1', '1'));
+    await reloadReady();
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'true');
+    await page.click('#drawings-toggle');
+    assert.equal(await page.evaluate(() => localStorage.getItem('alfa-drawings-visible:v1')), '0');
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), 'none');
+    await reloadReady();
+    assert.equal(await page.getAttribute('#drawings-toggle', 'aria-pressed'), 'false');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), 'none');
+    await page.click('#drawings-toggle');
+    assert.equal(await page.evaluate(() => localStorage.getItem('alfa-drawings-visible:v1')), '1');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), '');
   });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: results.length, tests: results, pageErrors: errors, persistence: 'Guest/local only; authenticated live database NOT verified' }, null, 2));

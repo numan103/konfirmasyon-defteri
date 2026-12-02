@@ -19,6 +19,7 @@ const MARKET_DATA_FREE_OP = 'chart-market-data-free';
 const QUOTE_FREE_OP = 'chart-market-quotes-free';
 
 const YAHOO = {
+  'COMEX:GC1!': ['GC=F', 'Altın · GC=F vadeli (spot değil)', 'USD', 'Vadeli'],
   'CME:BTC1!': ['BTC=F', 'CME BTC', 'USD', 'Vadeli'],
   'CBOE:VIX': ['^VIX', 'VIX', 'USD', 'Endeks'],
   'BIST:XU100': ['XU100.IS', 'XU100', 'TRY', 'Endeks'],
@@ -101,6 +102,7 @@ export const isMarketSymbol = isMarketRef;
 // rate-limited data path, so the whole imported list opens without a login.
 // Bare Binance Spot pairs stay on the direct Binance feed and are excluded.
 export const FREE_REF_SEEDS = [
+  'COMEX:GC1!',
   'CME:BTC1!', 'OKX:USDTTRY', 'CBOE:VIX', 'FX_IDC:XAUTRYG', 'OKX:XAUTUSDT', 'BIST:XU100',
   'CRYPTOCAP:TOTAL', 'CRYPTOCAP:TOTAL2', 'CRYPTOCAP:TOTAL3', 'CRYPTOCAP:BTC.D', 'CRYPTOCAP:USDT.D',
   'BINANCE:BTCUSDT.P', 'BINANCE:ETHUSDT.P', 'OKX:ETHUSDT.P', 'TVC:GOLD', 'BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P',
