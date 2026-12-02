@@ -13,7 +13,17 @@ try {
   await page.locator('#page-eduplans').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.eduplan').count(), 2);
   assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100', '$350']);
-  assert.equal(await page.locator('.edu-toc a').count(), 5);
+  assert.equal(await page.locator('.edu-toc a').count(), 8);
+  assert.equal(await page.locator('#education-programme img').count(), 3);
+  for (const image of await page.locator('#education-programme img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(img => img.decode());
+    assert.ok(await image.evaluate(img => img.naturalWidth > 0));
+  }
+  assert.equal(await page.locator('#education-opportunities li').count(), 4);
+  assert.equal(await page.locator('#education-alumni blockquote').count(), 3);
+  await page.locator('#education-alumni summary').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('#education-alumni img')].every(img => img.complete && img.naturalWidth > 0));
   assert.equal(await page.locator('.edu-curriculum-grid article').count(), 7);
   assert.match(await page.locator('#education-partners').innerText(), /ALFA.*traderahmet/s);
   await page.locator('#education-partners').scrollIntoViewIfNeeded();
@@ -31,7 +41,7 @@ try {
   assert.equal(await page.locator('.edu-partners a:not([aria-hidden]):visible').count(), 4);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   assert.match(await page.locator('#education-conditions').innerText(), /uygun ilk hesap alımı/);
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /3 ay boyunca haftada 2 birebir ders/);
+  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /2 ay boyunca haftada 2 birebir ders/);
   assert.match(await page.locator('article[data-plan="mentorship"]').innerText(), /NELER DAHİL\?[\s\S]*4 canlı grup dersi/);
   assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Mentorship içeriğinin tamamı/);
   assert.equal(await page.locator('.edu-compare tbody tr').count(), 6);
@@ -42,7 +52,7 @@ try {
   assert.equal(await page.locator('.eduplan [data-edu-route="breakout100k"]').count(), 0, 'legacy offers are not advertised');
   await page.evaluate(() => setLang('en'));
   await page.waitForFunction(() => document.querySelector('article[data-plan="mentorship"] h3').textContent === 'Video Training + Mentorship');
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Two private lessons weekly for three months/);
+  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Two private lessons weekly for two months/);
   assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Everything in Mentorship/);
   assert.match(await page.locator('.edu-compare').innerText(), /The difference at a glance/);
   assert.match(await page.locator('#education-conditions').innerText(), /manual|manually/);

@@ -1,4 +1,4 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=5';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
 export const EDU_STAGES = { interested: 'İlgileniyor', applied: 'Başvurdu', verified: 'Alımı onaylandı', declined: 'Uygun değil', cancelled: 'İptal' };
 export const EDU_ROUTES = { cash: 'Eğitim ücreti', breakout: 'Breakout ilk alım', breakout100k: 'Breakout 100K ilk alım', propr: 'Propr ilk alım' };
 export const planName = id => EDU_PLANS.find(p => p.id === id)?.name.tr || id;
@@ -45,6 +45,6 @@ function csvCell(value) {
 }
 export function educationCSV(records) {
   const columns = ['Ad', 'İletişim', 'Paket', 'Alım yolu', 'Durum', 'Tahsilat USD (girilen)', 'Komisyon USD (girilen)', 'Özel ders hakkı', 'Kullanılan özel ders', 'Grup başlangıcı', 'Grup bitişi (hariç)', 'Başvuru tarihi'];
-  return '\uFEFF' + [columns, ...records.map(r => [r.name, r.contact, planName(r.plan), EDU_ROUTES[r.route], EDU_STAGES[r.stage], r.cashReceivedUsd, r.commissionReceivedUsd, allowance(r).schedule ? 'Haftada 2 ders / 3 ay' : allowance(r).private, r.privateUsed, r.groupStart, r.groupEnd, r.createdAt])]
+  return '\uFEFF' + [columns, ...records.map(r => [r.name, r.contact, planName(r.plan), EDU_ROUTES[r.route], EDU_STAGES[r.stage], r.cashReceivedUsd, r.commissionReceivedUsd, allowance(r).schedule ? `Haftada ${allowance(r).schedule.perWeek} ders / ${allowance(r).schedule.months} ay` : allowance(r).private, r.privateUsed, r.groupStart, r.groupEnd, r.createdAt])]
     .map(row => row.map(csvCell).join(',')).join('\r\n');
 }

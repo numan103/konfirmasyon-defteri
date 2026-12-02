@@ -128,3 +128,34 @@ test('normal portfolio UI has no permanent backup/history panel; only failures s
   assert.match(migration,/offset 5/);
   assert.doesNotMatch(migration,/update public\.edu_shared set/i);
 });
+test('reopening takes only a sale identifier; browser documents cannot replace server data', async () => {
+  await withServer(async calls => {
+    const bad=response(); await portfolio(req({action:'reopen_position',saleId:''}),bad);
+    assert.equal(bad.code,400); assert.equal(calls.length,0);
+    const res=response(); await portfolio(req({action:'reopen_position',saleId:'sale-fixture',data:{malicious:true}}),res);
+    assert.equal(res.code,200); assert.equal(calls.length,1);
+    assert.match(calls[0].url,/rpc\/portfolio_reopen$/);
+    const payload=JSON.parse(calls[0].init.body);
+    assert.equal(payload.p_sale_id,'sale-fixture'); assert.equal(payload.p_data,undefined);
+  },async()=>({ok:true,json:async()=>({revision:'new',versionId:14,backedUp:true,cash:700})}));
+});
+test('stop regions are bounded informational text, not executable sell orders', () => {
+  const data=document(); data.positions[0].stopRegion='1840–1846';
+  assert.equal(validatePortfolio(data),true);
+  for (const value of [123,{},'x'.repeat(121)]) {
+    data.positions[0].stopRegion=value; assert.equal(validatePortfolio(data),false);
+  }
+  assert.match(html,/id="ap2-f-stop-region"/);
+  assert.match(html,/Otomatik satış veya kapanış yapmaz/);
+  assert.match(html,/positionSnapshot: JSON\.parse\(JSON\.stringify\(pos\)\)/);
+});
+test('reopen failure never removes local sales or claims success', async () => {
+  const data=document(); data.sells=[{id:'sale-fixture'}]; let blocked=0;
+  const ctx=vm.createContext({ap2Data:data,ap2CanEdit:()=>true,confirm:()=>true,
+    ap2PreserveRecovery:()=>true,ap2Restoring:false,ap2Revision:'rev',ap2Status(){},
+    siteFetch:async()=>({ok:false,json:async()=>({})}),ap2BlockSync:()=>{blocked++;},
+    ap2SafetyControls(){},renderAlfaPortfoy2(){},stratToast:()=>{throw Error('false success');}});
+  vm.runInContext(html.slice(html.indexOf('async function ap2ReopenSale('),html.indexOf('function ap2OpenSell(')),ctx);
+  await ctx.ap2ReopenSale('sale-fixture');
+  assert.equal(blocked,1); assert.equal(ctx.ap2Data.sells.length,1); assert.equal(ctx.ap2Restoring,false);
+});

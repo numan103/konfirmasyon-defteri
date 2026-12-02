@@ -1,5 +1,5 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=5';
-import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=3';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
+import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=4';
 const API = '/api/analytics?education=1';
 const root = document.createElement('section'); root.className = 'education-crm'; root.id = 'education-crm'; root.hidden = true;
 let records = null, exchange = null, interest = null, loading = false, error = '', truncated = false, editor = null, lastOwner = '', lastFetched = 0;
@@ -70,7 +70,7 @@ function render() {
     kpi('Girilen tahsilat', money(totals.cash), totals.cashEntries + ' onaylı kayıtta girilmiş'),
     kpi('Girilen komisyon', money(totals.commission), totals.commissionEntries + ' onaylı kayıtta girilmiş'),
     kpi('Kalan özel ders', totals.privateRemaining, 'sabit adetli paket hakları; coaching hariç'),
-    kpi('Coaching süreci', totals.scheduledCoaching, 'haftada 2 ders · 3 ay'),
+    kpi('Coaching süreci', totals.scheduledCoaching, 'kayıtta saklanan takvime göre'),
     kpi('Grup süresi dolan', totals.groupExpired, 'girilen tarihlere göre'));
   root.appendChild(cards);
   root.appendChild(el('p', 'Toplamlar bu sayfadaki CRM kayıtlarının tüm tarihlerini kapsar. Tutar boşsa bilinmiyor kabul edilir; paket fiyatı, Breakout hesap büyüklüğü veya tahmini komisyon gelir yazılmaz. Bu ekran muhasebe defteri değildir.'));

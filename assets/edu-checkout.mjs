@@ -1,4 +1,4 @@
-import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=5';
+import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=6';
 const API = '/api/analytics?education=1';
 const t = (tr, en) => window.LANG === 'en' ? en : tr;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -40,7 +40,7 @@ function open(plan, route) {
   }
   header.appendChild(tabs);
   const scroll = el('div', undefined, 'edu-checkout-scroll'); node.appendChild(scroll);
-  if (plan.privateSchedule) scroll.appendChild(el('p', t('3 aylık süreç · haftada 2 birebir özel ders. Günler birlikte planlanır.', 'Three-month programme · two private sessions weekly. Dates are agreed together.')));
+  if (plan.privateSchedule) scroll.appendChild(el('p', t('2 aylık süreç · haftada 2 birebir özel ders. Günler birlikte planlanır.', 'Two-month programme · two private sessions weekly. Dates are agreed together.')));
   const footer = el('footer', undefined, 'edu-checkout-footer');
   const question = el('a', t('Sorum var ↗', 'I have a question ↗')); question.href = eduQuestionURL(plan.id, window.LANG); question.target = '_blank'; question.rel = 'noopener noreferrer';
   footer.append(el('span', t('🔒 Bilgilerin özel · Manuel onay', '🔒 Private details · Manual review')), question); node.appendChild(footer);

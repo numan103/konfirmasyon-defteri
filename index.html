@@ -47,10 +47,10 @@
 <script type="module" src="/assets/site-partners.mjs?v=3"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=4"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=13"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=14"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
-<script type="module" src="/assets/education-crm.mjs?v=5"></script>
-<script type="module" src="/assets/edu-application.mjs?v=6"></script>
+<script type="module" src="/assets/education-crm.mjs?v=6"></script>
+<script type="module" src="/assets/edu-application.mjs?v=7"></script>
 <link rel="stylesheet" href="/assets/mentorship-trades.css?v=5">
 <script type="module" src="/assets/mentorship-trades.mjs?v=7"></script>
 <script type="module" src="/assets/mentor-results-preview.mjs?v=6"></script>
@@ -164,6 +164,7 @@
   #page-portfoy.ap2-viewer [data-ap2edit],
   #page-portfoy.ap2-viewer [data-ap2del],
   #page-portfoy.ap2-viewer [data-ap2sell],
+  #page-portfoy.ap2-viewer [data-ap2reopen],
   #page-portfoy.ap2-viewer [data-ap2hedge],
   #page-portfoy.ap2-viewer [data-ap2fill],
   #page-portfoy.ap2-viewer [data-idea-edit],
@@ -2849,6 +2850,9 @@
   .ap2-sell-hist h4 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
   .ap2-trade-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
   .ap2-trade-row:last-child { border-bottom: none; }
+  .ap2-trade-row { flex-wrap:wrap; }
+  [data-ap2reopen] { min-height:44px; max-width:100%; white-space:normal; }
+  @media(max-width:760px) { #ap2-f-stop-region { font-size:16px; } }
   .ap2-trade-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; color: #fff; flex-shrink: 0; }
   .ap2-trade-info { flex: 1; min-width: 0; }
   .ap2-trade-sym { font-size: 13px; font-weight: 700; color: var(--text); }
@@ -5796,7 +5800,7 @@
   })();
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=1">
-<link rel="stylesheet" href="/assets/edu-simple.css?v=3">
+<link rel="stylesheet" href="/assets/edu-simple.css?v=4">
 </head>
 <body class="landed">
 <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-label="Gündüz / Gece modu"><span class="tt-thumb"></span></button>
@@ -8892,6 +8896,7 @@
             <div class="pf-grid">
               <div class="pf-field"><label for="ap2-f-cost">Birim maliyet ($)</label><input type="number" id="ap2-f-cost" placeholder="Örn: 35000" step="any" min="0"></div>
               <div class="pf-field"><label for="ap2-f-price">Güncel fiyat ($)</label><input type="number" id="ap2-f-price" placeholder="Otomatik getirilecek" step="any" min="0"><span class="pf-hint">Boş bırakırsan canlı fiyat denenir.</span></div>
+              <div class="pf-field full"><label for="ap2-f-stop-region">Stop bölgesi (opsiyonel)</label><input type="text" id="ap2-f-stop-region" placeholder="Örn: 1846 veya 1840–1850" maxlength="120"><span class="pf-hint">Yalnız takip notudur. Otomatik satış veya kapanış yapmaz.</span></div>
               <div class="pf-field full"><label for="ap2-f-note">Not (opsiyonel)</label><input type="text" id="ap2-f-note" placeholder="Örn: uzun vadeli birikim" maxlength="120"></div>
             </div>
           </section>
@@ -21454,6 +21459,7 @@ function ap2CommitPosition(pos, total, qty, histRec) {
       if (pos.price != null) existingMerge.price = pos.price;
       if (pos.date && (!existingMerge.date || pos.date < existingMerge.date)) existingMerge.date = pos.date;
       existingMerge.note = [existingMerge.note, pos.note].filter(Boolean).join(' | ');
+      if (pos.stopRegion) existingMerge.stopRegion = pos.stopRegion;
       if (pos.hist) existingMerge.hist = pos.hist;
       tgMsg = (ap2FormSide === 'SHORT' ? 'KISA (hedge) — ' : 'UZUN — ') + 'Pozisyon birleştirildi: ' + pos.symbol + (histRec && histRec.ok ? ' OK' : (histRec ? ' !' : ''));
       tgMsg += '\n\nToplam adet: ' + ap2FmtNum(existingMerge.qty) + ' · ortalama maliyet: ' + ap2Fmt(existingMerge.cost);
@@ -21785,6 +21791,7 @@ function ap2FormBind() {
   if (symInp) symInp.addEventListener('change', function() { ap2FormFetchPrice(symInp.value); });
 }
 function ap2OpenForm(p) {
+  document.getElementById('ap2-f-stop-region').value = p ? (p.stopRegion || '') : '';
   ap2FormBind();
   ap2EditId = p ? p.id : null;
   document.getElementById('ap2-form-title').textContent = p ? '✎ Düzenle' : '＋ Yeni Enstrüman';
@@ -21852,6 +21859,7 @@ function ap2SaveForm() {
     qty, cost, price
   };
   if (lev !== 1) pos.leverage = lev;
+  pos.stopRegion = document.getElementById('ap2-f-stop-region').value.trim();
   pos.note = document.getElementById('ap2-f-note').value.trim();
   const overridden = ap2HistOverride;
   ap2HistOverride = false;
@@ -21886,6 +21894,24 @@ function ap2Delete(id) {
   ap2Data.positions = ap2Data.positions.filter(x => x.id !== id);
   ap2Save({ action: 'delete_position' });
   renderAlfaPortfoy2();
+}
+async function ap2ReopenSale(id) {
+  if (!ap2CanEdit()) return;
+  const sale = (ap2Data.sells || []).find(s => s.id === id);
+  if (!sale || !confirm('Bu kapanış kaydı kaldırılıp satılan miktar eski maliyetiyle yeniden açılacak. Nakit ve gerçekleşen K/Z yeniden hesaplanır. Eski kayıtlarda yön K/Z üzerinden doğrulanır; kayıtlı kaldıraç yoksa 1x kullanılır. Devam edilsin mi?')) return;
+  if (!ap2PreserveRecovery(ap2Data)) { ap2Status('Önce JSON yedeğini indir. Yerel yedek alınamadı.'); return; }
+  ap2Restoring = true;
+  try {
+    const r = await siteFetch('/api/edu-shared?kind=portfolio', { method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ action:'reopen_position', saleId:id, revision:ap2Revision }) });
+    const result = await r.json();
+    if (!r.ok || !result.backedUp || !result.versionId) throw new Error('Pozisyon geri açılamadı; mevcut kayıt korundu. Veritabanı desteğini ve kayıt bilgilerini kontrol et.');
+    ap2Restoring = false; ap2Dirty = false;
+    await ap2ReloadServerSafely();
+    if (!ap2CloudReady || ap2SyncBlocked) return;
+    stratToast('Pozisyon yeniden açıldı; kapanış kaydı kaldırıldı.');
+  } catch (e) { ap2BlockSync(e.message); }
+  finally { ap2Restoring = false; ap2SafetyControls(); }
 }
 function ap2OpenSell(id) {
   const pos = ap2Data.positions.find(x => x.id === id);
@@ -21925,7 +21951,7 @@ function ap2SellConfirm() {
   let _days = 0;
   try { const _d0 = new Date(pos.date).getTime(); if (!isNaN(_d0)) _days = Math.max(0, Math.round((Date.now() - _d0) / 86400000)); } catch (e) {}
   const _sellNote = (document.getElementById('ap2-sell-note').value || '').trim();
-  ap2Data.sells.push({ id: ap2Id(), posId: pos.id, symbol: pos.symbol, type: pos.type, qty: sellQty, price: sellPrice, amount: amount, ts: Date.now(), cost: _entryCost, profit: _profit, days: _days, posDate: pos.date, note: _sellNote });
+  ap2Data.sells.push({ id: ap2Id(), posId: pos.id, symbol: pos.symbol, type: pos.type, qty: sellQty, price: sellPrice, amount: amount, ts: Date.now(), cost: _entryCost, profit: _profit, days: _days, posDate: pos.date, note: _sellNote, side: pos.side || 'LONG', leverage: ap2LeverageOf(pos), positionSnapshot: JSON.parse(JSON.stringify(pos)) });
   pos.qty = Math.round((pos.qty - sellQty) * 1e8) / 1e8;
   // Kaldıraçlı pozisyonda satış, blokeli marjı serbest bırakır; kalan nakit
   // marj + gerçekleşen K/Z kadar artar. 1x için bu, eski satış hasilatıyla aynıdır.
@@ -21949,6 +21975,7 @@ function ap2SellConfirm() {
   stratToast('💰 ' + sellQty + ' ' + pos.symbol + ' satıldı — ' + _profitSign + ap2Fmt(_profit));
 }
 function ap2OpenHedge(id) {
+  document.getElementById('ap2-f-stop-region').value = '';
   const p = ap2Data.positions.find(x => x.id === id);
   if (!p) return;
   ap2FormBind();
@@ -22520,6 +22547,7 @@ function renderAlfaPortfoy2() {
     var tradesBody = document.getElementById('ap2-trades-body');
     var tradesTotal = document.getElementById('ap2-trades-total');
     if (tradesEl) tradesEl.style.display = sells.length ? '' : 'none';
+    if (tradesBody && !sells.length) tradesBody.replaceChildren();
     if (tradesBody && sells.length) {
       var totalPnl = sells.reduce(function(s, sl) { return s + ap2SaleProfit(sl); }, 0);
       if (tradesTotal) tradesTotal.textContent = 'Toplam K/Z: ' + (totalPnl >= 0 ? '+' : '') + ap2Fmt(totalPnl);
@@ -22542,6 +22570,7 @@ function renderAlfaPortfoy2() {
             '<div class="ap2-trade-buy">' + ap2Fmt(invested) + ' → ' + ap2Fmt(sl.amount) + '</div>' +
             '<div class="ap2-trade-pnl ' + pfCls + '">' + (pf >= 0 ? '+' : '') + ap2Fmt(pf) + ' (' + (pfPct >= 0 ? '+' : '') + pfPct.toFixed(1) + '%)</div>' +
           '</div>' +
+          (siteIsAdmin() && !ap2LocalPreview ? '<button type="button" class="btn" data-ap2reopen="' + esc(sl.id) + '">Pozisyonu geri aç</button>' : '') +
         '</div>';
       }).join('');
     }
@@ -22609,6 +22638,7 @@ function renderAlfaPortfoy2() {
           '<div class="ap2-card-price-box"><div class="ap2-card-price-lbl">Limit / Maliyet</div><div class="ap2-card-price-val">' + ap2Fmt(p.cost) + '</div></div>' +
           '<div class="ap2-card-price-box"><div class="ap2-card-price-lbl">G\u00fcncel</div><div class="ap2-card-price-val">' + (Number(p.price) > 0 ? ap2Fmt(p.price) : '<span style="color:var(--text-3)">\u2014</span>') + '</div></div>' +
         '</div>' +
+        (p.stopRegion ? '<div class="ap2-card-meta">Stop bölgesi: <b>' + esc(p.stopRegion) + '</b> · Yalnız takip; otomatik kapanış yok.</div>' : '') +
         '<div class="ap2-card-pend-note">' + (Number(p.price) > 0 ? 'Fiyat, limite (' + ap2Fmt(p.cost) + ') ' + (p.side === 'SHORT' ? 'y\u00fckselince' : 'd\u00fc\u015f\u00fcnce') + ' otomatik dolacak \u2014 bakiye \u015fimdilik d\u00fc\u015f\u00fclmedi.' : 'G\u00fcncel fiyat \u00e7ekilince emir otomatik de\u011ferlendirilir \u2014 bakiye hen\u00fcz d\u00fc\u015f\u00fclmedi.') + '</div>' +
         '<div class="ap2-card-meta">' + p.qty + ' adet \u00b7 ' + (p.date || '') + (ap2LeverageOf(p) > 1 ? ' \u00b7 <span class="ap2-lev-badge">\u2699 ' + ap2FmtNum(ap2LeverageOf(p)) + 'x \u00b7 ' + ap2Fmt(ap2ReservedOf(p)) + ' marj</span>' : '') + (p.note ? ' \u00b7 ' + p.note : '') + '</div>' +
       '</div>';
@@ -22640,6 +22670,7 @@ function renderAlfaPortfoy2() {
         '<div><div class="ap2-card-pnl-val ' + pnlCls + '">' + (c.pnl !== null ? pnlSign + ap2Fmt(c.pnl) : '\u2014') + '</div></div>' +
         '<div class="ap2-card-pnl-pct ' + pnlCls + '">' + (c.pnlPct !== null ? pfPct(c.pnlPct) : '\u2014') + '</div>' +
       '</div>' +
+      (p.stopRegion ? '<div class="ap2-card-meta">Stop bölgesi: <b>' + esc(p.stopRegion) + '</b> · Yalnız takip; otomatik kapanış yok.</div>' : '') +
       '<div class="ap2-card-meta">' + p.qty + ' adet \u00b7 ' + (p.date || '') + (levBadge ? ' \u00b7 ' + levBadge : '') + (p.note ? ' \u00b7 ' + p.note : '') + (p.hist && p.hist.p ? ' <span class="ap2-hist-badge ' + (p.hist.ok ? 'ok' : 'warn') + '" title="Giriş tarihindeki piyasa fiyatı: ' + ap2Fmt(p.hist.p) + (p.hist.ok ? '' : ' — maliyetten sapma teyitli') + '">' + (p.hist.ok ? '\u2714' : '\u26a0') + ' ' + ap2Fmt(p.hist.p) + '</span>' : '') + (c.value === null ? ' <span style="color:var(--text-3)">\u00b7 fiyat yüklenemedi — ✎ Düzenle ile güncel fiyatı gir</span>' : '') + '</div>' +
     '</div>';
   }).join('');
@@ -22649,6 +22680,7 @@ function renderAlfaPortfoy2() {
   var tradesBody = document.getElementById('ap2-trades-body');
   var tradesTotal = document.getElementById('ap2-trades-total');
   if (tradesEl) tradesEl.style.display = sells.length ? '' : 'none';
+  if (tradesBody && !sells.length) tradesBody.replaceChildren();
   if (tradesBody && sells.length) {
     var totalPnl = sells.reduce(function(s, sl) { return s + ap2SaleProfit(sl); }, 0);
     if (tradesTotal) tradesTotal.textContent = 'Toplam K/Z: ' + (totalPnl >= 0 ? '+' : '') + ap2Fmt(totalPnl);
@@ -22671,6 +22703,7 @@ function renderAlfaPortfoy2() {
           '<div class="ap2-trade-buy">' + ap2Fmt(invested) + ' → ' + ap2Fmt(sl.amount) + '</div>' +
           '<div class="ap2-trade-pnl ' + pfCls + '">' + (pf >= 0 ? '+' : '') + ap2Fmt(pf) + ' (' + (pfPct >= 0 ? '+' : '') + pfPct.toFixed(1) + '%)</div>' +
         '</div>' +
+        (siteIsAdmin() && !ap2LocalPreview ? '<button type="button" class="btn" data-ap2reopen="' + esc(sl.id) + '">Pozisyonu geri aç</button>' : '') +
       '</div>';
     }).join('');
   }
@@ -23951,6 +23984,8 @@ function bindAlfaPortfoy2() {
     if (dl) { ap2Delete(dl.getAttribute('data-ap2del')); return; }
     const sl = e.target.closest('[data-ap2sell]');
     if (sl) { ap2OpenSell(sl.getAttribute('data-ap2sell')); return; }
+    const reopen = e.target.closest('[data-ap2reopen]');
+    if (reopen) { ap2ReopenSale(reopen.getAttribute('data-ap2reopen')); return; }
     const hg = e.target.closest('[data-ap2hedge]');
     if (hg) { ap2OpenHedge(hg.getAttribute('data-ap2hedge')); return; }
     const fl = e.target.closest('[data-ap2fill]');

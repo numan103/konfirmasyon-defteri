@@ -4,7 +4,7 @@ export const EDU_OFFERS = Object.freeze([
     groupMonths: 1, groupLessons: 4, privateLessons: 0 },
   { id: 'coaching', name: { tr: 'Personal Coaching', en: 'Personal Coaching' },
     usd: 350, minimumAccount: 50000, account: { tr: '50K ve üzeri', en: '50K or above' },
-    groupMonths: 3, groupLessons: 0, privateLessons: null, privateSchedule: { perWeek: 2, months: 3 } },
+    groupMonths: 2, groupLessons: 0, privateLessons: null, privateSchedule: { perWeek: 2, months: 2 } },
 ]);
 // Existing purchase IDs retain their original prices and lesson allowances.
 export const EDU_PLANS = Object.freeze([

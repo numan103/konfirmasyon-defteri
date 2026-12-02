@@ -1,5 +1,5 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=5';
-import './edu-checkout.mjs?v=5';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
+import './edu-checkout.mjs?v=6';
 const en = () => window.LANG === 'en';
 const t = (a, b) => en() ? b : a;
 const el = (tag, text) => { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; return node; };

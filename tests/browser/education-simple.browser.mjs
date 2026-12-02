@@ -47,10 +47,13 @@ try {
       assert.equal(await page.locator('#navdrop-portfoy').count(), 0);
       assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100', '$350']);
       assert.equal(await page.locator('.eduplan').count(), 2);
-      assert.equal(await page.locator('.edu-toc a').count(), 5);
+      assert.equal(await page.locator('.edu-toc a').count(), 8);
+      assert.equal(await page.locator('#education-programme img').count(), 3);
+      assert.equal(await page.locator('#education-opportunities li').count(), 4);
+      assert.equal(await page.locator('#education-alumni blockquote').count(), 3);
       assert.equal(await page.locator('.edu-curriculum-grid article').count(), 7);
       assert.equal(await page.locator('[data-free-course]').count(), 4);
-      assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /3 ay boyunca haftada 2 birebir ders/);
+      assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /2 ay boyunca haftada 2 birebir ders/);
       const mentorshipText = await page.locator('article[data-plan="mentorship"]').innerText();
       const coachingText = await page.locator('article[data-plan="coaching"]').innerText();
       assert.match(mentorshipText, /NELER DAHİL\?/);
@@ -91,7 +94,7 @@ try {
   await page.locator('.edu-checkout-close').click();
   await page.locator('[data-plan="coaching"] [data-edu-route="propr"]').click();
   await page.locator('.edu-checkout-payment').waitFor();
-  assert.match(await page.locator('.edu-checkout-scroll').innerText(), /3 aylık.*haftada 2/s);
+   assert.match(await page.locator('.edu-checkout-scroll').innerText(), /2 aylık.*haftada 2/s);
   assert.match(await page.locator('.edu-checkout-payment').innerText(), /50K/);
   await page.locator('.edu-checkout-close').click();
   await page.locator('[data-free-course="teknik"]').click();
@@ -99,7 +102,7 @@ try {
   assert.match(await page.locator('#edu-grid').innerText(), /Teknik Analiz/);
   await page.evaluate(() => showPage('home', true));
   assert.match(await page.locator('#home-education-entry').innerText(), /100.*25K.*350.*50K/s);
-  assert.match(await page.locator('#home-education-entry').innerText(), /Mentorship’ın tamamı.*3 ay/s);
+  assert.match(await page.locator('#home-education-entry').innerText(), /Mentorship’ın tamamı.*2 ay/s);
   assert.match(await page.locator('#home-trading-conditions').innerText(), /400\.000 USD.*10K.*Breakout.*Propr/s);
   assert.equal(await page.locator('.site-partners-footer [data-partner="propr"]').first().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   await page.screenshot({ path: '.qa-reports/education-simple/home.png', fullPage: true });

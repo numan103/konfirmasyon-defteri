@@ -68,14 +68,14 @@ test('eski hero posteri yerine okunabilir içindekiler ve küçük partner görs
   assert.match(client, /İçindekiler/);
   const simple = fs.readFileSync(new URL('../assets/edu-simple.css', import.meta.url), 'utf8');
   assert.match(simple, /height:150px; object-fit:contain/);
-  assert.doesNotMatch(client, /edu-execution\.jpg/);
+  assert.match(client, /edu-execution\.jpg/, 'requested programme preview uses compact illustrative images');
   assert.doesNotMatch(client, /Fotoğraf temsilidir/);
 
   assert.match(css, /\.eduplans-art img \{[^}]*aspect-ratio: 1122\/1402[^}]*object-fit: contain/);
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=8/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=13/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=14/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');

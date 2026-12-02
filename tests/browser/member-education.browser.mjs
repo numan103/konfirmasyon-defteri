@@ -95,8 +95,13 @@ try {
   assert.equal(await page.locator('#education-free [data-free-course]').count(), 4);
   assert.equal(await page.locator('#education-partners a').last().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   assert.equal(await page.locator('.eduplan button[data-edu-route="breakout100k"]').count(), 0);
-  await page.locator('#education-partners').scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => [...document.querySelectorAll('#eduplans-root img')].every(img => img.complete && img.naturalWidth > 0));
+  // Original review images are intentionally lazy inside a closed disclosure.
+  await page.locator('#education-alumni summary').click();
+  for (const image of await page.locator('#eduplans-root img').all()) {
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(img => img.decode());
+    assert.ok(await image.evaluate(img => img.naturalWidth > 0));
+  }
   await page.evaluate(() => setLang('en'));
   await page.waitForFunction(() => document.querySelector('#tab-eduplans span').textContent === 'Education');
   assert.match(await paid.innerText(), /TRC20/);

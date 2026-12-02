@@ -12,13 +12,13 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'index.html': { 'edu-plans.mjs': 13, 'edu-application.mjs': 6, 'site-partners.mjs': 3, 'site-features.mjs': 5,
-    'education-crm.mjs': 5, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 3 },
-  'assets/edu-application.mjs': { 'edu-checkout.mjs': 5, 'edu-plans-model.mjs': 5 },
-  'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 5, 'edu-curriculum.mjs': 1 },
-  'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 5 },
-  'assets/education-crm.mjs': { 'education-crm-model.mjs': 3, 'edu-plans-model.mjs': 5 },
-  'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 5 },
+  'index.html': { 'edu-plans.mjs': 14, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4 },
+  'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 6 },
+  'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 6, 'edu-curriculum.mjs': 1 },
+  'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 6 },
+  'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 6 },
+  'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 6 },
   'alfa-charts.html': { 'alfa-charts.css': 69, 'alfa-charts.mjs': 135, 'alfa-charts-mobile.css': 16,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {

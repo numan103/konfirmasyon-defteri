@@ -14,8 +14,8 @@ test('new education catalogue has only the two approved offers and calendar cade
     ['mentorship', 100, 25000], ['coaching', 350, 50000],
   ]);
   const coaching = model.EDU_OFFERS[1];
-  assert.deepEqual(coaching.privateSchedule, { perWeek: 2, months: 3 });
-  assert.equal(coaching.privateLessons, null, 'do not invent a fixed lesson total for three calendar months');
+  assert.deepEqual(coaching.privateSchedule, { perWeek: 2, months: 2 });
+  assert.equal(coaching.privateLessons, null, 'do not invent a fixed lesson total for two calendar months');
   assert.equal(model.EDU_PLANS.find(p => p.id === 'personal').usd, 250, 'legacy purchases retain their own contract');
 });
 test('every authenticated new or premium member gets Charts without admin escalation', () => {
@@ -60,12 +60,12 @@ test('new coaching contract survives purchase and approval without a fictional s
   const record = sanitizePurchase({ plan: 'coaching', route: 'cash', consent: true,
     acknowledgePending: true, txid: 'a'.repeat(64) }, { id: 'fixture', email: 'fixture@example.test' });
   assert.equal(record.evidence.expectedAmount, 350);
-  assert.deepEqual(record.privateSchedule, { perWeek: 2, months: 3 });
+  assert.deepEqual(record.privateSchedule, { perWeek: 2, months: 2 });
   const approved = sanitizeAdminRecord({ ...record, contact: record.contact, stage: 'verified',
     confirmPurchase: true, verification: 'Synthetic payment checked', privateUsed: 2 },
   record, { id: 'fixture-owner' });
   assert.equal(approved.privateAllowance, null);
-  assert.deepEqual(allowance(approved).schedule, { perWeek: 2, months: 3 });
+  assert.deepEqual(allowance(approved).schedule, { perWeek: 2, months: 2 });
 });
 test('Propr needs a coded purchase, whereas Breakout retains its first-purchase requirement', () => {
   const user = { id: 'fixture', email: 'fixture@example.test' };
