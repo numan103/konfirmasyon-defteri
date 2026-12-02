@@ -139,6 +139,13 @@ test('reopening takes only a sale identifier; browser documents cannot replace s
     assert.equal(payload.p_sale_id,'sale-fixture'); assert.equal(payload.p_data,undefined);
   },async()=>({ok:true,json:async()=>({revision:'new',versionId:14,backedUp:true,cash:700})}));
 });
+test('missing reopen RPC is reported explicitly without fallback writes', async () => {
+  await withServer(async calls=>{
+    const res=response();await portfolio(req({action:'reopen_position',saleId:'sale-test'}),res);
+    assert.equal(res.code,503);assert.equal(res.body.error,'portfolio_reopen_unavailable');
+    assert.equal(calls.length,1);assert.match(calls[0].url,/rpc\/portfolio_reopen$/);
+  },async()=>({ok:false,json:async()=>({code:'PGRST202',message:'missing function'})}));
+});
 test('stop regions are bounded informational text, not executable sell orders', () => {
   const data=document(); data.positions[0].stopRegion='1840–1846';
   assert.equal(validatePortfolio(data),true);
@@ -153,6 +160,7 @@ test('reopen failure never removes local sales or claims success', async () => {
   const data=document(); data.sells=[{id:'sale-fixture'}]; let blocked=0;
   const ctx=vm.createContext({ap2Data:data,ap2CanEdit:()=>true,confirm:()=>true,
     ap2PreserveRecovery:()=>true,ap2Restoring:false,ap2Revision:'rev',ap2Status(){},
+    AbortController,setTimeout,clearTimeout,ap2ReopenNotice(){},
     siteFetch:async()=>({ok:false,json:async()=>({})}),ap2BlockSync:()=>{blocked++;},
     ap2SafetyControls(){},renderAlfaPortfoy2(){},stratToast:()=>{throw Error('false success');}});
   vm.runInContext(html.slice(html.indexOf('async function ap2ReopenSale('),html.indexOf('function ap2OpenSell(')),ctx);

@@ -9,6 +9,7 @@ let data={v:2,positions:[{id:'p-test',symbol:'FIXTURE',type:'custom',side:'LONG'
   sells:[{id:'sale-test',posId:'closed-test',symbol:'ETH',type:'kripto',qty:0.1,cost:1700,price:1900,profit:-20}],
   ideas:[],history:[{d:'2026-11-01',v:1000}],cash:680,startBalance:1000};
 let revision='2026-11-16T01:00:00Z';
+let reopenMode='ok';
 const calls=[],errors=[];
 page.on('pageerror',e=>errors.push(e.message));
 page.on('dialog',d=>d.accept());
@@ -19,6 +20,8 @@ await page.route('**/api/**',async route=>{
     const body=req.postDataJSON(); calls.push(body);
     if(body.action==='reopen_position') {
       assert.equal(body.saleId,'sale-test'); assert.equal(body.data,undefined);
+      if(reopenMode==='stall') return;
+      if(reopenMode==='reject') return route.fulfill({status:422,json:{error:'portfolio_safety_blocked',reason:'portfolio_reopen_side_ambiguous'}});
       data={...data,positions:[...data.positions,{id:'closed-test',symbol:'ETH',type:'kripto',side:'SHORT',qty:0.1,cost:1700,price:1900}],sells:[],cash:530};
     } else data=body.data;
     revision=new Date(Date.parse(revision)+1000).toISOString();
@@ -51,6 +54,22 @@ try {
     assert.ok((await page.locator('[data-ap2reopen]').boundingBox()).height>=44);
     if (width===390) assert.ok(await page.locator('#ap2-f-stop-region').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16),'phone stop input must not trigger focus zoom');
   }
+  await page.clock.install();
+  reopenMode='stall';
+  await page.locator('[data-ap2reopen="sale-test"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-ap2reopen="sale-test"]').disabled);
+  assert.match(await page.locator('.ap2-reopen-status').innerText(),/kontrol ediliyor/);
+  await page.clock.runFor(26000);
+  await page.waitForFunction(()=>ap2SyncBlocked&&!ap2Restoring);
+  assert.match(await page.locator('.ap2-reopen-status').innerText(),/25 saniyede doğrulanamadı/);
+  assert.equal(data.sells.length,1,'timeout cannot delete a sale locally or trigger another write');
+  await page.evaluate(()=>{ap2SyncBlocked=false;ap2CloudReady=true;ap2LocalPreview=false;renderAlfaPortfoy2();});
+  reopenMode='reject';
+  await page.locator('[data-ap2reopen="sale-test"]').click();
+  await page.waitForFunction(()=>ap2SyncBlocked&&!ap2Restoring);
+  assert.match(await page.locator('.ap2-reopen-status').innerText(),/yönü ve K\/Z bilgisi doğrulanamadı/);
+  await page.evaluate(()=>{ap2SyncBlocked=false;ap2CloudReady=true;ap2LocalPreview=false;renderAlfaPortfoy2();});
+  reopenMode='ok';
   await page.locator('[data-ap2reopen="sale-test"]').click();
   await page.waitForFunction(()=>ap2Data.sells.length===0&&ap2CloudReady&&!ap2Restoring);
   assert.equal(await page.locator('[data-ap2id="closed-test"]').count(),1);

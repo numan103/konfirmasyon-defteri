@@ -20701,7 +20701,7 @@ function ap2BlockSync(message) {
   ap2Status(message + ' Yerel kopya korundu; yeni düzenlemeler durduruldu.');
   ap2SafetyControls();
 }
-async function ap2ReloadServerSafely() {
+async function ap2ReloadServerSafely(signal) {
   if (ap2PendingWrites || ap2Restoring) return;
   if (ap2Dirty && !confirm('Kaydedilmemiş yerel değişiklikler var. Önce JSON yedeğini indirmen önerilir. Yerel kurtarma kopyasını koruyup sunucudaki sürümü yüklemek istiyor musun?')) return;
   if (ap2HasActivity(ap2Data) && !ap2PreserveRecovery(ap2Data)) {
@@ -20709,7 +20709,7 @@ async function ap2ReloadServerSafely() {
   }
   ap2SyncBlocked = false; ap2Dirty = false; ap2LocalPreview = false; ap2CloudReady = false;
   ap2RecoveryCandidate = null; ap2CloudData = null;
-  await ap2Hydrate(); renderAlfaPortfoy2();
+  await ap2Hydrate(signal); renderAlfaPortfoy2();
 }
 function ap2SafetyControls() {
   const page = document.getElementById('page-portfoy');
@@ -20826,7 +20826,7 @@ function ap2Status(text) {
   var title = document.querySelector('#page-portfoy .ap2-hd-title');
   if (title) title.textContent = siteIsAdmin() ? '💼 Portföy Yönetimi' : '💼 Paylaşılan Portföy';
 }
-async function ap2Hydrate() {
+async function ap2Hydrate(signal) {
   if (ap2SyncBlocked || ap2PendingWrites || ap2Dirty) return;
   if (ap2Hydrating) return;
   ap2Hydrating = true;
@@ -20835,7 +20835,8 @@ async function ap2Hydrate() {
   var saveSeqAtStart = ap2SaveSeq;
   ap2PreserveRecovery(local);
   try {
-    var d = await ap2FetchCloud(true);
+    var d = await ap2FetchCloud(true, signal);
+    if (signal && signal.aborted) throw new Error('Portföy isteğinin süresi doldu.');
     if (!d || !Array.isArray((d.data || d).positions)) throw new Error('Portföy kaydı bulunamadı.');
     // Yükleme sürerken yeni kayıt yapıldıysa ya da yerel kopya sunucudakinden
     // yeniyse, eski sunucu görünümü yerel portföyün üstüne yazılmaz.
@@ -21152,11 +21153,11 @@ function ap2SyncCloud(options) {
   ap2WriteQueue = job.catch(function() {});
   return job;
 }
-async function ap2FetchCloud(force) {
+async function ap2FetchCloud(force, signal) {
   if (ap2CloudData && !force) return ap2CloudData;
   if (ap2CloudLoading) return ap2CloudLoading;
   ap2CloudLoading = (async function() {
-    var r = await siteFetch('/api/edu-shared?kind=portfolio', { cache: 'no-store' });
+    var r = await siteFetch('/api/edu-shared?kind=portfolio', { cache: 'no-store', signal: signal });
     if (!r.ok) throw new Error(r.status === 401 ? 'Oturum doğrulanamadı. Hesabına yeniden giriş yapman gerekiyor; yerel veriler korunuyor.' : 'Sunucu bağlantısı başarısız (' + r.status + ').');
     var result = await r.json();
     ap2Revision = result.revision; ap2CloudData = result.data;
@@ -21897,23 +21898,68 @@ function ap2Delete(id) {
   ap2Save({ action: 'delete_position' });
   renderAlfaPortfoy2();
 }
+function ap2ReopenNotice(id, text, busy) {
+  var button = Array.from(document.querySelectorAll('[data-ap2reopen]')).find(function(el) { return el.getAttribute('data-ap2reopen') === id; });
+  if (!button) { ap2Status(text); return; }
+  button.disabled = busy;
+  button.textContent = busy ? 'Geri açılıyor…' : 'Pozisyonu geri aç';
+  var row = button.closest('.ap2-trade-row');
+  var notice = row.querySelector('.ap2-reopen-status');
+  if (!notice) {
+    notice = document.createElement('p'); notice.className = 'ap2-reopen-status';
+    notice.setAttribute('role', 'status'); notice.style.flexBasis = '100%';
+    row.appendChild(notice);
+  }
+  notice.textContent = text;
+}
 async function ap2ReopenSale(id) {
   if (!ap2CanEdit()) return;
   const sale = (ap2Data.sells || []).find(s => s.id === id);
   if (!sale || !confirm('Bu kapanış kaydı kaldırılıp satılan miktar eski maliyetiyle yeniden açılacak. Nakit ve gerçekleşen K/Z yeniden hesaplanır. Eski kayıtlarda yön K/Z üzerinden doğrulanır; kayıtlı kaldıraç yoksa 1x kullanılır. Devam edilsin mi?')) return;
   if (!ap2PreserveRecovery(ap2Data)) { ap2Status('Önce JSON yedeğini indir. Yerel yedek alınamadı.'); return; }
   ap2Restoring = true;
+  ap2ReopenNotice(id, 'Sunucudaki kapanış kaydı kontrol ediliyor; lütfen tekrar onaylama.', true);
+  const controller = new AbortController();
+  var timer;
+  var failureText = '';
   try {
-    const r = await siteFetch('/api/edu-shared?kind=portfolio', { method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({ action:'reopen_position', saleId:id, revision:ap2Revision }) });
-    const result = await r.json();
-    if (!r.ok || !result.backedUp || !result.versionId) throw new Error('Pozisyon geri açılamadı; mevcut kayıt korundu. Veritabanı desteğini ve kayıt bilgilerini kontrol et.');
-    ap2Restoring = false; ap2Dirty = false;
-    await ap2ReloadServerSafely();
-    if (!ap2CloudReady || ap2SyncBlocked) return;
+    await Promise.race([(async function() {
+      const r = await siteFetch('/api/edu-shared?kind=portfolio', { method:'POST', headers:{'Content-Type':'application/json'},
+        signal:controller.signal, body:JSON.stringify({ action:'reopen_position', saleId:id, revision:ap2Revision }) });
+      const result = await r.json();
+      if (controller.signal.aborted) return;
+      if (!r.ok) {
+        const reasons = {
+          portfolio_conflict: 'Portföy başka yerde değişmiş. Sunucudaki sürümü yükleyip kaydı kontrol et.',
+          unauthorized: 'Oturum doğrulanamadı. Yeniden giriş yapıp sunucudaki kaydı kontrol et.',
+          portfolio_reopen_unavailable: 'Geri açma SQL işlevi sunucuda bulunamadı. SQL kurulumu kontrol edilmeli.',
+          portfolio_reopen_side_ambiguous: 'Eski kapanış kaydının yönü ve K/Z bilgisi doğrulanamadı; elle inceleme gerekiyor.',
+          portfolio_reopen_position_conflict: 'Aynı kimlikte farklı bir pozisyon var; otomatik birleştirme yapılmadı.',
+          portfolio_sale_missing: 'Bu kapanış kaydı artık yok. Sunucudaki sürümü yükleyip pozisyonu kontrol et.',
+        };
+        throw new Error(reasons[result.reason] || reasons[result.error] || 'Sunucu geri açmayı onaylamadı (HTTP ' + r.status + '). Supabase bağlantısı ve SQL kurulumu kontrol edilmeli.');
+      }
+      if (!result.backedUp || !result.versionId || !result.revision) throw new Error('Yedekli sunucu kaydı doğrulanamadı; tekrar onaylamadan önce sunucudaki sürümü yükle.');
+      ap2ReopenNotice(id, 'Sunucu kaydı onayladı; güncel portföy yükleniyor…', true);
+      ap2Restoring = false; ap2Dirty = false;
+      await ap2ReloadServerSafely(controller.signal);
+    })(), new Promise(function(resolve, reject) {
+      timer = setTimeout(function() {
+        controller.abort();
+        reject(new Error('İşlem sonucu 25 saniyede doğrulanamadı. Tekrar onaylamadan önce Sunucudaki sürümü yükle ile kaydı kontrol et.'));
+      }, 25000);
+    })]);
+    if (controller.signal.aborted) return;
+    if (!ap2CloudReady || ap2SyncBlocked) throw new Error('Sunucu kaydı onayladı ancak güncel portföy yüklenemedi. İşlemi tekrar onaylamadan önce Sunucudaki sürümü yükle ile kontrol et.');
     stratToast('Pozisyon yeniden açıldı; kapanış kaydı kaldırıldı.');
-  } catch (e) { ap2BlockSync(e.message); }
-  finally { ap2Restoring = false; ap2SafetyControls(); }
+  } catch (e) {
+    failureText = e.message;
+    controller.abort();
+    ap2BlockSync(failureText);
+  } finally {
+    clearTimeout(timer); ap2Restoring = false; ap2SafetyControls();
+    if (failureText) ap2ReopenNotice(id, failureText, false);
+  }
 }
 function ap2OpenSell(id) {
   const pos = ap2Data.positions.find(x => x.id === id);
