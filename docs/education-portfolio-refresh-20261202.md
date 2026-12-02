@@ -74,7 +74,13 @@ No real login, payment, Telegram send, or production mutation was used.
   position conflict, anonymous denial, and unchanged normal-save deletion protection.
   PGlite is installed outside the repository; run with `ALFA_PGLITE` pointing to
   its `dist/index.js`.
-- Full local nightly: running with `-MaxAttempts 1`; result will be recorded separately.
+- Full local nightly: **48/50 PASS, 2 FAIL, retried=0**, using `-MaxAttempts 1`.
+  Report: `.qa-reports/all-20261202-142158`. All 37 desktop suites passed.
+  The same two previously documented phone failures remain:
+  `alfa-mobile-controls-fixes` (a target is below 44px) and
+  `alfa-drawing-experience` (missing `undo` edit action). Neither chart-drawing
+  behavior was changed in this work. These failures are not waived; the
+  global gate remains **BLOCKED / NO-GO**.
 - `git diff --check`: PASS (Windows LF/CRLF warnings only).
 
 ## Deployment prerequisite / handoff
