@@ -121,6 +121,8 @@ try {
     assert.equal(await page.locator('#drawing-tools button').count(), 8);
     assert.equal(await debug(() => window.__alfaDebug.history.length), 1000);
     assert.match(await page.locator('#drawing-status').textContent(), /Misafir/);
+    assert.equal(await page.locator('#drawing-rail-favorites button:disabled').count(), 0,
+      'favorites become usable as soon as the initial market is ready');
   });
   await test('Desktop group button mirrors the armed tool and flyout favorite state', async () => {
     const group = '#drawing-tools [data-group="lines"]';
@@ -141,6 +143,33 @@ try {
     await page.keyboard.press('Escape');
     await page.click('#drawing-tools [data-tool="cursor"]');
   });
+  await test('Favorite tools are one-click buttons inside the left rail', async () => {
+    const rail = await debug(() => {
+      const list = document.getElementById('drawing-tools');
+      const favorites = document.getElementById('drawing-rail-favorites');
+      const actions = document.querySelector('.rail-actions');
+      return {
+        exists: !!favorites,
+        afterTools: !!favorites && list.compareDocumentPosition(favorites) & Node.DOCUMENT_POSITION_FOLLOWING,
+        beforeActions: !!favorites && favorites.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING,
+        tools: [...(favorites?.querySelectorAll('[data-tool]') || [])].map(b => b.dataset.tool),
+        pressed: [...(favorites?.querySelectorAll('[data-tool]') || [])].map(b => b.getAttribute('aria-pressed')),
+      };
+    });
+    assert.equal(rail.exists, true);
+    assert.ok(rail.afterTools, 'favorites sit directly under the tool groups');
+    assert.ok(rail.beforeActions, 'favorites sit above magnet/visibility actions');
+    assert.deepEqual(rail.tools, await debug(() => window.__alfaDebug.drawings.favs), 'buttons follow the persisted global favorite order');
+    const groups = await page.locator('#drawing-tools').boundingBox();
+    const favorites = await page.locator('#drawing-rail-favorites').boundingBox();
+    assert.ok(groups.height > groups.width, 'desktop tools form a vertical rail');
+    assert.ok(favorites.y >= groups.y + groups.height, 'favorite buttons sit below the groups');
+    await page.click('#drawing-rail-favorites [data-tool="horizontal"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'horizontal');
+    assert.equal(await page.getAttribute('#drawing-rail-favorites [data-tool="horizontal"]', 'aria-pressed'), 'true');
+    await page.click('#drawing-tools [data-tool="cursor"]');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'cursor');
+  });
   let horizontal, trend, fib, long;
   await test('Horizontal Line draws and moves with a real pointer drag', async () => {
     horizontal = await create('horizontal', [[.3, .52]]);
@@ -156,6 +185,35 @@ try {
     await handleDrag(trend.id, 'p1', 45, 25);
     const after = await lastDrawing();
     assert.deepEqual(after.points[0], trend.points[0]); assert.notDeepEqual(after.points[1], trend.points[1]);
+  });
+  await test('Magnet snaps near OHLC but leaves distant anchors free', async () => {
+    const result = await debug(() => {
+      const e = window.__alfaDebug.drawings;
+      const original = e.magnet;
+      e.setMagnet(true);
+      const bar = e.getBars().at(-20);
+      const y = e.project({ time: bar.time, price: bar.close }).y;
+      const nearPrice = e.series.coordinateToPrice(y + 3);
+      const farPrice = e.series.coordinateToPrice(y + 80);
+      // Keep the real chart projection but use one fixed OHLC candidate, so
+      // a live candle's wick cannot accidentally coincide with the far probe.
+      const getBars = e.getBars;
+      try {
+        e.getBars = () => [{ ...bar, open: bar.close, high: bar.close, low: bar.close }];
+        const near = e.snapPoint({ time: bar.time, price: nearPrice });
+        const far = e.snapPoint({ time: bar.time, price: farPrice });
+        return { bar: { time: bar.time, close: bar.close }, near, far, farInput: farPrice };
+      } finally { e.getBars = getBars; e.setMagnet(original); }
+    });
+    assert.equal(result.near.time, result.bar.time);
+    assert.equal(result.near.price, result.bar.close, 'OHLC near the pointer must still snap');
+    assert.equal(result.far.price, result.farInput, 'a distant magnet candidate must not yank the anchor');
+    assert.equal(result.far.time, result.bar.time);
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), true);
+    assert.equal(await page.getAttribute('#magnet-toggle', 'aria-pressed'), 'true');
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
   });
   await test('Fibonacci 0.382 renders the mathematically correct price', async () => {
     fib = await create('fibonacci', [[.22, .72], [.7, .23]]);

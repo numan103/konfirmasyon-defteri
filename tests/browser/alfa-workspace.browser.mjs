@@ -431,9 +431,14 @@ try {
         m.state.layout = 1;
       });
       await page.click('#multi-toggle');
+      await page.waitForSelector('#multi-layout-menu', { state: 'visible' });
+      assert.equal(await state(() => window.__alfaDebug.multiState.open), false,
+        'layout picker must not split before the user chooses');
+      await page.click('#multi-layout-menu [data-layout="2"]');
       await page.waitForFunction(() => document.body.classList.contains('multi-open') && !document.getElementById('multi-chart').hidden);
       assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
       assert.equal(await state(() => window.__alfaDebug.multiState.open), true);
+      assert.equal(await state(() => window.__alfaDebug.multiState.layout), 2);
       await page.click('#view-menu > summary'); await page.click('[data-layout="2"]'); await page.keyboard.press('Escape');
       assert.equal(await state(() => document.getElementById('multi-grid').dataset.layout), '2');
       assert.equal(await page.locator('#multi-grid .multi-cell').count(), 2);

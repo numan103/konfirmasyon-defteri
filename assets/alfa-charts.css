@@ -160,6 +160,11 @@ h1 span{display:block;font-size:8px;letter-spacing:2.6px;color:#99a7c2;margin-to
 #drawing-tools>button[aria-pressed=true],.rail-actions>button[aria-pressed=true]{color:#a6c0ff;background:#263653}
 #drawing-tools>button:hover,.rail-actions>button:hover{background:#263148}
 .tool-group::after{content:"";position:absolute;right:3px;bottom:5px;border:3px solid transparent;border-right-color:#58657e;transform:rotate(-45deg)}
+.rail-favorites{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:7px;margin-top:7px;gap:3px}
+.rail-favorites[hidden]{display:none}
+.rail-favorites>button{width:38px;height:36px;border:0;background:transparent;padding:8px;position:relative;display:flex;align-items:center;justify-content:center;color:#9aa8be}
+.rail-favorites>button[aria-pressed=true]{color:#a6c0ff;background:#263653}
+.rail-favorites>button:hover{background:#263148}
 .rail-actions{display:flex;flex-direction:column;border-top:1px solid var(--line);padding-top:7px;margin-top:7px;gap:3px}
 .session-boxes-side{border-top:1px solid var(--line);margin-top:7px;padding-top:6px}
 .session-boxes-side>summary{width:38px;padding:8px;color:#9aa8be}
@@ -191,6 +196,10 @@ h1 span{display:block;font-size:8px;letter-spacing:2.6px;color:#99a7c2;margin-to
 .chart-tab-x{margin-left:3px;color:#7184a4;font-size:13px;line-height:1;padding:0 2px}
 .chart-tab-x:hover{color:#ff8f9c}
 .chart-tab-add{flex:none;padding:5px 8px;border:1px dashed #34415a;border-radius:6px;background:transparent;color:#8fa2c0;font-size:10px;cursor:pointer}
+.multi-picker{position:relative;display:flex;align-items:center}
+.multi-layout-popover{width:min(360px,calc(100vw - 24px));padding:10px}
+.multi-layout-hint{margin:0 6px 6px;color:#8b9bb4;font-size:10px;line-height:1.55}
+.multi-layout-popover .layout-buttons{grid-template-columns:repeat(5,minmax(0,1fr));padding:2px 0 0}
 body.multi-open .drawing-space,body.multi-open #chart-panel-single{display:none}
 /* Embedded panes show only the chart itself. */
 body.embed-chart .toolbar,body.embed-chart .drawing-space,body.embed-chart #watchlist,body.embed-chart #chart-tabs,body.embed-chart #multi-chart,body.embed-chart #replay-bar{display:none!important}
@@ -675,7 +684,7 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
   body.tools-open .drawing-space{height:58px;padding:6px 8px;transform:none;overflow-x:auto;overflow-y:hidden;border-top:1px solid var(--line);border-radius:12px 12px 0 0;background:#151a24f2;box-shadow:0 -8px 28px #0007}
   #drawing-tools{flex-direction:row;gap:4px;overflow-x:auto;scrollbar-width:none}
   #drawing-tools>button{width:40px;height:40px;flex:none;padding:9px}
-  .rail-actions,.session-boxes-side{display:none}
+  .rail-actions,.rail-favorites,.session-boxes-side{display:none}
   .chart-panel{grid-template-rows:auto minmax(0,1fr) 30px;height:100%;min-height:0}
   .legend{padding:5px 8px 3px;min-height:34px}
   .market-legend{gap:6px}
@@ -1151,7 +1160,7 @@ body.chart-first footer>span,body.chart-first footer>a,body.chart-first .chart-n
 body.chart-first .chart-navigation{position:absolute;right:12px;top:12px;z-index:12;height:auto;min-height:0;gap:4px;padding:4px;border:1px solid #344158;border-radius:12px;background:#141c2acc;backdrop-filter:blur(8px)}
 body.chart-first .chart-navigation .range-presets{display:flex;gap:3px}
 body.chart-first .chart-navigation button{min-width:32px;padding:5px 7px;border-radius:7px}
-body.chart-first .drawing-space{position:absolute;left:0;top:0;bottom:auto;z-index:20;width:max-content;max-width:calc(100% - 280px);height:auto;min-height:0;padding:6px;border:1px solid #344158;border-radius:14px;background:#151b26f0;backdrop-filter:blur(10px);display:flex;align-items:center;gap:4px;overflow:visible;box-shadow:0 8px 28px #0008}
+body.chart-first .drawing-space{position:absolute;left:0;top:0;bottom:auto;z-index:20;width:46px;max-width:100%;max-height:100%;height:auto;min-height:0;padding:6px;border:1px solid #344158;border-radius:14px;background:#151b26f0;backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;gap:4px;overflow:auto;box-shadow:0 8px 28px #0008}
 body.chart-first .drawing-space.toolbar-dragging{opacity:.9;box-shadow:0 18px 44px #000b}
 body.chart-first .drawing-space[hidden]{display:none}
 body.chart-first #timeframes{gap:0;padding:0 2px}
@@ -1159,11 +1168,11 @@ body.chart-first #timeframes button{padding:5px 3px;min-width:25px}
 body.chart-first .drawing-rail-grip{display:flex;align-items:center;justify-content:center;width:28px;height:32px;flex:none;padding:6px;border:0;border-right:1px solid #2c3a52;background:transparent;color:#8fa1bd;cursor:grab;touch-action:none}
 body.chart-first .drawing-rail-grip:active{cursor:grabbing}
 body.chart-first .drawing-rail-grip .ui-icon{width:15px;height:15px}
-body.chart-first #drawing-tools{flex-direction:row;gap:2px;overflow:visible}
+body.chart-first #drawing-tools{flex-direction:column;gap:2px;overflow:visible}
 body.chart-first .drawing-all-tools{width:32px;height:32px;padding:6px;border-right:1px solid #2c3a52;flex:none}
 body.chart-first #drawing-tools>button{width:32px;height:32px;padding:6px}
-body.chart-first .rail-actions{flex-direction:row;border:0;padding:0;margin:0;gap:2px}
-body.chart-first .rail-actions>button{width:32px;height:32px;padding:6px}
+body.chart-first .rail-actions,body.chart-first .rail-favorites{flex-direction:column;border:0;border-top:1px solid #2c3a52;padding:4px 0 0;margin:0;gap:2px}
+body.chart-first .rail-actions>button,body.chart-first .rail-favorites>button{width:32px;height:32px;padding:6px}
 body.chart-first .session-boxes-side{display:none}
 body.chart-first #study-legend{max-height:min(22vh,150px);width:min(100%,520px)}
 body.chart-first .selection-toolbar{z-index:13}

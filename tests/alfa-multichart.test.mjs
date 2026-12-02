@@ -6,6 +6,7 @@ globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (
 globalThis.sessionStorage = { getItem: () => null };
 globalThis.location = { search: '', origin: 'https://alfa.test' };
 globalThis.document = {
+  addEventListener() {},
   getElementById: () => null, querySelector: () => null, querySelectorAll: () => [],
   body: { classList: { toggle() {} } }
 };

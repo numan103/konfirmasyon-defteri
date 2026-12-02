@@ -34,6 +34,7 @@ $webSuites = @(
   'alfa-object-tree-ux',
   'alfa-multichart',
   'alfa-multichart-layouts',
+  'alfa-session-appearance',
   'alfa-indicator-pane',
   'alfa-desk-pane-density',
   'alfa-desktop-streamline',

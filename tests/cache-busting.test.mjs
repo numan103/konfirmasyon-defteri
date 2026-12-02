@@ -12,17 +12,18 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'alfa-charts.html': { 'alfa-charts.css': 88, 'alfa-charts.mjs': 131 },
+  'alfa-charts.html': { 'alfa-charts.css': 90, 'alfa-charts.mjs': 132 },
   'assets/alfa-charts.mjs': {
     'alfa-right-panel.mjs': 5,
     'alfa-charts-data.mjs': 15,
-    'alfa-drawings.mjs': 26,
-    'alfa-watchlist.mjs': 19,
+    'alfa-drawings.mjs': 27,
+    'alfa-watchlist.mjs': 20,
+    'alfa-session-boxes.mjs': 7,
     'alfa-chart-studies.mjs': 16,
     'alfa-mtf.mjs': 5,
     'alfa-replay-data.mjs': 4,
     'alfa-public-studies.mjs': 11,
-    'alfa-multichart.mjs': 10,
+    'alfa-multichart.mjs': 11,
     'alfa-paper.mjs': 9,
     'alfa-research.mjs': 6,
     'alfa-research-model.mjs': 4
@@ -53,6 +54,9 @@ const expected = {
 };
 
 const stale = [
+  'alfa-charts.mjs?v=131', 'alfa-charts.css?v=88', 'alfa-charts.css?v=89',
+  'alfa-drawings.mjs?v=26', 'alfa-watchlist.mjs?v=19', 'alfa-multichart.mjs?v=10',
+  'alfa-session-boxes.mjs?v=6',
   'alfa-charts.mjs?v=130', 'alfa-charts.mjs?v=129', 'alfa-charts.mjs?v=128', 'alfa-charts.mjs?v=127', 'alfa-charts.mjs?v=126', 'alfa-charts.mjs?v=125', 'alfa-charts.mjs?v=124', 'alfa-charts.mjs?v=123', 'alfa-charts.mjs?v=122', 'alfa-charts.mjs?v=121', 'alfa-charts.mjs?v=120', 'alfa-charts.mjs?v=119', 'alfa-charts.mjs?v=118', 'alfa-charts.mjs?v=117', 'alfa-charts.mjs?v=116', 'alfa-charts.mjs?v=115', 'alfa-charts.mjs?v=114', 'alfa-charts.mjs?v=113', 'alfa-charts.mjs?v=112', 'alfa-charts.mjs?v=111',
   'alfa-charts.css?v=87', 'alfa-charts.css?v=86', 'alfa-charts.css?v=85', 'alfa-charts.css?v=84', 'alfa-charts.css?v=83', 'alfa-charts.css?v=82', 'alfa-charts.css?v=81', 'alfa-charts.css?v=80', 'alfa-charts.css?v=79', 'alfa-charts.css?v=78', 'alfa-charts.css?v=77', 'alfa-charts.css?v=76', 'alfa-charts.css?v=75', 'alfa-charts.css?v=74', 'alfa-charts.css?v=73', 'alfa-charts.css?v=72', 'alfa-charts.css?v=71', 'alfa-charts.css?v=70', 'alfa-charts.css?v=69', 'alfa-charts.css?v=68',
   'alfa-charts-data.mjs?v=14', 'alfa-charts-data.mjs?v=13', 'alfa-charts-data.mjs?v=12',

@@ -5,6 +5,9 @@ import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
+// Magnet mode should feel like a snap, not a teleport: only OHLC values within
+// this many screen pixels of the pointer are accepted.
+const MAGNET_TOLERANCE_PX = 12;
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
 export const TOOL_GROUPS = [
@@ -120,10 +123,17 @@ export class DrawingEngine {
       if (dt < bestDt) { bestDt = dt; best = b; }
     }
     if (!best) return point;
+    const y = this.series.priceToCoordinate(point.price);
+    if (y == null) return point;
     const ohlc = [best.open, best.high, best.low, best.close];
     let price = point.price, bestDp = Infinity;
-    for (const v of ohlc) { const dp = Math.abs(v - point.price); if (dp < bestDp) { bestDp = dp; price = v; } }
-    return { time: best.time, price };
+    for (const v of ohlc) {
+      const candidateY = this.series.priceToCoordinate(v);
+      if (candidateY == null) continue;
+      const dp = Math.abs(candidateY - y);
+      if (dp < bestDp) { bestDp = dp; price = v; }
+    }
+    return bestDp <= MAGNET_TOLERANCE_PX ? { time: best.time, price } : point;
   }
   unproject(e, clamp = false) {
     if (!this.getBars().length || (!clamp && !this.inPlot(e))) return null;
@@ -200,7 +210,7 @@ export class DrawingEngine {
     }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
-  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
+  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
@@ -227,6 +237,13 @@ export class DrawingEngine {
       this.toolbar.append(groupButton);
     }
     this.toolbar.append(make('ruler', false), make('delete', false));
+    // TradingView-like rail: the same global favorites list, but as one-click
+    // buttons stacked under the groups instead of a separate overlay strip.
+    const favorites = $('drawing-rail-favorites');
+    if (favorites) {
+      favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      favorites.hidden = this.favs.length === 0;
+    }
   }
   placeToolMenu(menu, anchor) {
     (document.fullscreenElement || document.body).append(menu);

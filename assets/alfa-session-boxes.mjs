@@ -34,11 +34,20 @@ export class SessionBoxesManager {
     };
     this.tick();
   }
-  defaultConfig() { return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {} }; }
+  defaultConfig() {
+    return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {},
+      labels: true, radius: 0, colors: Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id, d.color])) };
+  }
   loadConfig() {
     try {
       const raw = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
-      if (raw && typeof raw === 'object') return { ...this.defaultConfig(), ...raw, enabled: { ...this.defaultConfig().enabled, ...(raw.enabled || {}) }, utc: { ...(raw.utc || {}) } };
+      if (raw && typeof raw === 'object') {
+        const defaults = this.defaultConfig();
+        const colors = Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id,
+          /^#[0-9a-f]{6}$/i.test(raw.colors?.[d.id]) ? raw.colors[d.id] : d.color]));
+        return { ...defaults, ...raw, enabled: { ...defaults.enabled, ...(raw.enabled || {}) }, utc: { ...(raw.utc || {}) },
+          labels: raw.labels !== false, radius: Math.max(0, Math.min(30, Number(raw.radius) || 0)), colors };
+      }
     } catch {}
     return this.defaultConfig();
   }
@@ -68,7 +77,7 @@ export class SessionBoxesManager {
       b.title = `${def.name} · ${win.start}–${win.end} UTC${win.pinned ? ' (sabit)' : ''} · tıkla: ekle/kaldır`;
       b.setAttribute('aria-label', `${def.name} seans kutuları`);
       b.setAttribute('aria-pressed', String(this.enabled && this.config.enabled[def.id] !== false));
-      b.style.color = this.config.enabled[def.id] !== false ? def.color : '';
+      b.style.color = this.config.enabled[def.id] !== false ? this.config.colors[def.id] : '';
       b.addEventListener('click', () => this.toggle(def.id));
       wrap.append(b);
     }
@@ -84,11 +93,14 @@ export class SessionBoxesManager {
         <label style="display:flex;align-items:center;gap:4px;">Başlangıç <input type="time" data-sb-start="${def.id}" value="${win.start}" style="padding:5px;border-radius:6px;border:1px solid #30394b;background:#0b1018;color:#d7e0ee;"></label>
         <label style="display:flex;align-items:center;gap:4px;">Bitiş <input type="time" data-sb-end="${def.id}" value="${win.end}" style="padding:5px;border-radius:6px;border:1px solid #30394b;background:#0b1018;color:#d7e0ee;"></label>
         <small style="color:#8e9eb6">${win.pinned ? 'UTC sabit' : 'borsa saati → UTC'}</small>
+        <label>Renk <input type="color" data-sb-color="${def.id}" value="${this.config.colors[def.id]}"></label>
       </div>`;
     }).join('');
     box.innerHTML = `<h3 style="margin:0 0 8px;">Seans Saatleri · UTC</h3>
       <div style="color:#8e9eb6;font-size:12px;margin-bottom:10px;">Saatler UTC'ye göre ayarlanır. Değiştirmediğin seanslar borsa yerel saatini izlemeye devam eder (yaz saati dahil). Gece yarısını aşan aralık desteklenir (ör. 22:00–02:00).</div>
       ${rows}
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0;"><input id="sb-labels" type="checkbox" ${this.config.labels ? 'checked' : ''}>Seans isimlerini göster</label>
+      <label style="display:flex;align-items:center;gap:8px;margin:12px 0;">Köşe yuvarlaklığı <input id="sb-radius" type="number" min="0" max="30" value="${this.config.radius}" style="width:70px;"> px</label>
       <label style="display:flex;align-items:center;gap:8px;margin:12px 0;">Gösterilecek gün sayısı <input id="sb-days" type="number" min="1" max="30" value="${this.config.days}" style="width:70px;padding:5px;border-radius:6px;border:1px solid #30394b;background:#0b1018;color:#d7e0ee;"></label>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
         <button id="sb-reset" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Varsayılana dön</button>
@@ -97,7 +109,9 @@ export class SessionBoxesManager {
       </div>`;
     box.querySelector('#sb-close').addEventListener('click', close);
     box.querySelector('#sb-reset').addEventListener('click', () => {
-      this.config.utc = {}; this.saveConfig(); this.buildUI(); this.render(); close();
+      const defaults = this.defaultConfig();
+      Object.assign(this.config, { utc: {}, labels: defaults.labels, radius: defaults.radius, colors: defaults.colors });
+      this.saveConfig(); this.buildUI(); this.render(); close();
     });
     box.querySelector('#sb-apply').addEventListener('click', () => {
       const utc = { ...this.config.utc };
@@ -110,6 +124,9 @@ export class SessionBoxesManager {
       }
       const days = Number(box.querySelector('#sb-days').value);
       this.config.utc = utc;
+      this.config.labels = box.querySelector('#sb-labels').checked;
+      this.config.radius = Math.max(0, Math.min(30, Number(box.querySelector('#sb-radius').value) || 0));
+      for (const def of SESSION_BOX_DEFS) this.config.colors[def.id] = box.querySelector(`[data-sb-color="${def.id}"]`).value;
       if (Number.isFinite(days)) this.config.days = Math.max(1, Math.min(30, Math.floor(days)));
       this.saveConfig(); this.buildUI(); this.render(); close();
     });
@@ -141,11 +158,13 @@ export class SessionBoxesManager {
         if (right - left < 1) continue;
         const top = Math.min(yHigh, yLow), h = Math.max(1, Math.abs(yLow - yHigh));
         const rect = document.createElementNS(NS, 'rect');
+        const color = this.config.colors[box.id] || box.color;
         for (const [k, v] of Object.entries({ x: left, y: top, width: right - left, height: h,
-          fill: box.color, 'fill-opacity': .09, stroke: box.color, 'stroke-opacity': .45, 'stroke-width': 1 })) rect.setAttribute(k, String(v));
+          rx: this.config.radius, ry: this.config.radius,
+          fill: color, 'fill-opacity': .09, stroke: color, 'stroke-opacity': .45, 'stroke-width': 1 })) rect.setAttribute(k, String(v));
         fragment.append(rect);
         const text = document.createElementNS(NS, 'text');
-        for (const [k, v] of Object.entries({ x: left + 4, y: Math.max(12, top + 12), fill: box.color,
+        for (const [k, v] of Object.entries({ x: left + 4, y: Math.max(12, top + 12), fill: color,
           'font-size': 10, 'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3 })) text.setAttribute(k, String(v));
         const utcTime = ts => new Date(ts * 1000).toISOString().slice(11, 16);
         const label = `${box.name} ${utcTime(box.startTs)}–${utcTime(box.endTs)} UTC`;
@@ -154,7 +173,7 @@ export class SessionBoxesManager {
         const title = document.createElementNS(NS, 'title');
         title.textContent = label;
         rect.append(title);
-        fragment.append(text);
+        if (this.config.labels) fragment.append(text);
       }
     }
     this.svg.replaceChildren(fragment);

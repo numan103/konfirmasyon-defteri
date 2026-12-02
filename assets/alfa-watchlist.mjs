@@ -543,7 +543,9 @@ export class ChartWatchlist {
       const foreign = foreignMarkets().filter(m => (!venue || m.venue === venue) && matchesMarket(m.marketType) &&
         (!quote || m.quote === quote) &&
         (!q || m.key.includes(q) || m.feedSymbol.toUpperCase().includes(q) || m.label.toUpperCase().includes(q)))
-        .map(m => ({ ref: m.key, base: m.base, quote: m.quote, venue: m.venue, marketType: (m.marketType || '').toUpperCase(), chartable: m.chartable, free: isFreeMarketRef(m.ref) }));
+        .map(m => ({ ref: m.key, base: m.base, quote: m.quote, venue: m.venue, marketType: (m.marketType || '').toUpperCase(),
+          label: m.label + (m.feedSymbol === 'GC=F' ? ' · GC=F vadeli verisi (spot değil)' : ''),
+          chartable: m.chartable, free: isFreeMarketRef(m.key) }));
       const results = [...spots, ...foreign].slice(0, 80);
       const status = modal.box.querySelector('#catalog-status');
       status.textContent = this.catalogState === 'loading' ? 'Binance kataloğu yükleniyor…' :

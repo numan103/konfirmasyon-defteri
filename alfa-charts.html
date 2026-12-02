@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=88">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=90">
 </head>
 <body>
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
@@ -91,7 +91,14 @@
             <button type="button" data-shot="dialog">Meta veri ile paylaş</button>
           </div>
         </div>
-        <button id="multi-toggle" class="icon-button" type="button" aria-label="Çoklu grafik düzenine geç" title="Çoklu grafik (1–16)" aria-pressed="false"><span data-icon="layers"></span></button>
+        <div class="multi-picker">
+          <button id="multi-toggle" class="icon-button" type="button" aria-label="Grafik düzeni seç" title="Grafik düzeni (1–16)" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="multi-layout-menu"><span data-icon="layers"></span></button>
+          <div id="multi-layout-menu" class="workspace-popover multi-layout-popover" role="dialog" aria-label="Grafik düzeni seç" hidden>
+            <div class="menu-heading">GRAFİK DÜZENİ SEÇ</div>
+            <p class="multi-layout-hint">Kaç grafik açmak istediğini seç. Boş hücreye <strong>+ Grafik</strong> ile yeni sembol ekleyebilirsin.</p>
+            <div class="layout-buttons" role="group" aria-label="Grafik düzeni"></div>
+          </div>
+        </div>
         <button id="list-toggle" class="icon-button" type="button" aria-label="İzleme listesini aç/kapat" title="İzleme listesi" aria-pressed="true" aria-controls="watchlist"><span data-icon="list"></span></button>
       </div>
     </header>
@@ -100,6 +107,7 @@
         <button id="drawing-rail-grip" class="drawing-rail-grip" type="button" data-toolbar-grip aria-label="Araç çubuğunu sürükle" title="Tut ve sürükle · ok tuşlarıyla taşı · Home ile sıfırla"><span data-icon="grip"></span></button>
         <button id="drawing-all-tools" class="drawing-all-tools" type="button" aria-label="Tüm çizim araçlarını aç" title="Tüm çizim araçları · fırça dahil"><span data-icon="brush"></span></button>
         <nav id="drawing-tools" aria-label="Çizim aracı seç"></nav>
+        <div id="drawing-rail-favorites" class="rail-favorites" aria-label="Favori çizim araçları"></div>
         <div class="rail-actions">
           <button id="drawing-favorites-edit" class="icon-button" type="button" title="Favori çizim araçlarını düzenle" aria-label="Favori çizim araçlarını düzenle"><span data-icon="star"></span></button>
           <button id="magnet-toggle" class="icon-button" type="button" aria-label="Mıknatıs: OHLC'ye yakala" aria-pressed="false" title="OHLC'ye yakala"><span data-icon="magnet"></span></button>
@@ -442,6 +450,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=131"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=132"></script>
 </body>
 </html>

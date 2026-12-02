@@ -120,6 +120,24 @@ try {
     await waitSymbol('BTCUSDT');
   });
 
+  await test('single-mode watchlist row click replaces the active pane instead of adding a tab', async () => {
+    await resetSinglePane();
+    await debug(() => window.__alfaDebug.multiChart.setOpen(false));
+    assert.equal((await state()).multi.panes.length, 1);
+    assert.equal((await state()).symbol, 'BTCUSDT');
+    await row('ETHUSDT').click();
+    await waitSymbol('ETHUSDT');
+    const clicked = await state();
+    assert.equal(clicked.symbol, 'ETHUSDT');
+    assert.equal(clicked.multi.open, false);
+    assert.equal(clicked.multi.panes.length, 1, 'watchlist click must not append a chart tab');
+    assert.equal(clicked.multi.panes[0].symbol, 'ETHUSDT');
+    assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
+    assert.equal(await page.locator('#chart-tabs #chart-tab-add').count(), 1);
+    await debug(() => window.__alfaDebug.watchlist.select('BTCUSDT'));
+    await waitSymbol('BTCUSDT');
+  });
+
   await test('row context menu split opens a new multi-chart pane', async () => {
     await resetSinglePane();
     await openRowMenu('ETHUSDT');

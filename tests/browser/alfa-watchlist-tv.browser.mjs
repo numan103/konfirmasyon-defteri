@@ -175,6 +175,8 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
     await page.click('#multi-toggle');
+    await page.waitForSelector('#multi-layout-menu', { state: 'visible' });
+    await page.click('#multi-layout-menu [data-layout="2"]');
     await page.waitForFunction(() => document.body.classList.contains('multi-open'));
     await page.click('#multi-add');
     for (const ref of ['FX:XAUUSD', 'CRYPTOCAP:TOTAL', 'OKX:HBARUSDT.P', 'BTCUSDT']) {
@@ -218,6 +220,24 @@ try {
     assert.equal(snapshot.doc.settings.groupBy, 'type');
     assert.equal(snapshot.doc.settings.compact, true);
     assert.equal(snapshot.doc.settings.showQuotes, false);
+  });
+
+  await test('Bybit and gold catalogue rows disclose anonymous access and source', async () => {
+    await page.evaluate(() => window.__alfaDebug.watchlist.openPicker());
+    await page.selectOption('#symbol-venue', 'BYBIT');
+    for (const ref of ['BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT', 'BYBIT:BTCUSDT.P', 'BYBIT:ETHUSDT.P', 'BYBIT:SOLUSDT.P']) {
+      const row = page.locator(`[data-open-symbol="${ref}"]`);
+      assert.equal(await row.count(), 1);
+      assert.match(await row.textContent(), /ÜCRETSİZ/, `${ref} is available without login`);
+      assert.match(await row.locator('.symbol-result-hint').textContent(), /BYBIT/);
+    }
+    await page.selectOption('#symbol-venue', '');
+    await page.fill('#symbol-query', 'GOLD');
+    const gold = page.locator('[data-open-symbol="TVC:GOLD"]');
+    assert.match(await gold.textContent(), /ÜCRETSİZ/);
+    assert.match(await gold.locator('.symbol-result-hint').textContent(), /GC=F.*vadeli/i, 'gold must disclose its futures source, not claim spot');
+    await page.click('#symbols-close');
+    await page.evaluate(() => { window.__alfaDebug.watchlist.pickerFilters = { query: '', venue: '', market: '', quote: '' }; });
   });
 
   await test('symbol picker filters survive close and reopen', async () => {
