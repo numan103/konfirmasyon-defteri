@@ -10,6 +10,8 @@ push, merge main, or deploy.
 - Isolated worktree: `C:\Users\Pc\.local\share\opencode\worktree\345b6f\charts-site-integration-20261202`.
 - Full merge parents: site `770794085722eac87bb22e5043dba4ce83c7a2b9`
   and chart `6bf455e` (not a single-commit cherry-pick).
+- Combined product merge: `960dfc2423cf1c44556d117e8bf505a9ba48ffef`.
+  Working tree was clean after creating this merge commit.
 - Current production supplied/verified by release owner: Pages `alfa-traders/main`,
   https://alfa-trader.com, source `4361fc186320484365f299dd0b89d1323bf7bcbe`.
 - Combined-release rollback: `72d8013c-e5f1-4881-9e2b-570d6b8bf514`,
@@ -96,6 +98,9 @@ Tests use no real accounts, order data, payments, Telegram sends or DB credentia
 - `tests/portfolio-reopen-db.integration.mjs` with isolated PGlite:
   **PASS** (atomic backup/reopen, short inference, leverage, partial close, stale
   revisions, malformed records, permissions and unchanged normal-save guard).
+- All six targeted browser suites and PGlite were rerun on frozen product merge
+  `960dfc2`: **7/7 PASS, one attempt each**. Logs:
+  `.qa-reports/integration-site-960dfc2/summary.json`.
 - Final combined nightly against frozen product sources: pending.
 
 ## Remaining limitations
