@@ -1,6 +1,6 @@
 # Combined Charts / site integration — 2026-12-02
 
-Status: **HOLD — not deployed**. Global release gate remains **BLOCKED / NO-GO**.
+Status: **HOLD — combined charts not deployed**. Global release gate remains **BLOCKED / NO-GO**.
 The other session is the sole production release owner. This session must not
 push, merge main, or deploy.
 
@@ -12,15 +12,22 @@ push, merge main, or deploy.
   and chart `6bf455e` (not a single-commit cherry-pick).
 - Combined product merge: `960dfc2423cf1c44556d117e8bf505a9ba48ffef`.
   Working tree was clean after creating this merge commit.
+- Scoped stalled-reopen fix `11caf1dc9f03d5ccf1d5f6d9539075e8fd208305`
+  was cherry-picked without conflict as `c5a466b`. This preserves the combined
+  history and the checklist cache hop; chart product sources are unchanged.
 - Current production supplied/verified by release owner: Pages `alfa-traders/main`,
-  https://alfa-trader.com, source `4361fc186320484365f299dd0b89d1323bf7bcbe`.
-- Combined-release rollback: `72d8013c-e5f1-4881-9e2b-570d6b8bf514`,
-  https://72d8013c.alfa-traders.pages.dev. Release owner must re-check immediately
+  https://alfa-trader.com, hotfix source `11caf1dc9f03d5ccf1d5f6d9539075e8fd208305`.
+- Updated combined-release rollback: `437ac9f1-b3ff-41c0-8677-996c66c2c46e`,
+  https://437ac9f1.alfa-traders.pages.dev. The release owner separately published
+  only the portfolio wait hotfix; previous rollback was `72d8013c`.
+  Release owner must re-check immediately
   before any eventual deployment.
 - The live report was clarified: **Pozisyonu geri aç** waits indefinitely after
   confirmation, not creation of a new position. The release owner is diagnosing
-  the request/auth lifecycle in the other worktree. **Publication is on hold**;
-  no fix or real production mutation is claimed here.
+  the request/auth lifecycle in the other worktree. The bounded-request client
+  fix is now integrated/tested locally; the exact live server/auth cause and
+  actual production reopening remain unverified. **Publication is on hold**
+  until the combined handoff; no real production mutation is claimed here.
 
 ## Conflict resolution and shared surfaces
 
@@ -39,7 +46,7 @@ Nine conflicted files were resolved deliberately:
 - Suite registry includes both branches' tests; no failing suite is removed.
 - Main `index.html` changes from integration work are limited to the checklist
   embed module's cache version; education/portfolio behavior is not edited here.
-- Cache graph now uses Charts CSS 91, mobile CSS 17, Charts JS 136, market data 17,
+- Cache graph now uses Charts CSS 92, mobile CSS 17, Charts JS 136, market data 17,
   drawings 28, watchlist 21, watchlist model 15 and multichart 12. All affected
   MTF/replay/public-study/research/paper/lab/checklist import hops are versioned.
 
@@ -60,7 +67,9 @@ Nine conflicted files were resolved deliberately:
    pane labels used z-index 2147483647; after reducing that, LWC's native pane
    resize handle (z-index 50) still intercepted the rail (20). New regression
    asserts label layering and real `elementFromPoint` hits. Pane labels now use
-   16 and rail 60, below flyout menus. Focused workspace then passed all 26 checks.
+   16 and rail 60 in the initial fix, below flyout menus. Focused workspace then
+   passed all 26 checks; the later full run exposed the cross-overlay defect
+   below, so that initial z-index-only solution has been superseded.
 4. **Stale phone tests — test contract, not removed behavior.** Old tests targeted
    a removed favorites-first drill-down, fixed five-category layout, duplicated
    rail, or undo/lock/hide buttons in the old edit bar. Tests now use the released
@@ -101,7 +110,50 @@ Tests use no real accounts, order data, payments, Telegram sends or DB credentia
 - All six targeted browser suites and PGlite were rerun on frozen product merge
   `960dfc2`: **7/7 PASS, one attempt each**. Logs:
   `.qa-reports/integration-site-960dfc2/summary.json`.
-- Final combined nightly against frozen product sources: pending.
+- Subsequent combined nightly: **59/63 PASS, 4 FAIL, retried=0**,
+  `.qa-reports/all-20261202-150203/summary.json`. Failures:
+  `alfa-desk-pane-density`, `alfa-replay`, `alfa-replay-controls`,
+  `alfa-replay-stepping`; all were real pointer interception, not data timeouts.
+
+### After the scoped reopen fix
+
+On product commit `c5a466b`, all runs were single-attempt:
+
+- `node --test tests/*.test.mjs`: **1382/1382 PASS**, including stalled auth/POST,
+  explicit server rejection, missing RPC, and successful write followed by
+  unsuccessful reload (no stuck busy indicator).
+- `portfolio-reopen.browser.mjs`: **PASS**, mocked stalled request/fake clock,
+  422 and success paths; no production write.
+- `portfolio-safety.browser.mjs`: **PASS**, no page errors.
+- `portfolio-reopen-db.integration.mjs`: **PASS** against isolated PGlite.
+- The full 63-entry nightly was started on `960dfc2`; only the scoped non-chart
+  portfolio fix was integrated while it ran. Chart sources remain identical.
+  Do not label that run an exact final-commit, all-file verification. Final
+  portfolio source changes are covered by the complete unit and targeted
+  portfolio runs above.
+
+### Four chart failure disposition — 2026-12-03
+
+- Surface: desktop/chart-first only. No portfolio, auth or phone product code
+  changed in this correction.
+- Root cause: globally raising the drawing rail above LWC's z-index-50 resize
+  handles also placed it above the z-index-42 replay dock. Lowering pane captions
+  to 16 separately let native resize handles cover collapsed-pane expand actions.
+- Regression-first: added real pointer-hit assertions before replay Play and
+  collapsed-pane Expand. Both failed before the correction; expand was blocked
+  by LWC's native resize div, and Play by `.drawing-space`. Fresh DOM queries
+  avoid measuring a detached caption while its pane is being resized.
+- Fix: chart-first `.chart-panel` now creates its own z-index-0 stacking context;
+  pane actions use 60 inside that context, rail 20 outside it, replay 42 above
+  both. Native handles and labels no longer escape the chart. The workspace
+  regression asserts both that context boundary and actual rail hit targets.
+  No forced clicks or removed assertions.
+- Focused single-attempt verification: **5/5 suites PASS**:
+  `alfa-desk-pane-density`, `alfa-replay`, `alfa-replay-controls`,
+  `alfa-replay-stepping`, `alfa-workspace`.
+  Replay checks 10 consecutive manual candles and 20 playback candles at
+  `15m`, `1h`, `4h`, with measured 1x medians 1021ms and 2x 520–523ms.
+- Full 63-entry nightly on the corrected, frozen product commit: pending.
 
 ## Remaining limitations
 
@@ -113,5 +165,7 @@ Tests use no real accounts, order data, payments, Telegram sends or DB credentia
   no unrelated dependency upgrades or `audit fix --force` were applied.
 - Exact broker spot-gold OHLC remains unavailable. `COMEX:GC1!` is an explicit
   futures alternative only; upstream availability/rate limits still apply.
-- Await release owner's diagnosis/tested commit for the live stalled-reopen report
-  before removing the combined release hold.
+- The tested stalled-reopen commit is integrated; real production server/auth
+  cause and a successful live reopening still require release-owner/user
+  verification. Timeout is not proof of cancellation or a safe reason to retry
+  an uncertain financial write automatically.

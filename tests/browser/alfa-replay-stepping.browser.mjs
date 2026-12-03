@@ -103,6 +103,11 @@ const collectPlayback = async (speed, expectedSteps) => {
   });
   const before = await state();
   await page.selectOption('#replay-speed', String(speed));
+  const playHit = await page.locator('#replay-play').evaluate(button => {
+    const r = button.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { receives: button.contains(hit), blockedBy: hit?.closest('.drawing-space')?.className || hit?.outerHTML?.slice(0, 200) };
+  });
+  assert.equal(playHit.receives, true, `Replay play must stay above the drawing rail: ${JSON.stringify(playHit)}`);
   await page.click('#replay-play');
   await page.waitForFunction(({ length, expectedSteps }) => window.__alfaDebug.history.length >= length + expectedSteps,
     { length: before.length, expectedSteps }, { timeout: 60000 });

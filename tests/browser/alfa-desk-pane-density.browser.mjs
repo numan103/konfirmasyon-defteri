@@ -167,6 +167,13 @@ try {
     const id = window.__alfaDebug.publicStudies.seriesById.cvdSpot[0]?.getPane?.();
     return !!window.__alfaDebug.studiesUI.state.cvdSpot.collapsed && id && id.getHeight() <= 30;
   }, null, { timeout: 10000 });
+  await collapse.waitFor({ state: 'visible' });
+  const paneHit = await page.evaluate(() => {
+    const button = document.querySelector('[data-pane-study="cvdSpot"] [data-pane-action="collapse"]');
+    const r = button.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return { receives: button.contains(hit), rect: { x: r.x, y: r.y, w: r.width, h: r.height }, blockedBy: hit?.outerHTML?.slice(0, 200) };
+  });
+  assert.equal(paneHit.receives, true, `Collapsed pane expand must stay above its native resize handle: ${JSON.stringify(paneHit)}`);
   await collapse.click();
   await page.waitForFunction(() => {
     const id = window.__alfaDebug.publicStudies.seriesById.cvdSpot[0]?.getPane?.();

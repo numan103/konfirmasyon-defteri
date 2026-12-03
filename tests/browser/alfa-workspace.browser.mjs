@@ -697,10 +697,11 @@ try {
   await test('object tree: Ctrl multi-select, grouping, bulk delete, undo and rename', async () => {
     const layering = await page.evaluate(() => ({
       rail: Number(getComputedStyle(document.querySelector('.drawing-space')).zIndex),
+      chartPanel: Number(getComputedStyle(document.querySelector('#chart-panel-single')).zIndex),
       paneLabels: [...document.querySelectorAll('.pane-study-label')].map(el => Number(getComputedStyle(el).zIndex))
     }));
-    assert.ok(layering.paneLabels.every(z => z < layering.rail),
-      `pane labels must not block the draggable drawing rail: ${JSON.stringify(layering)}`);
+    assert.ok(Number.isFinite(layering.chartPanel) && layering.chartPanel < layering.rail,
+      `chart overlays must stay inside a stacking context below the drawing rail: ${JSON.stringify(layering)}`);
     const railHit = await page.locator('#drawing-tools [data-group=lines]').evaluate(button => {
       const r = button.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
       const chain = el => {
