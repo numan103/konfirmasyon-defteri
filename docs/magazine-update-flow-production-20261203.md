@@ -56,9 +56,10 @@ the public projection; orphan records remain excluded.
 - Initial redesign public magazine GET: HTTP 200 / ok; zero bot-prefixed entries.
 - First nightly stopped intentionally after the image-ownership finding:
   incomplete, **not** represented as a full pass.
-- Fresh final nightly on frozen `558c622` product sources is **running**:
+- Fresh final nightly on frozen `558c622` product sources completed:
+  **63/63 PASS, 0 FAIL, retried=0**, all first attempt.
   `scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8792 -MaxAttempts 1`.
-  Its completion must be recorded separately.
+  Report: `.qa-reports/all-20261203-190522`.
 
 ## Remaining risks
 

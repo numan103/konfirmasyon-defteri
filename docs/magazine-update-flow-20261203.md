@@ -64,8 +64,10 @@ New editorial contract:
 - Full units: **1388/1388 PASS**, 0 skipped/retries.
 - `git diff --check`: PASS (Windows line-ending warnings only).
 - Screenshots: `.qa-reports/magazine-update-flow/` (ignored).
-- Full shared nightly will run against frozen product sources; record the
-  final outcome separately, never infer whole-site Auth/cloud verification.
+- Full shared nightly on frozen final product source `558c622`:
+  **63/63 PASS, 0 FAIL, retried=0**. Report:
+  `.qa-reports/all-20261203-190522`.
+  This does not establish real-account Auth/cloud verification.
 - Follow-up failing-first browser regression found that image paste inside an
   existing article-update textarea bubbled into the original article's image
   handler. The update card now consumes that paste and stores it in `afterImg`,
