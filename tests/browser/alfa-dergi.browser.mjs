@@ -107,14 +107,15 @@ async function session(label, access) {
       });
       for (const width of [390, 768, 1024, 1440]) {
         await page.setViewportSize({ width, height: 1000 });
+        await page.waitForFunction(width=>document.querySelector('#hmr-stage .mag-page:not([hidden])')?._magFitState?.width===width,width);
         const photo = await page.evaluate(() => {
           const p = document.querySelectorAll('#hmr-stage .mag-page')[hmrIndex];
-          const img = p.querySelector('.hmr-sec-item img'), body = p.querySelector('.hmr-sec-item .body');
+          const img = p.querySelector('.mag-fit-image:not([hidden])'), body = p.querySelector('.mag-fit-copy');
           const ir = img.getBoundingClientRect(), pr = p.getBoundingClientRect(), br = body.getBoundingClientRect();
           return { imageWidth:ir.width,pageWidth:pr.width,font:parseFloat(getComputedStyle(body).fontSize),bodyWidth: br.width, fit: getComputedStyle(img).objectFit,
             inside: ir.right <= pr.right + 1, overflow: p.scrollWidth > p.clientWidth + 1 };
         });
-        assert.ok(photo.imageWidth>=photo.pageWidth*.8 && photo.font>=18,'large portrait and reading type at '+width+': '+JSON.stringify(photo));
+        assert.ok(photo.imageWidth>=100 && photo.font>=16,'fitted portrait and readable type at '+width+': '+JSON.stringify(photo));
         assert.ok(photo.bodyWidth >= 100 && photo.inside && !photo.overflow, 'text stays readable beside/above image at ' + width);
         assert.equal(photo.fit, 'contain', 'expanded photo is not cropped');
         if (arg('shots')) {
@@ -206,7 +207,7 @@ async function session(label, access) {
     await page.waitForTimeout(500);
     const sectionPhoto = await page.evaluate((idx) => {
       const p = [...document.querySelectorAll('#mag-stage .mag-page')][idx];
-      const img = p?.querySelector('.hmr-sec-item img');
+      const img = p?.querySelector('.mag-fit-image:not([hidden])');
       if (!img) return { exists: false };
       const cs = getComputedStyle(img);
       const pr = p.getBoundingClientRect(), ir = img.getBoundingClientRect();
@@ -220,12 +221,12 @@ async function session(label, access) {
       };
     }, sectionTarget);
     assert.equal(sectionPhoto.exists, true, label + ' section photo is rendered');
-    assert.equal(sectionPhoto.maxHeight, 'none', label + ' section photo has natural uncapped height');
+    assert.equal(sectionPhoto.maxHeight, '100%', label + ' section photo stays inside its screen panel');
     assert.equal(sectionPhoto.objectFit, 'contain', label + ' section photo keeps its aspect ratio');
-    assert.ok(sectionPhoto.heightRatio >= 0.25, label + ' section photo is readable, not a thumbnail');
-    assert.ok(sectionPhoto.widthRatio >= 0.8, label + ' portrait section photo fills the reading column');
+    assert.ok(sectionPhoto.heightRatio >= 0.1, label + ' section photo is readable, not a thumbnail');
+    assert.ok(sectionPhoto.widthRatio >= 0.2, label + ' portrait photo shares the screen with its text');
     assert.equal(sectionPhoto.inside, true, label + ' section photo fits inside the flipbook page');
-    await page.locator('#mag-stage .mag-page').nth(sectionTarget).locator('.hmr-sec-item img').first().click();
+    await page.locator('#mag-stage .mag-page').nth(sectionTarget).locator('.mag-fit-image').click();
     assert.equal(await page.locator('#mag-zoom.open').count(), 1, label + ' section photo opens the enlarged detail');
     assert.ok((await page.locator('#mag-zoom-cap').textContent() || '').trim().length > 0, label + ' enlarged detail keeps the section text');
     await page.locator('#mag-zoom').click({ position: { x: 4, y: 4 } });

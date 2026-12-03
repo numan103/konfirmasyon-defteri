@@ -45,9 +45,11 @@ payment, Telegram send, main merge/push or staging deployment performed.
   `assets/magazine-layout.css?v=1`, `alfa-charts.html`,
   `assets/alfa-charts.mjs`, `assets/edu-plans.mjs`.
 - Pages listing confirmed Production/main/source `1fc53e8`.
-- Expanded full nightly is **running** on frozen product source:
+- Expanded full nightly on frozen product source completed:
+  **65/66 PASS, 1 FAIL, retried=0**. `alfa-mobile-chart-interactions` timed out
+  at its 6000ms state wait; chart product files were unchanged by this release.
+  This failure is not waived. Report: `.qa-reports/all-20261203-211128`.
   `scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8793 -MaxAttempts 1`.
-  Not represented as a completed pass.
 
 ## Remaining risk / honest gate
 

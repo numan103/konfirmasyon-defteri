@@ -5806,6 +5806,8 @@
 <link rel="stylesheet" href="/assets/content-workspace.css?v=1">
 <link rel="stylesheet" href="/assets/edu-simple.css?v=4">
 <link rel="stylesheet" href="/assets/magazine-layout.css?v=1">
+<link rel="stylesheet" href="/assets/magazine-fit.css?v=1">
+<script type="module" src="/assets/magazine-fit.mjs?v=1"></script>
 </head>
 <body class="landed">
 <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-label="Gündüz / Gece modu"><span class="tt-thumb"></span></button>
@@ -14995,6 +14997,7 @@ function hmrApply() {
   const p = document.getElementById('hmr-prev'), nx = document.getElementById('hmr-next');
   if (p) p.disabled = hmrIndex <= 0; if (nx) nx.disabled = hmrIndex >= hmrPages - 1;
   const cur = stage.children[hmrIndex]; if (cur) { const inr = cur.querySelector('.mag-inner'); if (inr) inr.scrollTop = 0; }
+  window.AlfaMagazineFit?.refresh();
   try { if (typeof anaMagView === 'function') anaMagView(hmrIndex); } catch (e) {}
 }
 function hmrGoTo(i) { if (!hmrPages) return; hmrInitialSectionChosen = true; i = Math.max(0, Math.min(hmrPages - 1, i)); if (i === hmrIndex) return; if (window.AlfaArticleSpeech) window.AlfaArticleSpeech.stop(); hmrIndex = i; hmrApply(); }
@@ -15203,6 +15206,20 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   const secData = (data && data.homeSections && typeof data.homeSections === 'object') ? data.homeSections : hmrHomeSectionsData();
   const ov = secData[sec.id] || {};
   const title = ov.title || sec.title;
+  const fitItem = (entry, update = false) => ({
+    id:entry.id || sec.id, title:entry.title || title, body:[entry.body,entry.result].filter(Boolean).join('\n\n'),
+    publishedAt:entry.publishedAt || '', update,
+    images:[...new Set((entry.images || []).concat(entry.afterImg ? [entry.afterImg] : []))]
+      .map((url,k)=>magRenderImage(url,entry.sourceMessageId,k)).filter(Boolean),
+  });
+  page._magFitItems = [];
+  if (ov.note || ov.images?.length) page._magFitItems.push(fitItem({id:sec.id+'-original',title,body:ov.note,images:ov.images}));
+  entries.forEach(entry=>{
+    page._magFitItems.push(fitItem(entry));
+    (data.entries || []).filter(u=>u.type==='update'&&u.relId===entry.id).forEach(u=>page._magFitItems.push(fitItem(u,true)));
+  });
+  (ov.updates || []).forEach(u=>page._magFitItems.push(fitItem(u,true)));
+  if (!page._magFitItems.length) page._magFitItems.push(fitItem({id:sec.id+'-empty',title,body:'Bu bölüm için bu hafta içerik bekleniyor.'}));
   const head = document.createElement('div'); head.className = 'e-head';
   const left = document.createElement('span'); left.className = 'e-head-left';
   const kick = document.createElement('span'); kick.className = 'e-kicker'; kick.textContent = 'BÖLÜM · sf ' + pageNo; left.appendChild(kick);
@@ -15415,6 +15432,7 @@ function magApply() {
   const p = document.getElementById('mag-prev'), nx = document.getElementById('mag-next');
   if (p) p.disabled = magIndex <= 0; if (nx) nx.disabled = magIndex >= n - 1;
   const cur = stage.children[magIndex]; if (cur) { const inr = cur.querySelector('.mag-inner'); if (inr) inr.scrollTop = 0; }
+  window.AlfaMagazineFit?.refresh();
   try { if (typeof anaMagView === 'function') anaMagView(magIndex); } catch (e) {}
 }
 function magGoTo(i) { const n = magCount(); i = Math.max(0, Math.min(n - 1, i)); if (i === magIndex) return; magIndex = i; magApply(); }

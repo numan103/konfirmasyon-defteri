@@ -77,6 +77,7 @@ $webSuites = @(
   'alfa-ux-polish',
   'alfa-drawing-ux',
   'magazine-readable',
+  'magazine-screen-fit',
   'magazine-paste',
   'magazine-legacy-photo'
 )

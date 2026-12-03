@@ -49,15 +49,17 @@ try{
     const nav=surface==='home'?'#hmr-sections':'#mag-sections';
     await page.locator(nav+' [data-section="btc"]').click();
     assert.equal(await page.locator(nav+' [aria-pressed="true"]').count(),1);
-    for(const image of await page.locator(book+' .mag-page:visible img').all()){
+    await page.waitForFunction(book=>!!document.querySelector(book+' .mag-page:not([hidden])')?._magFitState,book);
+    for(const image of await page.locator(book+' .mag-fit-image:visible').all()){
       await image.scrollIntoViewIfNeeded();await image.evaluate(img=>img.decode());
     }
     for(const width of [390,768,1024,1440]){
       await page.setViewportSize({width,height:1000});
+      await page.waitForFunction(({book,width})=>document.querySelector(book+' .mag-page:not([hidden])')?._magFitState?.width===width,{book,width});
       const state=await page.locator(book).evaluate(root=>{
         const current=root.querySelector('.mag-page:not([hidden])');
-        const inner=current.querySelector('.mag-inner'),body=current.querySelector('.hmr-sec-item .e-body');
-        const images=[...current.querySelectorAll('.hmr-sec-item img,.mag-update-card img')];
+        const inner=current.querySelector('.mag-inner'),body=current.querySelector('.mag-fit-copy');
+        const images=[...current.querySelectorAll('.mag-fit-image:not([hidden])')];
         return{
           font:parseFloat(getComputedStyle(body).fontSize),
           line:parseFloat(getComputedStyle(body).lineHeight),
@@ -70,17 +72,21 @@ try{
           ancestors:(()=>{const a=[];let e=root;while(e){a.push([e.id||e.className,e.clientWidth,getComputedStyle(e).display]);e=e.parentElement;}return a;})(),
           horizontal:document.documentElement.scrollWidth>innerWidth,
           buttons:[...root.querySelectorAll('nav button')].map(b=>b.getBoundingClientRect().height),
+          allImages:new Set(current._magFitState.pages.flatMap(p=>p.image?[p.image]:[])).size,
+          copyFits:body.scrollHeight<=body.clientHeight+1,
+          scopeHeight:(root.id==='hmr-book'?document.getElementById('home-mag-reader'):root).getBoundingClientRect().height,
         };
       });
-      assert.ok(state.font>=(width<600?18:20),JSON.stringify({surface,width,...state}));
-      assert.ok(state.line>=state.font*1.6);
-      assert.equal(state.widths.length,3,'all original and update images are rendered');
+      assert.ok(state.font>=16,JSON.stringify({surface,width,...state}));
+      assert.ok(state.line>=state.font*1.4);
+      assert.equal(state.allImages,3,'all original and update images remain reachable');
+      assert.equal(state.copyFits,true,'each text segment fits its screen');
       assert.ok(state.pageWidth>=width*.6,'reader must occupy the main content width: '+JSON.stringify({surface,width,...state}));
-      assert.ok(state.widths.every(w=>w>=state.pageWidth*.8),'every image fills the reading column, never a secondary thumbnail: '+JSON.stringify(state));
+      assert.ok(state.widths.every(w=>w>=100),'each image has its own visible panel');
       assert.ok(state.fit.every(f=>f==='contain'),'charts cannot be cropped');
       assert.equal(state.innerOverflow,'visible','reading follows the document, not a small nested scroll box');
       assert.ok(state.innerHeight>=state.innerScroll-2);
-      assert.ok(state.pageHeight>1000,'long article is not clipped to viewport height');
+      assert.ok(state.scopeHeight<=1000-48,'reader fits the viewport instead of becoming a long document');
       assert.equal(state.horizontal,false);
       assert.ok(state.buttons.every(h=>h>=44));
       for(const theme of ['light','dark']){
@@ -93,5 +99,5 @@ try{
     assert.equal(await page.locator(nav+' [data-section="macro"]').getAttribute('aria-pressed'),'true');
   }
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({passed:true,surfaces:['home','news'],widths:[390,768,1024,1440],largeText:true,allImagesLarge:true,naturalScroll:true,sectionNavigation:true,anonymous:true}));
+  console.log(JSON.stringify({passed:true,surfaces:['home','news'],widths:[390,768,1024,1440],readableText:true,allImagesReachable:true,screenFit:true,sectionNavigation:true,anonymous:true}));
 }finally{await browser.close();}
