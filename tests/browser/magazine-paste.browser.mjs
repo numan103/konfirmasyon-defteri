@@ -115,6 +115,9 @@ try{
   await page.waitForFunction(()=>magData.entries[0].images.length===1);
   assert.equal(await page.evaluate(()=>magData.entries[0].body),'Text');
   assert.equal(await page.evaluate(()=>magData.entries[0].images.length),1,'bubbling paste cannot duplicate attachments');
+  assert.equal(await page.evaluate(()=>pasteImage('#test-article .e-upd textarea')),true);
+  await page.waitForFunction(()=>!!magData.entries.find(e=>e.id==='article-update').afterImg,null,{timeout:3000});
+  assert.equal(await page.evaluate(()=>magData.entries[0].images.length),1,'an update image must never be attached to the original article');
   for(const width of [390,768,1440]){
     await page.setViewportSize({width,height:1000});
     await page.evaluate(()=>{

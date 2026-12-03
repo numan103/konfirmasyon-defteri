@@ -66,6 +66,14 @@ New editorial contract:
 - Screenshots: `.qa-reports/magazine-update-flow/` (ignored).
 - Full shared nightly will run against frozen product sources; record the
   final outcome separately, never infer whole-site Auth/cloud verification.
+- Follow-up failing-first browser regression found that image paste inside an
+  existing article-update textarea bubbled into the original article's image
+  handler. The update card now consumes that paste and stores it in `afterImg`,
+  without changing the initial article's images. Regression failed before and
+  passed after the fix.
+- The first general nightly was deliberately stopped (incomplete, not a pass)
+  so a fresh run can verify the final image-ownership correction on frozen
+  product sources. Its partial output is not used as full-suite evidence.
 
 ## Isolation / remaining risk
 

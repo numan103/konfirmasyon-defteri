@@ -14671,6 +14671,18 @@ async function magAddUpdateTo(parentIdx) {
 }
 function magBuildUpdCard(u, parentIdx, admin) {
   const card = document.createElement('div'); card.className = 'e-upd' + (admin ? ' ed' : '');
+  if (admin) card.addEventListener('paste', async ev => {
+    if (ev.defaultPrevented || !magIsAdmin()) return;
+    const files = magClipboardImages(ev.clipboardData);
+    if (!files.length) return;
+    ev.preventDefault();
+    try {
+      const image = await magReadImage(files[0]);
+      if (!magIsAdmin()) return;
+      u.afterImg = image;
+      await saveNews(); renderNews();
+    } catch (error) { magToast(error.message || 'Güncelleme görseli eklenemedi.'); }
+  });
   const ui = magData.entries.indexOf(u);
   if (admin) {
     const bar = document.createElement('div'); bar.className = 'e-upd-bar';
