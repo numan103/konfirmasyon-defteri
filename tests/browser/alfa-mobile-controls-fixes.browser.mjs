@@ -17,8 +17,18 @@ async function boot(width = 390, height = 844) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 1000, hasTouch: width < 1000, serviceWorkers: 'block' });
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
+  const sdkRequests = [];
+  page.on('request', request => {
+    if (/cdn\.jsdelivr\.net.*supabase/.test(request.url())) sdkRequests.push(request.url());
+  });
   await page.addInitScript(() => {
     localStorage.setItem('alfa-watchlist-migrated:v1:guest', '1');
+    // This suite owns a synthetic anonymous state. Do not load the real Auth
+    // SDK through the catch-all route, which intentionally serves JSON mocks.
+    window.supabase = { createClient: () => ({ auth: {
+      getSession: async () => ({ data: { session: null } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })
+    } }) };
     window.WebSocket = class { constructor() { this.readyState = 0; queueMicrotask(() => { this.readyState = 1; this.onopen?.({}); }); } close() { this.readyState = 3; } send() {} };
   });
   await page.route('**/*', route => {
@@ -32,6 +42,7 @@ async function boot(width = 390, height = 844) {
   });
   await page.goto(origin + '/alfa-charts.html?debug=1');
   await page.waitForFunction(() => window.__alfaDebug?.history.length >= 900 && window.__alfaDebug.drawings.ready);
+  assert.deepEqual(sdkRequests, [], 'a synthetic anonymous controls fixture must not depend on loading an external Auth SDK');
   await page.evaluate(() => {
     const w = window.__alfaDebug.watchlist;
     w.symbols = ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT', 'XRPUSDT', 'DOGEUSDT'];

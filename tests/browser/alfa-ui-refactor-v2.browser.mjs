@@ -49,6 +49,7 @@ async function openPilot(origin, width, height) {
     isMobile: width === 390,
     hasTouch: width === 390,
     deviceScaleFactor: width === 390 ? 3 : 1,
+    serviceWorkers: 'block',
   });
   const page = await context.newPage();
   const errors = [], portfolioWrites = [];
@@ -90,8 +91,10 @@ async function openPilot(origin, width, height) {
     showPage('home');
     try { window.AlfaPodcast?.refreshContext(); } catch (e) {}
   });
-  await page.waitForFunction(() => document.querySelector('.ap-title')?.textContent.length > 20, null, { timeout: 5000 }).catch(() => {});
-  await page.waitForTimeout(350);
+  // Podcast is an asynchronous module. Never swallow its readiness failure
+  // and proceed to measure a partially mounted home tree.
+  await page.waitForFunction(title => !!window.AlfaPodcast &&
+    document.querySelector('.ap-title')?.textContent === title, LONG_TITLE, { timeout: 5000 });
   return { context, page, errors, portfolioWrites };
 }
 
@@ -184,8 +187,17 @@ for (const [label, width, height] of VIEWPORTS) {
     }
   }
 
-  const home = await page.evaluate(() => {
+  await page.evaluate(() => {
     showPage('home');
+    window.AlfaPodcast.refreshContext();
+  });
+  // showPage changes the observed body state; let the real module finish
+  // mounting in the home slot before taking an atomic, read-only snapshot.
+  await page.waitForFunction(title => {
+    const card = document.querySelector('#home-podcast-slot .ap-podcast');
+    return card && !card.hidden && card.querySelector('.ap-title')?.textContent === title;
+  }, LONG_TITLE, { timeout: 5000 });
+  const home = await page.evaluate(() => {
     const visible = window.__v2Visible;
     const rect = sel => document.querySelector(sel)?.getBoundingClientRect();
     const nav = rect('.navbar'), focus = rect('#home-focus');
@@ -199,6 +211,8 @@ for (const [label, width, height] of VIEWPORTS) {
       badgeVisible: visible(document.querySelector('.home-status .hs-badge')),
       heroFont: parseFloat(getComputedStyle(document.querySelector('.home-hero h1')).fontSize),
       order: [focus?.top, podcast?.top, magazine?.top].filter(Number.isFinite),
+      missing: ['#home-focus', '.ap-podcast', '#home-mag-reader'].filter(sel => !document.querySelector(sel)),
+      podcastModuleReady: !!window.AlfaPodcast,
       checkinOverlapsNav: checkinVisible && cardRect && nav && cardRect.top < nav.bottom,
       checkinToggle: !!document.querySelector('#morning-checkin .mc-compact-toggle'),
       checkinCollapsed: checkin?.classList.contains('mc-collapsed'),
@@ -210,7 +224,7 @@ for (const [label, width, height] of VIEWPORTS) {
   });
   assert.equal(home.badgeVisible, true, `${label}: logged-in workspace badge is not visible`);
   assert.ok(home.heroFont <= 28, `${label}: repeated home logo/hero still oversized (${home.heroFont}px)`);
-  assert.equal(home.order.length, 3, `${label}: home focus/podcast/content hierarchy is missing`);
+  assert.equal(home.order.length, 3, `${label}: home focus/podcast/content hierarchy is missing: ${JSON.stringify({ missing: home.missing, podcastModuleReady: home.podcastModuleReady, errors })}`);
   assert.deepEqual(home.order, [...home.order].sort((a, b) => a - b), `${label}: home focus/podcast/content are out of order`);
   assert.equal(home.checkinOverlapsNav, false, `${label}: morning check-in covers the nav`);
   assert.equal(home.checkinToggle, true, `${label}: mobile prep has no compact toggle`);

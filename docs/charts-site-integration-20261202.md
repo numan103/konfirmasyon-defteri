@@ -1,8 +1,9 @@
 # Combined Charts / site integration — 2026-12-02
 
 Status: **HOLD — combined charts not deployed**. Global release gate remains **BLOCKED / NO-GO**.
-The other session is the sole production release owner. This session must not
-push, merge main, or deploy.
+The other session is the sole production release owner. This session may push
+only the integration branch after successful full QA under the user's later
+authorization; it must not push/merge main or deploy.
 
 ## Source and rollback
 
@@ -12,6 +13,10 @@ push, merge main, or deploy.
   and chart `6bf455e` (not a single-commit cherry-pick).
 - Combined product merge: `960dfc2423cf1c44556d117e8bf505a9ba48ffef`.
   Working tree was clean after creating this merge commit.
+- Latest Other tasks tip `9558d71b1687071845863c4702c8c084401b2927`
+  was merged in full as `e7c250a51eb568dfa2093973c21e4ac9ae81ba82`.
+  This adds the portfolio hotfix release record and original hotfix ancestry;
+  there is no non-document/source delta from corrected product `aeb1f0c`.
 - Scoped stalled-reopen fix `11caf1dc9f03d5ccf1d5f6d9539075e8fd208305`
   was cherry-picked without conflict as `c5a466b`. This preserves the combined
   history and the checklist cache hop; chart product sources are unchanged.
@@ -25,9 +30,14 @@ push, merge main, or deploy.
 - The live report was clarified: **Pozisyonu geri aç** waits indefinitely after
   confirmation, not creation of a new position. The release owner is diagnosing
   the request/auth lifecycle in the other worktree. The bounded-request client
-  fix is now integrated/tested locally; the exact live server/auth cause and
-  actual production reopening remain unverified. **Publication is on hold**
-  until the combined handoff; no real production mutation is claimed here.
+  fix is integrated/tested locally. Later user clarification established that
+  migration 019 was initially installed in the wrong Supabase project
+  (`zvnjslmptwmnuhftgqsr`); live public config uses
+  `fssrtlpjqbavzomynwmg`. After applying the complete migration in the correct
+  project, the user explicitly confirmed the reopening succeeded. This is
+  **user-confirmed success, not independently audited by an agent**. No agent
+  used credentials or performed the real administrative write.
+  **Chart publication is on hold** until successful combined QA and handoff.
 
 ## Conflict resolution and shared surfaces
 
@@ -153,19 +163,39 @@ On product commit `c5a466b`, all runs were single-attempt:
   `alfa-replay-stepping`, `alfa-workspace`.
   Replay checks 10 consecutive manual candles and 20 playback candles at
   `15m`, `1h`, `4h`, with measured 1x medians 1021ms and 2x 520–523ms.
-- Full 63-entry nightly on the corrected, frozen product commit: pending.
+- Full nightly on corrected product `aeb1f0c`: **61/63 PASS, 2 FAIL,
+  retried=0**, `.qa-reports/all-20261203-070705/summary.json`.
+  Units **1382/1382 PASS**; all four formerly failing chart suites passed.
+  Later merge `e7c250a` added only documentation/history, no product delta.
+- The remaining failures were `alfa-ui-refactor-v2` (home hierarchy measured
+  with only two of three nodes mounted) and `alfa-mobile-controls-fixes`
+  (drawing readiness timeout). Both focused suites passed subsequently;
+  that does not erase the failed full run.
+- Test-only correction: mobile controls now supplies an explicit anonymous Auth
+  stub rather than loading a real external SDK through its JSON catch-all.
+  A new SDK-request assertion failed before that fixture correction and now
+  passes. Home layout no longer swallows podcast readiness errors or relies
+  on a fixed delay; it blocks service workers, requires the expected fixture
+  title, and waits for the podcast to mount in its home slot before measuring.
+  Original hierarchy and layout assertions remain intact, with extra missing
+  node diagnostics. No product or Other tasks source changes.
+- Both corrected focused suites passed, including all 15 mobile checks and all
+  four home viewport sizes. New complete single-attempt nightly: pending.
 
 ## Remaining limitations
 
 - Actual staging Auth/cloud sync remains unverified (`Invalid JWT` synthetic
   staging); mocked identities do not validate real login or cross-device sync.
-- No production migration, portfolio mutation, live reversal, push, main merge,
+- No production migration, portfolio mutation, live reversal, main merge,
   staging deployment or production deployment performed by this session.
+  User subsequently authorized pushing only
+  `origin/integration/charts-site-20261202` after full QA success: no force,
+  no main push/merge, no deploy. The sole release owner has acknowledged this.
 - Dependencies reported four high-severity audit findings during installation;
   no unrelated dependency upgrades or `audit fix --force` were applied.
 - Exact broker spot-gold OHLC remains unavailable. `COMEX:GC1!` is an explicit
   futures alternative only; upstream availability/rate limits still apply.
-- The tested stalled-reopen commit is integrated; real production server/auth
-  cause and a successful live reopening still require release-owner/user
-  verification. Timeout is not proof of cancellation or a safe reason to retry
-  an uncertain financial write automatically.
+- Live reopening is now user-confirmed after correcting the migration target,
+  not independently audited by the agent. Timeout remains neither proof of
+  cancellation nor a safe reason to retry an uncertain financial write
+  automatically. Broader real Auth/cloud verification remains unestablished.
