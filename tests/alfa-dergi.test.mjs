@@ -165,10 +165,10 @@ test('weekly cards show the picture and the words together and open an enlarged 
   assert.match(page, /max-height:/, 'flipbook images fit inside the page');
 });
 
-test('section photos use natural reading height and retain enlarged detail', () => {
-  const css = fs.readFileSync(new URL('../assets/magazine-layout.css',import.meta.url),'utf8');
-  assert.match(css,/height:auto; max-height:none/,'large images are not capped inside a small flipbook');
-  assert.match(css,/\.hmr-sec-item\.has-photo \{ display:block/,'readers use one wide column instead of a narrow image column');
+test('restored section photos retain original bounded book layout and enlarged detail', () => {
+  const css=html.slice(html.indexOf('.hmr-sec-item img {'),html.indexOf('@media (max-width:900px)'));
+  assert.match(css,/max-height:clamp\(/,'original photo geometry is restored');
+  assert.match(css,/grid-template-columns/,'original portrait columns are restored');
   assert.match(css, /object-fit:\s*contain/, 'section photos must keep their aspect ratio');
   assert.match(html, /cursor:\s*zoom-in/, 'section photos advertise enlarged detail');
   assert.match(html, /classList\.add\('has-photo'\)/, 'photo classification is retained for the reader');

@@ -25,13 +25,11 @@ test('new cover and journal illustration are local assets; reader filters never 
   assert.ok(api.includes("e.type !== 'update'"));
 });
 
-test('magazine reading uses full column images and natural document height, not fixed thumbnails', () => {
-  const css=fs.readFileSync(new URL('../assets/magazine-layout.css',import.meta.url),'utf8');
-  assert.match(html,/\/assets\/magazine-layout\.css\?v=1/);
-  assert.match(css,/width:100%; max-width:100%; height:auto; max-height:none; object-fit:contain/);
-  assert.match(css,/font-size:20px; line-height:1\.85/);
-  assert.match(css,/font-size:18px; line-height:1\.8/);
-  assert.match(css,/overflow:visible; container-type:normal/);
-  assert.match(css,/\.mag-page\[hidden\] \{ display:none/);
-  assert.doesNotMatch(html,/img:not\(:first-of-type\).*max-height:clamp\(24px/);
+test('original book styling is restored and the rejected reader modules are not loaded', () => {
+  assert.doesNotMatch(html,/href="\/assets\/magazine-(?:layout|fit)\.css/);
+  assert.doesNotMatch(html,/src="\/assets\/magazine-fit\.mjs/);
+  assert.match(html,/container-type:size/);
+  assert.match(html,/#home-mag-reader \.hmr-sec-item img\s*\{[^}]*max-height:clamp\(180px,\s*60cqh,\s*520px\)/);
+  assert.match(html,/let hmrIndex = 0/);
+  assert.match(html,/id="mag-update-section"|select\.id = 'mag-update-section'/);
 });

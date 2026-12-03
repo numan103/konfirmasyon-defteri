@@ -76,8 +76,7 @@ $webSuites = @(
   'alfa-ui-rollout-p5',
   'alfa-ux-polish',
   'alfa-drawing-ux',
-  'magazine-readable',
-  'magazine-screen-fit',
+  'magazine-restored',
   'magazine-paste',
   'magazine-legacy-photo'
 )
