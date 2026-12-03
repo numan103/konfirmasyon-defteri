@@ -90,7 +90,7 @@ try {
   assert.equal(await preview.evaluate(() => siteCanOpen('alfacharts')),false);
   assert.equal(await preview.evaluate(() => siteCanOpen('news')),true);
   await preview.evaluate(() => showPage('home'));
-  await preview.locator('#hmr-stage .mag-page').first().waitFor();
+  await preview.locator('#hmr-stage .mag-page').first().waitFor({state:'attached'});
   assert.equal(await preview.locator('#mag-tools:visible').count(),0,'embedded home flipbook stays read-only in preview');
   assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage .mag-cover3').length),1,'preview embedded flipbook has a real cover');
   assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage input, #hmr-stage textarea').length),0,'preview embedded flipbook has no editor fields');

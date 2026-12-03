@@ -70,7 +70,7 @@ async function session(label, access) {
 
     const reader = page.locator('#home-mag-reader');
     assert.equal(await reader.isVisible(), true, label + ' embedded flipbook visible');
-    await page.locator('#hmr-stage .mag-page').first().waitFor();
+    await page.locator('#hmr-stage .mag-page').first().waitFor({state:'attached'});
     const embedded = await page.evaluate(() => {
       const s = document.getElementById('hmr-stage');
       return {
@@ -83,6 +83,7 @@ async function session(label, access) {
         week: document.getElementById('hmr-week')?.textContent || '',
         dots: document.querySelectorAll('#hmr-dots .mag-dot2').length,
         counter: document.getElementById('hmr-counter')?.textContent || '',
+        selectedIndex: hmrIndex,
         tools: !!document.querySelector('#home-mag-reader #mag-tools'),
         editors: document.querySelectorAll('#hmr-stage input, #hmr-stage textarea').length,
         cards: document.querySelectorAll('#hmr-stage .hmr-card').length,
@@ -98,7 +99,7 @@ async function session(label, access) {
     assert.ok(embedded.titles.length >= 6, label + ' section titles present');
     assert.match(embedded.week, /^Haftalık · /, label + ' embedded week label');
     assert.equal(embedded.dots, embedded.pages, label + ' one dot per flipbook page');
-    assert.match(embedded.counter, new RegExp('^1 / ' + embedded.pages + '$'), label + ' embedded page counter');
+    assert.equal(embedded.counter,(embedded.selectedIndex+1)+' / '+embedded.pages,label+' selected section counter');
     if (label === 'new member') {
       await page.evaluate(() => {
         const i = [...document.querySelectorAll('#hmr-stage .mag-page')].findIndex(p => p.querySelector('.hmr-sec-item img'));
@@ -110,10 +111,10 @@ async function session(label, access) {
           const p = document.querySelectorAll('#hmr-stage .mag-page')[hmrIndex];
           const img = p.querySelector('.hmr-sec-item img'), body = p.querySelector('.hmr-sec-item .body');
           const ir = img.getBoundingClientRect(), pr = p.getBoundingClientRect(), br = body.getBoundingClientRect();
-          return { ratio: ir.height / pr.height, bodyWidth: br.width, fit: getComputedStyle(img).objectFit,
+          return { imageWidth:ir.width,pageWidth:pr.width,font:parseFloat(getComputedStyle(body).fontSize),bodyWidth: br.width, fit: getComputedStyle(img).objectFit,
             inside: ir.right <= pr.right + 1, overflow: p.scrollWidth > p.clientWidth + 1 };
         });
-        assert.ok(photo.ratio >= 0.45 && photo.ratio <= 0.85, 'expanded home portrait has proportional height at ' + width + ': ' + JSON.stringify(photo));
+        assert.ok(photo.imageWidth>=photo.pageWidth*.8 && photo.font>=18,'large portrait and reading type at '+width+': '+JSON.stringify(photo));
         assert.ok(photo.bodyWidth >= 100 && photo.inside && !photo.overflow, 'text stays readable beside/above image at ' + width);
         assert.equal(photo.fit, 'contain', 'expanded photo is not cropped');
         if (arg('shots')) {
@@ -131,6 +132,7 @@ async function session(label, access) {
     const expectedToc = ['Makro analiz', 'Bitcoin, High Time Frame bias', 'Altcoinler, High Time Frame bias', 'Gold, High Time Frame bias', 'Forex piyasaları', 'Alfa Edu eğitim içerikleri'];
     expectedToc.forEach(name => assert.ok(embedded.tocItems.some(t => t.includes(name)), label + ' toc has ' + name));
     assert.equal(embedded.editToggleVisible, access.admin === true, label + ' admin edit toggle visibility');
+    await page.evaluate(()=>hmrGoTo(0));
     await page.locator('#hmr-next').click();
     await page.waitForFunction(() => document.getElementById('hmr-counter').textContent.startsWith('2 /'), null, { timeout: 4000 });
     assert.equal(await page.locator('#hmr-stage .mag-page.turned').count(), 1, label + ' page turn applied');
@@ -218,11 +220,10 @@ async function session(label, access) {
       };
     }, sectionTarget);
     assert.equal(sectionPhoto.exists, true, label + ' section photo is rendered');
-    assert.notEqual(sectionPhoto.maxHeight, 'none', label + ' section photo has a height limit');
+    assert.equal(sectionPhoto.maxHeight, 'none', label + ' section photo has natural uncapped height');
     assert.equal(sectionPhoto.objectFit, 'contain', label + ' section photo keeps its aspect ratio');
     assert.ok(sectionPhoto.heightRatio >= 0.25, label + ' section photo is readable, not a thumbnail');
-    assert.ok(sectionPhoto.widthRatio >= 0.22, label + ' portrait section photo keeps a readable width');
-    assert.ok(sectionPhoto.heightRatio <= 0.6, label + ' section photo never dominates the page');
+    assert.ok(sectionPhoto.widthRatio >= 0.8, label + ' portrait section photo fills the reading column');
     assert.equal(sectionPhoto.inside, true, label + ' section photo fits inside the flipbook page');
     await page.locator('#mag-stage .mag-page').nth(sectionTarget).locator('.hmr-sec-item img').first().click();
     assert.equal(await page.locator('#mag-zoom.open').count(), 1, label + ' section photo opens the enlarged detail');

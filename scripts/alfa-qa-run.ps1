@@ -75,7 +75,10 @@ $webSuites = @(
   'alfa-ui-rollout-p4',
   'alfa-ui-rollout-p5',
   'alfa-ux-polish',
-  'alfa-drawing-ux'
+  'alfa-drawing-ux',
+  'magazine-readable',
+  'magazine-paste',
+  'magazine-legacy-photo'
 )
 $mobileSuites = @(
   'alfa-mobile-controls-fixes',

@@ -165,15 +165,13 @@ test('weekly cards show the picture and the words together and open an enlarged 
   assert.match(page, /max-height:/, 'flipbook images fit inside the page');
 });
 
-test('section-page photos fit on the page and open the enlarged detail', () => {
-  const css = html.slice(html.indexOf('.hmr-sec-item img {'), html.indexOf('@media (max-width:900px)'));
-  assert.match(css, /max-height:\s*clamp\(/, 'section photos need a proportional middle size, not a tiny fixed cap');
-  assert.match(css, /(cqh|vh)/, 'section photo height follows the available reading space');
-  assert.match(css, /has-photo/, 'photo sections use a text-and-photo layout');
-  assert.match(css, /grid-template-columns/, 'portrait photos get a readable column beside the text');
+test('section photos use natural reading height and retain enlarged detail', () => {
+  const css = fs.readFileSync(new URL('../assets/magazine-layout.css',import.meta.url),'utf8');
+  assert.match(css,/height:auto; max-height:none/,'large images are not capped inside a small flipbook');
+  assert.match(css,/\.hmr-sec-item\.has-photo \{ display:block/,'readers use one wide column instead of a narrow image column');
   assert.match(css, /object-fit:\s*contain/, 'section photos must keep their aspect ratio');
-  assert.match(css, /cursor:\s*zoom-in/, 'section photos advertise the enlarged detail');
-  assert.match(html, /classList\.add\('has-photo'\)/, 'sections with text and a photo get the two-column layout');
+  assert.match(html, /cursor:\s*zoom-in/, 'section photos advertise enlarged detail');
+  assert.match(html, /classList\.add\('has-photo'\)/, 'photo classification is retained for the reader');
   const section = html.slice(html.indexOf('function hmrBuildSectionPage('), html.indexOf('function hmrBuildOutro('));
   assert.match(section, /img\.addEventListener\('click',[\s\S]{0,200}magZoom\(/, 'section photos open the enlarged detail');
 });
