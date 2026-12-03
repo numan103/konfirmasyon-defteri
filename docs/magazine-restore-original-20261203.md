@@ -42,8 +42,9 @@ instead of asserting the rejected layouts. The full writer-card UI is likewise
 intentionally superseded by update-only editing. Unit geometry/cache assertions
 now verify the restored, actually loaded layout.
 
-Expanded nightly registry: 66 entries including unit; its final result must be
-recorded separately. Global readiness remains **BLOCKED / NO-GO**, with existing
+Expanded nightly registry: **66/66 PASS, 0 FAIL, retried=0**, all first attempt.
+Report: `.qa-reports/all-20261203-225054`.
+Global readiness remains **BLOCKED / NO-GO**, with existing
 Auth/cloud, admin-preview baseline and dependency audit limitations unchanged.
 
 ## Isolation / release

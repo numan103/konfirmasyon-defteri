@@ -33,9 +33,10 @@ Verification:
 - Live SHA-256 **3/3 MATCH**: `index.html`, `alfa-charts.html`,
   `assets/edu-plans.mjs`.
 - Pages listing confirmed Production/main/source `4251ad9`.
-- Fresh 66-entry full nightly is running on frozen product source:
+- Fresh 66-entry full nightly completed on frozen product source:
   `scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8795 -MaxAttempts 1`.
-  No final result is inferred before completion.
+  **66/66 PASS, 0 FAIL, retried=0**, all first attempt.
+  Report: `.qa-reports/all-20261203-225054`.
 
 Global gate remains **BLOCKED / NO-GO**. Existing real Auth/cloud, separate
 admin-preview fixture and dependency audit caveats remain. The prior screen-fit
