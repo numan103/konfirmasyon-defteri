@@ -14160,8 +14160,9 @@ function magWeekLabelFromDates(dates) {
 // güncellemeleri dışarıda kalır; kanal yazıları yeniden eskiye sıralanır.
 function magApplyWeek(data, now) {
   if (!data || typeof data !== 'object') return data;
-  const all = Array.isArray(data.entries) ? data.entries : [];
-  if (!all.length) return data;
+  const all = (Array.isArray(data.entries) ? data.entries : []).filter(e =>
+    e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey);
+  if (!all.length) { data.entries = []; return data; }
   const { start, end } = magWeekBounds(now);
   const inWeek = d => d && d >= start && d <= end;
   const dated = all.filter(e => inWeek(magPostDate(e && e.publishedAt)) && e.type !== 'update' &&
@@ -14377,11 +14378,18 @@ async function magFilesToEntry(en, files) {
     await saveNews(); renderNews();
   } catch (e) { magToast(e.message || 'Görsel yüklenemedi.'); }
 }
-function magPasteToEntry(en, ev) {
+function magClipboardImages(cd) {
+  if (!cd) return [];
+  const items = Array.from(cd.items || []).filter(it => /^image\//.test(it.type || ''));
+  const files = items.map(it => it.getAsFile()).filter(Boolean);
+  return files.length ? files : Array.from(cd.files || []).filter(f => /^image\//.test(f.type || ''));
+}
+function magPasteToEntry(en, ev, imagesOnly) {
+  if (ev.defaultPrevented) return;
   const cd = ev.clipboardData || window.clipboardData; if (!cd) return;
-  const items = cd.items ? Array.from(cd.items) : [];
-  const imgItem = items.find(it => it.type && it.type.indexOf('image/') === 0);
-  if (imgItem) { ev.preventDefault(); const f = imgItem.getAsFile(); if (f) magFilesToEntry(en, [f]); return; }
+  const files = magClipboardImages(cd);
+  if (files.length) { ev.preventDefault(); magFilesToEntry(en, files); return; }
+  if (imagesOnly) return;
   const txt = cd.getData ? cd.getData('text') : '';
   if (txt && /^https?:\/\//.test(txt.trim())) { ev.preventDefault(); magAddImg(en, txt.trim()); }
 }
@@ -14467,6 +14475,11 @@ function magBuildEntry(en, i, admin) {
   i = magEntryIndex(en);
   if (en.sourceParts?.length > 1) admin = false;
   const page = document.createElement('div'); page.className = 'mag-page mag-entry';
+  if (admin) page.addEventListener('paste', ev => {
+    if (!magIsAdmin()) return;
+    // Image paste works in the body/title too; ordinary text/URLs remain text.
+    magPasteToEntry(en, ev, true);
+  });
   const inner = document.createElement('div'); inner.className = 'mag-inner';
   const pad = document.createElement('div'); pad.className = 'mag-pad';
   // başlık satırı
@@ -15054,6 +15067,52 @@ function hmrBuildToc(go, data) {
   });
   inner.appendChild(pad); page.appendChild(inner); return page;
 }
+function magSectionImageEditor(editor, initial) {
+  let images = Array.isArray(initial) ? initial.slice(0, 12) : [];
+  let queue = Promise.resolve();
+  const previews = document.createElement('div'); previews.className = 'e-imgs';
+  const status = document.createElement('p'); status.setAttribute('role', 'status');
+  const paint = () => {
+    previews.replaceChildren();
+    images.forEach((url, i) => {
+      const wrap = document.createElement('div'); wrap.className = 'e-imgwrap';
+      const img = document.createElement('img'); img.className = 'e-img'; img.src = url; img.alt = 'Bölüm görseli';
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'e-imgdel';
+      remove.textContent = '×'; remove.setAttribute('aria-label', 'Bölüm görselini kaldır');
+      remove.onclick = () => { images.splice(i, 1); paint(); };
+      wrap.append(img, remove); previews.appendChild(wrap);
+    });
+  };
+  const attach = files => {
+    const list = Array.from(files || []).filter(f => /^image\//.test(f.type || ''));
+    if (!list.length || !magIsAdmin()) return;
+    queue = queue.then(async () => {
+      if (images.length + list.length > 12) throw new Error('Bir bölüme en fazla 12 görsel ekleyebilirsin.');
+      status.textContent = 'Görseller hazırlanıyor…';
+      const next = [];
+      for (const file of list) next.push(await magReadImage(file));
+      if (!magIsAdmin()) throw new Error('Yönetici oturumu gerekli.');
+      images.push(...next); paint(); status.textContent = 'Görseller hazır. Yayınlamak için Kaydet’e bas.';
+    }).catch(error => { status.textContent = error.message || 'Görsel eklenemedi.'; });
+  };
+  const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif'; file.multiple = true; file.hidden = true;
+  file.onchange = () => { attach(file.files); file.value = ''; };
+  const upload = document.createElement('button'); upload.type = 'button'; upload.className = 'btn';
+  upload.textContent = 'Fotoğraf ekle'; upload.onclick = () => file.click();
+  const hint = document.createElement('p'); hint.textContent = 'Bu alana Ctrl+V ile görsel yapıştır, sürükle veya dosya seç. En fazla 12 görsel; dosya başına 20 MB.';
+  editor.addEventListener('paste', ev => {
+    const files = magClipboardImages(ev.clipboardData);
+    if (!files.length || !magIsAdmin()) return;
+    ev.preventDefault(); attach(files);
+  });
+  editor.addEventListener('dragover', ev => { if (Array.from(ev.dataTransfer?.types || []).includes('Files')) ev.preventDefault(); });
+  editor.addEventListener('drop', ev => {
+    const files = Array.from(ev.dataTransfer?.files || []).filter(f => /^image\//.test(f.type || ''));
+    if (files.length && magIsAdmin()) { ev.preventDefault(); attach(files); }
+  });
+  editor.append(hint, upload, file, previews, status); paint();
+  return { images: () => images.slice(), ready: () => queue };
+}
 function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   opts = opts || {};
   const page = document.createElement('div'); page.className = 'mag-page mag-entry hmr-section-page';
@@ -15070,11 +15129,17 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   const h2 = document.createElement('h2'); h2.className = 'e-title'; h2.textContent = title; pad.appendChild(h2);
 
   const flow = document.createElement('div'); flow.className = 'hmr-sec-flow';
+  (Array.isArray(ov.images) ? ov.images : []).slice(0, 12).forEach(url => {
+    const item = document.createElement('div'); item.className = 'hmr-sec-item';
+    const image = document.createElement('img'); image.src = url; image.alt = title; image.loading = 'lazy';
+    image.onclick = () => magZoom(url, String(ov.note || ''));
+    item.appendChild(image); flow.appendChild(item);
+  });
   if (ov.note && String(ov.note).trim()) {
     const note = document.createElement('div'); note.className = 'hmr-sec-item';
     const body = document.createElement('div'); body.className = 'body e-body'; body.textContent = String(ov.note); note.appendChild(body); flow.appendChild(note);
   }
-  if (!entries.length && !(ov.note && String(ov.note).trim())) {
+  if (!entries.length && !(ov.note && String(ov.note).trim()) && !(ov.images || []).length) {
     const empty = document.createElement('div'); empty.className = 'hmr-sec-empty'; empty.textContent = 'Bu bölüm için bu hafta içerik bekleniyor.'; flow.appendChild(empty);
   }
   entries.forEach(en => {
@@ -15105,13 +15170,16 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
     ed.appendChild(tInp);
     const nLabel = document.createElement('div'); nLabel.style.cssText='font-size:11px;color:var(--text-3);margin-bottom:4px;font-weight:700;'; nLabel.textContent='Ek not / düzeltme (içeriğe eklenir)'; ed.appendChild(nLabel);
     const ta = document.createElement('textarea'); ta.value = String(ov.note || ''); ta.placeholder = 'Eksik içerik, düzeltme veya ek not yaz...'; ed.appendChild(ta);
+    const imageEditor = magSectionImageEditor(ed, ov.images);
     const row = document.createElement('div'); row.className = 'row';
     const save = document.createElement('button'); save.type='button'; save.className='btn primary'; save.textContent='Kaydet';
     save.addEventListener('click', async () => {
       if (!magIsAdmin()) return;
+      await imageEditor.ready();
+      if (!magIsAdmin()) return;
       if (!magData || !Array.isArray(magData.entries)) { try { await loadNews(); } catch (e) {} }
       if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
-      magData.homeSections[sec.id] = { ...(magData.homeSections[sec.id] || {}), title: tInp.value.trim() || sec.title, note: ta.value };
+      magData.homeSections[sec.id] = { ...(magData.homeSections[sec.id] || {}), title: tInp.value.trim() || sec.title, note: ta.value, images: imageEditor.images() };
       homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] });
       hmrRenderedSignature = '';
       if (typeof opts.onChange === 'function') opts.onChange(); else { renderHomeMagazine(); renderNews(); }

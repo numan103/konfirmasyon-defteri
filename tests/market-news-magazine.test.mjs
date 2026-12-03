@@ -112,15 +112,14 @@ test('Alfa News magazine write is idempotent and never duplicates the same daily
   }
 });
 
-test('only a real Alfa News send mirrors to the magazine', () => {
-  assert.match(market, /marketNewsMagazineEntry\(/);
-  assert.match(market, /upsertMagazineEntry\(magazineEntry\)/);
-  assert.match(market, /magazineSaved/);
+test('Alfa News bot sends never mirror to the magazine, including successful sends', () => {
+  assert.doesNotMatch(market, /marketNewsMagazineEntry|upsertMagazineEntry/);
+  assert.match(market, /magazineSaved: false/);
 
   const preview = market.slice(market.indexOf('if (adminPreview)'), market.indexOf('if (dryRun)'));
   const dryRun = market.slice(market.indexOf('if (dryRun)'), market.indexOf('const { chat, thread }'));
   const sent = market.slice(market.indexOf("error: 'telegram_rejected'"), market.indexOf('return res.status(200).json({', market.indexOf("error: 'telegram_rejected'")));
   assert.doesNotMatch(preview, /upsertMagazineEntry/, 'admin preview must not write to the magazine');
   assert.doesNotMatch(dryRun, /upsertMagazineEntry/, 'dry run must not write to the magazine');
-  assert.match(sent, /upsertMagazineEntry/, 'a successful real send must write to the magazine');
+  assert.doesNotMatch(sent, /upsertMagazineEntry/, 'successful bot sends must not write magazine data');
 });

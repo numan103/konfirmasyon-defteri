@@ -95,7 +95,8 @@ async function alfaNews(req, res) {
     // Magazine-channel posts and entries written by hand both belong in the reader.
     // Forum replies and undated seeds stay stored for the editor only.
     const channelEntries = (Array.isArray(raw.entries) ? raw.entries : []).filter(e =>
-      e && e.type !== 'update' && e.publishedAt &&
+      e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey &&
+      e.type !== 'update' && e.publishedAt &&
       ((Number(e.sourceThread) === 977 || sourceMessageId(e) > 0) ||
         (e.sourceKind === 'manual' && !!(text(e.title).trim() || text(e.body).trim())))
     );
@@ -150,7 +151,8 @@ async function alfaNews(req, res) {
       const v = hs[id] && typeof hs[id] === 'object' ? hs[id] : {};
       const title = text(v.title, 120);
       const note = text(v.note, 4000);
-      if (title || note) homeSections[id] = { ...(title ? { title } : {}), ...(note ? { note } : {}) };
+      const images = Array.isArray(v.images) ? v.images.slice(0, 12).map(u => media(u)).filter(Boolean) : [];
+      if (title || note || images.length) homeSections[id] = { ...(title ? { title } : {}), ...(note ? { note } : {}), ...(images.length ? { images } : {}) };
     });
     return res.status(200).json({ ok: true, updatedAt: rows[0].updated_at || null, data: {
       issueNo: Number.isFinite(raw.issueNo) ? raw.issueNo : 1,

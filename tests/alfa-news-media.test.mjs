@@ -47,9 +47,12 @@ test('public AlfaNews projection includes hand-written entries without relabelli
   const now = new Date().toISOString();
   const manualRow = {
     issueNo: 1,
+    homeSections: { btc: { title: 'Bitcoin', note: 'Not', images: ['data:image/png;base64,aGVsbG8=', 'data:image/png;base64,broken'] }, gold: { images: ['https://example.test/gold.png'] } },
     entries: [
       { id: 'manual_1', title: 'Elle eklenen analiz', body: 'Kendi yazdığın piyasa notu.', publishedAt: now, sourceKind: 'manual', images: ['https://example.com/manual-chart.png'] },
       { id: 'forum_1', title: 'Forum yanıtı', body: 'Dergiye girmemeli.', publishedAt: now, sourceMessageId: 0, sourceThread: 978 },
+      { id: 'alfa_news_bot', title: 'Bot legacy', body: 'Not editorial', publishedAt: now, sourceKind: 'manual' },
+      { id: 'bot-event', title: 'Bot provenance', body: 'Not editorial', publishedAt: now, sourceKind: 'manual', newsEventKey: 'data:ppi' },
     ],
   };
   try {
@@ -70,5 +73,10 @@ test('public AlfaNews projection includes hand-written entries without relabelli
     assert.equal(manual.sourceThread, 0, 'manual entries must not claim the Telegram thread');
     assert.equal(manual.sourceMessageId, 0);
     assert.equal(entries.has('forum_1'), false, 'forum replies must still stay out');
+    assert.equal(entries.has('alfa_news_bot'), false);
+    assert.equal(entries.has('bot-event'), false);
+    assert.equal(manualRow.entries.length,4,'public projection must not delete stored entries');
+    assert.deepEqual(payload.data.homeSections.btc.images,['data:image/png;base64,aGVsbG8=']);
+    assert.deepEqual(payload.data.homeSections.gold.images,['https://example.test/gold.png']);
   } finally { global.fetch = original; }
 });

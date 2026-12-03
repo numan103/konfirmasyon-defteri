@@ -62,12 +62,18 @@ test('hafta etiketi Telegram gönderi tarihlerinden üretilir', () => {
   assert.equal(ctx.magWeekLabelFromDates([d(2026, 9, 30), d(2026, 10, 2)]), '30 Ekim – 2 Kasım');
 });
 
-test('Alfa News otomatik dergi kaydı haftalık filtrede elle yazılan yazı olarak kalır', () => {
+test('legacy bot records are hidden without mutating the editor archive or real manual articles', () => {
   const data = {
-    entries: [entry('alfa_news_data_ppi', '2026-11-20T10:00:00Z', { sourceKind: 'manual', category: 'Makro' })],
+    entries: [
+      entry('alfa_news_data_ppi', '2026-11-20T10:00:00Z', { sourceKind: 'manual', category: 'Makro' }),
+      entry('bot-other', '2026-11-20T10:00:00Z', { sourceKind: 'manual', newsEventKey: 'data:ppi' }),
+      entry('handwritten', '2026-11-20T10:00:00Z', { sourceKind: 'manual' }),
+    ],
   };
+  const archive = JSON.parse(JSON.stringify(data));
   ctx.magApplyWeek(data, NOW);
-  assert.deepEqual(data.entries.map(e => e.id), ['alfa_news_data_ppi']);
+  assert.deepEqual(data.entries.map(e => e.id), ['handwritten']);
+  assert.equal(archive.entries.length, 3);
 });
 
 test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', () => {
