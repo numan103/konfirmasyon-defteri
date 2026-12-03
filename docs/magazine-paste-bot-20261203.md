@@ -1,7 +1,9 @@
 # Alfa Dergi image paste / bot separation — 2026-12-03
 
-Status: local implementation and focused verification passed; full nightly
-running. **Not deployed or pushed.** Global release gate stays **BLOCKED / NO-GO**.
+Status: implementation, focused verification and full nightly passed.
+Subsequently deployed by explicit user request; see
+`docs/magazine-production-release-20261203.md`. No push performed.
+Global release gate stays **BLOCKED / NO-GO**.
 
 ## Findings
 
@@ -59,9 +61,10 @@ running. **Not deployed or pushed.** Global release gate stays **BLOCKED / NO-GO
 - `tests/magazine-week.test.mjs`: legacy bot exclusion with real manual article
   preservation. `tests/market-news-magazine.test.mjs`: no automated send mirror.
 - `git diff --check`: PASS (Windows LF/CRLF warnings only).
-- Full nightly command (pending):
+- Full nightly command (**63/63 PASS, retried=0**):
   `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8791 -MaxAttempts 1`.
   Product sources were not changed after starting this run.
+  Report: `.qa-reports/all-20261203-175638`.
 
 ## Files / isolation / risks
 

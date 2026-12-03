@@ -34,8 +34,9 @@ main merge or staging rebuild was performed.
   `alfa-charts.html`, `assets/alfa-charts.mjs`, `assets/edu-plans.mjs`.
 - Pages deployment listing confirmed Production/main/source `d4eeb33`.
 - Full shared-code nightly was started with `-MaxAttempts 1` before release
-  and is **still running**, not represented as complete or green. Its current
-  progress showed passing chart/cloud suites at release time.
+  and was still running at release time. It subsequently completed:
+  **63/63 PASS, 0 FAIL, retried=0**, all first attempt.
+  Report: `.qa-reports/all-20261203-175638`.
 
 ## Risk / gate
 
@@ -46,5 +47,4 @@ No production bot was sent to verify the disabled mirror; regression tests
 establish the direct mirror call is removed.
 Actual admin Auth/cloud saving is not established by a mocked client.
 Global release-readiness remains **BLOCKED / NO-GO**. Existing Auth/cloud and
-dependency audit limitations remain recorded. Final nightly result will be
-recorded separately when its background run completes.
+dependency audit limitations remain recorded despite the green nightly.
