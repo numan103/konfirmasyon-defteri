@@ -1,6 +1,7 @@
 # Combined Charts / site integration — 2026-12-02
 
-Status: **HOLD — combined charts not deployed**. Global release gate remains **BLOCKED / NO-GO**.
+Status: **Local combined QA PASS — not deployed; release-owner handoff**.
+Global release gate remains **BLOCKED / NO-GO**.
 The other session is the sole production release owner. This session may push
 only the integration branch after successful full QA under the user's later
 authorization; it must not push/merge main or deploy.
@@ -180,7 +181,22 @@ On product commit `c5a466b`, all runs were single-attempt:
   Original hierarchy and layout assertions remain intact, with extra missing
   node diagnostics. No product or Other tasks source changes.
 - Both corrected focused suites passed, including all 15 mobile checks and all
-  four home viewport sizes. New complete single-attempt nightly: pending.
+  four home viewport sizes.
+- Final complete nightly on frozen `4c3dd33`: **63/63 PASS, 0 FAIL,
+  retried=0**, all attempts 1. Report:
+  `.qa-reports/all-20261203-154656/summary.json`.
+  Included unit run: **1382/1382 PASS**, none skipped or cancelled.
+  Command: `powershell -NoProfile -ExecutionPolicy Bypass -File
+  scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8788 -MaxAttempts 1
+  -Shots .qa-reports/integration-4c3dd33-final`.
+  Product sources are unchanged from `aeb1f0c`; subsequent commits preserve
+  Other tasks history and adjust deterministic tests/documentation only.
+- Targeted education, CRM, portfolio browser and isolated PGlite verification:
+  **7/7 PASS, attempts=1**, `.qa-reports/integration-site-aeb1f0c/summary.json`.
+- Push target authorized by user: `origin/integration/charts-site-20261202`,
+  without force. No main merge/push or deployment is part of this handoff.
+  The final documentation-only tip records this result; release owner must
+  verify the remote SHA and current production rollback before publication.
 
 ## Remaining limitations
 
