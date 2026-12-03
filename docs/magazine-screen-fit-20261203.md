@@ -63,7 +63,8 @@ Prior bot exclusion, paste support, original analysis and dated updates remain.
 - Full units: **1388/1388 PASS**, no skipped/retried tests.
 - Screenshots: `.qa-reports/magazine-screen-fit/` (ignored).
 - Expanded nightly adds the new fit suite (67 entries including unit).
-  Its final result will be recorded separately after completion.
+  Final frozen-source run: **67/67 PASS, 0 FAIL, retried=0**.
+  Report: `.qa-reports/all-20261203-213254`.
 
 The previous natural-layout nightly completed **65/66 PASS, 1 FAIL, retried=0**:
 unchanged chart interaction suite timed out. That historical result is recorded

@@ -34,9 +34,10 @@ covering the reader; anonymous admin-button visibility is correctly hidden.
 - Live SHA-256 **5/5 MATCH**: `index.html`, fit CSS/module, `alfa-charts.html`,
   `assets/edu-plans.mjs`.
 - Pages listing confirmed Production/main/source `5ec1422`.
-- Expanded final nightly (67 entries including unit) is **running** on frozen
+- Expanded final nightly (67 entries including unit) completed on frozen
   source: `scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8794 -MaxAttempts 1`.
-  Completion is not assumed.
+  **67/67 PASS, 0 FAIL, retried=0**, all first attempt.
+  Report: `.qa-reports/all-20261203-213254`.
 
 Deployment used clean tracked `git archive` export:
 `C:/Users/Pc/AppData/Local/Temp/opencode/magazine-fit-5ec1422`.
@@ -48,8 +49,9 @@ main merge/push or staging deploy performed.
 
 Previous natural-layout nightly: **65/66 PASS / one mobile chart state timeout**;
 independent admin-preview results-widget baseline failure remains recorded.
-Neither is waived or labelled passed by this release. Fresh nightly result
-will be recorded after completion.
+The chart interaction suite passed on this fresh final run; its earlier timeout
+remains historical evidence, not silently erased. The separate admin-preview
+baseline check was not part of this nightly and is not represented as passed.
 Reader/editor tests are anonymous/synthetic and do not establish real Auth/cloud
 persistence. Existing dependency findings remain unchanged.
 Global readiness stays **BLOCKED / NO-GO**.
