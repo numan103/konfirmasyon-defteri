@@ -764,6 +764,20 @@
   .hmr-section-editor .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   .hmr-section-editor .btn { padding:8px 12px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer; border:1px solid var(--border); background:var(--card); color:var(--text); }
   .hmr-section-editor .btn.primary { background:var(--pc); border-color:var(--pc); color:#fff; }
+  .mag-paste-target { display:grid; gap:6px; width:100%; min-height:110px; padding:20px; margin:12px 0; border:2px dashed var(--pc); border-radius:14px; background:var(--card); color:var(--text); text-align:center; cursor:text; font:inherit; }
+  .mag-paste-target:focus-visible { outline:3px solid var(--pc); outline-offset:3px; }
+  .mag-paste-target strong { font-size:16px; }
+  .mag-paste-target span, .mag-update-context { color:var(--text-2); font-size:13px; line-height:1.6; }
+  .mag-update-card { padding:18px; margin:16px 0; border:1px solid var(--border); border-left:4px solid var(--pc); border-radius:12px; background:var(--card); overflow-wrap:anywhere; }
+  .mag-update-meta { display:flex; flex-wrap:wrap; gap:8px; align-items:center; color:var(--text-2); font-size:12px; margin-bottom:10px; }
+  .mag-update-meta b { color:var(--pc); letter-spacing:.04em; }
+  .mag-update-card h3 { margin:0 0 8px; font-size:17px; }
+  .mag-update-card .e-body { white-space:pre-wrap; }
+  .mag-update-card img { max-width:100%; height:auto; display:block; border-radius:8px; margin-top:12px; cursor:zoom-in; }
+  .mag-update-original { display:block; font-size:11px; letter-spacing:.06em; color:var(--text-3); margin-bottom:8px; }
+  .hmr-section-editor .mag-update-feedback { white-space:pre-wrap; font-size:13px; min-height:24px; }
+  .hmr-section-editor button { min-height:44px; }
+  @media(max-width:760px) { .hmr-section-editor textarea, .hmr-section-editor input { font-size:16px; } }
   .hmr-sec-body { font-size:14px; line-height:1.75; color:var(--text); white-space:pre-wrap; word-break:break-word; }
   .hmr-sec-body p { margin:0 0 12px; }
   .hmr-sec-empty { font-size:13px; color:var(--text-3); padding:18px 0; }
@@ -14410,6 +14424,7 @@ function magBaSlot(en, key, cls, lbl, auto) {
   const box = document.createElement('div'); box.style.position = 'relative';
   const url = en[key] || auto || '';
   const set = v => { en[key] = v; saveNews().then(renderNews); };
+  const setFile = async file => { try { set(await magReadImage(file)); } catch (error) { magToast(error.message || 'Görsel eklenemedi.'); } };
   if (url) {
     const img = document.createElement('img'); img.className = 'e-ba-prev'; img.src = url; img.alt = '';
     box.appendChild(img);
@@ -14424,8 +14439,8 @@ function magBaSlot(en, key, cls, lbl, auto) {
     }
   } else {
     const em = document.createElement('div'); em.className = 'e-ba-empty'; em.setAttribute('contenteditable', 'true'); em.tabIndex = -1;
-    em.textContent = t('pg.news.pasteHint');
-    const ph = t('pg.news.pasteHint');
+    em.textContent = 'Buraya tıkla, ardından Ctrl+V ile fotoğraf yapıştır';
+    const ph = em.textContent;
     em.addEventListener('focus', () => { if (em.textContent.trim() === ph) em.textContent = ''; });
     em.addEventListener('blur', () => { if (!em.textContent.trim()) em.textContent = ph; });
     box.appendChild(em);
@@ -14433,22 +14448,23 @@ function magBaSlot(en, key, cls, lbl, auto) {
   }
   slot.appendChild(h); slot.appendChild(box);
   const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
-  fi.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => set(r.result); r.readAsDataURL(f); e.target.value = ''; });
+  fi.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (!f) return; setFile(f); e.target.value = ''; });
   slot.appendChild(fi);
+  const upload = document.createElement('button'); upload.type = 'button'; upload.className = 'mag-btn sm'; upload.textContent = 'Fotoğraf seç';
+  upload.addEventListener('click', e => { e.stopPropagation(); fi.click(); }); slot.appendChild(upload);
   const onPaste = e => {
     const cd = e.clipboardData || window.clipboardData; if (!cd) return;
-    const it = cd.items ? Array.from(cd.items) : [];
-    const imgItem = it.find(x => x.type && x.type.indexOf('image/') === 0);
-    if (imgItem) { e.preventDefault(); const f = imgItem.getAsFile(); if (f) { const r = new FileReader(); r.onload = () => set(r.result); r.readAsDataURL(f); } return; }
+    const files = magClipboardImages(cd);
+    if (files.length) { e.preventDefault(); setFile(files[0]); return; }
     const txt = cd.getData ? cd.getData('text') : '';
     if (txt && /^https?:\/\//.test(txt.trim())) { e.preventDefault(); set(txt.trim()); }
   };
   slot.addEventListener('paste', onPaste);
   slot.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v' && box._edit) box._edit.focus(); });
-  slot.addEventListener('click', () => { if (box._edit) box._edit.focus(); fi.click(); });
+  slot.addEventListener('click', () => { if (box._edit) box._edit.focus(); });
   slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('hover'); });
   slot.addEventListener('dragleave', () => slot.classList.remove('hover'));
-  slot.addEventListener('drop', e => { e.preventDefault(); slot.classList.remove('hover'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type && f.type.indexOf('image/') === 0) { const r = new FileReader(); r.onload = () => set(r.result); r.readAsDataURL(f); } });
+  slot.addEventListener('drop', e => { e.preventDefault(); slot.classList.remove('hover'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type && f.type.indexOf('image/') === 0) setFile(f); });
   return slot;
 }
 function magRelIndex(id) { return magData.entries.findIndex(e => e.id === id); }
@@ -14649,7 +14665,7 @@ function magBuildUpdates(en, i, admin) {
 }
 async function magAddUpdateTo(parentIdx) {
   const parent = magData.entries[parentIdx];
-  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
+  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', publishedAt: new Date().toISOString(), beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
   magData.entries.splice(parentIdx + 1, 0, upd);
   await saveNews(); renderNews();
 }
@@ -14674,7 +14690,7 @@ function magBuildUpdCard(u, parentIdx, admin) {
     card.appendChild(bar);
     card.appendChild(magInput(u.title, 'Güncelleme başlığı (ör. BTC — Güncelleme: Hedef Tuttu)', 'e-title-in', v => u.title = v));
     const ba = document.createElement('div'); ba.className = 'e-baup';
-    ba.appendChild(magBaSlot(u, 'afterImg', 'after', '📷 ' + t('pg.news.after'), u.afterImg || magUpdBefore(u)));
+    ba.appendChild(magBaSlot(u, 'afterImg', 'after', '📷 Güncelleme görseli', ''));
     card.appendChild(ba);
     const l1 = document.createElement('div'); l1.className = 'e-label'; l1.textContent = '📊 ' + t('pg.news.result'); card.appendChild(l1);
     card.appendChild(magArea(u.result, 'Sonuç: fiyat nereye gitti, hedef/stop durumu, PnL & RR…', v => u.result = v));
@@ -14682,7 +14698,7 @@ function magBuildUpdCard(u, parentIdx, admin) {
     card.appendChild(magInput(u.ctaUrl, magData.ctaUrl || 'https://alfa-trader.com', 'e-cta-in', v => u.ctaUrl = v));
     const relSel = document.createElement('select'); relSel.className = 'mag-in e-upd-rel'; relSel.title = 'Bağlı olduğu analiz';
     const o0 = document.createElement('option'); o0.value = ''; o0.textContent = '— Bağlı olduğu analiz —'; relSel.appendChild(o0);
-    magData.entries.forEach((x, xi) => { if (x.id === u.id) return; const o = document.createElement('option'); o.value = x.id; o.textContent = (xi + 1) + '. ' + (x.title || 'Analiz'); if (x.id === u.relId) o.selected = true; relSel.appendChild(o); });
+    magData.entries.forEach((x, xi) => { if (x.id === u.id || x.type === 'update') return; const o = document.createElement('option'); o.value = x.id; o.textContent = (xi + 1) + '. ' + (x.title || 'Analiz'); if (x.id === u.relId) o.selected = true; relSel.appendChild(o); });
     relSel.addEventListener('change', async () => { u.relId = relSel.value; await saveNews(); renderNews(); });
     card.appendChild(relSel);
   } else {
@@ -14691,7 +14707,7 @@ function magBuildUpdCard(u, parentIdx, admin) {
     const tt = document.createElement('h3'); tt.className = 'e-upd-title'; tt.textContent = u.title || t('pg.news.upd'); hd.appendChild(tt);
     card.appendChild(hd);
     const big = document.createElement('div'); big.className = 'e-upd-big';
-    const bigUrl = u.afterImg || magUpdBefore(u) || '';
+    const bigUrl = u.afterImg || '';
     if (bigUrl) {
       const img = document.createElement('img'); img.className = 'e-img e-upd-big-img'; img.src = bigUrl; img.alt = t('pg.news.after'); img.loading = 'lazy';
       img.addEventListener('click', () => magZoom(bigUrl, u.body || ''));
@@ -15067,9 +15083,23 @@ function hmrBuildToc(go, data) {
   });
   inner.appendChild(pad); page.appendChild(inner); return page;
 }
+function magAppendSectionUpdate(section, draft, now) {
+  const current = section && typeof section === 'object' ? section : {};
+  const body = String(draft.body || '').trim();
+  const images = Array.isArray(draft.images) ? draft.images.slice() : [];
+  if (!body && !images.length) throw new Error('Güncelleme için metin veya görsel ekle.');
+  if (body.length > 4000 || images.length > 12) throw new Error('En fazla 4000 karakter ve 12 görsel ekleyebilirsin.');
+  const updates = Array.isArray(current.updates) ? current.updates.slice() : [];
+  const previous = updates.find(u => u.id === draft.id);
+  if (!previous && updates.length >= 50) throw new Error('Bu bölümde 50 güncelleme var; eski kayıtlar otomatik silinmez.');
+  const publishedAt = previous?.publishedAt || new Date(now || Date.now()).toISOString();
+  const next = { id: draft.id, title: String(draft.title || '').trim().slice(0, 120), body, images, publishedAt };
+  return { ...current, updates: updates.filter(u => u.id !== draft.id).concat(next) };
+}
 function magSectionImageEditor(editor, initial) {
   let images = Array.isArray(initial) ? initial.slice(0, 12) : [];
   let queue = Promise.resolve();
+  let imageError = '';
   const previews = document.createElement('div'); previews.className = 'e-imgs';
   const status = document.createElement('p'); status.setAttribute('role', 'status');
   const paint = () => {
@@ -15087,19 +15117,29 @@ function magSectionImageEditor(editor, initial) {
     const list = Array.from(files || []).filter(f => /^image\//.test(f.type || ''));
     if (!list.length || !magIsAdmin()) return;
     queue = queue.then(async () => {
+      imageError = '';
       if (images.length + list.length > 12) throw new Error('Bir bölüme en fazla 12 görsel ekleyebilirsin.');
       status.textContent = 'Görseller hazırlanıyor…';
       const next = [];
       for (const file of list) next.push(await magReadImage(file));
       if (!magIsAdmin()) throw new Error('Yönetici oturumu gerekli.');
-      images.push(...next); paint(); status.textContent = 'Görseller hazır. Yayınlamak için Kaydet’e bas.';
-    }).catch(error => { status.textContent = error.message || 'Görsel eklenemedi.'; });
+      images.push(...next); paint(); status.textContent = 'Görsel eklendi · Taslak. Okuyucular henüz görmüyor.';
+    }).catch(error => { imageError = error.message || 'Görsel eklenemedi.'; status.textContent = imageError; });
   };
   const file = document.createElement('input'); file.type = 'file'; file.accept = 'image/png,image/jpeg,image/webp,image/gif'; file.multiple = true; file.hidden = true;
   file.onchange = () => { attach(file.files); file.value = ''; };
   const upload = document.createElement('button'); upload.type = 'button'; upload.className = 'btn';
   upload.textContent = 'Fotoğraf ekle'; upload.onclick = () => file.click();
-  const hint = document.createElement('p'); hint.textContent = 'Bu alana Ctrl+V ile görsel yapıştır, sürükle veya dosya seç. En fazla 12 görsel; dosya başına 20 MB.';
+  const hint = document.createElement('div'); hint.className = 'mag-paste-target'; hint.tabIndex = 0; hint.contentEditable = 'true';
+  hint.setAttribute('role','textbox');
+  hint.addEventListener('beforeinput', ev => ev.preventDefault());
+  hint.addEventListener('paste', ev => { if (!magClipboardImages(ev.clipboardData).length) ev.preventDefault(); });
+  magKbIsolate(hint);
+  const prompt = document.createElement('strong'); prompt.textContent = 'Buraya tıkla, ardından Ctrl+V ile fotoğraf yapıştır';
+  const help = document.createElement('span'); help.textContent = 'Mac: ⌘V · Görseli buraya sürükleyebilir veya “Fotoğraf ekle” ile dosya seçebilirsin.';
+  hint.append(prompt, help);
+  hint.onclick = () => { hint.focus(); status.textContent = 'Yapıştırma alanı hazır. Kopyaladığın görsel için Ctrl+V / ⌘V kullan.'; };
+  hint.setAttribute('aria-label', 'Fotoğraf yapıştırma alanı. Tıkla, sonra Control V veya Command V kullan.');
   editor.addEventListener('paste', ev => {
     const files = magClipboardImages(ev.clipboardData);
     if (!files.length || !magIsAdmin()) return;
@@ -15111,10 +15151,34 @@ function magSectionImageEditor(editor, initial) {
     if (files.length && magIsAdmin()) { ev.preventDefault(); attach(files); }
   });
   editor.append(hint, upload, file, previews, status); paint();
-  return { images: () => images.slice(), ready: () => queue };
+  return { images: () => images.slice(), ready: async () => { await queue; if (imageError) throw new Error(imageError); } };
+}
+function magBuildUpdateNotice(update, context) {
+  const card = document.createElement('article'); card.className = 'mag-update-card';
+  const meta = document.createElement('div'); meta.className = 'mag-update-meta';
+  const badge = document.createElement('b'); badge.textContent = 'GÜNCELLEME';
+  const time = document.createElement('time');
+  const date = new Date(update.publishedAt || '');
+  if (Number.isFinite(date.getTime())) {
+    time.dateTime = date.toISOString();
+    time.textContent = date.toLocaleString('tr-TR', { timeZone:'Europe/Istanbul', day:'numeric', month:'long', year:'numeric', hour:'2-digit', minute:'2-digit' }) + ' · TSİ';
+  } else time.textContent = 'Tarih belirtilmemiş';
+  meta.append(badge, time); card.appendChild(meta);
+  const scope = document.createElement('div'); scope.className = 'mag-update-context'; scope.textContent = context + ' için ek not · İlk analiz korunur';
+  card.appendChild(scope);
+  if (update.title) { const h = document.createElement('h3'); h.textContent = update.title; card.appendChild(h); }
+  const text = [update.body, update.result].filter(Boolean).join('\n\n');
+  if (text) { const body = document.createElement('div'); body.className = 'e-body'; body.textContent = text; card.appendChild(body); }
+  const images = (update.images || []).concat(update.afterImg ? [update.afterImg] : []);
+  [...new Set(images)].slice(0,12).forEach(url => {
+    const image = document.createElement('img'); image.src = url; image.alt = (update.title || context) + ' — güncelleme görseli'; image.loading = 'lazy';
+    image.onclick = () => magZoom(url, text); card.appendChild(image);
+  });
+  return card;
 }
 function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   opts = opts || {};
+  const canEdit = !!(opts.editable || (hmrEditMode && magIsAdmin()));
   const page = document.createElement('div'); page.className = 'mag-page mag-entry hmr-section-page';
   const inner = document.createElement('div'); inner.className = 'mag-inner';
   const pad = document.createElement('div'); pad.className = 'mag-pad';
@@ -15129,6 +15193,13 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   const h2 = document.createElement('h2'); h2.className = 'e-title'; h2.textContent = title; pad.appendChild(h2);
 
   const flow = document.createElement('div'); flow.className = 'hmr-sec-flow';
+  const updates = Array.isArray(ov.updates) ? ov.updates : [];
+  if (updates.length) {
+    const latest = document.createElement('span'); latest.className = 'e-cat tech'; latest.textContent = updates.length + ' güncelleme'; left.appendChild(latest);
+  }
+  if (ov.note || (ov.images || []).length || entries.length) {
+    const original = document.createElement('span'); original.className = 'mag-update-original'; original.textContent = 'İLK YAYIN / ANA ANALİZ'; flow.appendChild(original);
+  }
   (Array.isArray(ov.images) ? ov.images : []).slice(0, 12).forEach(url => {
     const item = document.createElement('div'); item.className = 'hmr-sec-item';
     const image = document.createElement('img'); image.src = url; image.alt = title; image.loading = 'lazy';
@@ -15139,12 +15210,13 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
     const note = document.createElement('div'); note.className = 'hmr-sec-item';
     const body = document.createElement('div'); body.className = 'body e-body'; body.textContent = String(ov.note); note.appendChild(body); flow.appendChild(note);
   }
-  if (!entries.length && !(ov.note && String(ov.note).trim()) && !(ov.images || []).length) {
+  if (!entries.length && !(ov.note && String(ov.note).trim()) && !(ov.images || []).length && !updates.length) {
     const empty = document.createElement('div'); empty.className = 'hmr-sec-empty'; empty.textContent = 'Bu bölüm için bu hafta içerik bekleniyor.'; flow.appendChild(empty);
   }
   entries.forEach(en => {
     const item = document.createElement('div'); item.className = 'hmr-sec-item';
     item.dataset.contentPublishedAt = en.publishedAt || '';
+    if (en.title) { const articleTitle = document.createElement('h3'); articleTitle.textContent = en.title; item.appendChild(articleTitle); }
     const bodyText = String(en.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || String(en.body || '').trim();
     const imgs = Array.isArray(en.images) ? en.images.filter(Boolean) : [];
     if (bodyText && imgs.length) item.classList.add('has-photo');
@@ -15158,33 +15230,62 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
     });
     if (!bodyText && !imgs.length) { const body = document.createElement('div'); body.className = 'body e-body'; body.textContent = 'İçerik metni bekleniyor.'; item.appendChild(body); }
     flow.appendChild(item);
+    (Array.isArray(data?.entries) ? data.entries : []).filter(u => u.type === 'update' && u.relId === en.id)
+      .forEach(u => flow.appendChild(magBuildUpdateNotice(u, en.title || title)));
   });
+  if (updates.length) {
+    const heading = document.createElement('h3'); heading.textContent = 'Bölüm güncellemeleri'; flow.appendChild(heading);
+    updates.slice().sort((a,b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt))
+      .forEach(update => flow.appendChild(magBuildUpdateNotice(update, title)));
+  }
   pad.appendChild(flow);
 
-  const canEdit = !!(opts.editable || (hmrEditMode && magIsAdmin()));
   if (canEdit) {
     const ed = document.createElement('div'); ed.className = 'hmr-section-editor on';
-    const h4 = document.createElement('h4'); h4.textContent = 'Bölümü düzenle'; ed.appendChild(h4);
-    const tLabel = document.createElement('div'); tLabel.style.cssText='font-size:11px;color:var(--text-3);margin-bottom:4px;font-weight:700;'; tLabel.textContent='Bölüm adı'; ed.appendChild(tLabel);
-    const tInp = document.createElement('input'); tInp.type='text'; tInp.value = title; tInp.style.cssText='width:100%;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--text);font:inherit;';
+    const h4 = document.createElement('h4'); h4.textContent = title + ' · Güncelleme ekle'; ed.appendChild(h4);
+    const explanation = document.createElement('p'); explanation.className = 'mag-update-context'; explanation.textContent = 'İlk yazıyı değiştirmez. Yeni bilgi, tarihli bir GÜNCELLEME kartı olarak bu bölüme eklenir. Yayınlayana kadar taslaktır.'; ed.appendChild(explanation);
+    const tLabel = document.createElement('label'); tLabel.textContent = 'Güncelleme başlığı (isteğe bağlı)'; ed.appendChild(tLabel);
+    const tInp = document.createElement('input'); tInp.type='text'; tInp.maxLength=120; tInp.placeholder = 'Örn. BTC: destek bölgesi güncellendi'; tInp.setAttribute('aria-label','Güncelleme başlığı'); tInp.style.cssText='width:100%;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--text);font:inherit;';
     ed.appendChild(tInp);
-    const nLabel = document.createElement('div'); nLabel.style.cssText='font-size:11px;color:var(--text-3);margin-bottom:4px;font-weight:700;'; nLabel.textContent='Ek not / düzeltme (içeriğe eklenir)'; ed.appendChild(nLabel);
-    const ta = document.createElement('textarea'); ta.value = String(ov.note || ''); ta.placeholder = 'Eksik içerik, düzeltme veya ek not yaz...'; ed.appendChild(ta);
-    const imageEditor = magSectionImageEditor(ed, ov.images);
+    const nLabel = document.createElement('label'); nLabel.textContent = 'Ne değişti?'; ed.appendChild(nLabel);
+    const ta = document.createElement('textarea'); ta.maxLength=4000; ta.setAttribute('aria-label','Ne değişti?'); ta.placeholder = 'Yeni seviyeyi, senaryodaki değişikliği veya düzeltmeyi açıkla…'; ed.appendChild(ta);
+    const openEditor = document.createElement('button'); openEditor.type = 'button'; openEditor.className = 'mag-btn mag-open-update'; openEditor.textContent = '+ Güncelleme ekle'; openEditor.style.minHeight = '44px';
+    openEditor.onclick = () => { ed.scrollIntoView({ block:'start', behavior:'smooth' }); ta.focus({ preventScroll:true }); };
+    h2.after(openEditor);
+    magKbIsolate(ta); magKbIsolate(tInp);
+    const imageEditor = magSectionImageEditor(ed, []);
+    const feedback = document.createElement('p'); feedback.className = 'mag-update-feedback'; feedback.setAttribute('role','status'); feedback.textContent = 'Taslak · Henüz yayınlanmadı'; ed.appendChild(feedback);
+    let draftId = null;
     const row = document.createElement('div'); row.className = 'row';
-    const save = document.createElement('button'); save.type='button'; save.className='btn primary'; save.textContent='Kaydet';
+    const save = document.createElement('button'); save.type='button'; save.className='btn primary'; save.textContent='Güncellemeyi yayınla';
     save.addEventListener('click', async () => {
-      if (!magIsAdmin()) return;
-      await imageEditor.ready();
-      if (!magIsAdmin()) return;
-      if (!magData || !Array.isArray(magData.entries)) { try { await loadNews(); } catch (e) {} }
-      if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
-      magData.homeSections[sec.id] = { ...(magData.homeSections[sec.id] || {}), title: tInp.value.trim() || sec.title, note: ta.value, images: imageEditor.images() };
-      homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] });
-      hmrRenderedSignature = '';
-      if (typeof opts.onChange === 'function') opts.onChange(); else { renderHomeMagazine(); renderNews(); }
-      if (typeof opts.save === 'function') { try { await opts.save(); } catch (e) {} } else { magSaveT(); }
-      if (typeof magToast === 'function') magToast('Bölüm kaydedildi');
+      if (!magIsAdmin() || save.disabled) return;
+      save.disabled = true; feedback.textContent = 'Görseller ve sunucu kaydı kontrol ediliyor…';
+      let previousSection;
+      let candidate;
+      try {
+        await imageEditor.ready();
+        if (!magIsAdmin() || !magDocumentLoaded) throw new Error('Tam yönetici kaydı yüklenmedi; taslak yayınlanmadı.');
+        if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
+        if (!draftId) draftId = rid();
+        previousSection = magData.homeSections[sec.id];
+        candidate = magAppendSectionUpdate(previousSection, { id:draftId, title:tInp.value, body:ta.value, images:imageEditor.images() });
+        magData.homeSections[sec.id] = candidate;
+        const saved = await (typeof opts.save === 'function' ? opts.save() : saveNews());
+        if (saved !== true) throw new Error('Sunucu kaydı doğrulanamadı. Taslak burada duruyor; tekrar denemeden önce sunucudaki kaydı kontrol et.');
+        homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] });
+        hmrRenderedSignature = '';
+        feedback.textContent = 'Güncelleme yayınlandı ve sunucudan doğrulandı.';
+        if (typeof opts.onChange === 'function') opts.onChange(); else { renderHomeMagazine(); renderNews(); }
+        magToast('Güncelleme yayınlandı');
+      } catch (error) {
+        if (candidate && magData.homeSections[sec.id] === candidate) {
+          if (previousSection === undefined) delete magData.homeSections[sec.id];
+          else magData.homeSections[sec.id] = previousSection;
+        }
+        feedback.textContent = 'Yayınlanmadı / doğrulanamadı · ' + (error.message || 'Bağlantıyı kontrol et.');
+      }
+      finally { save.disabled = false; }
     });
     const cancel = document.createElement('button'); cancel.type='button'; cancel.className='btn'; cancel.textContent='Vazgeç';
     cancel.addEventListener('click', () => { hmrEditMode = false; const b=document.getElementById('hmr-edit-toggle'); if(b){b.classList.remove('on'); b.textContent='Düzenle';} hmrRenderedSignature=''; renderHomeMagazine(); renderNews(); });

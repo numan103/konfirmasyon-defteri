@@ -100,6 +100,10 @@ async function alfaNews(req, res) {
       ((Number(e.sourceThread) === 977 || sourceMessageId(e) > 0) ||
         (e.sourceKind === 'manual' && !!(text(e.title).trim() || text(e.body).trim())))
     );
+    const parentIds = new Set(channelEntries.map(e => e.id));
+    channelEntries.push(...(Array.isArray(raw.entries) ? raw.entries : []).filter(e =>
+      e && e.type === 'update' && parentIds.has(e.relId) &&
+      !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey));
     const entries = channelEntries.slice(-200).map(e => {
       const manual = !!(e && e.sourceKind === 'manual');
       return {
@@ -152,7 +156,12 @@ async function alfaNews(req, res) {
       const title = text(v.title, 120);
       const note = text(v.note, 4000);
       const images = Array.isArray(v.images) ? v.images.slice(0, 12).map(u => media(u)).filter(Boolean) : [];
-      if (title || note || images.length) homeSections[id] = { ...(title ? { title } : {}), ...(note ? { note } : {}), ...(images.length ? { images } : {}) };
+      const updates = (Array.isArray(v.updates) ? v.updates : []).slice(-50).filter(u => u && typeof u === 'object').map(u => ({
+        id: text(u.id,80), title: text(u.title,120), body: text(u.body,4000),
+        publishedAt: text(u.publishedAt,40),
+        images: (Array.isArray(u.images) ? u.images : []).slice(0,12).map(url => media(url)).filter(Boolean),
+      })).filter(u => u.id && (u.body.trim() || u.images.length));
+      if (title || note || images.length || updates.length) homeSections[id] = { ...(title ? { title } : {}), ...(note ? { note } : {}), ...(images.length ? { images } : {}), ...(updates.length ? { updates } : {}) };
     });
     return res.status(200).json({ ok: true, updatedAt: rows[0].updated_at || null, data: {
       issueNo: Number.isFinite(raw.issueNo) ? raw.issueNo : 1,

@@ -25,5 +25,6 @@ test('section editor offers a scoped draft image attachment and reader renders i
   const section=html.slice(html.indexOf('function hmrBuildSectionPage('),html.indexOf('function hmrBuildOutro('));
   assert.match(section,/magSectionImageEditor/);
   assert.match(section,/ov\.images/);
-  assert.match(section,/images: imageEditor\.images\(\)/);
+  assert.match(section,/magAppendSectionUpdate/);
+  assert.match(section,/images:imageEditor\.images\(\)/);
 });
