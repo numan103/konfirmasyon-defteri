@@ -56,3 +56,19 @@
 - Rollback baseline: `65027de` / https://007a7e24.alfa-traders.pages.dev.
   This baseline keeps auto-ban disabled and the schedule endpoint intact.
 - Global readiness remains **BLOCKED / NO-GO**.
+
+## Published
+
+- Product commit `7ae7d81`, pushed to
+  `origin/fix/channel-stop-photos-20261204`; no main merge.
+- Clean archive `bias-original-style-7ae7d81` deployed to Cloudflare Pages
+  `alfa-traders`, Production/main:
+  https://00275029.alfa-traders.pages.dev / https://alfa-trader.com.
+- Live protected **read-only** status confirmed `renderer: resvg-wasm`,
+  `ready: true`, BTC/15m, Public Charts topic 4 and 09:00/16:00 Istanbul.
+  No actual Telegram message was sent during this verification.
+- Opened `.qa-reports/telegram-bias-restored-20261205.png` in the user's active
+  workspace as a preview. Scheduled worker/backup jobs and no-auto-ban policy
+  were not altered.
+- Rollback remains `65027de` / `007a7e24`; it preserves scheduler authorization
+  and disabled auto-bans while returning to the previous graphics.
