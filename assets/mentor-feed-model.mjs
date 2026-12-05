@@ -1,7 +1,12 @@
 // "-1R 0.001" gibi eklenen küsüratlar sonuç değildir. R tremayı (±2.3 / ±2,8)
 // korur; 0.001 / 0.002 gibi binlik artıkları atar, imzayı bozmaz.
-const RESULT_RE = /^\$?([a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?)\s*[:：]?\s+([+\-−]\s*\d{1,3}(?:[.,]\d{1,3})?)\s*r(?!\w)(.*)$/i;
-const R_NOISE_RE = /^(?:\s|[\.!✅]|\s*[+\-−]?\s*0[.,]0{1,2}\d)*$/;
+const RESULT_RE = /^[#$]?([a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?)\s*[:：]?\s+([+\-−]\s*\d{1,3}(?:[.,]\d{1,3})?)\s*r(?!\w)(.*)$/i;
+// Only an explicit realised-loss phrase may sit between symbol and signed R.
+// Do not treat plans ("hedef -1R", "belki -1R") as completed trades.
+const LOSS_PHRASE_RE = /^([#$]?[a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?\s*[:：]?)\s+üzdü(?:\s+üzdü)?\s+(?=[\-−]\s*\d)/iu;
+const R_NOISE_RE = /^(?:\s|[.!✅❌🛑]|\s*[+\-−]?\s*0[.,]0{1,2}\d)*$/u;
+const LEADING_DECORATION_RE = /^[\s💹📊📈📉✅❌🛑🔴🔔⚠️]+/u;
+const STOP_RESULT_RE = /^\s*(?:[-–—:·|]\s*)?(?:stop|sl|stop olduk|stop oldum|stoplandı|stoplandi|stoplandık|stoplandik|stopped out)\s*[.!✅❌]*\s*$/iu;
 
 export function normalizeMentorR(value) {
   const raw = String(value == null ? '' : value).replace(/\s/g, '').replace('−', '-').replace(',', '.');
@@ -14,24 +19,25 @@ export function normalizeMentorR(value) {
 export function parseMentorResults(text) {
   const out = [], seen = new Set();
   for (const line of String(text || '').slice(0, 4000).split(/\r?\n/)) {
-    const match = line.trim().match(RESULT_RE);
-    if (!match || !R_NOISE_RE.test(match[3])) continue;
+    const match = line.trim().replace(LEADING_DECORATION_RE,'').replace(LOSS_PHRASE_RE,'$1 ').match(RESULT_RE);
+    if (!match) continue;
     const coin = match[1].toUpperCase().replace(/\/(USDT|USD)$/, '');
     if (seen.has(coin)) return [];
     const r = normalizeMentorR(match[2]);
     if (r === null || Math.abs(r) > 100) continue;
+    if (!R_NOISE_RE.test(match[3]) && !(r < 0 && STOP_RESULT_RE.test(match[3]))) continue;
     seen.add(coin); out.push({ coin, r });
   }
   return out;
 }
 
-const PAIR_SYMBOLS = new Set(('BTC ETH SOL GOLD XAUUSD XAU NZDCAD USDCHF EURUSD GBPUSD USDJPY AUDUSD USDCAD NZDUSD ' +
+const PAIR_SYMBOLS = new Set(('BTC ETH SOL GOLD XAUUSD XAU NZDCAD USDCHF EURUSD GBPUSD GBPAUD USDJPY AUDUSD USDCAD NZDUSD ' +
   'DXY NASDAQ NAS100 SPX XRP BNB DOGE ADA AVAX LINK TON TRX LTC DOT MATIC US30 US500 EUR GBP JPY AUD CAD CHF').split(' '));
 // Yalnızca başta parite/sembol olan resimli paylaşımlar işlem sayılır.
 // "GOLD & BTC analyze", "BTC -1R", "XAUUSD long" geçerli; "Bugün ne yapalım" hayır.
 export function hasPairPrefix(text) {
   const line = String(text || '').split(/\r?\n/).map(s => s.trim()).find(Boolean) || '';
-  const cleaned = line.replace(/^[\s💹📊📈✅🔔]+/, '').replace(/^[#$]/, '').trim();
+  const cleaned = line.replace(LEADING_DECORATION_RE, '').replace(/^[#$]/, '').trim();
   const first = cleaned.split(/[\s,&+|/]+/)[0].replace(/[.:!✅]+$/, '').toUpperCase();
   return PAIR_SYMBOLS.has(first);
 }
@@ -47,7 +53,7 @@ export function classifyMentorPost(text) {
   return 'post';
 }
 export function mentorCoin(text) {
-  return String(text || '').toUpperCase().match(/\b(?:BTC|ETH|SOL|GOLD|XAUUSD|XAU|NZDCAD|USDCHF|EURUSD|GBPUSD|USDJPY|AUDUSD|USDCAD|NZDUSD|DXY|NASDAQ|NAS100|SPX|XRP|BNB)\b/)?.[0] || 'GENEL';
+  return String(text || '').toUpperCase().match(/\b(?:BTC|ETH|SOL|GOLD|XAUUSD|XAU|NZDCAD|USDCHF|EURUSD|GBPUSD|GBPAUD|USDJPY|AUDUSD|USDCAD|NZDUSD|DXY|NASDAQ|NAS100|SPX|XRP|BNB)\b/)?.[0] || 'GENEL';
 }
 export function cleanMentorText(text, coin = '') {
   const seen = new Set(), symbol = String(coin).toUpperCase();

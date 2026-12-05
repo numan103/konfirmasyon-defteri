@@ -23,3 +23,5 @@
   .mentor-ba-frame { min-height: 90px; }
   .mentor-ba-frame img { height: 118px; }
 }
+.mentor-ba-retry { min-width:44px; min-height:44px; margin-top:10px; padding:8px 14px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--text); cursor:pointer; font:inherit; }
+.mentor-ba-frame:has(.mentor-ba-retry) { flex-direction:column; }

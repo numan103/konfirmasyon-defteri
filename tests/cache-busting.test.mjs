@@ -13,7 +13,12 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // keep reaching the broken path.
 const expected = {
   'index.html': { 'edu-plans.mjs': 14, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
-    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2 },
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
+    'mentorship-trades.mjs':8,'mentor-results-preview.mjs':7,'mentor-before-after.mjs':5,'mentor-before-after.css':4 },
+  'assets/mentor-before-after.mjs':{'mentor-curve.mjs':6},
+  'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':6,'mentor-before-after.mjs':5},
+  'assets/mentorship-trades.mjs':{'mentor-curve.mjs':6,'mentor-feed-model.mjs':4},
+  'assets/mentor-curve.mjs':{'mentor-feed-model.mjs':4},
   'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 6 },
   'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 6, 'edu-curriculum.mjs': 1 },
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 6 },

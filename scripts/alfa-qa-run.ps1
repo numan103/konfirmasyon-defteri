@@ -78,7 +78,10 @@ $webSuites = @(
   'alfa-drawing-ux',
   'magazine-restored',
   'magazine-paste',
-  'magazine-legacy-photo'
+  'magazine-legacy-photo',
+  'mentor-before-after',
+  'mentor-feed-access',
+  'mentorship-trades'
 )
 $mobileSuites = @(
   'alfa-mobile-controls-fixes',

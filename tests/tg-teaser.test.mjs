@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 // --- Sunucu: herkese acik kanal ayrintisiz, premium kanal ayrintili ---
 
-const ENV_KEYS = ['TG_BOT_TOKEN', 'TG_CHAT_ID', 'TG_THREAD', 'TG_PREMIUM_CHAT_ID', 'TG_PREMIUM_THREAD', 'SITE_ACCESS_OPEN', 'SITE_ADMIN_EMAILS'];
+const ENV_KEYS = ['TG_BOT_TOKEN', 'TG_CHAT_ID', 'TG_THREAD', 'TG_PREMIUM_CHAT_ID', 'TG_PREMIUM_THREAD', 'SITE_ACCESS_OPEN', 'SITE_ADMIN_EMAILS', 'WEBSITE_NOTIFY_CHAT_ID', 'WEBSITE_NOTIFY_THREAD'];
 
 function resetEnv(env) {
   for (const key of ENV_KEYS) delete process.env[key];
@@ -67,6 +67,39 @@ test('public channel gets only the teaser while premium channel gets full detail
   assert.equal(calls[1].body.chat_id, '-100999');
   assert.equal(calls[1].body.text, flow);
   assert.equal(res.body.premium.ok, true);
+});
+
+test('portfolio updates go to Website, never Public Charts, and keep premium details private', async () => {
+  const { calls, fetchStub } = telegramCalls({ email: 'admin@test.dev' });
+  globalThis.fetch = fetchStub;
+  const handler = await loadHandler({
+    TG_BOT_TOKEN: 'token', TG_CHAT_ID: '@public', TG_THREAD: '4',
+    TG_PREMIUM_CHAT_ID: '-100999', TG_PREMIUM_THREAD: '6',
+    SITE_ADMIN_EMAILS: 'admin@test.dev'
+  });
+  const res = await run(handler, { message: 'private portfolio detail', publicMessage: 'portfolio update' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(calls[0].body.chat_id, '@public');
+  assert.equal(calls[0].body.message_thread_id, 434);
+  assert.equal(calls[0].body.text, 'portfolio update');
+  assert.match(res.body.link, /\?thread=434$/);
+  assert.equal(calls[1].body.chat_id, '-100999');
+  assert.equal(calls[1].body.message_thread_id, 6);
+  assert.equal(calls[1].body.text, 'private portfolio detail');
+});
+
+test('portfolio updates respect the configured Website destination', async () => {
+  const { calls, fetchStub } = telegramCalls({ email: 'admin@test.dev' });
+  globalThis.fetch = fetchStub;
+  const handler = await loadHandler({
+    TG_BOT_TOKEN: 'token', TG_CHAT_ID: '@public', TG_THREAD: '4',
+    WEBSITE_NOTIFY_CHAT_ID: '@website', WEBSITE_NOTIFY_THREAD: '999',
+    SITE_ADMIN_EMAILS: 'admin@test.dev'
+  });
+  const res = await run(handler, { publicMessage: 'portfolio update' });
+  assert.equal(res.statusCode, 200);
+  assert.equal(calls[0].body.chat_id, '@website');
+  assert.equal(calls[0].body.message_thread_id, 999);
 });
 
 test('without a publicMessage the public channel still never receives the full detail', async () => {

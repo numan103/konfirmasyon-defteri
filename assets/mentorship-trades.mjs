@@ -1,5 +1,5 @@
-import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=3';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=5';
+import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=4';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=6';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;

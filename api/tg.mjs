@@ -13,7 +13,6 @@ const CHANNEL = process.env.TG_CHANNEL || 'alfatraderspublic';
 const MAX_POSTS = Number(process.env.TG_MAX_POSTS || 12);
 const TG_TOKEN = (process.env.TG_BOT_TOKEN || '').trim();
 const TG_CHAT = (process.env.TG_CHAT_ID || '').trim();
-const TG_THREAD = process.env.TG_THREAD ? Number(String(process.env.TG_THREAD).trim()) : null;
 // Premium uyelerin detayli bildirim aldigi ozel kanal/grup (opsiyonel).
 // Tanimli degilse ayrintili mesaj Telegram'a gitmez; premium uyeler detayi
 // sitedeki canli portfoyden gorur. Boylece herkese acik kanalda yalnizca
@@ -123,9 +122,11 @@ async function handleNotify(req, res) {
   // Herkese acik kanal yalnizca genel/davet edici metni alir. Ayrintili metin
   // (miktar, fiyat, kâr/zarar) sadece premium kanalina gider. publicMessage
   // gelmezse guvenli tarafta kalip genel metni yollariz; ayrinti asla sizmaz.
-  const websiteTarget = kind === 'magazine_publish' ? websiteNotifyTarget() : null;
-  const targetChat = (websiteTarget && websiteTarget.chat) || TG_CHAT;
-  const targetThread = websiteTarget ? websiteTarget.thread : TG_THREAD;
+  // Portfolio and magazine updates belong to Website, not Public Charts.
+  // Keep the premium destination and the shared trade topic untouched.
+  const websiteTarget = websiteNotifyTarget();
+  const targetChat = websiteTarget.chat;
+  const targetThread = websiteTarget.thread;
   const publicButton = kind === 'magazine_publish' ? MAGAZINE_PUBLIC_BUTTON : PUBLIC_BUTTON;
   const publicOut = await sendTelegram(teaser || PUBLIC_FALLBACK, targetChat, targetThread, publicButton);
   const result = {

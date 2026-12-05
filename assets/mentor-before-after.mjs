@@ -1,26 +1,70 @@
-import { signedR } from './mentor-curve.mjs?v=5';
+import { signedR } from './mentor-curve.mjs?v=6';
 const API = '/api/ai?mentorTrades=1';
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 const runs = new WeakMap(), owned = new WeakMap();
+const pending = new WeakMap();
+const jobs = [];
+let activeImages = 0;
+function schedulePaint(...args) {
+  jobs.push(() => paint(...args));
+  queueMicrotask(pumpImages);
+}
+function pumpImages() {
+  while (activeImages < 2 && jobs.length) {
+    const job = jobs.shift(); activeImages++;
+    job().finally(() => { activeImages--; pumpImages(); });
+  }
+}
 
 function clear(host) {
+  runs.set(host, (runs.get(host) || 0) + 1);
+  for (const controller of pending.get(host) || []) controller.abort();
+  pending.set(host, new Set());
   for (const url of owned.get(host) || []) URL.revokeObjectURL(url);
-  owned.set(host, []); runs.set(host, (runs.get(host) || 0) + 1);
+  owned.set(host, []);
   host.querySelector('.mentor-ba')?.remove();
 }
 async function paint(host, run, id, index, holder, label) {
+  const controller = new AbortController();
+  const valid = () => runs.get(host) === run && holder.isConnected && !controller.signal.aborted;
+  if (runs.get(host) !== run) return;
+  pending.get(host).add(controller);
+  const failure = text => Object.assign(new Error('image_unavailable'), { userMessage:text });
+  let timer, temporaryURL = '';
+  holder.replaceChildren(el('span','Görsel yükleniyor…','mentor-ba-loading'));
   try {
-    const response = await window.siteFetch(API + '&image=' + encodeURIComponent(id) + '&index=' + index, { cache: 'no-store' });
-    if (!response.ok) throw new Error('image_unavailable');
-    const blob = await response.blob();
-    if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) throw new Error('image_unavailable');
-    const url = URL.createObjectURL(blob);
-    if (runs.get(host) !== run || !holder.isConnected) { URL.revokeObjectURL(url); return; }
-    owned.get(host).push(url);
-    const image = el('img'); image.src = url; image.alt = label; image.loading = 'lazy'; image.decoding = 'async';
-    holder.replaceChildren(image);
-  } catch {
-    if (runs.get(host) === run) holder.replaceChildren(el('span', 'Görsel alınamadı', 'mentor-ba-missing'));
+    await Promise.race([(async()=>{
+      const response = await window.siteFetch(API + '&image=' + encodeURIComponent(id) + '&index=' + index, { cache: 'no-store', signal:controller.signal });
+      if (!valid()) return;
+      if (!response.ok) {
+        const messages = {401:'Oturum doğrulanamadı (401). Yeniden giriş yapıp dene.',403:'Bu görsel için erişim onaylanmadı (403).',404:'Kayıtlı görsel bulunamadı (404).'};
+        throw failure(messages[response.status] || 'Görsel servisi isteği tamamlayamadı (' + response.status + ').');
+      }
+      const blob = await response.blob();
+      if (!valid()) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) throw failure('Gelen dosya geçerli bir görsel değil.');
+      temporaryURL = URL.createObjectURL(blob);
+      const image = el('img'); image.src = temporaryURL; image.alt = label; image.decoding = 'async';
+      try { await image.decode(); } catch { throw failure('Gelen dosya geçerli bir görsel değil.'); }
+      if (!valid()) return;
+      owned.get(host).push(temporaryURL); temporaryURL = '';
+      holder.replaceChildren(image);
+    })(),new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>{reject(failure('Görsel isteği zaman aşımına uğradı.'));controller.abort();},15000);
+    }),new Promise((resolve,reject)=>{
+      controller.signal.addEventListener('abort',()=>reject(failure('Görsel isteği iptal edildi.')),{once:true});
+    })]);
+  } catch (error) {
+    if (runs.get(host) === run && holder.isConnected) {
+      const message=el('span',error.userMessage || 'Görsel alınamadı.','mentor-ba-missing');
+      message.setAttribute('role','status');
+      const retry=el('button','Tekrar dene','mentor-ba-retry');retry.type='button';
+      retry.onclick=()=>schedulePaint(host,run,id,index,holder,label);
+      holder.replaceChildren(message,retry);
+    }
+  } finally {
+    clearTimeout(timer); pending.get(host)?.delete(controller);
+    if (temporaryURL) URL.revokeObjectURL(temporaryURL);
   }
 }
 export function renderMentorBeforeAfter(host, records) {
@@ -29,7 +73,7 @@ export function renderMentorBeforeAfter(host, records) {
   const pairs = (Array.isArray(records) ? records : [])
     .filter(record => record && /^mentortrade_[a-f0-9]{64}$/.test(record.id) && Number(record.imageCount) >= 1 &&
       Number.isFinite(record.r) && Number.isFinite(record.date))
-    .slice().reverse().slice(0, 8);
+    .slice().sort((a,b) => b.date-a.date || b.id.localeCompare(a.id)).slice(0, 8);
   if (!pairs.length) return;
   const run = runs.get(host), section = el('section', undefined, 'mentor-ba');
   section.append(el('span', 'ALFA TOOL · ÖNCE / SONRA', 'mentor-ba-kicker'));
@@ -51,7 +95,7 @@ export function renderMentorBeforeAfter(host, records) {
       frame.appendChild(el('span', 'Görsel yükleniyor…', 'mentor-ba-loading'));
       figure.append(frame, el('figcaption', caption));
       pair.appendChild(figure);
-      paint(host, run, record.id, index, frame, record.coin + ' ' + caption);
+      schedulePaint(host, run, record.id, index, frame, record.coin + ' ' + caption);
     }
     card.appendChild(pair); grid.appendChild(card);
   }
