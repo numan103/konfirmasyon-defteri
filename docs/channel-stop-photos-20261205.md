@@ -59,3 +59,21 @@
   synthetic regression passes are not evidence that those live records work.
 - Shared code affects desktop and phone; both surfaces were tested.
 - Global release-readiness gate remains **BLOCKED / NO-GO**.
+
+## Published release
+
+- Product commit: `882e76e`, pushed to
+  `origin/fix/channel-stop-photos-20261204`; no main merge.
+- Clean `git archive` export:
+  `C:/Users/Pc/AppData/Local/Temp/opencode/channel-stop-photos-882e76e`.
+- Production deployment: `ece97a06-0fc4-4e89-b921-107cfaf6eb5f`.
+- Immutable URL: https://ece97a06.alfa-traders.pages.dev.
+- Pages listing confirmed Production/main/source `882e76e`; custom domain
+  https://alfa-trader.com serves matching SHA-256 for all seven checked files:
+  index, chart HTML, mentor model, before/after JS/CSS, feed and preview JS.
+- Published before/after assets passed the synthetic browser regression
+  (actual protected member images were mocked, not production-verified).
+- Anonymous read-only checks: public summary **200/ok**, image **401** as
+  required. No production smoke suite, account use, Telegram send or DB write.
+- Rollback remains `06138a22-6c27-4299-b3dd-f8f2cd51f429` / `4251ad9`.
+- Historical stop backfill remains pending; release alone does not replay it.
