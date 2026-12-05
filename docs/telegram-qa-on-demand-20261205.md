@@ -60,3 +60,15 @@
 - Live bot questions and actual provider configuration are not exercised by
   synthetic tests; do not claim live data availability without a real query.
 - Global release-readiness gate remains **BLOCKED / NO-GO**.
+
+## Published
+
+- Product source `e1ec934`, pushed to
+  `origin/fix/channel-stop-photos-20261204`; no main merge.
+- Deployed clean archive
+  `C:/Users/Pc/AppData/Local/Temp/opencode/telegram-qa-e1ec934`.
+- Wrangler successfully compiled the Worker and published Production/main:
+  https://8e441fd9.alfa-traders.pages.dev, serving https://alfa-trader.com.
+- Rollback remains `adfadcf9-b5a0-484e-ac6b-2061c8354939` / `77a79fb`.
+- No real Telegram test message was sent; user's next bot query is the live
+  validation. Synthetic checks do not prove actual provider credentials.
