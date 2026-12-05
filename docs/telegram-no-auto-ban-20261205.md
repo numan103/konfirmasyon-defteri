@@ -19,3 +19,8 @@
 - Production target: `alfa-traders`, main, https://alfa-trader.com.
 - Pre-change release: `4b0054f` / https://982297d4.alfa-traders.pages.dev.
 - Global readiness remains **BLOCKED / NO-GO**.
+
+Published product `65027de`, Production/main (`alfa-traders`):
+https://007a7e24.alfa-traders.pages.dev. Pushed to
+`origin/fix/channel-stop-photos-20261204`; no main merge or real-account test.
+Do not use a full-site pre-`65027de` rollback without preserving this fix.

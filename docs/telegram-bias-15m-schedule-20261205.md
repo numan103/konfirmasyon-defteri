@@ -59,3 +59,35 @@
 - New cron Worker target: `alfa-bias-daily` (verified absent before creation).
   Rollback also requires clearing its triggers and removing the backup job.
 - Global readiness remains **BLOCKED / NO-GO**.
+
+## Activated release
+
+- Bias product commit `4b0054f` was deployed to
+  https://982297d4.alfa-traders.pages.dev, Production/main.
+- User then authorized disabling automatic member bans. Current Pages product
+  `65027de` / https://007a7e24.alfa-traders.pages.dev retains the bias changes
+  and the no-auto-ban fix. Both commits are pushed to
+  `origin/fix/channel-stop-photos-20261204`; no main merge.
+- Configured a dedicated production Pages scheduler secret. Operational
+  read-only status returned `ready:true`, BTC/15m, `@alfatraderspublic` topic 4,
+  `09:00 / 16:00 Europe/Istanbul`. No test broadcast was sent.
+- Deployed new Cloudflare Worker `alfa-bias-daily` from the clean
+  `no-auto-ban-65027de` archive. Initial version:
+  `ceefbd9d-6c90-42d2-a846-3b274dd1a806`; its secret binding was configured
+  immediately afterwards. Wrangler confirmed triggers `0 6 * * *` and
+  `0 13 * * *` UTC.
+- Deployment listing subsequently confirmed active secret-bound Worker version
+  `55052f2c-c72c-44b8-892b-f62ca6d61ef2` at 100% traffic.
+- Created active backup automation `aut_2473b01eb001oUUqfobbDqj08f`,
+  cron `0 9,16 * * *`, timezone `Europe/Istanbul`. It invokes the immutable
+  archived script and reads only the DPAPI-encrypted local secret.
+- First next backup trigger: **2026-12-06 09:00 +03:00**.
+  Cloudflare is the independent primary; the desktop host is not required for
+  the primary cron. Shared slot claims prevent duplicate Telegram sends.
+- Future automatic Telegram delivery has not yet occurred/been verified.
+  A failed/ambiguous claimed slot requires manual review, not blind retries.
+- To roll back scheduling: clear `alfa-bias-daily` cron triggers and delete/
+  pause the above backup automation. This new Worker has no prior production
+  deployment to roll back to. Keep Pages `007a7e24` in place to retain the
+  approved no-auto-ban fix; reverting to an older full-site release would
+  re-enable the rejected membership policy.
