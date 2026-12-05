@@ -68,6 +68,24 @@ test('explicit BTC TP annotations are results but bare TP or planned targets nev
     assert.deepEqual(parseMentorResults(text), [], text);
   }
 });
+test('BTC photo-caption result replying to its original chart reaches feed and cumulative projection', async t => {
+  const f = fixture(t);
+  const update = { message: msg({ message_id: 1592, date: Date.parse('2026-12-04T17:54:19Z') / 1000, text: undefined, caption: 'BTC +1R',
+    photo: [{ file_id: 'synthetic-after', file_size: 1000 }],
+    reply_to_message: { message_id: 1564, date: Date.parse('2026-12-04T09:59:09Z') / 1000,
+      from: { id: 12345, username: 'traderahmetd' }, caption: 'Btc',
+      photo: [{ file_id: 'synthetic-before', file_size: 1000 }] } }) };
+  const result = await ingestMentorUpdate(update);
+  assert.equal(result.count, 1);
+  const feed = await f.request('admin');
+  assert.equal(feed.data.records.length, 1);
+  assert.equal(feed.data.records[0].r, 1);
+  assert.equal(feed.data.records[0].rootId, 1564);
+  assert.equal(feed.data.records[0].imageCount, 2);
+  const summary = await f.request('', { summary: '1' });
+  assert.equal(summary.data.summary.netR, 1);
+  assert.equal(summary.data.summary.count, 1);
+});
 test('bot status never calls a foreign webhook connected and exposes delivery blockers', async t => {
   const f = fixture(t);
   f.hook({ url: 'https://other.example/api/telegram-webhook', allowed_updates: ['message'],

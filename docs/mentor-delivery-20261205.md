@@ -3,9 +3,16 @@
 ## Findings
 
 - User reports yesterday's BTC TP is missing after the previous release.
-  Exact source text/message link is not yet available; public Telegram group
-  pages do not expose the message. Its actual rejection/delivery cause is
-  therefore **not confirmed**, and no production backfill has been performed.
+  Subsequently supplied source: https://t.me/alfakasim/6/1592, caption
+  `BTC +1R`, replying to chart 1564 (`Btc`). This syntax was already supported;
+  the TP-annotation change does **not** explain this particular missing result.
+  Its live rejection/delivery cause is **not confirmed**, and no production
+  backfill has been performed.
+- Public widget retrieval via webfetch confirms result 1592's author/text/photo
+  and reply 1564. The original 1564 widget hides its author and serves blurred
+  media, so the strict history importer cannot verify that original's author.
+  Local Node requests could not resolve either widget. Do not relax author
+  verification, ingest a blurred preview, or fabricate original image IDs.
 - Regression reproduces explicit `BTC +2R TP`, `BTC +2R tp oldu`,
   `BTC TP +2R`, and `BTC tp oldu +2R` being ignored as R results.
 - Bot status previously interpreted any nonempty webhook URL as connected to
@@ -38,12 +45,15 @@
 - New TP and foreign-webhook tests first reproduced failures.
 - New trusted-source receipt tests first reproduced missing audit state.
 - New admin diagnostic browser test first failed on the missing control.
-- Full units: **1399/1399 PASS**.
+- Full units after the exact photo-caption/reply regression: **1400/1400 PASS**.
+- Synthetic BTC +1R photo-caption/reply regression confirms one result, two
+  image capabilities, correct root ID, and +1R/count=1 public cumulative summary.
+  This verifies code paths, not the missing live row or actual bot delivery.
 - Mentor trade browser: **PASS**, synthetic admin and mocked Telegram status,
   including desktop/phone, escaping, protected media and logout.
 - Before/after browser: **PASS** (synthetic fixtures only).
-- Full desktop/mobile runner started with `-Surface all -MaxAttempts 1`;
-  completion must be recorded before production promotion.
+- Full desktop/mobile runner `-Surface all -MaxAttempts 1`: **68/68 PASS**,
+  zero failures/retries, report `.qa-reports/all-20261205-084857`.
 
 ## Scope and risk
 
@@ -56,3 +66,26 @@
   unchanged. Global release-readiness remains **BLOCKED / NO-GO**.
 - Production rollback for this follow-up is
   `ece97a06-0fc4-4e89-b921-107cfaf6eb5f` (product source `882e76e`).
+
+## Production release
+
+- Product source: `c28b79b`, pushed to
+  `origin/fix/channel-stop-photos-20261204`; no main merge.
+- Target: Cloudflare Pages `alfa-traders`, Production/main,
+  https://alfa-trader.com.
+- Deployment: `c7b67b37-b34d-469b-9ca5-2a3271cd6971`;
+  https://c7b67b37.alfa-traders.pages.dev.
+- Published from clean archive export
+  `C:/Users/Pc/AppData/Local/Temp/opencode/mentor-delivery-c28b79b`.
+  Working-tree changes at deployment were only the additional exact-caption
+  regression and this report; archived product code was unchanged.
+- Pages confirmed production source/branch. Custom-domain SHA-256 matches:
+  index HTML, chart HTML, mentor model/feed/curve/preview/before-after JS.
+- Anonymous read-only checks: public summary 200/ok; admin status POST 401.
+  No production smoke suite, real account, webhook change, Telegram send or
+  production backfill was performed.
+- The newer exact-caption regression increases units from 1399 to 1400 without
+  changing product code; all 1400 passed before deployment.
+- Actual delivery cause for message 1592 and its backfill remain unresolved.
+  Next required evidence: real admin's diagnostic status or a genuine Telegram
+  edited-message delivery, not a fabricated record.
