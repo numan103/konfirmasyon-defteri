@@ -41,8 +41,8 @@
   `tests/mentor-before-after.test.mjs`.
 - Full units **1401/1401 PASS**.
 - Mentor trade browser, before/after browser, mentor feed access: **PASS**.
-- Shared changes: full desktop/phone runner started without retries; record its
-  completed result before deployment.
+- Full desktop/phone runner was stopped on the user's explicit request to
+  stop further testing and deploy immediately. No full-suite PASS is claimed.
 
 ## Remaining limits and release plan
 
@@ -57,3 +57,17 @@
   `c7b67b37-b34d-469b-9ca5-2a3271cd6971` (source `c28b79b`).
 - No staging release, real-account tests, production DB mutation or Telegram
   send during verification. Global gate remains **BLOCKED / NO-GO**.
+
+## Published
+
+- User explicitly requested immediate deployment without further tests.
+- Product commit `834ea18`, pushed to `origin/fix/channel-stop-photos-20261204`.
+- Target: Cloudflare Pages `alfa-traders`, Production/main,
+  https://alfa-trader.com.
+- Wrangler reported successful deployment:
+  https://1285b436.alfa-traders.pages.dev.
+- Deployed clean archive:
+  `C:/Users/Pc/AppData/Local/Temp/opencode/mentor-recent-media-834ea18`.
+- Rollback: `c7b67b37-b34d-469b-9ca5-2a3271cd6971`, source `c28b79b`.
+- No post-deploy test suite was run, per user request. Real-session photo
+  recovery and GBPAUD backfill remain unverified/not completed.
