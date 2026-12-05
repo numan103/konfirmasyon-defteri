@@ -46,17 +46,17 @@ export function evaluationRecords(records) {
 }
 export function renderMentorEvaluation(host, records, opts = {}) {
   const picked = evaluationRecords(records);
-  const summary = mentorResultSummary(picked);
+  const summary = opts.summary || mentorResultSummary(picked);
   const cumulative = new Map((summary.series || []).map(point => [point.day, point.cumulativeR]));
   host.replaceChildren();
-  host.append(el('span', '1 KASIM · TEYİTLİ SONUÇLAR', 'mentor-trades-kicker'));
+  host.append(el('span', opts.summary ? 'TÜM GEÇMİŞ · TEYİTLİ SONUÇLAR' : '1 KASIM · TEYİTLİ SONUÇLAR', 'mentor-trades-kicker'));
   host.append(el('h3', opts.title || 'Kümülatif sonuç değerlendirmesi', 'mentor-eval-title'));
   const headline = el('div', undefined, 'mentor-curve-headline');
   headline.append(el('strong', signedR(summary.netR), summary.netR >= 0 ? 'positive' : 'negative'),
     el('span', summary.count + ' sonuç · ' + summary.wins + ' artı / ' + summary.losses + ' eksi'));
   host.append(headline);
-  if (!picked.length) {
-    host.append(el('p', '1 Kasım’dan bu yana teyit edilmiş sonuç yok.', 'mentor-trades-note'));
+  if (!summary.count) {
+    host.append(el('p', 'Henüz teyit edilmiş sonuç yok.', 'mentor-trades-note'));
     return;
   }
   const curve = el('div', undefined, 'mentor-eval-curve');
@@ -64,6 +64,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
   curve.querySelector('.mentor-trades-kicker')?.remove();
   curve.querySelector('.mentor-curve-headline')?.remove();
   host.appendChild(curve);
+  if (!picked.length) host.append(el('p', 'Son 14 günde teyit edilmiş sonuç yok. Kümülatif R tüm geçmişi içerir.', 'mentor-trades-note'));
   const byDay = new Map();
   for (const record of picked) {
     const key = dayKey(record.date);
@@ -89,7 +90,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
     row.append(when, moves, totals); list.appendChild(row);
   }
   host.appendChild(list);
-  host.append(el('p', '1 Kasım 2026 — bugün · yalnızca aktarılmış ve eşleşmesi teyitli sonuçlar. Eksiksiz işlem geçmişi, bağımsız doğrulanmış getiri veya kazanç garantisi değildir.', 'mentor-trades-note'));
+  host.append(el('p', (opts.summary ? 'Tüm geçmiş kümülatif R’da korunur; işlem listesi son 14 günü gösterir.' : '1 Kasım 2026 — bugün · yalnızca aktarılmış ve eşleşmesi teyitli sonuçlar.') + ' Eksiksiz işlem geçmişi, bağımsız doğrulanmış getiri veya kazanç garantisi değildir.', 'mentor-trades-note'));
 }
 export function resultTeasers(host, records) {
   host.replaceChildren();

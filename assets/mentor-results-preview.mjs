@@ -1,5 +1,5 @@
-import { renderMentorCurve, renderMentorEvaluation, resultTeasers } from './mentor-curve.mjs?v=7';
-import { renderMentorBeforeAfter } from './mentor-before-after.mjs?v=6';
+import { renderMentorCurve, renderMentorEvaluation, resultTeasers } from './mentor-curve.mjs?v=8';
+import { renderMentorBeforeAfter } from './mentor-before-after.mjs?v=7';
 const API = '/api/ai?mentorTrades=1';
 const trade = document.getElementById('lp-live-trades'), bias = document.getElementById('lp-live-bias'), results = document.getElementById('lp-live-results'), home = document.getElementById('home-results-panel');
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -47,11 +47,11 @@ async function refresh() {
     if (results) { resultTeasers(results, records); renderMentorBeforeAfter(results, records); premiumLink(results); }
     if (home) {
       const card = el('div', undefined, 'mentor-evaluation');
-      renderMentorEvaluation(card, records, { title:'Kasım · kümülatif sonuçlar' });
+      renderMentorEvaluation(card, records, { title:'Kümülatif sonuçlar', summary: out.summary });
       home.replaceChildren(card);
       renderMentorBeforeAfter(home, records);
       const count = document.getElementById('home-results-count');
-      if (count) count.textContent = records.length;
+      if (count) count.textContent = out.summary?.count ?? records.length;
     }
   } catch {
     if (run === epoch) for (const node of [trade, home, results]) node?.replaceChildren(el('p', 'Sonuç özeti şu an alınamıyor. Daha sonra tekrar deneyebilirsin.'));

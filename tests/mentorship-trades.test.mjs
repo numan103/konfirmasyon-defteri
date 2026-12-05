@@ -12,6 +12,7 @@ const msg = overrides => ({
     text: 'BTC işlem', photo: [{ file_id: 'original', file_size: 1000 }] }, ...overrides,
 });
 function fixture(t) {
+  t.mock.method(Date, 'now', () => Date.parse('2026-11-20T12:00:00Z'));
   const before = {};
   for (const [name, value] of Object.entries({ SUPABASE_SERVICE_ROLE: 'unit-test-service-key', TELEGRAM_WEBHOOK_SECRET: 'test-webhook', TG_BOT_TOKEN: 'unit-token' })) {
     before[name] = process.env[name]; process.env[name] = value;
@@ -70,6 +71,7 @@ test('explicit BTC TP annotations are results but bare TP or planned targets nev
 });
 test('BTC photo-caption result replying to its original chart reaches feed and cumulative projection', async t => {
   const f = fixture(t);
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-05T12:00:00Z'));
   const update = { message: msg({ message_id: 1592, date: Date.parse('2026-12-04T17:54:19Z') / 1000, text: undefined, caption: 'BTC +1R',
     photo: [{ file_id: 'synthetic-after', file_size: 1000 }],
     reply_to_message: { message_id: 1564, date: Date.parse('2026-12-04T09:59:09Z') / 1000,
@@ -85,6 +87,29 @@ test('BTC photo-caption result replying to its original chart reaches feed and c
   const summary = await f.request('', { summary: '1' });
   assert.equal(summary.data.summary.netR, 1);
   assert.equal(summary.data.summary.count, 1);
+});
+test('only 14 recent days are listed while archived results remain in cumulative R and storage', async t => {
+  const f = fixture(t);
+  const now = Date.parse('2026-12-05T12:00:00Z');
+  t.mock.method(Date, 'now', () => now);
+  for (const [message_id, days, text] of [[100, 30, 'BTC +3R'], [200, 14, 'BTC -1R'], [300, 1, 'BTC +1R']]) {
+    await ingestMentorUpdate({ message: msg({ message_id, date: now / 1000 - days * 86400, text,
+      reply_to_message: { ...msg().reply_to_message, message_id: message_id - 1 } }) });
+  }
+  for (const token of ['admin', 'member']) {
+    for (const query of [{}, { results: '1' }]) {
+      const out = await f.request(token, query);
+      assert.equal(out.data.records.length, 2);
+      assert.deepEqual(out.data.records.map(record => record.r), [1, -1]);
+      assert.equal(out.data.summary.netR, 3, 'archived +3R must not disappear from cumulative performance');
+      assert.equal(out.data.summary.count, 3);
+      assert.equal(out.data.windowDays, 14);
+      assert.equal(out.data.more, false);
+    }
+  }
+  assert.equal([...f.rows.keys()].filter(id => id.startsWith('mentortrade_')).length, 3, 'archive must not delete source records');
+  const summary = await f.request('', { summary: '1' });
+  assert.equal(summary.data.summary.netR, 3);
 });
 test('bot status never calls a foreign webhook connected and exposes delivery blockers', async t => {
   const f = fixture(t);

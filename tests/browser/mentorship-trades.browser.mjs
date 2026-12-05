@@ -6,6 +6,12 @@ const { chromium } = await import(pathToFileURL(path.resolve(arg('playwright')))
 const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
+  const imageBytes = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 4;
+    canvas.getContext('2d').fillRect(0, 0, 4, 4);
+    return canvas.toDataURL('image/png').split(',')[1];
+  }), 'base64');
+  let imageMode = 'ok';
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   const id = 'mentortrade_' + 'a'.repeat(64); let reads = 0;
   const summary = { count: 1, netR: 2.3, wins: 1, losses: 0, flat: 0, series: [{ day: '2026-11-18', cumulativeR: 2.3 }], from: '2026-11-18', to: '2026-11-18' };
@@ -20,7 +26,12 @@ try {
       }
       if (url.searchParams.get('summary')) return route.fulfill({ json: { ok: true, summary } });
       reads++;
-      if (url.searchParams.get('image')) return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1sAAAAASUVORK5CYII=', 'base64') });
+      if (url.searchParams.get('image')) {
+        if (imageMode === 'stall') return;
+        if (imageMode === 'unauthorized') return route.fulfill({ status: 401, json: { ok: false } });
+        if (imageMode === 'broken') return route.fulfill({ contentType: 'image/png', body: 'not an image' });
+        return route.fulfill({ contentType: 'image/png', body: imageBytes });
+      }
       return route.fulfill({ json: { ok: true, more: false, summary, records: [{ id, coin: 'BTC', r: 1.001, date: 1795019005, text: 'BTC +1R', rootText: '<img src=x onerror=alert(1)>', hasImage: true, imageCount: 1, needsReview: false, link: 'https://t.me/alfakasim/6/946' }] } });
     }
     if (url.pathname === '/api/contrib') return route.fulfill({ json: { posts: [] } });
@@ -58,6 +69,25 @@ try {
   assert.match(await diagnostic.innerText(), /#946/);
   assert.match(await diagnostic.innerText(), /Atlandı:.*grafik yok/);
   assert.doesNotMatch(await diagnostic.innerText(), /Bot bağlı/);
+  for (const mode of ['unauthorized', 'broken']) {
+    imageMode = mode;
+    await page.locator('.mentor-trades-head').first().getByRole('button', { name: 'Yenile', exact: true }).click();
+    await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).waitFor();
+    assert.match(await page.locator('.mentor-trade-media').innerText(), mode === 'unauthorized' ? /401/ : /geçerli bir görsel/);
+    imageMode = 'ok';
+    await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).click();
+    await page.locator('.mentor-trade-media img').evaluate(image => image.decode());
+  }
+  await page.clock.install();
+  imageMode = 'stall';
+  await page.locator('.mentor-trades-head').first().getByRole('button', { name: 'Yenile', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.mentor-trade-media')?.textContent.includes('Fotoğraf yükleniyor'));
+  await page.clock.runFor(16000);
+  await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).waitFor();
+  assert.match(await page.locator('.mentor-trade-media').innerText(), /zaman aşımına/);
+  imageMode = 'ok';
+  await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).click();
+  await page.locator('.mentor-trade-media img').evaluate(image => image.decode());
   await page.setViewportSize({ width: 360, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.evaluate(() => { AUTH.user = null; SITE.tier = 'free'; AlfaMentorTrades.refreshContext(); });

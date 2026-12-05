@@ -1,11 +1,12 @@
 import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=5';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=7';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=8';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;
 page?.insertBefore(root, page.querySelector('.at-filters') || page.querySelector('#at-feed') || null);
 let owner = '', generation = 0, loading = false, lastLoad = 0, index = 0, urls = [];
 let category = 'all', coin = '', observers = [], imageQueue = [], inFlight = 0;
+const imageControllers = new Set();
 const labels = { all: 'Tümü', trade: 'İşlemler', bias: 'Bias görüşleri', result: 'Sonuçlar', post: 'Analiz / Onchain' };
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const btn = (text, action) => { const n = el('button', text, 'btn'); n.type = 'button'; n.onclick = action; return n; };
@@ -13,6 +14,8 @@ function userId() { try { return AUTH.user?.id || ''; } catch { return ''; } }
 function active() { return !!userId() && document.body.dataset.page === 'alfatrading' && !document.body.classList.contains('landed'); }
 function clear() {
   generation++; root.replaceChildren(); root.hidden = true;
+  for (const controller of imageControllers) controller.abort();
+  imageControllers.clear();
   for (const url of urls) URL.revokeObjectURL(url);
   urls = []; loading = false; lastLoad = 0;
   for (const observer of observers) observer.disconnect();
@@ -34,12 +37,24 @@ function lazyImage(figure, record, i, valid) {
     const job = async () => {
       if (!valid()) return;
       placeholder.textContent = 'Fotoğraf yükleniyor…';
+      const controller = new AbortController();
+      imageControllers.add(controller);
+      let timer, temporaryURL = '';
+      const failure = message => Object.assign(new Error('image_unavailable'), { userMessage: message });
       try {
-        const response = await window.siteFetch(API + '&image=' + encodeURIComponent(record.id) + '&index=' + i, { cache: 'no-store' });
-        if (!response.ok) throw new Error();
-        const blob = await response.blob(); if (!valid()) return;
-        const url = URL.createObjectURL(blob); urls.push(url);
-        const img = el('img'); img.src = url; img.alt = record.coin + (i ? ' ilk işlem grafiği' : ' paylaşım grafiği'); img.decoding = 'async';
+        await Promise.race([(async () => {
+        const response = await window.siteFetch(API + '&image=' + encodeURIComponent(record.id) + '&index=' + i, { cache: 'no-store', signal: controller.signal });
+        if (!response.ok) {
+          const messages = {401:'Oturum doğrulanamadı (401). Yeniden giriş yapıp dene.',403:'Görsele erişim onaylanmadı (403).',404:'Kayıtlı görsel bulunamadı (404).'};
+          throw failure(messages[response.status] || 'Fotoğraf servisi isteği tamamlayamadı (' + response.status + ').');
+        }
+        const blob = await response.blob(); if (!valid() || controller.signal.aborted) return;
+        if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) throw failure('Gelen dosya geçerli bir görsel değil.');
+        temporaryURL = URL.createObjectURL(blob);
+        const img = el('img'); img.src = temporaryURL; img.alt = record.coin + (i ? ' ilk işlem grafiği' : ' paylaşım grafiği'); img.decoding = 'async';
+        try { await img.decode(); } catch { throw failure('Gelen dosya geçerli bir görsel değil.'); }
+        if (!valid() || controller.signal.aborted) return;
+        const url = temporaryURL; temporaryURL = ''; urls.push(url);
         const button = btn('', () => {
           const dialog = el('dialog', undefined, 'mentor-image-dialog'), full = el('img');
           full.src = url; full.alt = img.alt;
@@ -48,10 +63,18 @@ function lazyImage(figure, record, i, valid) {
         });
         button.className = 'mentor-image-open'; button.setAttribute('aria-label', record.coin + ' grafiğini büyüt'); button.appendChild(img);
         placeholder.replaceWith(button);
-      } catch {
+        })(), new Promise((resolve, reject) => {
+          timer = setTimeout(() => { reject(failure('Fotoğraf isteği zaman aşımına uğradı.')); controller.abort(); }, 15000);
+        }), new Promise((resolve, reject) => {
+          controller.signal.addEventListener('abort', () => reject(failure('Fotoğraf isteği iptal edildi.')), { once: true });
+        })]);
+      } catch (error) {
         if (!valid()) return;
         const retry = btn('Tekrar dene', () => { if (valid()) { imageQueue.push(job); pumpImages(); } });
-        placeholder.replaceChildren(document.createTextNode('Fotoğraf alınamadı. '), retry);
+        placeholder.replaceChildren(document.createTextNode((error.userMessage || 'Fotoğraf alınamadı.') + ' '), retry);
+      } finally {
+        clearTimeout(timer); imageControllers.delete(controller);
+        if (temporaryURL) URL.revokeObjectURL(temporaryURL);
       }
     };
     imageQueue.push(job); pumpImages();
@@ -96,6 +119,7 @@ async function load(force = false) {
       const upsell = el('a', 'Aktif işlemler, biaslar ve grafikler için premium’u aç →'); upsell.href = '?page=erisim'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
     }
     root.appendChild(filters);
+    root.appendChild(el('p', 'Listede son 14 gün gösterilir. Eski kayıtlar saklanır ve kümülatif R hesabına dahil olmaya devam eder.', 'mentor-trades-note'));
     status.textContent = data.records.length ? '' : 'Bu kategoride henüz paylaşım yok.';
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
     for (const record of data.records) {

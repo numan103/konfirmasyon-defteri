@@ -125,6 +125,12 @@ try {
     assert.equal(await page.locator('#evaluation .mentor-eval-totals > small').innerText(), sample.cumulative);
     assert.doesNotMatch(await page.locator('#evaluation').innerText(), /999R|1[.,]001R/);
   }
+  await page.evaluate(() => window.renderEvaluation(document.getElementById('evaluation'), [
+    { coin: 'BTC', r: 1, date: Date.parse('2026-12-04T12:00:00+03:00') / 1000 }
+  ], { summary: { netR: 4, count: 2, wins: 2, losses: 0, flat: 0, from: '2026-11-01', to: '2026-12-04',
+    series: [{ day: '2026-11-01', cumulativeR: 3 }, { day: '2026-12-04', cumulativeR: 4 }] } }));
+  assert.equal(await page.locator('#evaluation > .mentor-curve-headline strong').innerText(), '+4R', 'archived R must remain in the cumulative headline');
+  assert.equal(await page.locator('#evaluation .mentor-eval-totals > small').innerText(), 'kümülatif +4R');
   await page.setViewportSize({ width: 360, height: 780 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
