@@ -5,6 +5,17 @@ export async function onRequest(context) {
   for (const [k, v] of Object.entries(env || {})) {
     process.env[k] = v;
   }
+  // Statically discoverable WASM import, initialized only for Telegram graphics.
+  // Unrelated image/auth/API routes do not load or execute the chart renderer.
+  if (url.searchParams.get('telegram-webhook') === '1' || url.searchParams.get('biasDaily') === '1') {
+    try {
+      const [{ default: wasm }, { initializeBiasRenderer }] = await Promise.all([
+        import('@resvg/resvg-wasm/index_bg.wasm'),
+        import('../../lib/telegram-bias-wasm.mjs'),
+      ]);
+      await initializeBiasRenderer(wasm);
+    } catch { console.warn('telegram_bias_renderer_wasm_unavailable'); }
+  }
 
   const { default: handler } = await import('../../api/ai.mjs');
 

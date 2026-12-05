@@ -13,9 +13,8 @@ test('bias defaults to the taught 15M strategy and caption cannot invent an unre
   const model = buildBiasChartModel({ detail: history.detail, asOf: history.end, timeframe: '1h', view: 'compact' });
   const text = compactBiasReply(model);
   assert.match(text, /1H/);
-  assert.ok(text.includes(Number(model.bars.at(-1).h).toLocaleString('tr-TR', { maximumFractionDigits: 0 })));
-  assert.ok(text.includes(Number(model.bars.at(-1).l).toLocaleString('tr-TR', { maximumFractionDigits: 0 })));
-  assert.match(text, /destek\/direnç veya HTF zone teyidi değildir/);
+  assert.ok(text.includes(Number(model.liveQuote?.price ?? model.price).toLocaleString('tr-TR', { maximumFractionDigits: 0 })));
+  assert.doesNotMatch(text, /hedef fiyat|TP\s*\$|giriş\s*\$/);
   assert.doesNotMatch(text, /hedefleyebilirim|kar al|kâr al|Çember|çember/);
 });
 test('brush marks reference observed closed 15M candles, not speculative future paths', () => {

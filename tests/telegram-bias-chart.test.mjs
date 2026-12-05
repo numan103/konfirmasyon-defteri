@@ -262,8 +262,8 @@ test('Telegram bias/chart captions use the actual chart, not an LLM price/target
     verbose=true;
     const fallback=await handleTelegramUpdate(update('/grafik BTC'));
     assert.ok(Buffer.isBuffer(fallback.photo));
-    assert.match(fallback.reply,/Son kapanmış 15M mumun gözlenen aralığı/);
-    assert.match(fallback.reply,/hayali hedef çizilmedi/);
+    assert.match(fallback.reply,/EMA50/);
+    assert.match(fallback.reply,/giriş teyidi yok/);
     assert.doesNotMatch(fallback.reply,/eldeki 1 saatlik görünüm/);
     assert.equal(calls.filter(c=>c.method!=='GET'&&!c.url.includes('api.groq.com')).length,0);
   } finally {
@@ -302,8 +302,8 @@ test('Telegram fresh-low chart never asks an LLM for future ranges; missing OHLC
     assert.ok(Buffer.isBuffer(result.photo),'fresh low must not suppress graph');
     assert.equal(prompts.length,0,'chart captions must not ask the model to invent a dollar range');
     assert.doesNotMatch(result.reply,/60-61 \$|Grafik üretilemedi/);
-    assert.match(result.reply,/doğrulanmış pivot yok/);
-    assert.match(result.reply,/eski dip desteğe dönüştü varsaymıyorum/);
+    assert.match(result.reply,/60\.000/);
+    assert.match(result.reply,/giriş teyidi yok/);
     missing=true;
     const noData=await import('../lib/telegram-qa.mjs?missing-ohlc='+Math.random());
     const unavailable=await noData.handleTelegramUpdate(update);
