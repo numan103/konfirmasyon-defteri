@@ -11,11 +11,16 @@ const history=JSON.parse(fs.readFileSync(new URL('./fixtures/alpha-v16/btc-2025-
 const asOf=history.end;
 const detail=history.detail;
 
-test('chart is explicit opt-in; normal opinions and negative requests stay text-only',()=>{
-  for(const q of ['BTC grafikle yorumla','BTC grafiğini at','/grafik BTC','/chart BTC','BTC görselle','BTC çizsene'])
+test('bias includes a chart by default; normal opinions and explicit negative requests stay text-only',()=>{
+  for(const q of ['BTC grafikle yorumla','BTC grafiğini at','/grafik BTC','/chart BTC','BTC görselle','BTC çizsene','BTC bias ne?','BTC biasın nedir?','ETH bias alabilir miyim?','Altın bias'])
     assert.equal(wantsBiasChart(q),true,q);
-  for(const q of ['BTC hakkında fikrin nedir?','BTC grafiksiz anlat','grafik gönderme','grafik istemem','grafik değil','görselsiz yorum'])
+  for(const q of ['BTC hakkında fikrin nedir?','BTC grafiksiz anlat','grafik gönderme','grafik istemem','grafik değil','görselsiz yorum','BTC bias grafiksiz','BTC bias sadece yazı'])
     assert.equal(wantsBiasChart(q),false,q);
+});
+test('Telegram QA chart rendering is statically bundled and Worker-compatible',()=>{
+  const source = fs.readFileSync(new URL('../lib/telegram-qa.mjs', import.meta.url), 'utf8');
+  assert.ok(/import.*renderWorkerBiasChart.*telegram-bias-worker-image/.test(source), 'Worker renderer must be statically bundled');
+  assert.doesNotMatch(source, /const imageModule = '\.\/telegram-bias-image'/);
 });
 test('two scenarios use real observable pivots; both confirmations remain hypothetical',()=>{
   const model=buildBiasChartModel({detail,asOf,symbol:'BTC'});
@@ -234,6 +239,13 @@ test('Telegram normal /ask stays text-only; graph /ask and /grafik produce PNG w
   try {
     const plain=await handleTelegramUpdate(update('/ask BTC hakkında fikrin nedir?'));
     assert.equal(plain.photo,undefined);
+    const promptCount = prompts.length;
+    const metric = await handleTelegramUpdate(update('/ask BTC OI ve CVD kaç?'));
+    assert.equal(metric.photo, undefined);
+    assert.match(metric.reply, /Coinalyze API anahtarı/);
+    assert.equal(prompts.length, promptCount, 'concrete data request must not ask an LLM to invent missing values');
+    const bias = await handleTelegramUpdate(update('/ask BTC bias ne?'));
+    assert.ok(Buffer.isBuffer(bias.photo), 'bias includes a Worker PNG without an explicit grafik keyword');
     const graph=await handleTelegramUpdate(update('/ask BTC grafikle yorumla'));
     assert.ok(Buffer.isBuffer(graph.photo));
     assert.equal(graph.threadId,63);
