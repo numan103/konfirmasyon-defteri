@@ -1,16 +1,12 @@
 name: bias-daily
 
-# Public charts konusuna günde iki fotoğraflı bias paylaşımı.
-# 06:00 UTC = 09:00 TSİ Coinalyze hattından bağımsızdır.
+# Manual fallback only. The authenticated production scheduler owns 09:00/16:00.
 # Gönderim yalnızca repository variable BIAS_DAILY_ENABLED=1 ise yapılır.
 on:
-  schedule:
-    - cron: '0 7 * * *'   # 10:00 TSİ
-    - cron: '0 13 * * *'  # 16:00 TSİ
   workflow_dispatch:
     inputs:
       slot:
-        description: 'Gönderim slotu (10:00 veya 16:00). Boşsa saatten hesaplanır.'
+        description: 'Gönderim slotu (09:00 veya 16:00). Boşsa saatten hesaplanır.'
         required: false
         default: ''
 
@@ -38,18 +34,16 @@ jobs:
         run: |
           if [ -n "${{ github.event.inputs.slot }}" ]; then
             SLOT="${{ github.event.inputs.slot }}"
-          elif [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then
-            SLOT="10:00"
           else
-            SLOT="16:00"
+            SLOT=""
           fi
           echo "value=${SLOT}" >> "$GITHUB_OUTPUT"
       - name: Post bias charts
         env:
           BIAS_DAILY_ENABLED: ${{ vars.BIAS_DAILY_ENABLED }}
           BIAS_SLOT: ${{ steps.slot.outputs.value }}
-          BIAS_SYMBOLS: ${{ vars.BIAS_SYMBOLS || 'BTC,ETH' }}
+          BIAS_SYMBOLS: 'BTC'
           BIAS_CHAT_ID: ${{ secrets.BIAS_CHAT_ID || secrets.TG_CHAT_ID }}
-          BIAS_THREAD: ${{ vars.BIAS_THREAD || vars.TG_THREAD }}
+          BIAS_THREAD: '4'
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
         run: node scripts/bias-daily.mjs

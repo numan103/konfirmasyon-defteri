@@ -35,7 +35,7 @@ test('missing, stale and wrong-symbol data never turn into zero or mislabelled E
   assert.match(formatRequestedMarketData('BTC OI kaç?', missing, now), /veri yok|alınamadı/);
   assert.match(formatRequestedMarketData('funding kaç?', snapshot, now), /bağlı.*kaynak|kaynak.*bağlı/);
 });
-test('Worker bias PNG is deterministic, decodable and paints both conditional scenarios', () => {
+test('Worker bias PNG is deterministic, decodable and paints actual candles and labels', () => {
   const history = JSON.parse(fs.readFileSync(new URL('./fixtures/alpha-v16/btc-2025-01.json', import.meta.url)));
   const model = buildBiasChartModel({ detail: history.detail, asOf: history.end });
   const before = structuredClone(model), image = renderWorkerBiasChart(model);

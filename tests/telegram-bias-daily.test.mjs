@@ -26,26 +26,26 @@ const model = () => ({
 });
 const candles = symbol => ({ at: Date.now(), source: 'Binance', candles: [{ t: 1, o: 1, h: 1, l: 1, c: 1, v: 1 }] });
 
-test('daily slots are Istanbul 10:00 and 16:00, independent of host timezone', () => {
-  assert.equal(biasSlotFor(new Date('2026-12-01T07:00:00Z')), '10:00');
+test('daily slots are Istanbul 09:00 and 16:00, independent of host timezone', () => {
+  assert.equal(biasSlotFor(new Date('2026-12-01T06:00:00Z')), '09:00');
+  assert.equal(biasSlotFor(new Date('2026-12-01T07:00:00Z')), null);
   assert.equal(biasSlotFor(new Date('2026-12-01T13:00:00Z')), '16:00');
   assert.equal(biasSlotFor(new Date('2026-12-01T09:00:00Z')), null);
   assert.equal(biasSlotFor(new Date('2026-12-01T14:00:00Z')), null);
 });
 
-test('the scheduled workflow posts two Istanbul slots and stays opt-in', () => {
+test('legacy workflow is manual only, so automation cannot duplicate its 09:00/16:00 posts', () => {
   const yaml = fs.readFileSync(new URL('../.github/workflows/bias-daily.yml', import.meta.url), 'utf8');
-  assert.match(yaml, /cron: '0 7 \* \* \*'\s+# 10:00 TSİ/);
-  assert.match(yaml, /cron: '0 13 \* \* \*'\s+# 16:00 TSİ/);
+  assert.doesNotMatch(yaml, /cron:/);
   assert.match(yaml, /BIAS_DAILY_ENABLED: \$\{\{ vars\.BIAS_DAILY_ENABLED \}\}/);
-  assert.match(yaml, /BIAS_SYMBOLS: \$\{\{ vars\.BIAS_SYMBOLS \|\| 'BTC,ETH' \}\}/);
+  assert.match(yaml, /BIAS_SYMBOLS: 'BTC'/);
   assert.match(yaml, /BIAS_CHAT_ID: \$\{\{ secrets\.BIAS_CHAT_ID \|\| secrets\.TG_CHAT_ID \}\}/);
-  assert.match(yaml, /BIAS_THREAD: \$\{\{ vars\.BIAS_THREAD \|\| vars\.TG_THREAD \}\}/);
+  assert.match(yaml, /BIAS_THREAD: '4'/);
   assert.match(yaml, /run: node scripts\/bias-daily\.mjs/);
 });
 
 test('target prefers the bias override, falls back to public charts, and leaks no token', t => {
-  withEnv(t, { TG_BOT_TOKEN: 'token', TG_CHAT_ID: '@public', TG_THREAD: '4' });
+  withEnv(t, { TG_BOT_TOKEN: 'token', TG_CHAT_ID: '@public', TG_THREAD: '434' });
   assert.deepEqual(biasTarget(), { chat: '@public', thread: 4, ready: true });
   process.env.BIAS_CHAT_ID = '@charts';
   process.env.BIAS_THREAD = '434';
@@ -57,7 +57,7 @@ test('target prefers the bias override, falls back to public charts, and leaks n
 
 test('symbols are limited to two supported pairs and never invent others', () => {
   assert.deepEqual(biasSymbols('btc, eth, SOL, XAUUSD'), ['BTC', 'ETH']);
-  assert.deepEqual(biasSymbols('sol'), ['BTC', 'ETH']);
+  assert.deepEqual(biasSymbols('sol'), ['BTC']);
   assert.deepEqual(biasSymbols('xauusd'), ['XAUUSD']);
 });
 
@@ -125,7 +125,7 @@ test('outside the scheduled window nothing is sent unless forced', async () => {
   assert.equal(calls.length, 0);
   const forced = await runBiasDaily({ ...common, force: true });
   assert.equal(forced.ok, true);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
 });
 
 test('a missing target fails closed before any network send', async () => {

@@ -210,7 +210,7 @@ test('long detailed reply is separate text, never an over-limit photo caption',a
     assert.match(calls[1].url,/sendMessage$/);
   } finally {globalThis.fetch=original}
 });
-test('Telegram normal /ask stays text-only; graph /ask and /grafik produce PNG with matching prompt snapshot',async()=>{
+test('Telegram bias/chart captions use the actual chart, not an LLM price/target proposal',async()=>{
   const original=globalThis.fetch;
   const keys=['GROQ_API_KEY','SUPABASE_SERVICE_ROLE','COINALYZE_API_KEY','OPENMARKET_API_KEY','TG_QA_CHAT_ID','TG_QA_THREAD'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
@@ -246,10 +246,13 @@ test('Telegram normal /ask stays text-only; graph /ask and /grafik produce PNG w
     assert.equal(prompts.length, promptCount, 'concrete data request must not ask an LLM to invent missing values');
     const bias = await handleTelegramUpdate(update('/ask BTC bias ne?'));
     assert.ok(Buffer.isBuffer(bias.photo), 'bias includes a Worker PNG without an explicit grafik keyword');
+    assert.match(bias.reply, /BTC · 15M/);
+    assert.equal(prompts.length, promptCount, 'plain bias must not become an LLM-authored target proposal');
     const graph=await handleTelegramUpdate(update('/ask BTC grafikle yorumla'));
     assert.ok(Buffer.isBuffer(graph.photo));
     assert.equal(graph.threadId,63);
-    assert.match(prompts.at(-1).messages[0].content,/GÖRSELLE AYNI VERİ/);
+    assert.match(graph.reply,/BTC · 15M/);
+    assert.equal(prompts.length, promptCount);
     const command=await handleTelegramUpdate(update('/grafik BTC'));
     assert.ok(Buffer.isBuffer(command.photo));
     assert.equal(command.photo.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
@@ -259,8 +262,8 @@ test('Telegram normal /ask stays text-only; graph /ask and /grafik produce PNG w
     verbose=true;
     const fallback=await handleTelegramUpdate(update('/grafik BTC'));
     assert.ok(Buffer.isBuffer(fallback.photo));
-    assert.match(fallback.reply,/kaybedilip tepki satılırsa/);
-    assert.match(fallback.reply,/geri kazanılıp korunursa/);
+    assert.match(fallback.reply,/Son kapanmış 15M mumun gözlenen aralığı/);
+    assert.match(fallback.reply,/hayali hedef çizilmedi/);
     assert.doesNotMatch(fallback.reply,/eldeki 1 saatlik görünüm/);
     assert.equal(calls.filter(c=>c.method!=='GET'&&!c.url.includes('api.groq.com')).length,0);
   } finally {
@@ -268,7 +271,7 @@ test('Telegram normal /ask stays text-only; graph /ask and /grafik produce PNG w
     for(const [k,v] of Object.entries(saved)) if(v===undefined)delete process.env[k];else process.env[k]=v;
   }
 });
-test('Telegram fresh-low request delivers PNG and repairs wrong dollar range; genuine missing OHLC gets a distinct error',async()=>{
+test('Telegram fresh-low chart never asks an LLM for future ranges; missing OHLC stays explicit',async()=>{
   const original=globalThis.fetch;
   const keys=['GROQ_API_KEY','SUPABASE_SERVICE_ROLE','COINALYZE_API_KEY','OPENMARKET_API_KEY','TG_QA_CHAT_ID','TG_QA_THREAD'];
   const saved=Object.fromEntries(keys.map(k=>[k,process.env[k]]));
@@ -297,12 +300,10 @@ test('Telegram fresh-low request delivers PNG and repairs wrong dollar range; ge
     const qa=await import('../lib/telegram-qa.mjs?fresh-low='+Math.random());
     const result=await qa.handleTelegramUpdate(update);
     assert.ok(Buffer.isBuffer(result.photo),'fresh low must not suppress graph');
-    assert.equal(prompts.length,2,'wrong range gets one correction attempt');
-    assert.match(prompts[0].messages[0].content,/DİP SINIRI/);
-    assert.match(prompts[1].messages.at(-1).content,/dolar\/bin dolar ölçeği yanlış/);
+    assert.equal(prompts.length,0,'chart captions must not ask the model to invent a dollar range');
     assert.doesNotMatch(result.reply,/60-61 \$|Grafik üretilemedi/);
-    assert.match(result.reply,/eski dip olarak üstümüzde/);
-    assert.match(result.reply,/teyitli yeni pivot yok/);
+    assert.match(result.reply,/doğrulanmış pivot yok/);
+    assert.match(result.reply,/eski dip desteğe dönüştü varsaymıyorum/);
     missing=true;
     const noData=await import('../lib/telegram-qa.mjs?missing-ohlc='+Math.random());
     const unavailable=await noData.handleTelegramUpdate(update);

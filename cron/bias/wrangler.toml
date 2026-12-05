@@ -1,0 +1,7 @@
+name = "alfa-bias-daily"
+main = "index.mjs"
+compatibility_date = "2026-11-24"
+
+# Istanbul UTC+3: 09:00 and 16:00 local.
+[triggers]
+crons = ["0 6 * * *", "0 13 * * *"]
