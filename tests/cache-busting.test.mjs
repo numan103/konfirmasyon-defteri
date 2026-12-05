@@ -14,9 +14,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const expected = {
   'index.html': { 'edu-plans.mjs': 14, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
     'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 1, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
-    'mentorship-trades.mjs':10,'mentor-results-preview.mjs':9,'mentor-before-after.mjs':7,'mentor-before-after.css':4 },
+    'mentorship-trades.mjs':11,'mentor-results-preview.mjs':10,'mentor-before-after.mjs':8,'mentor-before-after.css':4 },
   'assets/mentor-before-after.mjs':{'mentor-curve.mjs':8},
-  'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':8,'mentor-before-after.mjs':7},
+  'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':8,'mentor-before-after.mjs':8},
   'assets/mentorship-trades.mjs':{'mentor-curve.mjs':8,'mentor-feed-model.mjs':5},
   'assets/mentor-curve.mjs':{'mentor-feed-model.mjs':5},
   'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 6 },

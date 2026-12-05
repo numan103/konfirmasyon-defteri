@@ -38,7 +38,10 @@ async function paint(host, run, id, index, holder, label) {
       if (!valid()) return;
       if (!response.ok) {
         const messages = {401:'Oturum doğrulanamadı (401). Yeniden giriş yapıp dene.',403:'Bu görsel için erişim onaylanmadı (403).',404:'Kayıtlı görsel bulunamadı (404).'};
-        throw failure(messages[response.status] || 'Görsel servisi isteği tamamlayamadı (' + response.status + ').');
+        const detail = await response.json().catch(() => ({}));
+        const code = typeof detail.error === 'string' && /^[a-z_]{1,60}$/.test(detail.error) ? detail.error : '';
+        throw failure(messages[response.status] || 'Görsel servisi isteği tamamlayamadı (' + response.status +
+          (code ? ' · ' + code : '') + (detail.upstreamStatus ? ' · Telegram ' + detail.upstreamStatus : '') + ').');
       }
       const blob = await response.blob();
       if (!valid()) return;

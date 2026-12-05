@@ -46,7 +46,10 @@ function lazyImage(figure, record, i, valid) {
         const response = await window.siteFetch(API + '&image=' + encodeURIComponent(record.id) + '&index=' + i, { cache: 'no-store', signal: controller.signal });
         if (!response.ok) {
           const messages = {401:'Oturum doğrulanamadı (401). Yeniden giriş yapıp dene.',403:'Görsele erişim onaylanmadı (403).',404:'Kayıtlı görsel bulunamadı (404).'};
-          throw failure(messages[response.status] || 'Fotoğraf servisi isteği tamamlayamadı (' + response.status + ').');
+          const detail = await response.json().catch(() => ({}));
+          const code = typeof detail.error === 'string' && /^[a-z_]{1,60}$/.test(detail.error) ? detail.error : '';
+          throw failure(messages[response.status] || 'Fotoğraf servisi isteği tamamlayamadı (' + response.status +
+            (code ? ' · ' + code : '') + (detail.upstreamStatus ? ' · Telegram ' + detail.upstreamStatus : '') + ').');
         }
         const blob = await response.blob(); if (!valid() || controller.signal.aborted) return;
         if (!/^image\/(jpeg|png|webp)$/.test(blob.type)) throw failure('Gelen dosya geçerli bir görsel değil.');

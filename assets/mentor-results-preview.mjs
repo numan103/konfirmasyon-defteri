@@ -1,5 +1,5 @@
 import { renderMentorCurve, renderMentorEvaluation, resultTeasers } from './mentor-curve.mjs?v=8';
-import { renderMentorBeforeAfter } from './mentor-before-after.mjs?v=7';
+import { renderMentorBeforeAfter } from './mentor-before-after.mjs?v=8';
 const API = '/api/ai?mentorTrades=1';
 const trade = document.getElementById('lp-live-trades'), bias = document.getElementById('lp-live-bias'), results = document.getElementById('lp-live-results'), home = document.getElementById('home-results-panel');
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
