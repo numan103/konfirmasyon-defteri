@@ -18,8 +18,16 @@ function fixture(t) {
   }
   t.after(() => { for (const [name, value] of Object.entries(before)) { if (value === undefined) delete process.env[name]; else process.env[name] = value; } });
   const rows = new Map(), calls = []; let conflict = false, outage = false, verified = true;
+  let hook = { url: '', allowed_updates: [], pending_update_count: 0 };
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
     const u = new URL(url), method = options.method || 'GET'; calls.push({ url, method, options });
+    if (u.hostname === 'api.telegram.org') {
+      const name = u.pathname.split('/').at(-1);
+      const results = { getMe: { id: 1, username: 'synthetic_bot' }, getChat: { id: -1001, title: 'Synthetic' },
+        getChatMember: { status: 'administrator' }, getWebhookInfo: hook };
+      if (!(name in results)) throw new Error('Unexpected Telegram method');
+      return Response.json({ ok: true, result: results[name] });
+    }
     if (u.pathname === '/auth/v1/user') {
       const token = options.headers.Authorization;
       if (token === 'Bearer admin') return Response.json({ id: 'admin-id', email: 'ahmetnuman20@gmail.com' });
@@ -49,8 +57,60 @@ function fixture(t) {
     await handler({ method: body ? 'POST' : 'GET', headers: token ? { authorization: 'Bearer ' + token } : {}, query, body }, res);
     return { status: res.statusCode, data, headers: h };
   }
-  return { rows, calls, request, conflict: value => { conflict = value; }, outage: value => { outage = value; }, verified: value => { verified = value; } };
+  return { rows, calls, request, hook: value => { hook = value; }, conflict: value => { conflict = value; }, outage: value => { outage = value; }, verified: value => { verified = value; } };
 }
+test('explicit BTC TP annotations are results but bare TP or planned targets never invent R', () => {
+  for (const text of ['BTC +2R TP', 'BTC +2R tp oldu', 'BTC TP +2R', 'BTC tp oldu +2R']) {
+    assert.deepEqual(parseMentorResults(text), [{ coin: 'BTC', r: 2 }], text);
+    assert.equal(resultRecords(msg({ text }))[0]?.r, 2, text);
+  }
+  for (const text of ['BTC TP oldu', 'BTC TP +2R hedef', 'BTC +2R TP hedef', 'BTC TP -1R', 'BTC belki +2R']) {
+    assert.deepEqual(parseMentorResults(text), [], text);
+  }
+});
+test('bot status never calls a foreign webhook connected and exposes delivery blockers', async t => {
+  const f = fixture(t);
+  f.hook({ url: 'https://other.example/api/telegram-webhook', allowed_updates: ['message'],
+    pending_update_count: 7, last_error_date: 1796400000, last_error_message: 'synthetic error' });
+  const out = await f.request('admin', {}, { op: 'status' });
+  assert.equal(out.status, 200);
+  assert.equal(out.data.connected, false);
+  assert.equal(out.data.webhookConflict, true);
+  assert.equal(out.data.messagesEnabled, true);
+  assert.equal(out.data.editsEnabled, false);
+  assert.equal(out.data.pendingUpdates, 7);
+  assert.equal(out.data.lastDeliveryErrorAt, 1796400000);
+  assert.equal(JSON.stringify(out.data).includes('other.example'), false, 'do not leak webhook URLs');
+  assert.equal(JSON.stringify(out.data).includes('synthetic error'), false, 'do not leak raw Telegram error descriptions');
+});
+test('trusted skipped messages have a durable admin-only receipt instead of disappearing silently', async t => {
+  const f = fixture(t);
+  const outcome = await ingestMentorUpdate({ message: msg({ text: 'BTC TP oldu', reply_to_message: undefined }) });
+  assert.equal(outcome.handled, false);
+  const raw = f.rows.get('mentor_ingest_status');
+  assert.ok(raw, 'record why an eligible source update was not published');
+  assert.equal(raw.data.enc, 'mt1');
+  const out = await f.request('admin', {}, { op: 'status' });
+  assert.equal(out.data.lastIngest.messageId, 946);
+  assert.equal(out.data.lastIngest.reason, 'missing_chart');
+  assert.equal(out.data.lastIngest.count, 0);
+  assert.equal(JSON.stringify(out.data.lastIngest).includes('BTC TP oldu'), false);
+  const member = await f.request('member', {}, { op: 'status' });
+  assert.equal(member.status, 403);
+  const summary = await f.request('', { summary: '1' });
+  assert.equal(JSON.stringify(summary.data).includes('lastIngest'), false);
+});
+test('saved TP receipts expose the processed result count and untrusted sources do not overwrite them', async t => {
+  const f = fixture(t);
+  await ingestMentorUpdate({ message: msg({ text: 'BTC +2R TP' }) });
+  await ingestMentorUpdate({ message: msg({ message_id: 947, from: { id: 8, username: 'someone' } }) });
+  const out = await f.request('admin', {}, { op: 'status' });
+  assert.equal(out.data.lastIngest.messageId, 946);
+  assert.equal(out.data.lastIngest.reason, 'result_saved');
+  assert.equal(out.data.lastIngest.count, 1);
+  const publicRows = [...f.rows.keys()].filter(id => id.startsWith('mentortrade_'));
+  assert.equal(publicRows.length, 1);
+});
 test('explicit result lines support signed decimals and multiple symbols without manufacturing target outcomes', () => {
   assert.deepEqual(parseMentorResults('BTC +2.3R\nGOLD +2R\nnzdcad +2,8r\nTebrikler.'), [{ coin: 'BTC', r: 2.3 }, { coin: 'GOLD', r: 2 }, { coin: 'NZDCAD', r: 2.8 }]);
   assert.deepEqual(parseMentorResults('BTC -1R'), [{ coin: 'BTC', r: -1 }]);

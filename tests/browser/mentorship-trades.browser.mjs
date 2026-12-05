@@ -12,6 +12,12 @@ try {
   await page.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url());
     if (url.searchParams.get('mentorTrades') === '1') {
+      if (req.method() === 'POST') {
+        assert.equal(req.postDataJSON().op, 'status', 'diagnostic check must not change the webhook');
+        return route.fulfill({ json: { ok: true, readable: true, connected: false, webhookConflict: true,
+          messagesEnabled: true, editsEnabled: false, pendingUpdates: 7, lastDeliveryErrorAt: 1796400000,
+          lastIngest: { messageId: 946, reason: 'missing_chart', count: 0 } } });
+      }
       if (url.searchParams.get('summary')) return route.fulfill({ json: { ok: true, summary } });
       reads++;
       if (url.searchParams.get('image')) return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1sAAAAASUVORK5CYII=', 'base64') });
@@ -40,6 +46,18 @@ try {
   await page.waitForFunction(() => document.querySelector('.mentor-trade-media img')?.complete);
   assert.ok((await page.locator('.mentor-trade-media img').getAttribute('src')).startsWith('blob:'));
   assert.equal(await page.locator('.mentor-trades-admin').count(), 0);
+  await page.evaluate(() => {
+    SITE.admin = true; window.siteIsAdmin = () => true; AlfaMentorTrades.refreshContext();
+  });
+  await page.getByRole('button', { name: 'Bot durumunu kontrol et', exact: true }).click();
+  const diagnostic = page.locator('.mentor-trades-admin [role=status]');
+  await page.waitForFunction(() => document.querySelector('.mentor-trades-admin [role=status]')?.textContent.includes('7'));
+  assert.match(await diagnostic.innerText(), /başka bir webhook/);
+  assert.match(await diagnostic.innerText(), /düzenlemeleri kapalı/);
+  assert.match(await diagnostic.innerText(), /7/);
+  assert.match(await diagnostic.innerText(), /#946/);
+  assert.match(await diagnostic.innerText(), /Atlandı:.*grafik yok/);
+  assert.doesNotMatch(await diagnostic.innerText(), /Bot bağlı/);
   await page.setViewportSize({ width: 360, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await page.evaluate(() => { AUTH.user = null; SITE.tier = 'free'; AlfaMentorTrades.refreshContext(); });

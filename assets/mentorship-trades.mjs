@@ -1,5 +1,5 @@
-import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=4';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=6';
+import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=5';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=7';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;
@@ -130,11 +130,41 @@ async function load(force = false) {
     if (typeof SITE !== 'undefined' && SITE.admin && window.siteIsAdmin?.()) {
       const controls = el('div', undefined, 'mentor-trades-admin');
       const feedback = el('p'); feedback.setAttribute('role', 'status');
+      const describeConnection = out => {
+        const issues = [];
+        if (out.webhookConflict) issues.push('Bot başka bir webhook adresine bağlı; bu siteye mesaj teslim edilemiyor.');
+        else if (!out.connected) issues.push('Bu sitenin bot bağlantısı etkin değil.');
+        if (!out.readable) issues.push('Botun Mentorship konusunu okuma yetkisi yok.');
+        if (!out.messagesEnabled) issues.push('Yeni mesaj teslimi kapalı.');
+        if (!out.editsEnabled) issues.push('Mesaj düzenlemeleri kapalı.');
+        if (out.pendingUpdates) issues.push('Bekleyen Telegram güncellemesi: ' + out.pendingUpdates + '.');
+        if (out.lastDeliveryErrorAt) issues.push('Telegram son teslim hatası: ' +
+          new Date(out.lastDeliveryErrorAt * 1000).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' TSİ.');
+        const connection = issues.length ? issues.join(' ') : 'Bot bağlı; yeni mesajlar ve düzenlemeler açık. Bu durum geçmiş mesajların aktarılmış olduğunu doğrulamaz.';
+        const last = out.lastIngest;
+        const reasons = {
+          result_saved: 'Sonuç kaydedildi', post_saved: 'Sonuç olarak değil, işlem/analiz olarak kaydedildi',
+          missing_pair_prefix: 'Atlandı: mesaj desteklenen pariteyle başlamıyor',
+          missing_chart: 'Atlandı: mesajda veya doğrulanmış yanıtında grafik yok',
+          unrecognized_format: 'Atlandı: paylaşım biçimi tanınmadı',
+        };
+        return connection + (last ? ' Son alınan mesaj #' + last.messageId + ': ' +
+          (reasons[last.reason] || 'Durum bilinmiyor') + ' · ' + (last.count || 0) + ' kayıt.' :
+          ' Henüz teslim kaydı yok; bu kontrol eski mesajların alınmış olduğunu kanıtlamaz.');
+      };
+      const check = btn('Bot durumunu kontrol et', async () => {
+        check.disabled = true; feedback.textContent = 'Teslim durumu kontrol ediliyor…';
+        try {
+          const out = await request({ op: 'status' });
+          if (valid()) feedback.textContent = describeConnection(out);
+        } catch { if (valid()) feedback.textContent = 'Bot durumu okunamadı; sunucu bağlantısını kontrol et.'; }
+        finally { check.disabled = false; }
+      });
       const connect = btn('Bot bağlantısını doğrula / etkinleştir', async () => {
         connect.disabled = true; feedback.textContent = 'Kontrol ediliyor…';
         try {
           const out = await request({ op: 'connect' });
-          if (valid()) feedback.textContent = out.readable ? 'Bot bağlı. Yeni sonuçlar ve düzenlemeler alınabilir.' : 'Botun gruptaki okuma yetkisini kontrol et.';
+          if (valid()) feedback.textContent = describeConnection(out);
         } catch { if (valid()) feedback.textContent = 'Bağlantı kurulamadı. Botun Mentorship grubunda yönetici olduğunu ve sunucu ayarlarını kontrol et.'; }
         finally { connect.disabled = false; }
       });
@@ -149,7 +179,7 @@ async function load(force = false) {
         } catch { if (valid()) feedback.textContent = 'Aktarım tamamlanamadı; yeniden deneyebilirsin.'; }
         finally { importButton.disabled = false; }
       });
-      controls.append(connect, input, importButton, feedback); root.appendChild(controls);
+      controls.append(check, connect, input, importButton, feedback); root.appendChild(controls);
     }
     if (data.summary) {
       const curve = el('div', undefined, 'mentor-curve mentor-trades-cumulative');

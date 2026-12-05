@@ -4,6 +4,8 @@ const RESULT_RE = /^[#$]?([a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?)\s*[:：]?\s+([
 // Only an explicit realised-loss phrase may sit between symbol and signed R.
 // Do not treat plans ("hedef -1R", "belki -1R") as completed trades.
 const LOSS_PHRASE_RE = /^([#$]?[a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?\s*[:：]?)\s+üzdü(?:\s+üzdü)?\s+(?=[\-−]\s*\d)/iu;
+const TP_PHRASE_RE = /^([#$]?[a-z][a-z0-9]{1,14}(?:\/(?:usdt|usd))?\s*[:：]?)\s+tp(?:\s+oldu(?:k|m)?)?\s+(?=\+\s*\d)/iu;
+const TP_RESULT_RE = /^\s*(?:[-–—:·|]\s*)?tp(?:\s+oldu(?:k|m)?)?\s*[.!✅]*\s*$/iu;
 const R_NOISE_RE = /^(?:\s|[.!✅❌🛑]|\s*[+\-−]?\s*0[.,]0{1,2}\d)*$/u;
 const LEADING_DECORATION_RE = /^[\s💹📊📈📉✅❌🛑🔴🔔⚠️]+/u;
 const STOP_RESULT_RE = /^\s*(?:[-–—:·|]\s*)?(?:stop|sl|stop olduk|stop oldum|stoplandı|stoplandi|stoplandık|stoplandik|stopped out)\s*[.!✅❌]*\s*$/iu;
@@ -19,13 +21,14 @@ export function normalizeMentorR(value) {
 export function parseMentorResults(text) {
   const out = [], seen = new Set();
   for (const line of String(text || '').slice(0, 4000).split(/\r?\n/)) {
-    const match = line.trim().replace(LEADING_DECORATION_RE,'').replace(LOSS_PHRASE_RE,'$1 ').match(RESULT_RE);
+    const match = line.trim().replace(LEADING_DECORATION_RE,'').replace(LOSS_PHRASE_RE,'$1 ').replace(TP_PHRASE_RE,'$1 ').match(RESULT_RE);
     if (!match) continue;
     const coin = match[1].toUpperCase().replace(/\/(USDT|USD)$/, '');
     if (seen.has(coin)) return [];
     const r = normalizeMentorR(match[2]);
     if (r === null || Math.abs(r) > 100) continue;
-    if (!R_NOISE_RE.test(match[3]) && !(r < 0 && STOP_RESULT_RE.test(match[3]))) continue;
+    if (!R_NOISE_RE.test(match[3]) && !(r < 0 && STOP_RESULT_RE.test(match[3])) &&
+        !(r > 0 && TP_RESULT_RE.test(match[3]))) continue;
     seen.add(coin); out.push({ coin, r });
   }
   return out;
