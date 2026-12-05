@@ -430,7 +430,7 @@ test('onay: anahtar yoksa pending kaydedilir ve yöneticiye buton gider', async 
 });
 
 
-test('onaysız üye gruba girerse banlanır ve yöneticiye bildirilir', async () => {
+test('onaysız üye gruba girerse otomatik banlanmaz, yalnız yöneticiye onay bildirimi gider', async () => {
   cleanEnv();
   process.env.TG_BOT_TOKEN = 'test-token';
   process.env.SUPABASE_SERVICE_ROLE = 'test-service-role';
@@ -451,16 +451,33 @@ test('onaysız üye gruba girerse banlanır ve yöneticiye bildirilir', async ()
       }
     });
     assert.equal(handled, true);
-    assert.ok(stub.calls.some((c) => /\/banChatMember$/.test(c.url)));
+    assert.equal(stub.calls.some((c) => /\/(?:banChatMember|unbanChatMember|restrictChatMember)$/.test(c.url)), false);
     const patches = stub.patches();
-    assert.ok(patches.some((p) => p.mentor_status === 'revoked'));
+    assert.equal(patches.some((p) => p.mentor_status === 'revoked' || p.status === 'verified'), false);
     const adminMsg = stub.sentMessages().find((m) => String(m.chat_id) === '999');
     assert.ok(adminMsg);
-    assert.match(adminMsg.text, /Onaysız üye gruptan çıkarıldı/);
+    assert.match(adminMsg.text, /Katılım onayı bekliyor/);
+    assert.match(adminMsg.text, /Otomatik çıkarma kapalı/);
   } finally {
     stub.restore();
     restoreEnv();
   }
+});
+
+test('kayıtsız yeni üye de gruptan atılmaz ve üyeliği otomatik onaylanmaz', async () => {
+  cleanEnv();
+  Object.assign(process.env, { TG_BOT_TOKEN: 'test-token', SUPABASE_SERVICE_ROLE: 'test-service-role',
+    TG_MENTORSHIP_CHAT_ID: '-1004496172434', TG_ADMIN_CHAT_ID: '999' });
+  const stub = mockFetch(defaultHandler({ rows: [] }));
+  try {
+    assert.equal(await handleChatMember({ chat_member: {
+      chat: { id: -1004496172434, type: 'supergroup', title: 'Synthetic mentorship' },
+      new_chat_member: { status: 'member', user: { id: 4242, first_name: 'Synthetic member' } }
+    } }), true);
+    assert.equal(stub.calls.some(c => /\/(?:banChatMember|restrictChatMember)$/.test(c.url)), false);
+    assert.equal(stub.patches().length, 0);
+    assert.match(stub.sentMessages().find(m => String(m.chat_id) === '999').text, /Katılım onayı bekliyor/);
+  } finally { stub.restore(); restoreEnv(); }
 });
 
 test('doğrulanmış üye gruba girerse banlanmaz ve joined işaretlenir', async () => {
