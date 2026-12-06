@@ -32,3 +32,15 @@
   Rollback: product `7ae7d81`, deployment `00275029` (keeps no-auto-ban and schedule).
 - 09:00/16:00 Public Charts schedule, portfolio routing, disabled auto-bans and
   global release readiness **BLOCKED / NO-GO** remain unchanged.
+
+## Published verification
+
+- **51/51 PASS**, no retries, for the six focused suites named above.
+- Product `121b669` pushed to `origin/fix/channel-stop-photos-20261204`.
+  Clean archive deployed to Pages `alfa-traders`, Production/main:
+  https://2b49c401.alfa-traders.pages.dev / https://alfa-trader.com.
+- Protected production read-only status returned `ready:true`,
+  `renderer:resvg-wasm`, BTC/15m, Public Charts topic 4, 09:00/16:00 Istanbul.
+  No Telegram broadcast sent during verification.
+- Rollback deployment: https://00275029.alfa-traders.pages.dev (`7ae7d81`).
+  Scheduler/backup configuration was not changed; no main-branch merge.
