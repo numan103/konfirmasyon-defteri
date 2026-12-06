@@ -262,7 +262,7 @@ test('Telegram bias/chart captions use the actual chart, not an LLM price/target
     verbose=true;
     const fallback=await handleTelegramUpdate(update('/grafik BTC'));
     assert.ok(Buffer.isBuffer(fallback.photo));
-    assert.match(fallback.reply,/EMA50/);
+    assert.match(fallback.reply,/Long:.*korunursa/);
     assert.match(fallback.reply,/giriş teyidi yok/);
     assert.doesNotMatch(fallback.reply,/eldeki 1 saatlik görünüm/);
     assert.equal(calls.filter(c=>c.method!=='GET'&&!c.url.includes('api.groq.com')).length,0);
