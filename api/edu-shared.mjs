@@ -177,7 +177,8 @@ async function alfaNews(req, res) {
       entries: groupMagazineArticles(entries).sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)).slice(0, 60),
     } });
   } catch (error) {
-    return res.status(200).json({ ok: false, data: null, _warn: 'alfanews okunamadı' });
+    console.error('edu-shared hatası:', error);
+    return res.status(200).json({ ok: false, data: null, _warn: 'alfanews hatası: ' + (error.message || 'bilinmeyen hata') });
   }
 }
 
