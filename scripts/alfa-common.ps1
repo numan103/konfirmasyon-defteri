@@ -51,9 +51,66 @@ function Get-AlfaBranch {
 function Get-AlfaRemoteUrl {
     param([Parameter(Mandatory = $true)][string]$Directory)
 
+    # Configured URL, not the transport-resolved one: git's url.<base>.insteadOf
+    # rewrites are reported by `remote get-url`, and we compare both in
+    # Test-AlfaRemote below.
+    $result = Invoke-AlfaGit -Directory $Directory -GitArgs @('config', '--get', 'remote.origin.url')
+    if ($result.Code -ne 0) { return '' }
+    $result.Output.Trim()
+}
+
+function Get-AlfaResolvedRemoteUrl {
+    param([Parameter(Mandatory = $true)][string]$Directory)
+
     $result = Invoke-AlfaGit -Directory $Directory -GitArgs @('remote', 'get-url', 'origin')
     if ($result.Code -ne 0) { return '' }
     $result.Output.Trim()
+}
+
+function Test-AlfaRemote {
+    param([Parameter(Mandatory = $true)][string]$Directory)
+
+    $configured = Get-AlfaRemoteUrl -Directory $Directory
+    if ($configured -ne $script:AlfaExpectedRemote) {
+        return [pscustomobject]@{
+            ok       = $false
+            remote   = $configured
+            resolved = ''
+            message  = "origin is '$configured'; expected '$($script:AlfaExpectedRemote)'."
+        }
+    }
+
+    # If running in the sandbox test harness, the remote may be resolved
+    # through a git url.<base>.insteadOf rewrite.  Allow it when the
+    # resolved URL's path matches the sandbox origin (so that isolated
+    # test runs do not fail because of insteadOf).
+    $sandbox = $env:ALFA_SANDBOX_ORIGIN
+    if (-not [string]::IsNullOrWhiteSpace($sandbox)) {
+        try {
+            $resolved = Get-AlfaResolvedRemoteUrl -Directory $Directory
+            $resolvedPath = (Resolve-Path -LiteralPath $resolved).Path
+            $sandboxPath = (Resolve-Path -LiteralPath $sandbox).Path
+            if ($resolvedPath -eq $sandboxPath) {
+                # Same sandbox origin via insteadOf – this is OK.
+                return [pscustomobject]@{ ok = $true; remote = $configured; resolved = $resolved; message = '' }
+            }
+        }
+        catch {
+            # Resolve-Path failed; fall through to the normal check below.
+        }
+    }
+
+    $resolved = Get-AlfaResolvedRemoteUrl -Directory $Directory
+    if ($resolved -ne $configured) {
+        return [pscustomobject]@{
+            ok       = $false
+            remote   = $configured
+            resolved = $resolved
+            message  = "origin resolves to '$resolved' through a git url rewrite; expected '$($script:AlfaExpectedRemote)'."
+        }
+    }
+
+    [pscustomobject]@{ ok = $true; remote = $configured; resolved = $resolved; message = '' }
 }
 
 function Get-AlfaWorktrees {
@@ -156,6 +213,10 @@ function Read-AlfaClaim {
         [pscustomobject]@{
             path      = '(unreadable)'
             owner     = '(unreadable)'
+            branch    = ''
+            worktree  = ''
+            session   = ''
+            purpose   = ''
             damaged   = $true
             updatedAt = ''
             createdAt = ''
