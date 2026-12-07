@@ -13989,7 +13989,7 @@ async function loadNews(options) {
   });
   // Keep the full editor document intact: filtering must never delete archived
   // entries when an administrator saves an unrelated change.
-  if (!rawAdmin) magApplyWeek(magData, new Date());
+  if (!rawAdmin) magApplyWeek(magData);
   // Analist listesi (roster)
   if (!Array.isArray(magData.authors)) magData.authors = [];
   if (typeof magData.rosterVer !== 'number') magData.rosterVer = magData.authorsSeeded ? 1 : 0;
