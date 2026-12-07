@@ -21,7 +21,7 @@ Run this before you read, edit, test, commit, or deploy anything. If any check f
      ```
      `-Sync` merges `origin/main` into the current work branch without rewriting history. It refuses to run on a dirty tree.
    - Exit `11` (`dirty`): uncommitted work exists. **Preserve it and stop.** Do not stash, reset, clean, or switch branches. Report which session/worktree owns it.
-   - Exit `12` (`read-only`): this is `main`, `feature/*`, `fix/*`, `staging/*`, `integration/*`, `magazine-*`, `web-controls-sprint`, a backup ref, or a detached HEAD. Do not develop here; open the owning surface worktree instead.
+   - Exit `12` (`read-only`): this is `main`, `feature/*`, `fix/*`, `staging/*`, `integration/*`, `magazine-*`, a backup ref, or a detached HEAD. Do not develop here; this worktree is read-only for the single-alfa-trader workspace. All development happens in `other-tasks`.
    - Exit `14` (`sync-conflict`): the merge was aborted and the clean pre-sync state was restored. Stop and resolve in a dedicated `task/*` branch.
    - Any other non-zero exit: stop and report the exact error.
 2. **Check the surface and branch.**
