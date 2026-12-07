@@ -13,6 +13,17 @@
 Her oturum **kendi worktree'sinde** çalışır. Eski "üç oturum aynı klasörde" düzeni kapatıldı.
 Herhangi bir işe başlamadan önce `AGENTS.md` içindeki **Mandatory start protocol** adımlarını çalıştır.
 
+## main durumu
+
+`main` (`d112af6`) hâlâ eski Vercel dönemi kodunu gösteriyor ve canlı base'i içermiyor. Gerçek fast-forward **henüz uygulanmadı**; prova `rehearsal/main-ff-20261207` üzerinde yapıldı ve temiz geçti. Uygulamak için kullanıcı onayı gerekir:
+
+```powershell
+git -C "C:\Users\Pc\Documents\Default Project\repo-konfirmasyon" stash push -u -m "pre-live-sync 2026-12-07"
+git -C "C:\Users\Pc\Documents\Default Project\repo-konfirmasyon" merge --ff-only work/other-tasks
+```
+
+Bu işlem force push değildir; eski `main` commit'i `refs/backup/20261207/01-...` altında durur.
+
 ## Güncel worktree düzeni
 
 | Yüzey | Worktree | Branch | Kapsam |
