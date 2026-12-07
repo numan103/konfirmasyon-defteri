@@ -14146,11 +14146,13 @@ function magWeekBounds(now) {
     timeZone: 'Europe/Istanbul', year: 'numeric', month: 'numeric', day: 'numeric',
     hour: 'numeric', hourCycle: 'h23'
   }).formatToParts(t).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
-  // Haftalık pencere: Pazar 00:00 TRT - sonraki Pazar 22:00 TRT
+  // Haftalık pencere: Pazartesi 00:00 TRT - sonraki Pazartesi 00:00 TRT (7 günden uzun olmayacak)
   const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
-  const daysSinceSun = day.getUTCDay(); // 0=Pazar
-  let start = new Date(day.getTime() - daysSinceSun * 86400000 - 3 * 3600000); // Pazar 00:00 TRT
-  let end = new Date(start.getTime() + 7 * 86400000 + 22 * 3600000); // sonraki Pazar 22:00 TRT
+  const dayOfWeek = day.getUTCDay(); // 0=Pazar, 1=Pazartesi
+  // Pazartesi 00:00 TRT'yi bul: gun - (gun-1 % 7) gunluk ilerleme, 3 saat TRT düzeltmesi
+  const monday = new Date(day.getTime() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1) * 86400000 - 3 * 3600000);
+  let start = new Date(monday.getTime()); // Pazartesi 00:00 TRT
+  let end = new Date(start.getTime() + 7 * 86400000); // sonraki Pazartesi 00:00 TRT (7 günden uzun değil)
   if (t > end) { start = new Date(start.getTime() + 7 * 86400000); end = new Date(end.getTime() + 7 * 86400000); }
   return { start, end };
 }
@@ -14180,13 +14182,15 @@ function magApplyWeek(data, now) {
     e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey);
   if (!all.length) { data.entries = []; return data; }
   const { start, end } = magWeekBounds(now);
-  const inWeek = d => d && d >= start && d <= end;
+  const inWeek = d => d && d >= start && d < end;
   const dated = all.filter(e => inWeek(magPostDate(e && e.publishedAt)) && e.type !== 'update' &&
     e.sourceKind === 'mentorship-magazine' && (Number(e.sourceThread) === 977 || Number(e.sourceMessageId) > 0));
   // Elle yazılan kayıtlar Telegram haftasına bağlı değildir; gruplamaya girmeden
   // doğrudan dergiye eklenir, aksi halde düzenlemede kayboluyordu.
   // Yeni eklenen boş kartın da görünür kalması gerekir; doldurulmadan kaybolmasın.
-  const manual = all.filter(e => e && e.type !== 'update' && e.sourceKind === 'manual');
+  const manual = all.filter(e =>
+    e && e.type !== 'update' && e.sourceKind === 'manual' && inWeek(magPostDate(e.publishedAt))
+  );
   const grouped = typeof window !== 'undefined' && window.AlfaMagazineArticles ? window.AlfaMagazineArticles.group(dated) : dated;
   const entries = grouped.concat(manual).slice().sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   // Hafta ortası güncellemeleri ana kart değildir; bağlı oldukları yazının
@@ -14215,6 +14219,7 @@ function magApplyWeek(data, now) {
     const { start, end } = magWeekBounds(now);
     const f = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
     data.weekLabel = f(start) + ' – ' + f(end);
+    data.issueNo = magIsoWeek(now);
   }
   return data;
 }
@@ -15213,8 +15218,9 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
 
   const flow = document.createElement('div'); flow.className = 'hmr-sec-flow';
   const updates = Array.isArray(ov.updates) ? ov.updates : [];
-  if (updates.length) {
-    const latest = document.createElement('span'); latest.className = 'e-cat tech'; latest.textContent = updates.length + ' güncelleme'; left.appendChild(latest);
+  const filteredUpdates = updates.filter(u => u && u.publishedAt && inWeek(magPostDate(u.publishedAt)));
+  if (filteredUpdates.length) {
+    const latest = document.createElement('span'); latest.className = 'e-cat tech'; latest.textContent = filteredUpdates.length + ' güncelleme'; left.appendChild(latest);
   }
   if (ov.note || (ov.images || []).length || entries.length) {
     const original = document.createElement('span'); original.className = 'mag-update-original'; original.textContent = 'İLK YAYIN / ANA ANALİZ'; flow.appendChild(original);
