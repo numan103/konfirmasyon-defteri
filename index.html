@@ -14956,7 +14956,7 @@ function hmrSetHomeSection(id, patch) {
   if (!magData || typeof magData !== 'object') magData = homeMagData ? JSON.parse(JSON.stringify(homeMagData)) : { issueNo: 1, entries: [], authors: [] };
   if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
   magData.homeSections[id] = { ...(magData.homeSections[id] || {}), ...patch };
-  homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] });
+  homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] }, new Date());
   hmrRenderedSignature = '';
   renderHomeMagazine();
   magSaveT();
@@ -15292,7 +15292,7 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
         magData.homeSections[sec.id] = candidate;
         const saved = await (typeof opts.save === 'function' ? opts.save() : saveNews());
         if (saved !== true) throw new Error('Sunucu kaydı doğrulanamadı. Taslak burada duruyor; tekrar denemeden önce sunucudaki kaydı kontrol et.');
-        homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] });
+        homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] }, new Date());
         hmrRenderedSignature = '';
         feedback.textContent = 'Güncelleme yayınlandı ve sunucudan doğrulandı.';
         if (typeof opts.onChange === 'function') opts.onChange(); else { renderHomeMagazine(); renderNews(); }
