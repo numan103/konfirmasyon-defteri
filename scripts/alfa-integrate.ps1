@@ -119,6 +119,13 @@ if ($taskDirty.Count -gt 0) {
 $taskSha = (Invoke-AlfaGit -Directory $taskWt.Worktree -GitArgs @('rev-parse', 'HEAD')).Output.Trim()
 $result.taskCommit = $taskSha
 
+$missingTaskDeps = @(Get-AlfaMissingDependencies -Directory $taskWt.Worktree)
+if ($missingTaskDeps.Count -gt 0) {
+    $result.status = 'task-dependencies-missing'
+    $result.message = "Task worktree is missing node_modules packages: $($missingTaskDeps -join ', '). Run 'npm.cmd install' in $($taskWt.Worktree) and retry."
+    Complete-AlfaIntegrate -Code 3
+}
+
 $containsMain = Invoke-AlfaGit -Directory $taskWt.Worktree -GitArgs @('merge-base', '--is-ancestor', 'origin/main', $TaskBranch)
 if ($containsMain.Code -ne 0) {
     $result.status = 'task-stale'
@@ -185,6 +192,13 @@ if ($null -eq $mainWt) {
     Complete-AlfaIntegrate -Code 3
 }
 $result.mainWorktree = $mainWt.Worktree
+
+$missingMainDeps = @(Get-AlfaMissingDependencies -Directory $mainWt.Worktree)
+if ($missingMainDeps.Count -gt 0) {
+    $result.status = 'main-dependencies-missing'
+    $result.message = "main worktree is missing node_modules packages: $($missingMainDeps -join ', '). Run 'npm.cmd install' in $($mainWt.Worktree), restore package-lock.json, and retry."
+    Complete-AlfaIntegrate -Code 3
+}
 
 $mainStatus = Invoke-AlfaGit -Directory $mainWt.Worktree -GitArgs @('status', '--porcelain')
 $mainDirty = @($mainStatus.Lines | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })

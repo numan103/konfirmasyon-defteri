@@ -232,6 +232,35 @@ function Invoke-AlfaTestGate {
     }
 }
 
+function Get-AlfaMissingDependencies {
+    param([Parameter(Mandatory = $true)][string]$Directory)
+
+    $packagePath = Join-Path $Directory 'package.json'
+    if (-not (Test-Path -LiteralPath $packagePath)) { return @() }
+
+    try {
+        $package = Get-Content -LiteralPath $packagePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
+    catch {
+        return @('(package.json could not be parsed)')
+    }
+
+    $names = @()
+    foreach ($section in @('dependencies', 'devDependencies', 'optionalDependencies')) {
+        $node = $package.PSObject.Properties[$section]
+        if ($null -ne $node -and $null -ne $node.Value) {
+            $names += @($node.Value.PSObject.Properties | ForEach-Object { $_.Name })
+        }
+    }
+
+    $missing = @()
+    foreach ($name in ($names | Sort-Object -Unique)) {
+        $candidate = Join-Path (Join-Path $Directory 'node_modules') ($name -replace '/', [System.IO.Path]::DirectorySeparatorChar)
+        if (-not (Test-Path -LiteralPath $candidate)) { $missing += $name }
+    }
+    $missing
+}
+
 function Write-AlfaResult {
     param(
         [Parameter(Mandatory = $true)]$Result,
