@@ -13,8 +13,15 @@ function Invoke-AlfaGit {
         [Parameter(Mandatory = $true)][string[]]$GitArgs
     )
 
-    $raw = & git -C $Directory @GitArgs 2>&1
-    $code = $LASTEXITCODE
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        $raw = & git -C $Directory @GitArgs 2>&1
+        $code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previousErrorAction
+    }
     $lines = @($raw | ForEach-Object { "$_" })
     [pscustomobject]@{
         Code   = $code
@@ -185,11 +192,14 @@ function Invoke-AlfaTestGate {
     }
 
     Push-Location $Directory
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     try {
         $raw = & node --test --test-reporter=tap "tests/*.test.mjs" 2>&1
         $code = $LASTEXITCODE
     }
     finally {
+        $ErrorActionPreference = $previousErrorAction
         Pop-Location
     }
 
