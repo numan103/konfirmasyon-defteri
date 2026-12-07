@@ -144,7 +144,6 @@ if (-not $Sync) {
 
 # 6. Safe sync. The merge is the only write. On conflict it is aborted so the
 #    clean pre-sync state is restored.
-$mergeArgs = @('merge', 'origin/main')
 if ($result.aheadMain -eq 0) {
     $mergeArgs = @('merge', '--ff-only', 'origin/main')
 }
@@ -171,9 +170,19 @@ if ($countAfter.Code -eq 0 -and $afterParts.Count -ge 2) {
     $result.aheadMain = [int]$afterParts[0]
     $result.behindMain = [int]$afterParts[1]
 }
+$upstreamAfter = Invoke-AlfaGit -Directory $RepoRoot -GitArgs @('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}')
+if ($upstreamAfter.Code -eq 0 -and -not [string]::IsNullOrWhiteSpace($upstreamAfter.Output)) {
+    $result.upstream = $upstreamAfter.Output.Trim()
+    $countUpstreamAfter = Invoke-AlfaGit -Directory $RepoRoot -GitArgs @('rev-list', '--left-right', '--count', 'HEAD...@{u}')
+    $upartsAfter = @($countUpstreamAfter.Output -split '\s+' | Where-Object { $_ -ne '' })
+    if ($countUpstreamAfter.Code -eq 0 -and $upartsAfter.Count -ge 2) {
+        $result.aheadUpstream = [int]$upartsAfter[0]
+        $result.behindUpstream = [int]$upartsAfter[1]
+    }
+}
 $result.status = 'synced'
 $result.message = 'Merged origin/main into the work branch without rewriting history.'
 if ($result.aheadUpstream -gt 0) {
-    $result.message += " $($result.aheadUpstream) local commit(s) are not pushed yet."
+    $result.message += " $($result.aheadUpstream) local commit(s) are not pushed yet; run a normal git push before integrating."
 }
 Complete-AlfaPreflight -Code 0

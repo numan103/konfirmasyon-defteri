@@ -156,6 +156,10 @@ function Read-AlfaClaim {
         [pscustomobject]@{
             path      = '(unreadable)'
             owner     = '(unreadable)'
+            branch    = ''
+            worktree  = ''
+            session   = ''
+            purpose   = ''
             damaged   = $true
             updatedAt = ''
             createdAt = ''
