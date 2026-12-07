@@ -1,158 +1,99 @@
-# Alfa Charts - Oturum Rehberi
+# Alfa Charts Session Guide
 
-> **Live base:** `origin/main` — **sabit bir SHA değil.** Her görev başında `scripts/alfa-preflight.ps1` ile canlı olarak doğrulanır.
-> **Development workspace:** `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks` — Tüm geliştirme bu tek workspace'de yapılır.
-> **Pasif worktree'ler:** `web` ve `mobile` worktree'ler pasif durumdadır, geliştirme için kullanılmaz.
-> **Production deployment:** Yapılmadı; Cloudflare Pages Git Provider: No. Manuel `wrangler pages deploy` gerektirir.
+**Last updated**: 7 December 2026
 
-## Zorunlu kural
+## Single Workspace Protocol
 
-Her oturum **sadece** `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks` worktree'sinde çalışır. Eski "üç oturum aynı klasörde" düzeni kapalıdır ve worktree'ler pasif durumdadır.
+This workspace (`other-tasks`) is the **only** active development workspace for Alfa Charts. All development, QA, and integration happens here.
 
-Herhangi bir işe başlamadan önce `AGENTS.md` içindeki **Mandatory start protocol** adımlarını çalıştırın. İlk adım:
+### Allowed Branches
+- `work/web` - Desktop/tablet chart UX (passive/review only)
+- `work/mobile` - Phone/landscape touch behavior (passive/review only)
+- `work/other-tasks` - **ACTIVE** - All development occurs here
+- `task/*` - Short-lived task branches (created from `origin/main`)
+- `main` - Read-only for agents; updated only through `alfa-integrate.ps1`
 
+### Prohibited Actions
+- Never develop on `main`, `feature/*`, `fix/*`, `staging/*`, `integration/*`, `magazine-*`, or backup refs
+- Never force push, branch delete, or rewrite history
+- Never disturb another session's worktree
+
+### Claim Mechanism
+Shared files must be claimed before editing via `scripts/alfa-claim.ps1`:
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-preflight.ps1
+# Acquire a file
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action acquire -Path AGENTS.md -Purpose "task description"
+
+# Release after task
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action release -Path AGENTS.md
+
+# List claims
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action list
 ```
 
-- `0` → güncel, devam.
-- `15` → temiz ağaçta `-Sync` ile `origin/main` birleştir.
-- `11` → kirli ağaç; **veriyi koru, dur**.
-- `12` → workspace salt-okunur; burada geliştirme yapma. Tüm development `other-tasks` worktree'inde yapılır.
-- `14` → merge çakıştı ve geri alındı; dur.
-
-## Güncel Development Workspace
-
-| Yüzey | Worktree | Branch | Kapsam |
-|---|---|---|---|
-| **Other Tasks** (varsayılan) | `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks` | `work/other-tasks` | Coinalyze, schedule, deploy, Telegram/bias, magazine, genel işler ve ortak dosyalar |
-| **Web (pasif)** | `C:\Users\Pc\Documents\alfa-trader-worktrees\web` | `work/web` | Sadece inceleme/raport için, geliştirme **değildir** |
-| **Mobil (pasif)** | `C:\Users\Pc\Documents\alfa-trader-worktrees\mobile` | `work/mobile` | Sadece inceleme/raport için, geliştirme **değildir** |
-
-Üst worktree sadece referans/inceleme için tutuluyor; tüm kod/development `other-tasks`'te yapılır.
-
-`main` `origin/main` ile eşit ve force push yapılmadı.
-
-## `main` ve Entegrasyon
-
-`main` `origin/main` ile senkron. Force push yapılmadı.
-
-`main` workspace için **salt-okunur**. Yalnızca kontrollü entegrasyon script'i günceller:
-
+### Preflight & Sync
+Run before any integration:
 ```powershell
-# 1) Görev branch'inde önce güncellik ve test
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-preflight.ps1 -Sync
+# Check freshness
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-preflight.ps1
 
-# 2) Kuru prova (main'e dokunmaz)
+# Sync with origin/main (if clean tree)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-preflight.ps1 -Sync
+```
+
+### Integration Gate
+Task branches merge into `main` through controlled workflow:
+```powershell
+# Dry-run test
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-integrate.ps1 -TaskBranch work/other-tasks -DryRun
 
-# 3) Onaylı entegrasyon (merge + test + normal push)
+# Approved merge + test + push
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-integrate.ps1 -TaskBranch work/other-tasks -Approve
 ```
 
-Entegrasyon kapıları:
-
-- görev worktree'si temiz,
-- görev branch'i `origin/` üzerinde push edilmiş,
-- görev branch'i `origin/main`i içeriyor,
-- değişen ortak dosyaların claim'i `other-tasks` worktree'sine ait,
-- test kapısı geçiyor (bilinen tek hata tolere edilir, başka hata tolere edilmez),
-- `main` worktree'si temiz ve `origin/main`'in gerisinde değil,
-- merge `--no-commit` ile hazırlanır, `main` üzerinde tekrar test edilir, ancak sonra commit edilir,
-- çakışma veya test hatasında merge geri alınır, `main` değişmez.
-
-Her entegrasyon öncesi `refs/alpha/integration/<zaman>-<branch>` rollback ref'i oluşturulur. Production deploy bu adımın parçası değildir.
-
-## Ortak Dosya Sahipliği (Tek Workspace)
-
-Workspace içinde tek paylaşılan claim dizini:
-
-```text
-C:\Users\Pc\Documents\alfa-trader-worktrees\.claims
-```
-
-Kullanım:
-
-```powershell
-# Düzenlemeden önce sahiplen
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action acquire -Path AGENTS.md -Purpose "kısa görev"
-
-# Durumu gör
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action list
-
-# Commit öncesi denetim
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action audit
-
-# Integrasyondan sonra bırak
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-claim.ps1 -Action release -Path AGENTS.md
-```
-
-Claim atomik oluşturulur; ilk alan worktree sahibidir. Başka worktree aynı path'i almaya çalışırsa `exit 1` alır. `-Force` yalnızca sahibin onayıyla kullanılmalıdır. 24 saatten eski veya worktree'si silinmiş claim'ler `list` çıktısı `stale` görünür; otomatik silinmez.
-
-## Test ve Production Kapısı
-
+### Test Gate
+Baseline: 1426 tests, 1425 pass, 1 known failure (tolerable)
 ```powershell
 node --test "tests/*.test.mjs"
 ```
+Known failure: `mentorship-trades.test.mjs:376` - "plain chat and images without a leading pair never enter the trade feed" (documented & tolerable)
 
-- **Bilinen baseline:** 1426 test / 1425 pass / 1 fail.
-  Tek hata: `tests/mentorship-trades.test.mjs` → "plain chat and images without a leading pair never enter the trade feed" (3 MB fotoğraflı `GOLD short girdim` mesajı trade olarak sayılıyor). Bu hata canlı commit'te de vardır; **gizlenmez**, ayrı bir düzeltme konusudur. Entegrasyon kapısı yalnızca bu tek hatayı tolere eder.
-- Production'a yalnızca kullanıcı açıkça onay verdiğinde çıkılır.
-- Deploy öncesi ilgili testler ve QA yüzeyi geçmeli; deploy sonrası canlı `index.html` blob'u deploy edilen commit ile karşılaştırılmalı.
-- Deploy raporunda commit, deployment ID ve geri dönüş için önceki deployment ID yazılmalı.
-- `git push --force`, branch/worktree silme ve onaysız production deploy yasaktır.
-
-## Tek Workspace Geliştirme
-
-Tüm geliştirme (`Web`, `Mobil`, `Coinalyze`, `Telegram`, `Dergi` ve diğerleri):
-
-- **Sadece:** `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks`
-- **Değil:** Diğer worktree'ler (`web`, `mobile`) pasif durumdadır, geliştirme **yapılmaz** burada.
-
-Görev türüne göre geçiş yapmadan, tüm dosyalar ve işlemler `other-tasks` worktree'sinde yapılır.
-
-## OpenCode Oturumu
-
-OpenCode'da yeni oturum **sadece** `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks` klasörü ile açılır.
-
-Yardımcılar:
+### QA Entrypoints
 
 ```powershell
-# Durum kontrolü
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-open.ps1 -Surface list
+# Web/desktop QA
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-web.ps1 -Url http://127.0.0.1:8787 -Unit
 
-# Tek workspace OpenCode
-OpenCode.exe "C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks"
+# Mobile/phone QA
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-mobile.ps1 -Url http://127.0.0.1:8787 -Unit
+
+# Nightly runner
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-nightly.ps1 -Url http://127.0.0.1:8787
+
+# Production smoke (opt-in)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-smoke.ps1 -Url https://alfa-trader.com
 ```
 
-## Eski Worktree'ler
+### Release State
+- `docs/alfa-charts-release-readiness.md` remains `BLOCKED / NO-GO` until user changes that gate
+- Production deploy requires manual `wrangler pages deploy` after explicit approval
+- Previous production rollback target after `f4deca3` is deployment `72ec943e-860a-411c-ad07-afca134af765` (`2069e94`)
 
-Aşağıdaki worktree'ler **pasif durumdadır**, geliştirme için kullanılmaz:
+### Known Traps (from invariants.md)
+- Hidden duplicate selectors: always scope to visible menu/panel
+- Palette drift from per-symbol/per-interval storage; keep global only
+- Phone FAB brush is own drag handle; no separate grip; stay at least 44px
+- Cache busting: CSS `?v=64` is current; bump on future CSS edits
+- `isEmbed` plus `chart-first` breaks pane height; guard both sides
+- `window.__alfaDebug` is source of truth for chart/drawing state assertions
 
-- `C:\Users\Pc\Documents\alfa-trader-worktrees\web`
-- `C:\Users\Pc\Documents\alfa-trader-worktrees\mobile`
+### Worktrees
+- `other-tasks` (active) - `C:\Users\Pc\Documents\alfa-trader-worktrees\other-tasks`
+- `web` (passive) - for reference only
+- `mobile` (passive) - for reference only
+- 35 WIP backup worktrees: `refs/backup/20261207/*`
 
-Bu worktree'ler sadece archival/referans amaçlı tutuluyor. Geliştirme talimatları AGENTS.md ve SESSION.md'deki **single workspace** talimatına uymak zorundadır.
+### Session Claims
+Each session has a `.session-claim` file (not shared state). Shared file claims live in `.claims/` directory and must be acquired via `alfa-claim.ps1`.
 
-## Yedekten Geriye Dönüş
-
-- Tüm ref'ler: `all-refs.bundle` (`git bundle verify` ile doğrulandı).
-- Worktree bazlı WIP: `worktrees\<sıra>-<ad>\tracked.patch`, `staged.patch`, `untracked.tar`, `env/`.
-- Ref bazlı yedek: `refs/backup/20261207/*` (35 worktree).
-- Geri yükleme örneği:
-
-```powershell
-git worktree add C:\geri\<ad> <refs/backup/20261207/...>
-git -C C:\geri\<ad> apply "C:\Users\Pc\Documents\alfa-trader-backups\2026-12-07\worktrees\<sıra>-<ad>\tracked.patch"
-tar -xf "...\untracked.tar" -C C:\geri\<ad>
-```
-
-## Benzersiz Geliştirme (Korunuyor)
-
-- `origin/devin/1785231147-konfluens-cakisma` → `c72c273` "Paylasim kartinda duygu/ceza kalemlerini konfluensten ayir". Canlıda bu ayrım yok. Temmuz'dan kaldığı ve `other-tasks` içeriği çok değiştiği için doğrudan cherry-pick uygun değil; `other-tasks` içinde yeniden uygulanmalı.
-- `feature/alfa-ui-refactor` → `7f5bbf7` yalnızca release notu; kod değeri yok.
-- Canlı worktree'deki bias WIP'i ve `C:\ALFA-CHARTS-MOBILE` WIP'i yedekte; sahiplerinin incelemesi bekleniyor. Bu iki çalışmaya dokunulmaz.
-
-## Özet
-
-Bu rehber, Alfa Charts geliştirme için **tek workspace** (`other-tasks`) kullanımını standartlaştırır. Worktree'ler pasif tutulur, tüm geliştirme `other-tasks`'te yapılır, ve mevcut güvenlik/entegrasyon protokolleri korunur.
+---
