@@ -34,6 +34,7 @@ function renderEducation() {
   hero.firstElementChild.replaceWith(el('h1', text('Öğren. Uygula. Birlikte geliştir.', 'Learn. Practise. Grow together.')));
   hero.prepend(el('span', 'ALFA EDU', 'eduplans-kicker'));
   hero.append(el('p', text('Ücretsiz videolarla başla. Birlikte çalışmak istersen iki net seçenek var.', 'Start with free videos. Choose one of two clear options when you want guidance.'), 'eduplans-lead'));
+  root.appendChild(hero);
 
   const free = section('education-free', text('Ücretsiz video kütüphanesi', 'Free video library'), 'eduplans-free');
   free.append(el('p', text('Yeni kayıt ve premium üyeler için aynı ücretsiz erişim. Bu dersleri izlemek için eğitim paketi satın alman gerekmez.', 'The same free access for new and premium members. No education purchase is required for these lessons.')));
@@ -103,30 +104,7 @@ function renderEducation() {
   table.appendChild(tbody); compare.appendChild(table); paid.appendChild(compare);
   root.appendChild(paid);
 
-  const programme = section('education-programme', text('Programdan kareler', 'Programme preview'));
-  programme.appendChild(el('p', text('Temsili görsellerle çalışma alanları: analiz, uygulama ve psikoloji.', 'Illustrative images of our study areas: analysis, practice and psychology.')));
-  const previews = el('div', undefined, 'edu-preview-grid');
-  for (const [file, tr, en] of [
-    ['edu-technical.jpg', 'Teknik analiz ve piyasa yapısı', 'Technical analysis and market structure'],
-    ['edu-execution.jpg', 'İşlem planı ve risk yönetimi', 'Trade planning and risk management'],
-    ['edu-psychology.jpg', 'Trade psikolojisi ve disiplin', 'Trading psychology and discipline'],
-  ]) {
-    const figure = el('figure'), image = el('img');
-    image.src = '/assets/' + file; image.alt = text(tr, en); image.loading = 'lazy'; image.width = 640; image.height = 360;
-    figure.append(image, el('figcaption', text(tr, en))); previews.appendChild(figure);
-  }
-  programme.appendChild(previews); root.appendChild(programme);
 
-  const opportunities = section('education-opportunities', text('Katılım fırsatları', 'Enrollment opportunities'));
-  const offers = el('ul', undefined, 'edu-opportunities');
-  for (const [tr, en] of [
-    ['Ücretsiz video kütüphanesiyle satın almadan başla.', 'Start with the free video library before buying.'],
-    ['$100: video eğitim + 1 ay canlı grup mentorship.', '$100: video training + one month of live group mentorship.'],
-    ['$350: Mentorship içeriği + 2 ay boyunca haftada 2 birebir ders.', '$350: Mentorship content + two private sessions weekly over two months.'],
-    ['Uygun 25K+ Breakout / Propr alımıyla Mentorship; 50K+ alımla Coaching başvurusu.', 'Apply for Mentorship with a qualifying 25K+ Breakout / Propr purchase; Coaching with 50K+.'],
-  ]) offers.appendChild(el('li', text(tr, en)));
-  opportunities.append(offers, el('p', text('Partner kodu ve alım uygunluğu manuel doğrulanır. Hesap büyüklüğü ücret değildir; sağlayıcı kuralları geçerlidir.', 'Partner codes and purchase eligibility are manually verified. Account size is not a price; provider rules apply.')));
-  root.appendChild(opportunities);
 
   const alumni = section('education-alumni', text('Eski öğrencilerden', 'From former students'));
   alumni.appendChild(el('p', text('Paylaşılan eski öğrenci mesajlarından kısa alıntılar. Kişisel deneyimlerdir; sonuç veya kazanç garantisi değildir.', 'Short excerpts from shared alumni messages. Individual experiences, not a guarantee of results or profits.')));
