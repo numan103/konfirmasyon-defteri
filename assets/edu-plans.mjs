@@ -34,23 +34,6 @@ function renderEducation() {
   hero.firstElementChild.replaceWith(el('h1', text('Öğren. Uygula. Birlikte geliştir.', 'Learn. Practise. Grow together.')));
   hero.prepend(el('span', 'ALFA EDU', 'eduplans-kicker'));
   hero.append(el('p', text('Ücretsiz videolarla başla. Birlikte çalışmak istersen iki net seçenek var.', 'Start with free videos. Choose one of two clear options when you want guidance.'), 'eduplans-lead'));
-  const toc = el('nav', undefined, 'edu-toc'); toc.setAttribute('aria-label', text('İçindekiler', 'Contents'));
-  toc.appendChild(el('strong', text('İçindekiler', 'Contents')));
-  for (const [id, tr, en] of [
-    ['education-free', 'Ücretsiz videolar', 'Free videos'],
-    ['education-curriculum', 'Neler öğreneceksin?', 'What will you learn?'],
-    ['education-paid', 'Mentorship & Coaching', 'Mentorship & Coaching'],
-    ['education-programme', 'Programdan kareler', 'Programme preview'],
-    ['education-opportunities', 'Fırsatlar', 'Opportunities'],
-    ['education-alumni', 'Öğrenci yorumları', 'Alumni reviews'],
-    ['education-partners', 'Partnerler', 'Partners'],
-    ['education-conditions', 'Nasıl katılırım?', 'How do I join?'],
-  ]) {
-    const anchor = link(text(tr, en), '#' + id);
-    anchor.onclick = event => { event.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-    toc.appendChild(anchor);
-  }
-  hero.appendChild(toc); root.appendChild(hero);
 
   const free = section('education-free', text('Ücretsiz video kütüphanesi', 'Free video library'), 'eduplans-free');
   free.append(el('p', text('Yeni kayıt ve premium üyeler için aynı ücretsiz erişim. Bu dersleri izlemek için eğitim paketi satın alman gerekmez.', 'The same free access for new and premium members. No education purchase is required for these lessons.')));
