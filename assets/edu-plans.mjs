@@ -69,14 +69,24 @@ function renderEducation() {
       : [text('Tam video eğitim programı', 'The full video programme'), text('1 ay boyunca 4 canlı grup dersi', 'Four live group sessions over one month'), text('Canlı analiz, uygulama ve soru-cevap', 'Live analysis, practice and Q&A'), text('İşlem grubuna katılım', 'Trading group participation')];
     const list = el('ul'); benefits.forEach(benefit => list.appendChild(el('li', benefit))); card.appendChild(list);
     if (coaching) card.appendChild(el('small', text('2 takvim ayı boyunca haftada 2 ders; görüşme günleri birlikte planlanır. Sabit bir toplam ders sayısı varsayılmaz.', 'Two sessions weekly over two calendar months; session dates are agreed together. No fixed total is assumed.')));
-    const buttons = el('div', undefined, 'eduplan-buttons');
-    for (const [route, tr, en] of [['cash', 'Ücretle katıl', 'Join by payment'], ['breakout', 'Breakout alımını bildir', 'Submit Breakout purchase'], ['propr', 'Propr alımını bildir', 'Submit Propr purchase']]) {
-      const button = el('button', text(tr, en), 'btn' + (route === 'cash' ? ' solid' : '')); button.type = 'button';
-      button.dataset.eduApply = plan.id; button.dataset.eduRoute = route;
-      button.dataset.anCta = 'education-checkout'; button.dataset.product = 'education'; button.dataset.plan = plan.id; button.dataset.route = route;
-      buttons.appendChild(button);
-    }
-    card.appendChild(buttons); grid.appendChild(card);
+    const cta = el('button', text('Programı incele →', 'Review programme →'), 'btn-solid eduplan-cta'); cta.type = 'button';
+    cta.onclick = e => {
+      e.preventDefault(); const existing = document.querySelector('.eduplans-route-selector'); if (existing) return;
+      const selector = el('div', undefined, 'eduplans-route-selector');
+      selector.innerHTML = `<h3>${plan.id === 'coaching' ? 'Mentorship ($100)' : 'Personal Coaching ($350)'} — Katılım Seçenekleri</h3>
+        <p>${plan.id === 'coaching' ? '25K+ Breakout/Propr ile giriş' : '50K+ Breakout/Propr ile giriş'}</p>
+        <div class="eduplans-route-options">
+          <button data-route="breakout" class="btn">${text('Breakout alımı bildir', 'Submit Breakout purchase')}</button>
+          <button data-route="propr" class="btn">${text('Propr alımı bildir', 'Submit Propr purchase')}</button>
+          <button data-route="cash" class="btn-solid">${text('Ücretle katıl', 'Join by payment')}</button>
+          <button class="btn" data-close>${text('Kapat', 'Close')}</button>
+        </div>
+        <small>${text(plan.id === 'coaching' ? 'Mentorship için 25K+, coaching için 50K+ hesap büyüklüğü gerekir.' : 'Coaching için 50K+ hesap büyüklüğü gerekir.', plan.id === 'coaching' ? 'Mentorship requires 25K+ and coaching 50K+ account size.' : '')}</small>`;
+      root.appendChild(selector);
+      selector.querySelector('[data-close]').onclick = e => { selector.remove(); };
+      document.addEventListener('click', (e) => { if (!selector.contains(e.target)) selector.remove(); });
+    };
+    card.appendChild(cta); grid.appendChild(card);
   });
   paid.appendChild(grid);
   const compare = el('div', undefined, 'edu-compare');
@@ -126,21 +136,7 @@ function renderEducation() {
   }
   alumni.appendChild(originals); root.appendChild(alumni);
 
-  const partners = section('education-partners', text('Partner hesabıyla katılım', 'Join with a partner account'), 'edu-partner-cards');
-  const partnerGrid = el('div', undefined, 'edu-partner-grid');
-  for (const [brand, image, code, href] of [
-    ['Breakout', 'breakout-trader-ahmet.jpg', 'ALFA', 'https://www.breakoutprop.com/'],
-    ['Propr', 'propr-trader-ahmet.jpg', 'traderahmet', 'https://app.propr.xyz/r/TRADERAHMET'],
-  ]) {
-    const card = el('article'); const poster = el('img'); poster.src = '/assets/partners/' + image; poster.alt = brand + ' × Trader Ahmet';
-    poster.width = 320; poster.height = 180; poster.loading = 'lazy';
-    card.append(poster, el('h3', brand), el('p', text('Kod: ', 'Code: ') + code),
-      link(text('Hesap seçeneklerini gör ↗', 'See account options ↗'), href));
-    partnerGrid.appendChild(card);
-  }
-  partners.appendChild(partnerGrid); root.appendChild(partners);
 
-  const rules = section('education-conditions', text('Seç → Bildir → Onay bekle', 'Choose → Submit → Await review'), 'eduplans-rules');
   rules.append(el('p', text('Ücretle katılımda başvuru ekranındaki USDT / TRC20 adresini ve tutarı kontrol et; ödeme sonrası TXID’ni gönder. Cüzdan veya ağ bilgisi değişmedi.', 'For paid enrollment, check the USDT / TRC20 address and amount in the application and submit the TXID after payment.')),
     el('p', text('Breakout: ALFA referansıyla uygun ilk hesap alımı. Propr: traderahmet kodu ve partner bağlantısıyla uygun alım. Mentorship için 25K+, coaching için 50K+ hesap büyüklüğü gerekir.', 'Breakout: a qualifying first purchase through ALFA. Propr: a qualifying purchase through traderahmet and the partner link. Mentorship requires 25K+ and coaching 50K+ account size.')),
     el('p', text('Alım, referans ve eğitim uygunluğu manuel incelenir; form göndermek veya işlem kimliği paylaşmak erişimi otomatik açmaz. Hesap büyüklüğü satın alma ücreti değildir. Prop işlem/değerlendirme kuralları firmaya aittir; kazanç garantisi verilmez.', 'Purchase, referral and training eligibility are manually reviewed. Submitting an application or transaction ID does not automatically unlock access. Account size is not the purchase price. Provider rules apply; no profit guarantee.')),
