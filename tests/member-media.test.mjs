@@ -25,7 +25,7 @@ test('YouTube endpoint uses the official fixed RSS feed, coalesces and caches me
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
     calls++; assert.equal(url, 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID);
-    assert.equal(opts.redirect, 'error');
+    assert.equal(opts.redirect, 'follow');
     return new Response('<feed>' + entry('g1z4tZUnEF8', '2026-11-13T17:49:59Z') + '</feed>');
   });
   const a = response(), b = response();
@@ -48,6 +48,13 @@ test('YouTube falls back to the official uploads feed if the channel feed fails'
   assert.equal(out.body.video.id, 'g1z4tZUnEF8');
   assert.equal(out.body.stale, false);
   assert.ok(urls[1].endsWith('playlist_id=UU' + CHANNEL_ID.slice(2)));
+});
+test('YouTube feed fetch uses a redirect mode supported by Cloudflare Pages Functions', () => {
+  // Regresyon: Cloudflare Workers "redirect: 'error'" değerini reddediyor
+  // (fetch_redirect_error bayrağı olmadan), bu yüzden canlı API hep stale dönüyordu.
+  const src = fs.readFileSync(new URL('../lib/youtube-latest.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /redirect:\s*['"]error['"]/);
+  assert.match(src, /redirect:\s*['"]follow['"]/);
 });
 test('YouTube upstream failures use an explicitly stale verified video, never claim live latest or expose details', async t => {
   const { default: handler } = await import('../lib/youtube-latest.mjs?failure-test');
