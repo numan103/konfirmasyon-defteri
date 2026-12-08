@@ -3787,6 +3787,12 @@
   .mag-key { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 3px 7px; font-size: 14px; line-height: 1; cursor: pointer; transition: all .15s ease; }
   .mag-key:hover { border-color: var(--pc); background: var(--pc-soft); }
   .mag-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Dergi haftası seçici: yıl + ISO hafta, yayın tarihinden bağımsız atama. */
+  .mag-week-pick { display: inline-flex; gap: 6px; align-items: center; margin-left: 8px; }
+  .mag-week-pick .mag-in { width: auto; min-width: 92px; padding: 7px 9px; border-radius: 8px; font-size: 13px; }
+  .mag-week-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg2); }
+  .mag-week-row > span:first-child { font-size: 13px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+  @media(max-width:760px) { .mag-week-pick .mag-in, .mag-week-row select { font-size: 16px; } }
   /* Dergi sayfasındaki yönetici editörü: aynı magBuildEntry çıktısını
      flipbook'dan bağımsız, akış içinde düzenlenebilir bir panele dönüştürür. */
   .mag-editor { margin: 18px auto 0; max-width: 1040px; }
@@ -13920,6 +13926,12 @@ let magIndex = 0;
 let magSaveTimer = null;
 let magDocumentLoaded = false;
 let magPreview = false; // admin okuyucu önizlemesi
+// Yönetici dergiyi gelecek hafta için önceden hazırlayabilsin: seçili dergi
+// haftası. Boşsa güncel takvim haftası kullanılır. Okuyucu her zaman günceldir.
+let magEditWeekKey = '';
+function magEditorWeekKey() {
+  return magNormalizeWeekKey(magEditWeekKey) || magWeekKeyOfDate(new Date());
+}
 
 function magIsAdmin() {
   if (window.__magForceReader) return false; // gömülü dergi her zaman okuyucu modunda
@@ -14096,7 +14108,10 @@ async function saveNews() {
 function magSaveT() { magSaveStatus('pending', 'Kaydedilmemiş değişiklikler var…'); clearTimeout(magSaveTimer); magSaveTimer = setTimeout(() => saveNews(), 600); }
 function magInvalidateHome() { try { invalidateHomeMagazine(); } catch (e) {} }
 function magIsUpd(en) { return en && en.type === 'update'; }
-function magMainList() { return magApplyWeek({ ...magData, entries: magData.entries.slice() }).entries.filter(e => !magIsUpd(e)); }
+function magMainList() {
+  const week = (magIsAdmin() && !magPreview) ? magEditorWeekKey() : '';
+  return magApplyWeek({ ...magData, entries: magData.entries.slice() }, new Date(), week || undefined).entries.filter(e => !magIsUpd(e));
+}
 function magEntryIndex(entry) { return magData.entries.findIndex(e => e.id === entry?.id); }
 function magCount() { return 3 + HMR_SECTIONS.length; }
 function magMainIdx(entryIdx) {
@@ -14155,12 +14170,65 @@ function magWeekBounds(now) {
   if (t > end) { start = new Date(start.getTime() + 7 * 86400000); end = new Date(end.getTime() + 7 * 86400000); }
   return { start, end };
 }
+function magIstanbulDay(value) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(d.getTime())) return null;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(d).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
+  return {
+    year: parts.year, month: parts.month, day: parts.day,
+    weekday: new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay()
+  };
+}
+// Dergi haftası ISO yıl-hafta anahtarıdır: 2026-W50. Takvim yılı yerine ISO
+// yılı kullanılır ki yıl sonu haftaları 2027-W01 gibi kaymasın.
+function magWeekKeyOfDate(value) {
+  const p = magIstanbulDay(value);
+  if (!p) return '';
+  const utc = Date.UTC(p.year, p.month - 1, p.day);
+  const day = new Date(utc).getUTCDay() || 7;
+  const thursday = utc + (4 - day) * 86400000;
+  const isoYear = new Date(thursday).getUTCFullYear();
+  const yearStart = Date.UTC(isoYear, 0, 1);
+  const week = Math.ceil((((thursday - yearStart) / 86400000) + 1) / 7);
+  return isoYear + '-W' + String(week).padStart(2, '0');
+}
+function magNormalizeWeekKey(value) {
+  const key = String(value == null ? '' : value).trim().toUpperCase();
+  return /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(key) ? key : '';
+}
+function magWeekBoundsForKey(value) {
+  const key = magNormalizeWeekKey(value);
+  if (!key) return null;
+  const year = Number(key.slice(0, 4));
+  const week = Number(key.slice(6));
+  // 4 Ocak her zaman 1. haftadadır; o haftanın pazartesisinden ilerle.
+  const jan4 = Date.UTC(year, 0, 4);
+  const jan4Day = new Date(jan4).getUTCDay() || 7;
+  const monday = jan4 - (jan4Day - 1) * 86400000 + (week - 1) * 7 * 86400000;
+  return { start: new Date(monday), end: new Date(monday + 7 * 86400000) };
+}
+function magWeekLabelForKey(value) {
+  const bounds = magWeekBoundsForKey(value);
+  if (!bounds) return '';
+  return magWeekLabelFromDates([bounds.start, new Date(bounds.end.getTime() - 86400000)]);
+}
+// İçeriğin dergi haftası yayın tarihinden bağımsızdır. Açık weekKey her zaman
+// kazanır; yoksa yayın gününe düşülür. Pazar günü hazırlanan dergi bir sonraki
+// haftaya aittir; böylece gelecek haftanın sayısı önceden hazırlanabilir.
+function magAssignedWeekKey(item) {
+  const explicit = magNormalizeWeekKey(item && item.weekKey);
+  if (explicit) return explicit;
+  const published = magPostDate(item && item.publishedAt);
+  if (!published) return '';
+  const parts = magIstanbulDay(published);
+  if (parts && parts.weekday === 0) return magWeekKeyOfDate(new Date(published.getTime() + 86400000));
+  return magWeekKeyOfDate(published);
+}
 function magIsoWeek(d) {
-  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  const day = t.getUTCDay() || 7;
-  t.setUTCDate(t.getUTCDate() + 4 - day);
-  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
-  return Math.ceil(((t - yearStart) / 86400000 + 1) / 7);
+  const key = magWeekKeyOfDate(d);
+  return key ? Number(key.slice(6)) : 0;
 }
 function magWeekLabelFromDates(dates) {
   if (!dates.length) return magWeek();
@@ -14175,31 +14243,37 @@ function magWeekLabelFromDates(dates) {
 // Dergiyi Telegram gönderi tarihine göre haftalık tazeler: tarihsiz/eski seed
 // gönderiler "Bu haftanın dergisi"ne karışmaz. Forum sohbetleri ve işlem
 // güncellemeleri dışarıda kalır; kanal yazıları yeniden eskiye sıralanır.
-function magApplyWeek(data, now) {
+function magApplyWeek(data, now, weekKey) {
   if (!data || typeof data !== 'object') return data;
   // Bazı çağıranlar now vermez (kapak/bölüm çizimi); o durumda güncel an kullanılır.
   const at = now instanceof Date ? now : new Date();
+  // Admin belirli bir haftayı düzenleyebilir; aksi halde takvim haftası geçerlidir.
+  // data.weekKey bir çıktıdır; girdi olarak kullanılırsa eski hafta sabitlenir.
+  const explicitKey = magNormalizeWeekKey(weekKey);
+  const targetKey = explicitKey || magWeekKeyOfDate(at);
   const all = (Array.isArray(data.entries) ? data.entries : []).filter(e =>
     e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey);
-  const { start, end } = magWeekBounds(at);
-  const inWeek = d => d && d >= start && d < end;
+  // Etiket ve sayı, içeriğin yayın tarihinden değil atanmış dergi haftasından
+  // gelir; böylece Pazar günü hazırlanan gelecek hafta doğru görünür.
+  data.weekKey = targetKey;
+  data.weekLabel = magWeekLabelForKey(targetKey) || magWeek();
+  data.issueNo = targetKey ? Number(targetKey.slice(6)) : magIsoWeek(at);
   // Arşivde hiç kayıt yoksa bile eski sayı etiketi taşınmaz.
   if (!all.length) {
     data.entries = [];
-    data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
-    data.issueNo = magIsoWeek(at);
     return data;
   }
-  const dated = all.filter(e => inWeek(magPostDate(e && e.publishedAt)) && e.type !== 'update' &&
+  const inWeek = e => !!targetKey && magAssignedWeekKey(e) === targetKey;
+  const dated = all.filter(e => inWeek(e) && e.type !== 'update' &&
     e.sourceKind === 'mentorship-magazine' && (Number(e.sourceThread) === 977 || Number(e.sourceMessageId) > 0));
   // Elle yazılan kayıtlar Telegram haftasına bağlı değildir; gruplamaya girmeden
   // doğrudan dergiye eklenir, aksi halde düzenlemede kayboluyordu.
   // Yeni eklenen boş kartın da görünür kalması gerekir; doldurulmadan kaybolmasın.
   const manual = all.filter(e =>
-    e && e.type !== 'update' && e.sourceKind === 'manual' && inWeek(magPostDate(e.publishedAt))
+    e && e.type !== 'update' && e.sourceKind === 'manual' && inWeek(e)
   );
   const grouped = typeof window !== 'undefined' && window.AlfaMagazineArticles ? window.AlfaMagazineArticles.group(dated) : dated;
-  const entries = grouped.concat(manual).slice().sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  const entries = grouped.concat(manual).slice().sort((a, b) => (Date.parse(b.publishedAt) || 0) - (Date.parse(a.publishedAt) || 0));
   // Hafta ortası güncellemeleri ana kart değildir; bağlı oldukları yazının
   // yanında durur. Filtre onları veriden atarsa hem editörden hem kayıttan
   // kaybolurlar.
@@ -14218,14 +14292,6 @@ function magApplyWeek(data, now) {
     (updatesByParent.get(String(e.id)) || []).forEach(u => next.push(u));
   });
   data.entries = next;
-  const dates = entries.map(e => magPostDate(e && e.publishedAt)).filter(d => inWeek(d));
-  if (dates.length) {
-    data.weekLabel = magWeekLabelFromDates(dates);
-    data.issueNo = magIsoWeek(dates[0]);
-  } else {
-    data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
-    data.issueNo = magIsoWeek(at);
-  }
   return data;
 }
 
@@ -14246,9 +14312,29 @@ function magArea(val, ph, oninput) {
   magKbIsolate(el);
   return el;
 }
+// Yıl + hafta seçici. Değer ISO anahtarıdır (2026-W50); seçim yapılınca
+// içeriğin atanmış dergi haftası yayın tarihinden bağımsız kaydedilir.
+function magWeekPicker(value, onChange, ariaLabel) {
+  const initial = magNormalizeWeekKey(value) || magWeekKeyOfDate(new Date());
+  const now = new Date();
+  const year = Number(initial.slice(0, 4)) || Number(magWeekKeyOfDate(now).slice(0, 4));
+  const week = Number(initial.slice(6)) || 1;
+  const wrap = document.createElement('span'); wrap.className = 'mag-week-pick';
+  const ySel = document.createElement('select'); ySel.className = 'mag-in e-week-year'; ySel.setAttribute('aria-label', (ariaLabel || 'Dergi') + ' yılı');
+  const years = Array.from(new Set([year, new Date().getFullYear(), new Date().getFullYear() + 1])).sort((a, b) => a - b);
+  years.forEach(y => { const o = document.createElement('option'); o.value = String(y); o.textContent = String(y); if (y === year) o.selected = true; ySel.appendChild(o); });
+  const wSel = document.createElement('select'); wSel.className = 'mag-in e-week-no'; wSel.setAttribute('aria-label', (ariaLabel || 'Dergi') + ' haftası');
+  for (let w = 1; w <= 53; w++) { const o = document.createElement('option'); o.value = String(w); o.textContent = w + '. hafta'; if (w === week) o.selected = true; wSel.appendChild(o); }
+  const emit = () => onChange(ySel.value + '-W' + String(wSel.value).padStart(2, '0'));
+  ySel.addEventListener('change', emit); wSel.addEventListener('change', emit);
+  magKbIsolate(ySel); magKbIsolate(wSel);
+  wrap.append(ySel, wSel);
+  return wrap;
+}
 
 function magBuildCover() {
-  const issue = magApplyWeek({ ...magData, entries: magData.entries.slice() });
+  const week = (magIsAdmin() && !magPreview) ? magEditorWeekKey() : '';
+  const issue = magApplyWeek({ ...magData, entries: magData.entries.slice() }, new Date(), week || undefined);
   const page = document.createElement('div'); page.className = 'mag-page mag-cover3';
   const inner = document.createElement('div'); inner.className = 'mag-inner';
   const coverBg = (magData.coverTheme === 'custom' && magSafeBg(magData.coverBg)) || '/assets/alfa-dergi-cover.svg?v=1';
@@ -14677,7 +14763,9 @@ function magBuildUpdates(en, i, admin) {
 }
 async function magAddUpdateTo(parentIdx) {
   const parent = magData.entries[parentIdx];
-  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', publishedAt: new Date().toISOString(), beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
+  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', publishedAt: new Date().toISOString(),
+    weekKey: parent ? magAssignedWeekKey(parent) : magEditorWeekKey(),
+    beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
   magData.entries.splice(parentIdx + 1, 0, upd);
   await saveNews(); renderNews();
 }
@@ -14844,7 +14932,8 @@ function renderNewsWeekly() {
     const empty = document.createElement('p'); empty.className = 'nw-empty'; empty.textContent = 'Bu hafta için dergi yazısı bekleniyor.';
     box.appendChild(empty); return;
   }
-  const week = magApplyWeek({ ...magData, entries: magData.entries.slice() }).weekLabel || magWeek();
+  const editWeek = (magIsAdmin() && !magPreview) ? magEditorWeekKey() : '';
+  const week = magApplyWeek({ ...magData, entries: magData.entries.slice() }, new Date(), editWeek || undefined).weekLabel || magWeek();
   entries.slice(0, 12).forEach(function (e) {
     const card = document.createElement('article'); card.className = 'nw-card';
     card.dataset.contentPublishedAt = e.publishedAt || '';
@@ -14898,6 +14987,14 @@ function renderMagEditor(admin) {
   box.classList.toggle('hidden', !show);
   list.innerHTML = '';
   if (!show) return;
+  const weekLabel = document.createElement('label'); weekLabel.textContent = 'Düzenlenen dergi haftası';
+  weekLabel.appendChild(magWeekPicker(magEditorWeekKey(), key => {
+    magEditWeekKey = key;
+    // Seçilen haftanın kart listesi ve güncelleme formu hemen yenilenmeli.
+    if (currentPage === 'home') { renderMagEditor(magIsAdmin() && !magPreview); renderHomeMagazine(); }
+    else renderNews();
+  }, 'Düzenlenen dergi'));
+  list.appendChild(weekLabel);
   const label = document.createElement('label'); label.textContent = 'Güncellenecek bölüm';
   const select = document.createElement('select'); select.id = 'mag-update-section'; select.className = 'mag-in'; select.style.fontSize = '16px';
   HMR_SECTIONS.forEach(sec => {
@@ -14907,8 +15004,25 @@ function renderMagEditor(admin) {
   select.onchange = () => { magUpdateSection = select.value; renderMagEditor(admin); };
   label.appendChild(select); list.appendChild(label);
   const section = HMR_SECTIONS.find(sec => sec.id === magUpdateSection) || HMR_SECTIONS[0];
+  // İçeriğin yayın tarihi ile dergi haftası ayrıdır: her kartın haftası buradan
+  // atanır. Gelecek hafta için hazırlanan içerik seçilen haftaya kaydedilir.
+  const weekEntries = magMainList().filter(en => hmrSectionForEntry(en) === section.id);
+  if (weekEntries.length) {
+    const h = document.createElement('h3'); h.textContent = 'Bu haftanın içerikleri · dergi haftası'; list.appendChild(h);
+    weekEntries.forEach(en => {
+      const row = document.createElement('div'); row.className = 'mag-week-row';
+      const name = document.createElement('span'); name.textContent = en.title || 'Analiz'; row.appendChild(name);
+      row.appendChild(magWeekPicker(magAssignedWeekKey(en), key => {
+        // magMainList gruplama sırasında kopya üretir; atama kayıtlı belgeye yazılmalı.
+        const stored = magData.entries.find(x => x && x.id === en.id) || en;
+        stored.weekKey = key;
+        saveNews().then(() => { if (currentPage === 'home') renderHomeMagazine(); else renderNews(); });
+      }, en.title || 'İçerik'));
+      list.appendChild(row);
+    });
+  }
   const editorPage = hmrBuildSectionPage(section, [], magData, 0, {
-    editable:true, save:saveNews, onChange:() => { renderNews(); renderHomeMagazine(); }
+    editable:true, weekKey:magEditorWeekKey(), save:saveNews, onChange:() => { renderNews(); renderHomeMagazine(); }
   });
   const editor = editorPage.querySelector('.hmr-section-editor');
   if (editor) list.appendChild(editor);
@@ -14965,7 +15079,13 @@ function hmrSetHomeSection(id, patch) {
   if (!magIsAdmin()) return;
   if (!magData || typeof magData !== 'object') magData = homeMagData ? JSON.parse(JSON.stringify(homeMagData)) : { issueNo: 1, entries: [], authors: [] };
   if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
-  magData.homeSections[id] = { ...(magData.homeSections[id] || {}), ...patch };
+  // Bölüm notu/görselleri elle eklendiğinde seçili dergi haftasına bağlanır;
+  // böylece gelecek haftanın notları yayın tarihine göre yanlış sayıya düşmez.
+  const clean = { ...(patch || {}) };
+  const touchesContent = clean.note !== undefined || clean.images !== undefined;
+  const assigned = magNormalizeWeekKey(clean.weekKey) || (touchesContent ? magEditorWeekKey() : '');
+  if (assigned) clean.weekKey = assigned;
+  magData.homeSections[id] = { ...(magData.homeSections[id] || {}), ...clean };
   homeMagData = magApplyWeek({ ...magData, entries: Array.isArray(magData.entries) ? magData.entries.slice() : [] }, new Date());
   hmrRenderedSignature = '';
   renderHomeMagazine();
@@ -15076,7 +15196,9 @@ function bindHomeMagazine() {
   });
 }
 function hmrBuildCover(data) {
-  const issue = magApplyWeek({ ...(data || {}), entries: Array.isArray(data?.entries) ? data.entries.slice() : [] });
+  // Veri zaten seçili dergi haftasına göre süzülmüş gelir; burada yeniden
+  // süzmek yöneticinin seçtiği gelecek haftayı güncel haftaya geri döndürür.
+  const issue = (data && typeof data === 'object') ? data : {};
   const page = document.createElement('div'); page.className = 'mag-page mag-cover3';
   const inner = document.createElement('div'); inner.className = 'mag-inner';
   const coverBg = '/assets/alfa-dergi-cover.svg?v=1';
@@ -15122,7 +15244,9 @@ function magAppendSectionUpdate(section, draft, now) {
   const previous = updates.find(u => u.id === draft.id);
   if (!previous && updates.length >= 50) throw new Error('Bu bölümde 50 güncelleme var; eski kayıtlar otomatik silinmez.');
   const publishedAt = previous?.publishedAt || new Date(now || Date.now()).toISOString();
-  const next = { id: draft.id, title: String(draft.title || '').trim().slice(0, 120), body, images, publishedAt };
+  // Güncellemenin dergi haftası yayın tarihinden bağımsız atanır.
+  const weekKey = magNormalizeWeekKey(draft.weekKey) || magNormalizeWeekKey(previous && previous.weekKey);
+  const next = { id: draft.id, title: String(draft.title || '').trim().slice(0, 120), body, images, publishedAt, ...(weekKey ? { weekKey } : {}) };
   return { ...current, updates: updates.filter(u => u.id !== draft.id).concat(next) };
 }
 function magSectionImageEditor(editor, initial) {
@@ -15222,19 +15346,21 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   const h2 = document.createElement('h2'); h2.className = 'e-title'; h2.textContent = title; pad.appendChild(h2);
 
   const flow = document.createElement('div'); flow.className = 'hmr-sec-flow';
-  // Güncel hafta penceresi: Pazartesi 00:00 Europe/Istanbul, dışlayan bitiş.
-  const week = magWeekBounds(new Date());
-  const inWeek = d => { const dt = magPostDate(d); return !!dt && dt >= week.start && dt < week.end; };
-  // Yalnızca bu haftanın güncellemeleri gösterilir; geçmiş haftalar arşivde kalır.
-  const updates = (Array.isArray(ov.updates) ? ov.updates : []).filter(u => u && inWeek(u.publishedAt));
+  // Etiketli dergi haftası: yönetici gelecek haftayı düzenlerken opts.weekKey,
+  // okuyucuda ise magApplyWeek'in ürettiği data.weekKey kullanılır.
+  const targetKey = magNormalizeWeekKey(opts.weekKey) || magNormalizeWeekKey(data && data.weekKey) || magWeekKeyOfDate(new Date());
+  // Yalnızca bu dergi haftasına atanmış güncellemeler gösterilir; geçmiş
+  // haftalar arşivde kalır ve aktif sayıya geri taşınmaz.
+  const updates = (Array.isArray(ov.updates) ? ov.updates : []).filter(u => u && magAssignedWeekKey(u) === targetKey);
   if (updates.length) {
     const latest = document.createElement('span'); latest.className = 'e-cat tech'; latest.textContent = updates.length + ' güncelleme'; left.appendChild(latest);
   }
-  // Bölüm notu/görselleri tarih taşıyorsa haftaya göre süzülür. Tarihsiz eski
+  // Bölüm notu/görselleri atanmış haftaya göre süzülür. Tarihsiz eski
   // kayıtlar, ancak bölümün bu hafta içeriği varsa gösterilir; böylece geçmiş
   // hafta notları/resimleri boş bölümlerde sızmaz.
-  const sectionAt = ov.weekStart || ov.noteAt || ov.imagesAt || ov.updatedAt || ov.publishedAt;
-  const noteCurrent = sectionAt ? inWeek(sectionAt) : (entries.length > 0 || updates.length > 0);
+  const sectionAt = ov.weekKey || ov.weekStart || ov.noteAt || ov.imagesAt || ov.updatedAt || ov.publishedAt;
+  const sectionWeekKey = magNormalizeWeekKey(sectionAt) || magWeekKeyOfDate(sectionAt);
+  const noteCurrent = sectionWeekKey ? sectionWeekKey === targetKey : (entries.length > 0 || updates.length > 0);
   const noteText = noteCurrent && ov.note ? String(ov.note).trim() : '';
   const sectionImages = noteCurrent && Array.isArray(ov.images) ? ov.images.slice(0, 12) : [];
   if (noteText || sectionImages.length || entries.length) {
@@ -15283,7 +15409,10 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   if (canEdit) {
     const ed = document.createElement('div'); ed.className = 'hmr-section-editor on';
     const h4 = document.createElement('h4'); h4.textContent = title + ' · Güncelleme ekle'; ed.appendChild(h4);
-    const explanation = document.createElement('p'); explanation.className = 'mag-update-context'; explanation.textContent = 'İlk yazıyı değiştirmez. Yeni bilgi, tarihli bir GÜNCELLEME kartı olarak bu bölüme eklenir. Yayınlayana kadar taslaktır.'; ed.appendChild(explanation);
+    const explanation = document.createElement('p'); explanation.className = 'mag-update-context'; explanation.textContent = 'İlk yazıyı değiştirmez. Yeni bilgi, seçilen dergi haftasına bağlı bir GÜNCELLEME kartı olarak bu bölüme eklenir. Yayınlayana kadar taslaktır.'; ed.appendChild(explanation);
+    const wLabel = document.createElement('label'); wLabel.textContent = 'Güncellemenin dergi haftası'; ed.appendChild(wLabel);
+    let draftWeekKey = targetKey;
+    ed.appendChild(magWeekPicker(targetKey, key => { draftWeekKey = key; }, 'Güncelleme'));
     const tLabel = document.createElement('label'); tLabel.textContent = 'Güncelleme başlığı (isteğe bağlı)'; ed.appendChild(tLabel);
     const tInp = document.createElement('input'); tInp.type='text'; tInp.maxLength=120; tInp.placeholder = 'Örn. BTC: destek bölgesi güncellendi'; tInp.setAttribute('aria-label','Güncelleme başlığı'); tInp.style.cssText='width:100%;margin-bottom:8px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--text);font:inherit;';
     ed.appendChild(tInp);
@@ -15309,7 +15438,7 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
         if (!magData.homeSections || typeof magData.homeSections !== 'object') magData.homeSections = {};
         if (!draftId) draftId = rid();
         previousSection = magData.homeSections[sec.id];
-        candidate = magAppendSectionUpdate(previousSection, { id:draftId, title:tInp.value, body:ta.value, images:imageEditor.images() });
+        candidate = magAppendSectionUpdate(previousSection, { id:draftId, title:tInp.value, body:ta.value, images:imageEditor.images(), weekKey:draftWeekKey });
         magData.homeSections[sec.id] = candidate;
         const saved = await (typeof opts.save === 'function' ? opts.save() : saveNews());
         if (saved !== true) throw new Error('Sunucu kaydı doğrulanamadı. Taslak burada duruyor; tekrar denemeden önce sunucudaki kaydı kontrol et.');
@@ -15335,7 +15464,8 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   inner.appendChild(pad); page.appendChild(inner); return page;
 }
 function hmrBuildOutro(data) {
-  const issue = magApplyWeek({ ...(data || {}), entries: Array.isArray(data?.entries) ? data.entries.slice() : [] });
+  // Kapakla aynı kural: süzülmüş veriyi yeniden filtrelemeden kullan.
+  const issue = (data && typeof data === 'object') ? data : {};
   const page = document.createElement('div'); page.className = 'mag-page mag-outro3';
   const inner = document.createElement('div'); inner.className = 'mag-inner';
   const pad = document.createElement('div'); pad.className = 'mag-pad';
@@ -15353,6 +15483,14 @@ function hmrBuildOutro(data) {
     '</div>';
   inner.appendChild(pad); page.appendChild(inner); return page;
 }
+function hmrIssueData() {
+  // Yönetici düzenleme haftasını seçtiğinde gömülü dergi de o haftayı gösterir;
+  // okuyucu ve önizleme her zaman gerçek takvim haftasında kalır.
+  if (magIsAdmin() && !magPreview && magDocumentLoaded && magData && Array.isArray(magData.entries)) {
+    return magApplyWeek({ ...magData, entries: magData.entries.slice() }, new Date(), magEditorWeekKey());
+  }
+  return homeMagData || { issueNo: 1, weekLabel: magWeek(), entries: [], authors: [] };
+}
 function renderHomeMagazine() {
   const stage = document.getElementById('hmr-stage'); if (!stage) return;
   const isAdmin = magIsAdmin();
@@ -15365,14 +15503,15 @@ function renderHomeMagazine() {
   const pubBtn = document.getElementById('hmr-telegram-publish');
   if (pubBtn) pubBtn.hidden = !isAdmin;
   const secData = hmrHomeSectionsData();
-  const signature = JSON.stringify({ d: homeMagData, e: hmrEditMode, s: secData, a: magIsAdmin() });
+  const issueData = hmrIssueData();
+  const signature = JSON.stringify({ d: homeMagData, i: { k: issueData.weekKey || '', e: (issueData.entries || []).map(e => e.id).join(',') }, e: hmrEditMode, s: secData, a: magIsAdmin(), w: magEditWeekKey });
   if (signature === hmrRenderedSignature && stage.children.length) return;
   hmrRenderedSignature = signature;
   const dots = document.getElementById('hmr-dots'); if (dots) dots.innerHTML = '';
   const weekEl = document.getElementById('hmr-week');
-  const week = (homeMagData && homeMagData.weekLabel) || magWeek();
+  const week = issueData.weekLabel || magWeek();
   if (weekEl) weekEl.textContent = 'Haftalık · ' + week + ' — sayfaları çevirerek oku';
-  const data = homeMagData || { issueNo: 1, weekLabel: week, entries: [], authors: [] };
+  const data = issueData;
   const bySec = hmrSectionContent(data);
   const pages = [hmrBuildCover(data), hmrBuildToc(hmrGoTo, data)];
   HMR_SECTIONS.forEach((sec, i) => pages.push(hmrBuildSectionPage(sec, bySec[sec.id] || [], data, i + 3, {suppressEditor:true})));
@@ -15404,7 +15543,8 @@ function renderNews() {
   renderNewsWeekly();
   renderMagEditor(admin);
   const badge = document.getElementById('mag-adminbadge'); if (badge) badge.style.display = admin ? '' : 'none';
-  const readerData = magApplyWeek({ ...magData, entries: magData.entries.slice() });
+  const readerWeek = admin ? magEditorWeekKey() : '';
+  const readerData = magApplyWeek({ ...magData, entries: magData.entries.slice() }, new Date(), readerWeek || undefined);
   const bySec = hmrSectionContent(readerData);
   const n = magCount();
   stage.innerHTML = '';
@@ -15437,7 +15577,8 @@ function magPrev() { magGoTo(magIndex - 1); }
 async function magAddEntry() {
   if (!magIsAdmin()) return;
   magData.entries.push({ id: rid(), title: '', images: [], body: '', authorName: '', authorPhoto: '',
-    sourceKind: 'manual', sourceThread: 0, sourceMessageId: 0, publishedAt: new Date().toISOString() });
+    sourceKind: 'manual', sourceThread: 0, sourceMessageId: 0, publishedAt: new Date().toISOString(),
+    weekKey: magEditorWeekKey() });
   magIndex = magCount() - 1; await saveNews(); renderNews();
 }
 async function magAddUpdate() {
@@ -15445,7 +15586,9 @@ async function magAddUpdate() {
   const cur = (magIndex >= 2 && magIndex - 2 < mains.length) ? mains[magIndex - 2] : mains[mains.length - 1];
   const parent = cur || mains[mains.length - 1];
   const pi = parent ? magData.entries.indexOf(parent) : -1;
-  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
+  const upd = { id: rid(), title: '', type: 'update', relId: parent ? parent.id : '', publishedAt: new Date().toISOString(),
+    weekKey: parent ? magAssignedWeekKey(parent) : magEditorWeekKey(),
+    beforeImg: '', afterImg: '', result: '', body: '', ctaUrl: '', authorId: parent ? parent.authorId : '' };
   if (pi >= 0) magData.entries.splice(pi + 1, 0, upd); else magData.entries.push(upd);
   await saveNews(); renderNews();
   if (pi >= 0) magGoTo(magMainIdx(pi));

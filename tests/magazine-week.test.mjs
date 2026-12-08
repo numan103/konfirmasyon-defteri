@@ -8,7 +8,7 @@ const start = html.indexOf('function magPostDate(');
 const end = html.indexOf('function magKbIsolate(');
 assert.ok(start > 0 && end > start, 'haftalık dergi yardımcıları bulunamadı');
 const ctx = { Date, magWeek: () => '16 – 22 Kasım' };
-vm.runInNewContext(html.slice(start, end) + '\nthis.magApplyWeek = magApplyWeek; this.magWeekLabelFromDates = magWeekLabelFromDates; this.magIsoWeek = magIsoWeek;', ctx);
+vm.runInNewContext(html.slice(start, end) + '\nthis.magApplyWeek = magApplyWeek; this.magWeekLabelFromDates = magWeekLabelFromDates; this.magIsoWeek = magIsoWeek; this.magWeekKeyOfDate = magWeekKeyOfDate; this.magAssignedWeekKey = magAssignedWeekKey; this.magWeekLabelForKey = magWeekLabelForKey; this.magNormalizeWeekKey = magNormalizeWeekKey; this.magWeekBoundsForKey = magWeekBoundsForKey;', ctx);
 
 const NOW = new Date(2026, 10, 21, 12, 0, 0);
 const entry = (id, publishedAt, extra = {}) => ({ id, title: id, publishedAt, type: '', sourceKind: 'mentorship-magazine', sourceThread: 977, ...extra });
@@ -27,7 +27,7 @@ test('haftalık dergi Telegram tarihi olmayan eski seed gönderilerini dışarı
   };
   ctx.magApplyWeek(data, NOW);
   assert.deepEqual(data.entries.map((e) => e.id), ['fresh-b', 'fresh-a']);
-  assert.equal(data.weekLabel, '19 – 20 Kasım');
+  assert.equal(data.weekLabel, '16 – 22 Kasım', 'etiket atanmış takvim haftasından gelir');
   assert.equal(data.issueNo, ctx.magIsoWeek(new Date(2026, 10, 19)));
 });
 
@@ -70,6 +70,68 @@ test('bu hafta gönderi yoksa dergi boş kalır ve eski etiket uydurulmaz', () =
   assert.equal(data.issueNo, 47);
 });
 
+test('atanmış dergi haftası yayın tarihinden bağımsızdır', () => {
+  // 1 Aralık Salı günü yayınlanan içerik, açık atama ile 50. haftaya taşınır.
+  const week50 = new Date(2026, 11, 8, 12, 0, 0);
+  const data = { entries: [entry('assigned', '2026-12-01T10:00:00.000Z', { weekKey: '2026-w50' })] };
+  ctx.magApplyWeek(data, week50);
+  assert.deepEqual(data.entries.map(e => e.id), ['assigned']);
+  assert.equal(data.weekKey, '2026-W50');
+  assert.equal(data.issueNo, 50);
+  // Aynı içerik 49. haftada görünmez.
+  const data49 = { entries: [entry('assigned', '2026-12-01T10:00:00.000Z', { weekKey: '2026-W50' })] };
+  ctx.magApplyWeek(data49, new Date(2026, 11, 1, 12, 0, 0));
+  assert.deepEqual(data49.entries, [], 'atanmış hafta dışındaki sayıya sızmaz');
+});
+
+test('Pazar günü hazırlanan içerik bir sonraki dergi haftasına atanır', () => {
+  // 6 Aralık 2026 Pazar 19:20 TRT - kullanıcı gelecek haftayı pazar günü hazırladı.
+  assert.equal(ctx.magAssignedWeekKey(entry('sun', '2026-12-06T16:20:00.000Z')), '2026-W50');
+  // Cuma günü yayınlanan 49. hafta içeriği 49. haftada kalır.
+  assert.equal(ctx.magAssignedWeekKey(entry('fri', '2026-12-04T14:23:00.000Z')), '2026-W49');
+  // Cumartesi günü de bulunduğu haftaya aittir.
+  assert.equal(ctx.magAssignedWeekKey(entry('sat', '2026-12-05T10:00:00.000Z')), '2026-W49');
+});
+
+test('6 Aralık Pazar girişleri 50. haftada görünür, 4 Aralık 49. hafta içeriği geri gelmez', () => {
+  const week50 = new Date(2026, 11, 8, 12, 0, 0);
+  const data = { entries: [
+    entry('mag_macro', '2026-12-06T16:20:00.000Z'),
+    entry('mag_btc', '2026-12-06T16:21:00.000Z'),
+    entry('mag_gold', '2026-12-06T16:29:00.000Z'),
+    entry('old_btc', '2026-12-04T14:23:00.000Z'),
+    entry('old_gold', '2026-12-04T14:17:00.000Z'),
+  ] };
+  ctx.magApplyWeek(data, week50);
+  assert.deepEqual(data.entries.map(e => e.id), ['mag_gold', 'mag_btc', 'mag_macro']);
+  assert.equal(data.weekLabel, '7 – 13 Aralık');
+});
+
+test('yönetici gelecek dergi haftasını seçebilir ve seçim kayıt anahtarına yazılır', () => {
+  assert.match(html, /function magWeekPicker\(/);
+  assert.match(html, /className = 'mag-in e-week-year'/);
+  assert.match(html, /className = 'mag-in e-week-no'/);
+  assert.match(html, /Düzenlenen dergi haftası/);
+  assert.match(html, /Güncellemenin dergi haftası/);
+  assert.match(html, /function magEditorWeekKey\(\)/);
+  assert.match(html, /let magEditWeekKey = '';/);
+  const picker = html.slice(html.indexOf('function magWeekPicker('), html.indexOf('function magBuildCover('));
+  assert.match(picker, /onChange\(ySel\.value \+ '-W' \+ String\(wSel\.value\)\.padStart\(2, '0'\)\)/);
+  // Gruplama kopya ürettiği için atama kayıtlı belgeye id ile yazılmalı.
+  const editor = html.slice(html.indexOf('function renderMagEditor('), html.indexOf('// Ana sayfa gömülü dergi'));
+  assert.match(editor, /const stored = magData\.entries\.find\(x => x && x\.id === en\.id\) \|\| en;/);
+  assert.match(editor, /stored\.weekKey = key;/);
+});
+
+test('elle eklenen kart ve güncelleme seçili dergi haftasını korur', () => {
+  const add = html.slice(html.indexOf('async function magAddEntry('), html.indexOf('async function magAddUpdate('));
+  assert.match(add, /weekKey: magEditorWeekKey\(\)/);
+  const upd = html.slice(html.indexOf('async function magAddUpdateTo('), html.indexOf('function magBuildUpdCard('));
+  assert.match(upd, /weekKey: parent \? magAssignedWeekKey\(parent\) : magEditorWeekKey\(\)/);
+  const central = html.slice(html.indexOf('async function magAddUpdate('), html.indexOf('async function magAddUpdate(') + 900);
+  assert.match(central, /weekKey: parent \? magAssignedWeekKey\(parent\) : magEditorWeekKey\(\)/);
+});
+
 test('hafta etiketi Telegram gönderi tarihlerinden üretilir', () => {
   const d = (y, m, day) => new Date(y, m, day);
   assert.equal(ctx.magWeekLabelFromDates([d(2026, 10, 19)]), '19 Kasım');
@@ -104,7 +166,7 @@ test('49. haftadan 50. haftaya geçiş - yalnızca 50. hafta kartları kalır', 
   };
   ctx.magApplyWeek(data, week50);
   assert.deepEqual(data.entries.map((e) => e.id), ['new-50'], '50. haftaya geçince 49. hafta kayıtları atılır');
-  assert.equal(data.weekLabel, '8 Aralık', 'Yeni hafta etiketi gönderi tarihinden hesaplanır');
+  assert.equal(data.weekLabel, '7 – 13 Aralık', 'Yeni hafta etiketi atanmış dergi haftasından hesaplanır');
   assert.equal(data.issueNo, 50, 'Hafta 50 gösterilmeli');
 });
 
@@ -118,10 +180,11 @@ test('boş dergi kaydı eski sayı etiketini taşımaz', () => {
 
 test('bölüm sayfası geçmiş hafta güncellemelerini ve tarihli notları süzer', () => {
   const sec = html.slice(html.indexOf('function hmrBuildSectionPage('), html.indexOf('function renderHomeMagazine('));
-  assert.match(sec, /const week = magWeekBounds\(new Date\(\)\)/);
-  assert.match(sec, /const updates = \(Array\.isArray\(ov\.updates\) \? ov\.updates : \[\]\)\.filter\(u => u && inWeek\(u\.publishedAt\)\)/);
+  assert.match(sec, /const targetKey = magNormalizeWeekKey\(opts\.weekKey\) \|\| magNormalizeWeekKey\(data && data\.weekKey\)/);
+  assert.match(sec, /const updates = \(Array\.isArray\(ov\.updates\) \? ov\.updates : \[\]\)\.filter\(u => u && magAssignedWeekKey\(u\) === targetKey\)/);
   assert.match(sec, /if \(updates\.length\)/);
   assert.doesNotMatch(sec, /filteredUpdates/, 'tanımsız filteredUpdates artığı kalmamalı');
+  assert.match(sec, /const sectionWeekKey = magNormalizeWeekKey\(sectionAt\) \|\| magWeekKeyOfDate\(sectionAt\)/);
 });
 
 test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', () => {

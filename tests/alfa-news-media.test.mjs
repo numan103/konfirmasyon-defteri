@@ -47,14 +47,14 @@ test('public AlfaNews projection includes hand-written entries without relabelli
   const now = new Date().toISOString();
   const manualRow = {
     issueNo: 1,
-    homeSections: { btc: { title: 'Bitcoin', note: 'Not', images: ['data:image/png;base64,aGVsbG8=', 'data:image/png;base64,broken'],
-      updates:[{id:'update-1',title:'Yeni seviye',body:'Ne değişti',publishedAt:now,images:['data:image/png;base64,aGVsbG8='],secret:'private'}] }, gold: { images: ['https://example.test/gold.png'] } },
+    homeSections: { btc: { title: 'Bitcoin', note: 'Not', weekKey: '2026-W50', images: ['data:image/png;base64,aGVsbG8=', 'data:image/png;base64,broken'],
+      updates:[{id:'update-1',title:'Yeni seviye',body:'Ne değişti',publishedAt:now,weekKey:'2026-W50',images:['data:image/png;base64,aGVsbG8='],secret:'private'}] }, gold: { images: ['https://example.test/gold.png'] } },
     entries: [
-      { id: 'manual_1', title: 'Elle eklenen analiz', body: 'Kendi yazdığın piyasa notu.', publishedAt: now, sourceKind: 'manual', images: ['https://example.com/manual-chart.png'] },
+      { id: 'manual_1', title: 'Elle eklenen analiz', body: 'Kendi yazdığın piyasa notu.', publishedAt: now, weekKey: '2026-W50', sourceKind: 'manual', images: ['https://example.com/manual-chart.png'] },
       { id: 'forum_1', title: 'Forum yanıtı', body: 'Dergiye girmemeli.', publishedAt: now, sourceMessageId: 0, sourceThread: 978 },
       { id: 'alfa_news_bot', title: 'Bot legacy', body: 'Not editorial', publishedAt: now, sourceKind: 'manual' },
       { id: 'bot-event', title: 'Bot provenance', body: 'Not editorial', publishedAt: now, sourceKind: 'manual', newsEventKey: 'data:ppi' },
-      { id: 'linked-update', title: 'Correction', body:'New information', type:'update',relId:'manual_1',publishedAt:now },
+      { id: 'linked-update', title: 'Correction', body:'New information', type:'update',relId:'manual_1',publishedAt:now,weekKey:'2026-W50' },
       { id: 'orphan-update', title: 'Orphan', body:'No parent', type:'update',relId:'unknown',publishedAt:now },
     ],
   };
@@ -81,11 +81,15 @@ test('public AlfaNews projection includes hand-written entries without relabelli
     assert.equal(manualRow.entries.length,6,'public projection must not delete stored entries');
     assert.equal(entries.get('linked-update').type,'update');
     assert.equal(entries.get('linked-update').relId,'manual_1');
+    assert.equal(entries.get('linked-update').weekKey,'2026-W50','atanmış dergi haftası okuyucuya geçer');
+    assert.equal(manual.weekKey,'2026-W50');
     assert.equal(entries.has('orphan-update'),false);
     assert.deepEqual(payload.data.homeSections.btc.images,['data:image/png;base64,aGVsbG8=']);
     assert.deepEqual(payload.data.homeSections.gold.images,['https://example.test/gold.png']);
     assert.equal(payload.data.homeSections.btc.updates[0].body,'Ne değişti');
     assert.equal(payload.data.homeSections.btc.updates[0].publishedAt,now);
+    assert.equal(payload.data.homeSections.btc.updates[0].weekKey,'2026-W50');
+    assert.equal(payload.data.homeSections.btc.weekKey,'2026-W50');
     assert.equal(payload.data.homeSections.btc.updates[0].secret,undefined);
   } finally { global.fetch = original; }
 });
