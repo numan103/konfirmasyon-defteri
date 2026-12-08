@@ -31,6 +31,21 @@ test('haftalık dergi Telegram tarihi olmayan eski seed gönderilerini dışarı
   assert.equal(data.issueNo, ctx.magIsoWeek(new Date(2026, 10, 19)));
 });
 
+test('now verilmeden çağrılan haftalık filtre çökmez', () => {
+  // Kapak ve bölüm çizimi magApplyWeek'i now olmadan çağırır; boş haftada
+  // magIsoWeek(undefined) canlı ana sayfada TypeError üretiyordu.
+  const empty = { issueNo: 3, weekLabel: 'Eski sayı', entries: [] };
+  assert.doesNotThrow(() => ctx.magApplyWeek(empty));
+  assert.equal(empty.entries.length, 0);
+  assert.ok(Number.isInteger(empty.issueNo) && empty.issueNo >= 1 && empty.issueNo <= 53);
+  assert.match(empty.weekLabel, /–/);
+
+  const stale = { issueNo: 3, weekLabel: 'Eski sayı', entries: [entry('old', '2026-11-02T10:00:00.000Z')] };
+  assert.doesNotThrow(() => ctx.magApplyWeek(stale));
+  assert.equal(stale.entries.length, 0);
+  assert.ok(Number.isInteger(stale.issueNo) && stale.issueNo >= 1 && stale.issueNo <= 53);
+});
+
 test('hafta ortası güncellemeleri ana kart listesine girmez ama bağlı yazıyla birlikte korunur', () => {
   const data = {
     entries: [

@@ -14177,15 +14177,17 @@ function magWeekLabelFromDates(dates) {
 // güncellemeleri dışarıda kalır; kanal yazıları yeniden eskiye sıralanır.
 function magApplyWeek(data, now) {
   if (!data || typeof data !== 'object') return data;
+  // Bazı çağıranlar now vermez (kapak/bölüm çizimi); o durumda güncel an kullanılır.
+  const at = now instanceof Date ? now : new Date();
   const all = (Array.isArray(data.entries) ? data.entries : []).filter(e =>
     e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey);
-  const { start, end } = magWeekBounds(now);
+  const { start, end } = magWeekBounds(at);
   const inWeek = d => d && d >= start && d < end;
   // Arşivde hiç kayıt yoksa bile eski sayı etiketi taşınmaz.
   if (!all.length) {
     data.entries = [];
     data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
-    data.issueNo = magIsoWeek(now);
+    data.issueNo = magIsoWeek(at);
     return data;
   }
   const dated = all.filter(e => inWeek(magPostDate(e && e.publishedAt)) && e.type !== 'update' &&
@@ -14222,7 +14224,7 @@ function magApplyWeek(data, now) {
     data.issueNo = magIsoWeek(dates[0]);
   } else {
     data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
-    data.issueNo = magIsoWeek(now);
+    data.issueNo = magIsoWeek(at);
   }
   return data;
 }
