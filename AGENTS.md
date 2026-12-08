@@ -52,7 +52,7 @@ Run this before you read, edit, test, commit, or deploy anything. If any check f
      powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-integrate.ps1 -TaskBranch work/<surface> -Approve
      ```
      The script requires a clean task worktree, a pushed task branch, a branch that already contains `origin/main`, valid shared-file claims, and a passing test gate. It stages the merge, tests again, then commits and pushes `main` with a normal (non-force) push. A conflict or failed test aborts the merge. Details: `docs/alfa-workflow.md`.
-   - Pushing to `origin` never deploys: Cloudflare Pages has no Git integration. Production changes only through a manual `wrangler pages deploy` after explicit user approval.
+   - Pushing to `origin` never deploys: Cloudflare Pages has no Git integration. Production changes only through a manual `wrangler pages deploy --branch main` after explicit user approval.
    - Never deploy untested code. Report the exact commit, deployment ID, and the previous deployment ID used for rollback.
 6. **Forbidden unless the user explicitly asks:** force push, branch deletion, production deploy, rewriting history.
 

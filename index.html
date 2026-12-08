@@ -14132,8 +14132,7 @@ function magMainNeighbor(i, dir) {
 }
 function magWeek() {
   const { start, end } = magWeekBounds(new Date());
-  const f = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
-  return f(start) + ' – ' + f(end);
+  return magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
 }
 function magPostDate(value) {
   if (!value || typeof value !== 'string') return null;
@@ -14146,11 +14145,13 @@ function magWeekBounds(now) {
     timeZone: 'Europe/Istanbul', year: 'numeric', month: 'numeric', day: 'numeric',
     hour: 'numeric', hourCycle: 'h23'
   }).formatToParts(t).filter(p => p.type !== 'literal').map(p => [p.type, Number(p.value)]));
-  // Haftalık pencere: Pazar 00:00 TRT - sonraki Pazar 22:00 TRT
+  // Haftalık pencere: Pazartesi 00:00 TRT - sonraki Pazartesi 00:00 TRT (7 günden uzun olmayacak)
   const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
-  const daysSinceSun = day.getUTCDay(); // 0=Pazar
-  let start = new Date(day.getTime() - daysSinceSun * 86400000 - 3 * 3600000); // Pazar 00:00 TRT
-  let end = new Date(start.getTime() + 7 * 86400000 + 22 * 3600000); // sonraki Pazar 22:00 TRT
+  const dayOfWeek = day.getUTCDay(); // 0=Pazar, 1=Pazartesi
+  // Pazartesi 00:00 TRT'yi bul: gun - (gun-1 % 7) gunluk ilerleme, 3 saat TRT düzeltmesi
+  const monday = new Date(day.getTime() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1) * 86400000 - 3 * 3600000);
+  let start = new Date(monday.getTime()); // Pazartesi 00:00 TRT
+  let end = new Date(start.getTime() + 7 * 86400000); // sonraki Pazartesi 00:00 TRT (7 günden uzun değil)
   if (t > end) { start = new Date(start.getTime() + 7 * 86400000); end = new Date(end.getTime() + 7 * 86400000); }
   return { start, end };
 }
@@ -14178,15 +14179,23 @@ function magApplyWeek(data, now) {
   if (!data || typeof data !== 'object') return data;
   const all = (Array.isArray(data.entries) ? data.entries : []).filter(e =>
     e && !String(e.id || '').startsWith('alfa_news_') && !e.newsEventKey);
-  if (!all.length) { data.entries = []; return data; }
   const { start, end } = magWeekBounds(now);
-  const inWeek = d => d && d >= start && d <= end;
+  const inWeek = d => d && d >= start && d < end;
+  // Arşivde hiç kayıt yoksa bile eski sayı etiketi taşınmaz.
+  if (!all.length) {
+    data.entries = [];
+    data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
+    data.issueNo = magIsoWeek(now);
+    return data;
+  }
   const dated = all.filter(e => inWeek(magPostDate(e && e.publishedAt)) && e.type !== 'update' &&
     e.sourceKind === 'mentorship-magazine' && (Number(e.sourceThread) === 977 || Number(e.sourceMessageId) > 0));
   // Elle yazılan kayıtlar Telegram haftasına bağlı değildir; gruplamaya girmeden
   // doğrudan dergiye eklenir, aksi halde düzenlemede kayboluyordu.
   // Yeni eklenen boş kartın da görünür kalması gerekir; doldurulmadan kaybolmasın.
-  const manual = all.filter(e => e && e.type !== 'update' && e.sourceKind === 'manual');
+  const manual = all.filter(e =>
+    e && e.type !== 'update' && e.sourceKind === 'manual' && inWeek(magPostDate(e.publishedAt))
+  );
   const grouped = typeof window !== 'undefined' && window.AlfaMagazineArticles ? window.AlfaMagazineArticles.group(dated) : dated;
   const entries = grouped.concat(manual).slice().sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
   // Hafta ortası güncellemeleri ana kart değildir; bağlı oldukları yazının
@@ -14212,9 +14221,8 @@ function magApplyWeek(data, now) {
     data.weekLabel = magWeekLabelFromDates(dates);
     data.issueNo = magIsoWeek(dates[0]);
   } else {
-    const { start, end } = magWeekBounds(now);
-    const f = d => d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' });
-    data.weekLabel = f(start) + ' – ' + f(end);
+    data.weekLabel = magWeekLabelFromDates([start, new Date(end.getTime() - 86400000)]);
+    data.issueNo = magIsoWeek(now);
   }
   return data;
 }
@@ -15212,24 +15220,35 @@ function hmrBuildSectionPage(sec, entries, data, pageNo, opts) {
   const h2 = document.createElement('h2'); h2.className = 'e-title'; h2.textContent = title; pad.appendChild(h2);
 
   const flow = document.createElement('div'); flow.className = 'hmr-sec-flow';
-  const updates = Array.isArray(ov.updates) ? ov.updates : [];
+  // Güncel hafta penceresi: Pazartesi 00:00 Europe/Istanbul, dışlayan bitiş.
+  const week = magWeekBounds(new Date());
+  const inWeek = d => { const dt = magPostDate(d); return !!dt && dt >= week.start && dt < week.end; };
+  // Yalnızca bu haftanın güncellemeleri gösterilir; geçmiş haftalar arşivde kalır.
+  const updates = (Array.isArray(ov.updates) ? ov.updates : []).filter(u => u && inWeek(u.publishedAt));
   if (updates.length) {
     const latest = document.createElement('span'); latest.className = 'e-cat tech'; latest.textContent = updates.length + ' güncelleme'; left.appendChild(latest);
   }
-  if (ov.note || (ov.images || []).length || entries.length) {
+  // Bölüm notu/görselleri tarih taşıyorsa haftaya göre süzülür. Tarihsiz eski
+  // kayıtlar, ancak bölümün bu hafta içeriği varsa gösterilir; böylece geçmiş
+  // hafta notları/resimleri boş bölümlerde sızmaz.
+  const sectionAt = ov.weekStart || ov.noteAt || ov.imagesAt || ov.updatedAt || ov.publishedAt;
+  const noteCurrent = sectionAt ? inWeek(sectionAt) : (entries.length > 0 || updates.length > 0);
+  const noteText = noteCurrent && ov.note ? String(ov.note).trim() : '';
+  const sectionImages = noteCurrent && Array.isArray(ov.images) ? ov.images.slice(0, 12) : [];
+  if (noteText || sectionImages.length || entries.length) {
     const original = document.createElement('span'); original.className = 'mag-update-original'; original.textContent = 'İLK YAYIN / ANA ANALİZ'; flow.appendChild(original);
   }
-  (Array.isArray(ov.images) ? ov.images : []).slice(0, 12).forEach(url => {
+  sectionImages.forEach(url => {
     const item = document.createElement('div'); item.className = 'hmr-sec-item';
     const image = document.createElement('img'); image.src = url; image.alt = title; image.loading = 'lazy';
-    image.onclick = () => magZoom(url, String(ov.note || ''));
+    image.onclick = () => magZoom(url, noteText);
     item.appendChild(image); flow.appendChild(item);
   });
-  if (ov.note && String(ov.note).trim()) {
+  if (noteText) {
     const note = document.createElement('div'); note.className = 'hmr-sec-item';
-    const body = document.createElement('div'); body.className = 'body e-body'; body.textContent = String(ov.note); note.appendChild(body); flow.appendChild(note);
+    const body = document.createElement('div'); body.className = 'body e-body'; body.textContent = noteText; note.appendChild(body); flow.appendChild(note);
   }
-  if (!entries.length && !(ov.note && String(ov.note).trim()) && !(ov.images || []).length && !updates.length) {
+  if (!entries.length && !noteText && !sectionImages.length && !updates.length) {
     const empty = document.createElement('div'); empty.className = 'hmr-sec-empty'; empty.textContent = 'Bu bölüm için bu hafta içerik bekleniyor.'; flow.appendChild(empty);
   }
   entries.forEach(en => {

@@ -51,8 +51,8 @@ test('bu hafta gönderi yoksa dergi boş kalır ve eski etiket uydurulmaz', () =
   const data = { issueNo: 7, weekLabel: '1 Kasım', entries: [entry('old', '2026-11-09T10:00:00.000Z')] };
   ctx.magApplyWeek(data, NOW);
   assert.deepEqual(data.entries, []);
-  assert.equal(data.weekLabel, '15 Kasım – 22 Kasım');
-  assert.equal(data.issueNo, 7);
+  assert.equal(data.weekLabel, '16 – 22 Kasım');
+  assert.equal(data.issueNo, 47);
 });
 
 test('hafta etiketi Telegram gönderi tarihlerinden üretilir', () => {
@@ -74,6 +74,39 @@ test('legacy bot records are hidden without mutating the editor archive or real 
   ctx.magApplyWeek(data, NOW);
   assert.deepEqual(data.entries.map(e => e.id), ['handwritten']);
   assert.equal(archive.entries.length, 3);
+});
+
+test('49. haftadan 50. haftaya geçiş - yalnızca 50. hafta kartları kalır', () => {
+  // 2026 ISO: 49. hafta = 30 Kasım – 6 Aralık, 50. hafta = 7–13 Aralık.
+  const week50 = new Date(2026, 11, 8, 12, 0, 0); // 8 Aralık 2026 Salı
+  const data = {
+    issueNo: 49,
+    weekLabel: '30 Kasım – 6 Aralık',
+    entries: [
+      entry('old-49', '2026-12-01T10:00:00.000Z'), // 49. hafta - dışlanmalı
+      entry('new-50', '2026-12-08T10:00:00.000Z'), // 50. hafta - dahil
+    ],
+  };
+  ctx.magApplyWeek(data, week50);
+  assert.deepEqual(data.entries.map((e) => e.id), ['new-50'], '50. haftaya geçince 49. hafta kayıtları atılır');
+  assert.equal(data.weekLabel, '8 Aralık', 'Yeni hafta etiketi gönderi tarihinden hesaplanır');
+  assert.equal(data.issueNo, 50, 'Hafta 50 gösterilmeli');
+});
+
+test('boş dergi kaydı eski sayı etiketini taşımaz', () => {
+  const data = { issueNo: 3, weekLabel: 'Eski sayı', entries: [] };
+  ctx.magApplyWeek(data, NOW);
+  assert.equal(data.entries.length, 0);
+  assert.equal(data.weekLabel, '16 – 22 Kasım');
+  assert.equal(data.issueNo, 47);
+});
+
+test('bölüm sayfası geçmiş hafta güncellemelerini ve tarihli notları süzer', () => {
+  const sec = html.slice(html.indexOf('function hmrBuildSectionPage('), html.indexOf('function renderHomeMagazine('));
+  assert.match(sec, /const week = magWeekBounds\(new Date\(\)\)/);
+  assert.match(sec, /const updates = \(Array\.isArray\(ov\.updates\) \? ov\.updates : \[\]\)\.filter\(u => u && inWeek\(u\.publishedAt\)\)/);
+  assert.match(sec, /if \(updates\.length\)/);
+  assert.doesNotMatch(sec, /filteredUpdates/, 'tanımsız filteredUpdates artığı kalmamalı');
 });
 
 test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', () => {
