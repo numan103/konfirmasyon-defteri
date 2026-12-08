@@ -46,7 +46,7 @@ test('YouTube falls back to the official uploads feed if the channel feed fails'
   const out = response(); await handler({ method: 'GET' }, out);
   assert.equal(out.code, 200);
   assert.equal(out.body.video.id, 'g1z4tZUnEF8');
-  assert.equal(out.body.stale, undefined);
+  assert.equal(out.body.stale, false);
   assert.ok(urls[1].endsWith('playlist_id=UU' + CHANNEL_ID.slice(2)));
 });
 test('YouTube upstream failures use an explicitly stale verified video, never claim live latest or expose details', async t => {
