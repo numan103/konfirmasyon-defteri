@@ -11,12 +11,11 @@ test('education copy and checkout consistently advertise two months', () => {
   assert.match(checkout, /2 aylık süreç/);
   assert.doesNotMatch(plans + checkout, /3 ay|three months|Three-month|3 months|3-month/);
 });
-test('education includes programme images, explicit offers and sourced alumni excerpts', () => {
+test('education keeps the curriculum, explicit offers and sourced alumni excerpts', () => {
   const plans = fs.readFileSync('assets/edu-plans.mjs', 'utf8');
-  for (const id of ['education-programme', 'education-opportunities', 'education-alumni']) assert.ok(plans.includes(id));
+  for (const id of ['education-curriculum', 'education-paid', 'education-alumni']) assert.ok(plans.includes(id));
   for (const name of ['Zeq', 'Klaus', 'Mehmet Emin']) assert.ok(plans.includes(name));
   assert.match(plans, /edu-alumni-reviews-2.png/);
-  assert.match(plans, /edu-technical.jpg/);
 });
 test('CSV uses each saved contract cadence, not a hardcoded new offer', () => {
   const record = { plan:'coaching', privateSchedule:{perWeek:2,months:2} };

@@ -67,7 +67,8 @@ try {
   await page.evaluate(() => window.AlfaMyPortfolio.activate('mine'));
   assert.equal(await page.locator('#ap2-panel-mine').isVisible(), false);
   await page.evaluate(() => { SITE.admin = false; SITE.tier = 'free'; applyTierUi(); showPage('eduplans', true); });
-  await page.locator('.eduplan[data-plan="mentorship"] [data-edu-route="propr"]').click();
+  await page.locator('.eduplan[data-plan="mentorship"] .eduplan-cta').click();
+  await page.locator('.eduplans-route-selector [data-edu-route="propr"]').click();
   await page.locator('.edu-checkout-form').waitFor();
   assert.equal(await page.locator('.edu-checkout-payment a').getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   assert.match(await page.locator('.edu-checkout-payment').innerText(), /traderahmet/);

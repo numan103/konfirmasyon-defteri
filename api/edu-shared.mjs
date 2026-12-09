@@ -67,6 +67,11 @@ async function alfaNews(req, res) {
     const raw = rows && rows[0] && rows[0].data;
     if (!raw || typeof raw !== 'object') return res.status(200).json({ ok: true, data: null });
     const text = (value, max) => String(value == null ? '' : value).slice(0, max);
+    // Dergi haftası ISO yıl-hafta anahtarıdır (2026-W50); yayın tarihinden ayrıdır.
+    const weekKey = value => {
+      const key = String(value == null ? '' : value).trim().toUpperCase();
+      return /^\d{4}-W(0[1-9]|[1-4]\d|5[0-3])$/.test(key) ? key : '';
+    };
     // data:image URL'leri 600 karaktere kırpılırsa bozulur (ERR_INVALID_URL).
     // Yalnızca eksiksiz base64 veri URI'lerini koru, kırıkları boş kabul et.
     const media = (value, max = 500000, stalePhoto = '') => {
@@ -135,6 +140,7 @@ async function alfaNews(req, res) {
         sourceMessageId: manual ? 0 : sourceMessageId(e),
         sourceKind: manual ? 'manual' : 'mentorship-magazine', sourceThread: manual ? 0 : 977,
         publishedAt: text(e && e.publishedAt, 40),
+        weekKey: weekKey(e && e.weekKey),
       };
     });
     const publicEntries = await readMagazineSnapshot();
@@ -155,13 +161,14 @@ async function alfaNews(req, res) {
       const v = hs[id] && typeof hs[id] === 'object' ? hs[id] : {};
       const title = text(v.title, 120);
       const note = text(v.note, 4000);
+      const sectionWeekKey = weekKey(v.weekKey);
       const images = Array.isArray(v.images) ? v.images.slice(0, 12).map(u => media(u)).filter(Boolean) : [];
       const updates = (Array.isArray(v.updates) ? v.updates : []).slice(-50).filter(u => u && typeof u === 'object').map(u => ({
         id: text(u.id,80), title: text(u.title,120), body: text(u.body,4000),
-        publishedAt: text(u.publishedAt,40),
+        publishedAt: text(u.publishedAt,40), weekKey: weekKey(u.weekKey),
         images: (Array.isArray(u.images) ? u.images : []).slice(0,12).map(url => media(url)).filter(Boolean),
       })).filter(u => u.id && (u.body.trim() || u.images.length));
-      if (title || note || images.length || updates.length) homeSections[id] = { ...(title ? { title } : {}), ...(note ? { note } : {}), ...(images.length ? { images } : {}), ...(updates.length ? { updates } : {}) };
+      if (title || note || images.length || updates.length) homeSections[id] = { ...(sectionWeekKey ? { weekKey: sectionWeekKey } : {}), ...(title ? { title } : {}), ...(note ? { note } : {}), ...(images.length ? { images } : {}), ...(updates.length ? { updates } : {}) };
     });
     return res.status(200).json({ ok: true, updatedAt: rows[0].updated_at || null, data: {
       issueNo: Number.isFinite(raw.issueNo) ? raw.issueNo : 1,

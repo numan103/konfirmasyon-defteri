@@ -47,11 +47,10 @@ try {
       assert.equal(await page.locator('#navdrop-portfoy').count(), 0);
       assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100', '$350']);
       assert.equal(await page.locator('.eduplan').count(), 2);
-      assert.equal(await page.locator('.edu-toc a').count(), 8);
-      assert.equal(await page.locator('#education-programme img').count(), 3);
-      assert.equal(await page.locator('#education-opportunities li').count(), 4);
+      assert.equal(await page.locator('.edu-free-card').count(), 4);
       assert.equal(await page.locator('#education-alumni blockquote').count(), 3);
-      assert.equal(await page.locator('.edu-curriculum-grid article').count(), 7);
+      assert.equal(await page.locator('.edu-acc-item').count(), 7);
+      assert.equal(await page.locator('#education-partners').count(), 0, 'the partner strip lives in the shared footer');
       assert.equal(await page.locator('[data-free-course]').count(), 4);
       assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /2 ay boyunca haftada 2 birebir ders/);
       const mentorshipText = await page.locator('article[data-plan="mentorship"]').innerText();
@@ -74,7 +73,7 @@ try {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}/${role}/${theme}: overflow`);
       }
       const images = await page.locator('.edu-partner-grid img').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
-      assert.equal(images.length, 2); assert.ok(images.every(height => height <= 151)); assert.ok(Math.abs(images[0] - images[1]) < 1, 'partner images have equal compact height');
+      assert.equal(images.length, 0, 'the partner strip lives in the shared footer');
     }
     await page.screenshot({ path: `.qa-reports/education-simple/education-${width}.png`, fullPage: true });
   }
@@ -88,16 +87,18 @@ try {
   await page.evaluate(() => {
     AUTH.user = { id: 'fixture-free', email: 'free@example.test' }; SITE.admin = false; SITE.tier = 'free'; applyTierUi(); showPage('eduplans', true);
   });
-  await page.locator('[data-plan="mentorship"] [data-edu-route="cash"]').click();
+  await page.locator('[data-plan="mentorship"] .eduplan-cta').click();
+  await page.locator('.eduplans-route-selector [data-edu-route="cash"]').click();
   await page.locator('.edu-checkout-payment').waitFor();
   assert.match(await page.locator('.edu-checkout-payment').innerText(), /100 USDT/);
   await page.locator('.edu-checkout-close').click();
-  await page.locator('[data-plan="coaching"] [data-edu-route="propr"]').click();
+  await page.locator('[data-plan="coaching"] .eduplan-cta').click();
+  await page.locator('.eduplans-route-selector [data-edu-route="propr"]').click();
   await page.locator('.edu-checkout-payment').waitFor();
    assert.match(await page.locator('.edu-checkout-scroll').innerText(), /2 aylık.*haftada 2/s);
   assert.match(await page.locator('.edu-checkout-payment').innerText(), /50K/);
   await page.locator('.edu-checkout-close').click();
-  await page.locator('[data-free-course="teknik"]').click();
+  await page.locator('[data-free-course="teknik"]').first().click();
   await page.waitForFunction(() => document.body.dataset.page === 'egitim' && document.querySelector('#edu-grid [data-course="teknik"]'));
   assert.match(await page.locator('#edu-grid').innerText(), /Teknik Analiz/);
   await page.evaluate(() => showPage('home', true));
