@@ -21,7 +21,11 @@ try {
   });
   await page.goto((arg('url') || 'http://127.0.0.1:4186') + '/?page=eduplans');
   await page.waitForFunction(() => !!window.AlfaEduCheckout);
-  await page.locator('[data-edu-apply="mentorship"][data-edu-route="cash"]').click();
+  const openRoute = async (plan, route) => {
+    await page.locator(`article[data-plan="${plan}"] .eduplan-cta`).click();
+    await page.locator(`.eduplans-route-selector [data-edu-apply="${plan}"][data-edu-route="${route}"]`).click();
+  };
+  await openRoute('mentorship', 'cash');
   let dialog = page.locator('dialog.edu-checkout');
   const centered = async () => dialog.evaluate(node => {
     const r = node.getBoundingClientRect();
@@ -53,11 +57,11 @@ try {
   assert.equal(Object.hasOwn(submitted[0], 'cashReceivedUsd'), false);
   assert.equal(await dialog.locator('code').count(), 0, 'payment instruction is removed after successful notification');
   await dialog.getByRole('button', { name: 'Kapat', exact: true }).click();
-  await page.locator('[data-edu-apply="mentorship"][data-edu-route="cash"]').click();
+  await openRoute('mentorship', 'cash');
   await page.waitForFunction(() => document.querySelector('dialog.edu-checkout')?.textContent.includes('Onay bekliyor'));
   assert.equal(await page.locator('dialog.edu-checkout [name="txid"]').count(), 0, 'pending applicants are not asked to pay again');
   await page.locator('dialog.edu-checkout').getByRole('button', { name: 'Kapat', exact: true }).click();
-  await page.locator('[data-edu-apply="coaching"][data-edu-route="breakout"]').click();
+  await openRoute('coaching', 'breakout');
   dialog = page.locator('dialog.edu-checkout');
   await dialog.locator('[name="accountId"]').waitFor();
   assert.equal(await centered(), true, 'Breakout dialog must be centered');

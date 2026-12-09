@@ -35,6 +35,7 @@ test('applications specify first purchase and keep the 100K upgrade inside Perso
 });
 test('partner assets are local, inert and the shared marquee supports accessible motion controls', () => {
   const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');
+  const checkout = fs.readFileSync(new URL('../assets/edu-checkout.mjs', import.meta.url), 'utf8');
   const partners = fs.readFileSync(new URL('../assets/site-partners.mjs', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/site-partners.css', import.meta.url), 'utf8');
   for (const name of ['okx', 'bybit', 'breakout']) {
@@ -43,8 +44,8 @@ test('partner assets are local, inert and the shared marquee supports accessible
     assert.doesNotMatch(svg, /<script|<foreignObject|onload=|href=/i);
   }
   assert.ok(fs.statSync(new URL('../assets/partners/breakout-trader-ahmet.jpg', import.meta.url)).size > 10000);
-  assert.match(client, /'ALFA'/);
-  assert.match(client, /'traderahmet'/);
+  assert.match(checkout, /'ALFA'/);
+  assert.match(checkout, /'traderahmet'/);
   assert.doesNotMatch(client, /aria-hidden/, 'ortak şerit eğitim sayfasında tekrar üretilmemeli');
   assert.match(partners, /aria-hidden/);
   assert.match(partners, /aria-pressed/);
@@ -54,28 +55,29 @@ test('partner assets are local, inert and the shared marquee supports accessible
   assert.match(css, /prefers-reduced-motion:reduce/);
   assert.match(css, /focus-within/);
 });
-test('eski hero posteri yerine okunabilir içindekiler ve küçük partner görselleri gösterilir', () => {
+test('Eğitim sayfası poster yerine okunabilir müfredat ve kompakt görsel kuralları kullanır', () => {
   const poster = fs.readFileSync(new URL('../assets/edu-apply-poster.webp', import.meta.url));
   assert.equal(poster.toString('ascii', 0, 4), 'RIFF');
   assert.equal(poster.toString('ascii', 8, 12), 'WEBP');
   assert.ok(poster.length > 100000, 'poster dosyası gerçek görsel olmalı');
 
   const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');
+  const checkout = fs.readFileSync(new URL('../assets/edu-checkout.mjs', import.meta.url), 'utf8');
   const css = fs.readFileSync(new URL('../assets/edu-plans.css', import.meta.url), 'utf8');
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(client, /edu-apply-poster\.webp/);
   assert.match(client, /CURRICULUM/);
-  assert.match(client, /İçindekiler/);
+  assert.match(client, /Eğitimin içindekileri/);
   const simple = fs.readFileSync(new URL('../assets/edu-simple.css', import.meta.url), 'utf8');
   assert.match(simple, /height:150px; object-fit:contain/);
-  assert.match(client, /edu-execution\.jpg/, 'requested programme preview uses compact illustrative images');
+  assert.match(checkout, /edu-execution\.jpg/, 'requested programme preview uses compact illustrative images');
   assert.doesNotMatch(client, /Fotoğraf temsilidir/);
 
   assert.match(css, /\.eduplans-art img \{[^}]*aspect-ratio: 1122\/1402[^}]*object-fit: contain/);
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
-  assert.match(html, /\/assets\/edu-plans\.css\?v=8/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=14/);
+  assert.match(html, /\/assets\/edu-plans\.css\?v=10/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=16/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -99,6 +101,8 @@ test('education enrollment is direct; the confirmed TRC20 destination is unchang
   assert.ok(html.includes('<code class="inf-wallet">' + EDU_PAYMENT.address + '</code>'));
   assert.deepEqual([EDU_PAYMENT.currency, EDU_PAYMENT.network], ['USDT','TRC20']);
   assert.ok(!client.includes('eduApplicationURL'));
-  assert.ok(client.includes("button.dataset.eduRoute = route"));
+  assert.ok(client.includes('action.dataset.eduApply = plan.id'));
+  assert.ok(client.includes('action.dataset.eduRoute = route'));
+  assert.ok(client.includes("options.addEventListener('click'"), 'route buttons keep the checkout wiring');
   assert.match(new URL(eduQuestionURL('personal')).searchParams.get('text'), /bir sorum var/);
 });
