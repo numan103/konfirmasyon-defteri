@@ -94,7 +94,8 @@ try {
   assert.match(await page.locator('.edu-checkout-payment').innerText(), /25K/);
   await page.locator('.edu-checkout-close').click();
   await page.locator('[data-free-course="teknik"]').first().click();
-  await page.waitForFunction(() => document.body.dataset.page === 'egitim' && document.querySelector('#edu-grid [data-course="teknik"]'));
+  await page.waitForFunction(() => document.body.dataset.page === 'egitim' && document.querySelector('#edu-grid [data-course="free"]'));
+  assert.match(await page.locator('#edu-grid').innerText(), /Alfa Edu/);
   assert.match(await page.locator('#edu-grid').innerText(), /Teknik Analiz/);
   await page.evaluate(() => showPage('home', true));
   assert.match(await page.locator('#home-education-entry').innerText(), /25K.*100/s);
