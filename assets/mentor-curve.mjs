@@ -64,7 +64,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
   curve.querySelector('.mentor-trades-kicker')?.remove();
   curve.querySelector('.mentor-curve-headline')?.remove();
   host.appendChild(curve);
-  if (!picked.length) host.append(el('p', 'Son 14 günde teyit edilmiş sonuç yok. Kümülatif R tüm geçmişi içerir.', 'mentor-trades-note'));
+  if (!picked.length) host.append(el('p', 'Listelenen dönemde teyit edilmiş sonuç yok. Kümülatif R tüm geçmişi içerir.', 'mentor-trades-note'));
   const byDay = new Map();
   for (const record of picked) {
     const key = dayKey(record.date);
@@ -90,7 +90,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
     row.append(when, moves, totals); list.appendChild(row);
   }
   host.appendChild(list);
-  host.append(el('p', (opts.summary ? 'Tüm geçmiş kümülatif R’da korunur; işlem listesi son 14 günü gösterir.' : '1 Kasım 2026 — bugün · yalnızca aktarılmış ve eşleşmesi teyitli sonuçlar.') + ' Eksiksiz işlem geçmişi, bağımsız doğrulanmış getiri veya kazanç garantisi değildir.', 'mentor-trades-note'));
+  host.append(el('p', (opts.summary ? 'Tüm geçmiş kümülatif R’da korunur; aşağıdaki liste en son kayıtları gösterir.' : '1 Kasım 2026 — bugün · yalnızca aktarılmış ve eşleşmesi teyitli sonuçlar.') + ' Eksiksiz işlem geçmişi, bağımsız doğrulanmış getiri veya kazanç garantisi değildir.', 'mentor-trades-note'));
 }
 export function resultTeasers(host, records) {
   host.replaceChildren();

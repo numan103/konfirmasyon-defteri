@@ -88,7 +88,7 @@ test('BTC photo-caption result replying to its original chart reaches feed and c
   assert.equal(summary.data.summary.netR, 1);
   assert.equal(summary.data.summary.count, 1);
 });
-test('only 14 recent days are listed while archived results remain in cumulative R and storage', async t => {
+test('current month starts from zero while past months stay selectable and all-time cumulative R is kept', async t => {
   const f = fixture(t);
   const now = Date.parse('2026-12-05T12:00:00Z');
   t.mock.method(Date, 'now', () => now);
@@ -99,13 +99,27 @@ test('only 14 recent days are listed while archived results remain in cumulative
   for (const token of ['admin', 'member']) {
     for (const query of [{}, { results: '1' }]) {
       const out = await f.request(token, query);
-      assert.equal(out.data.records.length, 2);
-      assert.deepEqual(out.data.records.map(record => record.r), [1, -1]);
-      assert.equal(out.data.summary.netR, 3, 'archived +3R must not disappear from cumulative performance');
-      assert.equal(out.data.summary.count, 3);
-      assert.equal(out.data.windowDays, 14);
+      assert.equal(out.status, 200);
+      assert.equal(out.data.month, '2026-12', 'default view is the current month');
+      assert.deepEqual(out.data.months, ['2026-12', '2026-11']);
+      assert.deepEqual(out.data.records.map(record => record.r), [1], 'December starts from zero; November is not listed by default');
+      assert.equal(out.data.summary.netR, 1, 'month curve starts at 0R');
+      assert.equal(out.data.summary.count, 1);
+      assert.equal(out.data.allTimeSummary.netR, 3, 'all-time cumulative R keeps November +3R');
+      assert.equal(out.data.allTimeSummary.count, 3);
       assert.equal(out.data.more, false);
     }
+    const november = await f.request(token, { month: '2026-11' });
+    assert.equal(november.status, 200);
+    assert.deepEqual(november.data.records.map(record => record.r), [-1, 3], 'past month trades stay visible as proof');
+    assert.equal(november.data.summary.netR, 2);
+    assert.equal(november.data.allTimeSummary.netR, 3);
+    const all = await f.request(token, { month: 'all' });
+    assert.deepEqual(all.data.records.map(record => record.r), [1, -1, 3]);
+    assert.equal(all.data.summary.netR, 3);
+    const invalid = await f.request(token, { month: '2026-13' });
+    assert.equal(invalid.status, 400);
+    assert.equal(invalid.data.error, 'invalid_month');
   }
   assert.equal([...f.rows.keys()].filter(id => id.startsWith('mentortrade_')).length, 3, 'archive must not delete source records');
   const summary = await f.request('', { summary: '1' });

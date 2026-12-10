@@ -72,7 +72,9 @@ export function previewRequest(raw, method, role, origin) {
     const results = role !== 'premium' || q.get('results') === '1';
     const category = ['all','trade','bias','result','post'].includes(q.get('category')) ? q.get('category') : 'all';
     const coin = (q.get('coin') || '').replace(/[^\w.-]/g,'').slice(0,20);
-    return { url:'/api/ai?mentorTrades=1&page=' + Number(page) + (results ? '&results=1' : '&category=' + category + '&coin=' + encodeURIComponent(coin)),
+    const monthRaw = q.get('month') || '';
+    const month = monthRaw === 'all' || /^\d{4}-(0[1-9]|1[0-2])$/.test(monthRaw) ? monthRaw : '';
+    return { url:'/api/ai?mentorTrades=1&page=' + Number(page) + (results ? '&results=1' : '&category=' + category + '&coin=' + encodeURIComponent(coin)) + (month ? '&month=' + month : ''),
       authenticated:true, results };
   }
   if (u.pathname === '/api/ai' && q.get('influencer') === '1') {

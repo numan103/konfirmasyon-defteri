@@ -19,6 +19,10 @@
 .mentor-trades-admin { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 16px; display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 .mentor-trades-admin input { min-width: 0; flex: 1 1 250px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; color: var(--text); background: var(--bg); }
 .mentor-trades-admin p { flex-basis: 100%; font-size: 11px; }
+.mentor-months { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0 0; }
+.mentor-months button[aria-pressed="true"] { border-color: var(--pc); background: var(--pc-soft); }
+.mentor-months-lbl { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.mentor-alltime { margin-top: 8px; font-weight: 700; }
 .mentor-trades-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
 .mentor-trades-filters button[aria-pressed="true"] { border-color: var(--pc); background: var(--pc-soft); }
 .mentor-trades-filters input { min-width: 0; max-width: 150px; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 8px; padding: 8px; }
