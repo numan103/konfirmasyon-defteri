@@ -1,0 +1,92 @@
+// Session restore regression: a signed-in admin must stay signed in across a
+// page reload, whichever storage the "Beni hatırla" choice wrote the session
+// to, and the shared portfolio must show its editing controls again.
+// The session is a local synthetic fixture; all APIs are mocked, nothing is
+// written to a server.
+import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
+const arg = key => process.argv.find(s => s.startsWith(`--${key}=`))?.slice(key.length + 3);
+const { chromium } = await import(pathToFileURL(arg('playwright')));
+const origin = arg('url') || 'http://127.0.0.1:8787';
+const KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
+const LEGACY_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
+const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const exp = Math.floor(Date.now() / 1000) + 3600;
+const session = {
+  access_token: b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: 'seeded-user-1', aud: 'authenticated', role: 'authenticated', exp, iat: exp - 3600, email: 'ahmetnuman20@gmail.com' }) + '.sig',
+  token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'fake-refresh-token',
+  user: { id: 'seeded-user-1', aud: 'authenticated', role: 'authenticated', email: 'ahmetnuman20@gmail.com', app_metadata: { provider: 'email' }, user_metadata: { name: 'Fixture' } },
+};
+const PORTFOLIO = { v: 2, positions: [], sells: [], ideas: [], history: [], cash: 1000, startBalance: 1000, lastUpdate: new Date().toISOString() };
+
+async function openSeeded(browser, seed) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
+  await page.route('**/api/**', r => {
+    const u = r.request().url();
+    if (u.includes('/api/edu-shared')) return r.fulfill({ json: { ok: true, revision: 7, data: PORTFOLIO, ideas: [] } });
+    if (u.includes('/api/access')) return r.fulfill({ json: { ok: true, admin: true, tier: 'admin', user_id: 'seeded-user-1', features: {}, status: 'active' } });
+    return r.fulfill({ json: { ok: true, admin: true, tier: 'admin', data: null, applications: [], entries: [], records: [], rows: [], prices: {}, items: [], positions: [], versions: [] } });
+  });
+  await page.route('**://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.addInitScript(({ KEY, LEGACY_KEY, session, seed }) => {
+    try {
+      if (seed.where === 'session') sessionStorage.setItem(KEY, JSON.stringify(session));
+      if (seed.where === 'local') localStorage.setItem(KEY, JSON.stringify(session));
+      if (seed.legacy) localStorage.setItem(LEGACY_KEY, JSON.stringify({ access_token: 'stale-old-project-token' }));
+    } catch (e) {}
+  }, { KEY, LEGACY_KEY, session, seed });
+  return { ctx, page, errors };
+}
+
+async function waitAuthed(page) {
+  await page.waitForFunction(() => typeof AUTH !== 'undefined' && AUTH.user && AUTH.user.id === 'seeded-user-1', null, { timeout: 20000 });
+}
+
+const browser = await chromium.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true });
+try {
+  // 1) "Beni hatırla" kapalı: oturum sessionStorage'da; yenileme girişte kalmalı.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'session' });
+    await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+    await waitAuthed(page);
+    assert.equal(await page.evaluate(() => document.body.classList.contains('landed')), false, 'sessionStorage oturumu landingee düşmemeli');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // 2) "Beni hatırla" açık: oturum localStorage'da; yine geri yüklenmeli.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'local' });
+    await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+    await waitAuthed(page);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // 3) Eski proje anahtarı duruyorsa yeni oturumu ezmemeli ve temizlenmeli.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'local', legacy: true });
+    await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+    await waitAuthed(page);
+    assert.equal(await page.evaluate(() => localStorage.getItem('sb-zvnjslmptwmnuhftgqsr-auth-token')), null, 'eski proje anahtarı temizlenir');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // 4) Yönetici oturumuyla portföyde düzenleme kontrolleri görünür olmalı.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'session' });
+    await page.goto(origin + '/?page=portfoy', { waitUntil: 'domcontentloaded' });
+    await waitAuthed(page);
+    await page.evaluate(() => { hideLanding(); try { hideGate(); } catch (e) {} showPage('portfoy', true); });
+    await page.waitForFunction(() => {
+      const add = document.getElementById('ap2-add');
+      return typeof siteIsAdmin === 'function' && siteIsAdmin()
+        && !document.getElementById('page-portfoy').classList.contains('ap2-viewer')
+        && add && add.style.display !== 'none';
+    }, null, { timeout: 20000 });
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true }));
+} finally { await browser.close(); }

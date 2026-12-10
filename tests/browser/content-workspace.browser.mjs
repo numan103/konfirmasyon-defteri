@@ -84,16 +84,10 @@ try {
   })), { from: 0, to: ['psiko-topic', 'fixture-topic'] }, 'konu başka bölüme taşınır');
   assert.equal(await page.locator('.edu-studio-section .edu-studio-topic').count(), 2, 'taşınan konu hedef bölümde görünür');
   await page.evaluate(() => showPage('portfoy', true));
-  assert.equal(await page.locator('#tab-portfoy-mine').count(), 0, 'ayrı üst menü girişi yok');
-  assert.equal(await page.locator('#mnav-portfoy-mine').count(), 0, 'ayrı mobil menü girişi yok');
-  assert.equal(await page.locator('#ap2-tab-mine').isVisible(), true, 'Portföyüm sekmesi görünür');
-  await page.locator('#ap2-tab-mine').click();
-  assert.equal(await page.locator('#ap2-panel-mine').isVisible(), true, 'Portföyüm paneli açılır');
-  assert.equal(await page.locator('#ap2-panel-alpha').isVisible(), false);
-  assert.equal(await page.locator('#ap2-tab-mine').getAttribute('aria-selected'), 'true');
-  assert.match(await page.locator('#mp-title').innerText(), /Portföyüm/);
-  await page.locator('#ap2-tab-alpha').click();
-  assert.equal(await page.locator('#ap2-panel-alpha').isVisible(), true, 'Alfa Portföy sekmesine dönülür');
+  for (const id of ['tab-portfoy-mine', 'mnav-portfoy-mine', 'ap2-tab-mine', 'ap2-panel-mine']) {
+    assert.equal(await page.locator('#' + id).isVisible(), false, id);
+  }
+  await page.evaluate(() => window.AlfaMyPortfolio.activate('mine'));
   assert.equal(await page.locator('#ap2-panel-mine').isVisible(), false);
   await page.evaluate(() => { SITE.admin = false; SITE.tier = 'free'; applyTierUi(); showPage('eduplans', true); });
   await page.locator('.eduplan[data-plan="mentorship"] .eduplan-cta').click();
@@ -111,5 +105,5 @@ try {
   assert.equal(submissions.length, 1);
   assert.equal(submissions[0].route, 'propr');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ passed: true, studioFilters: true, personalPortfolioTab: true, proprSubmission: true, syntheticOnly: true }));
+  console.log(JSON.stringify({ passed: true, studioFilters: true, portfolioRetired: true, proprSubmission: true, syntheticOnly: true }));
 } finally { await browser.close(); }
