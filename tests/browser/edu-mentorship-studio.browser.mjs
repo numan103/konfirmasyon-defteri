@@ -69,6 +69,25 @@ try {
   await page.waitForFunction(() => !!document.querySelector('#edu-grid [data-course="free"]') && !document.querySelector('#edu-grid [data-course="islem"]'));
   assert.equal(await page.locator('#edu-grid [data-course="islem"]').count(), 0, 'Alfa Edu çipi İşlem bölümünü gizler');
 
+  // Newcomer area: visual hero + guide + benefits + starter videos; magazine text moved below the catalogue.
+  assert.equal(await page.locator('#edu-hero .edu-hero-img').count(), 1, 'hero görseli var');
+  assert.match(await page.locator('#edu-hero .edu-hero-img').getAttribute('src'), /edu-technical/);
+  assert.equal(await page.locator('#edu-start').isVisible(), true, 'yeni başlayan alanı görünür');
+  const startText = await page.locator('#edu-start').innerText();
+  assert.match(startText, /buradan başla/, 'yol haritası başlığı');
+  assert.match(startText, /ne kazandırır/, 'faydalar/hedefler başlığı');
+  assert.equal(await page.evaluate(() => document.getElementById('edu-magazine-reading')?.parentElement?.id), 'edu-catalog', 'dergi yazısı artık katalog üstünde değil');
+  const starterCount = await page.locator('#edu-starter-grid .edu-starter-card').count();
+  assert.ok(starterCount >= 3, 'başlangıç videosu kartları: ' + starterCount);
+  assert.match(await page.locator('#edu-starter-grid').innerText(), /Likidite dersi/);
+  await page.locator('#edu-starter-grid .edu-starter-card', { hasText: 'Likidite dersi' }).click();
+  await page.waitForFunction(() => document.querySelector('#ch-view-name')?.textContent.includes('Alfa Edu'));
+  assert.equal(await page.evaluate(() => chVid), 'v1', 'başlangıç kartı ilk dersi açar');
+  assert.equal(await page.evaluate(() => chTopic), 't-tek');
+  assert.equal(await page.locator('#edu-start').isVisible(), false, 'kursta yol haritası gizli');
+  await page.evaluate(() => closeChannel());
+  await page.locator('#edu-grid [data-course="free"]').waitFor();
+
   // Opening Alfa Edu shows one combined topic list (no per-section tabs for the free four).
   await page.locator('#edu-grid [data-course="free"]').click();
   await page.waitForFunction(() => document.querySelector('#ch-view-name')?.textContent.includes('Alfa Edu'));

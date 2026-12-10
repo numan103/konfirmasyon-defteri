@@ -2007,6 +2007,38 @@
   .edu-hero-actions .btn { min-height: 40px; }
   .edu-progress-summary { margin-top: 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--text-3); }
   .edu-progress-summary .edu-bar { width: 130px; }
+  .edu-hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 26px; align-items: center; }
+  .edu-hero-media { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow); background: #0d0f16; }
+  .edu-hero-img { display: block; width: 100%; height: 100%; min-height: 200px; object-fit: cover; }
+  #edu-start { margin: 24px 0 28px; }
+  .edu-start-head h2 { font-family: var(--font-display); font-size: clamp(20px, 3vw, 27px); font-weight: 800; letter-spacing: -.025em; margin: 4px 0 6px; color: var(--text); }
+  .edu-start-head p { max-width: 680px; font-size: 12.5px; line-height: 1.6; color: var(--text-2); margin: 0; }
+  .edu-starter-head { margin-top: 26px; }
+  .edu-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 16px 0 26px; }
+  .edu-step { border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 16px; box-shadow: var(--shadow); }
+  .edu-step .edu-step-n { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--pc); color: #fff; font-size: 13px; font-weight: 800; margin: 0 0 10px; }
+  .edu-step b { display: block; font-size: 13px; color: var(--text); line-height: 1.4; }
+  .edu-step span { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
+  .edu-benefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+  .edu-benefit { border: 1px solid var(--border); border-radius: 14px; background: var(--card); padding: 16px; box-shadow: var(--shadow); }
+  .edu-benefit-ico { font-size: 22px; line-height: 1; }
+  .edu-benefit b { display: block; margin-top: 8px; font-size: 13px; color: var(--text); line-height: 1.4; }
+  .edu-benefit span { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.55; color: var(--text-3); }
+  .edu-starter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; }
+  .edu-starter-card { display: flex; flex-direction: column; overflow: hidden; text-align: left; padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--text); font-family: 'Inter', sans-serif; cursor: pointer; box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease; }
+  .edu-starter-card:hover { transform: translateY(-3px); border-color: var(--pc); }
+  .edu-starter-body { display: flex; flex-direction: column; gap: 3px; flex: 1; padding: 12px 14px 14px; }
+  .edu-starter-sec { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pc); }
+  .edu-starter-title { font-size: 13.5px; font-weight: 700; line-height: 1.35; color: var(--text); }
+  .edu-starter-topic { font-size: 11.5px; color: var(--text-3); }
+  .edu-starter-cta { margin-top: 8px; font-size: 11.5px; font-weight: 700; color: var(--pc); }
+  @media (max-width: 900px) {
+    .edu-hero-grid { grid-template-columns: 1fr; }
+    .edu-steps, .edu-benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .edu-steps, .edu-benefits { grid-template-columns: 1fr; }
+  }
   .edu-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
   .edu-rename-bar { padding: 10px 12px; border: 1px dashed rgba(244,114,182,.4); border-radius: 12px; background: rgba(244,114,182,.05); }
   .edu-rename-select { flex: 1 1 240px; max-width: 360px; background: var(--card); border: 1px solid var(--border); border-radius: 11px; padding: 9px 12px; color: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; }
@@ -7368,18 +7400,52 @@
   </div>
   <div id="page-egitim" class="hidden">
     <section class="edu-hero" id="edu-hero">
-      <div class="edu-kicker" data-i18n="edu.kicker">ALFA EDU · KURS KÜTÜPHANESİ</div>
-      <h1 id="edu-hero-title" data-i18n="edu.heroTitle">İzle. Öğren. Uygula.</h1>
-      <p id="edu-hero-sub" data-i18n="edu.heroSub">Teknik analizden psikolojiye, onchain veriden makro okumaya kadar tüm eğitimler tek yerde. Kursu seç, ilk derse direkt başla.</p>
-      <div class="edu-hero-actions">
-        <button type="button" class="btn solid" id="edu-browse" data-i18n="edu.browse">Kursları keşfet →</button>
-        <a href="?page=eduplans" data-nav class="btn" data-i18n="edu.plansNav">Eğitim</a>
-        <button type="button" class="btn hidden" id="edu-continue" data-i18n="edu.continue">Kaldığın yerden devam et</button>
-        <button type="button" class="btn hidden" id="edu-studio">✎ Eğitmen Stüdyosu</button>
+      <div class="edu-hero-grid">
+        <div class="edu-hero-copy">
+          <div class="edu-kicker" data-i18n="edu.kicker">ALFA EDU · KURS KÜTÜPHANESİ</div>
+          <h1 id="edu-hero-title" data-i18n="edu.heroTitle">İzle. Öğren. Uygula.</h1>
+          <p id="edu-hero-sub" data-i18n="edu.heroSub">Teknik analizden psikolojiye, onchain veriden makro okumaya kadar tüm eğitimler tek yerde. Kursu seç, ilk derse direkt başla.</p>
+          <div class="edu-hero-actions">
+            <button type="button" class="btn solid" id="edu-browse" data-i18n="edu.browse">Kursları keşfet →</button>
+            <a href="?page=eduplans" data-nav class="btn" data-i18n="edu.plansNav">Eğitim</a>
+            <button type="button" class="btn hidden" id="edu-continue" data-i18n="edu.continue">Kaldığın yerden devam et</button>
+            <button type="button" class="btn hidden" id="edu-studio">✎ Eğitmen Stüdyosu</button>
+          </div>
+          <div class="edu-progress-summary" id="edu-overall"></div>
+        </div>
+        <div class="edu-hero-media">
+          <img class="edu-hero-img" src="assets/edu-technical.jpg" alt="Alfa Edu teknik analiz eğitim görseli" loading="lazy">
+        </div>
       </div>
-      <div class="edu-progress-summary" id="edu-overall"></div>
     </section>
-    <section id="edu-magazine-reading" class="magazine-reading" aria-label="Alfa Edu eğitim yazıları" hidden></section>
+    <section id="edu-start" aria-label="Yeni başlayanlar için başlangıç rehberi">
+      <div class="edu-start-head">
+        <span class="edu-kicker">YENİ MİSİN?</span>
+        <h2>Yeniysen buradan başla</h2>
+        <p>Alfa Edu tek kursta toplandı: Teknik Analiz, Temel Analiz, Trade Psikolojisi ve Onchain Analizi tamamen ücretsiz. Sırayla gitmek zorunda değilsin; her bölümden bir ilk ders seç, izle ve kaldığın yerden devam et.</p>
+      </div>
+      <div class="edu-steps">
+        <div class="edu-step"><span class="edu-step-n">1</span><b>Alfa Edu'yu aç</b><span>Dört bölüm tek kursta, tamamen ücretsiz. Kredi kartı veya üyelik gerekmez.</span></div>
+        <div class="edu-step"><span class="edu-step-n">2</span><b>İlk dersini izle</b><span>Her bölümün başlangıç videosu aşağıda. Birini seç, ▶ düğmesine dokun ve başla.</span></div>
+        <div class="edu-step"><span class="edu-step-n">3</span><b>Not al, grafikte uygula</b><span>Derste gördüğün yapıyı kendi grafiğinde bul. Öğrenme, izlerken değil uygularken olur.</span></div>
+        <div class="edu-step"><span class="edu-step-n">4</span><b>İlerlemeni işaretle</b><span>Bitirdiğin dersi işaretle; sayfa kaldığın yeri hatırlar, bir sonraki hedefi gösterir.</span></div>
+      </div>
+      <div class="edu-start-head">
+        <h2>Bu eğitim sana ne kazandırır?</h2>
+        <p>Hedef; tek bir indikatör ezberlemek değil, piyasayı okuyup kendi planınla sakin işlem alabilmek.</p>
+      </div>
+      <div class="edu-benefits">
+        <div class="edu-benefit"><span class="edu-benefit-ico">🎯</span><b>Piyasayı okumayı öğrenirsin</b><span>Market yapısı, likidite ve trend bölgelerini görmeyi; destek/dirençte acele etmemeyi.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico">🧭</span><b>Kendi planını kurarsın</b><span>Giriş, risk ve hedefi önceden tanımlayan; sinyalle değil planla işlem alan bir düzen.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico">🧠</span><b>Duygularını yönetirsin</b><span>Psikoloji bölümünde FOMO, panik ve aşırı güvenle başa çıkma rutinleri.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico">⛓️</span><b>Veriyle karar verirsin</b><span>Onchain akışlar ve makro verilerle grafiğin arkasındaki hikâyeyi birlikte okuma.</span></div>
+      </div>
+      <div class="edu-start-head edu-starter-head">
+        <h2>İlk derslerin</h2>
+        <p>Her bölümden bir başlangıç videosu. Karta dokun, ders Alfa Edu kursunda açılsın.</p>
+      </div>
+      <div id="edu-starter-grid" class="edu-starter-grid"></div>
+    </section>
     <section id="edu-catalog">
       <div class="edu-access-head">
         <div>
@@ -7411,6 +7477,7 @@
           <button type="button" class="btn ch-mine-btn hidden" id="eg-ch-add" data-i18n="pg.egitim.chAdd">＋ Yeni kanal ekle</button>
         </div>
       </div>
+      <section id="edu-magazine-reading" class="magazine-reading" aria-label="Alfa Edu eğitim yazıları" hidden></section>
     </section>
     <button type="button" class="edu-manage-toggle hidden" id="edu-manage-toggle" data-i18n-title="edu.manage" title="İçerik yönetimi">⚙</button>
     <div class="eg-course hidden" id="eg-old-course">
@@ -25718,8 +25785,10 @@ function renderEgitim() {
   if (manageBtn) manageBtn.classList.toggle('hidden', !chIsAdmin() || !!channelOpen);
   const studio = document.getElementById('edu-studio');
   if (studio) studio.classList.toggle('hidden', !chIsAdmin());
+  const startEl = document.getElementById('edu-start');
   if (channelOpen) {
     if (hero) hero.classList.add('hidden');
+    if (startEl) startEl.classList.add('hidden');
     if (catalog) catalog.classList.add('hidden');
     if (chView) chView.classList.remove('hidden');
     if (chFormEl) chFormEl.classList.toggle('hidden', !chForm.mode);
@@ -25728,6 +25797,7 @@ function renderEgitim() {
     return;
   }
   if (hero) hero.classList.remove('hidden');
+  if (startEl) startEl.classList.remove('hidden');
   if (catalog) catalog.classList.remove('hidden');
   if (chView) chView.classList.add('hidden');
   renderEduCatalog();
@@ -26460,6 +26530,70 @@ function renderEduCatalog() {
     cont.classList.toggle('hidden', !target);
     if (target) cont.textContent = (target.done ? eduT('edu.continue', 'Kaldığın yerden devam et') : eduT('edu.start', 'Başla'));
   }
+  renderEduStarter(courses);
+}
+// Yeni gelenler için başlangıç alanı: her ücretsiz bölümden ilk açık ders, video görseliyle kart.
+function eduOpenStarter(traderId, topicId, vidId) {
+  const t = channelsData.traders[traderId];
+  if (!t) return;
+  channelOpen = traderId;
+  chSec = EDU_FREE_SECTIONS.some(id => chSecMeta(t).some(m => m.id === id)) ? 'free' : ((chSecMeta(t)[0] || {}).id);
+  chTopic = topicId; chVid = vidId; chDelArmed = null;
+  if (!(chIsAdmin() && currentPage === 'egitim')) { chCloseForm(); chCloseProf(); }
+  try { localStorage.setItem('alfa-edu-last', JSON.stringify({ ch: traderId, sec: chSec })); } catch (e) {}
+  renderEgitim();
+}
+function renderEduStarter(courses) {
+  const grid = document.getElementById('edu-starter-grid');
+  if (!grid) return;
+  const picked = [];
+  const seen = Object.create(null);
+  (courses || []).forEach(c => {
+    if (!EDU_FREE_SECTIONS.includes(c.sec.id)) return;
+    const key = c.t.id + ':' + c.sec.id;
+    if (seen[key]) return;
+    const item = (c.items || []).find(x => !chItemLocked(x.video));
+    if (!item) return;
+    seen[key] = 1;
+    picked.push({ c, item });
+  });
+  picked.sort((a, b) => EDU_FREE_SECTIONS.indexOf(a.c.sec.id) - EDU_FREE_SECTIONS.indexOf(b.c.sec.id));
+  const firstTraderId = picked.length ? picked[0].c.t.id : null;
+  const list = picked.filter(p => p.c.t.id === firstTraderId);
+  grid.replaceChildren();
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.className = 'edu-empty';
+    empty.textContent = 'Başlangıç dersleri yakında burada.';
+    grid.appendChild(empty);
+    return;
+  }
+  list.forEach(({ c, item }) => {
+    const v = item.video, lesson = item.lesson;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'edu-starter-card';
+    card.setAttribute('aria-label', (v.title || lesson.title || c.sec.title) + ' — ' + c.sec.title);
+    const thumb = document.createElement('div'); thumb.className = 'edu-thumb';
+    const img = document.createElement('img');
+    const vid = ytId(v.url);
+    img.src = vid ? 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg' : eduThumb(c.sec.id);
+    img.alt = v.title || lesson.title || c.sec.title;
+    img.loading = 'lazy';
+    img.addEventListener('error', () => { if (img.src.indexOf('ytimg') !== -1) img.src = eduThumb(c.sec.id); }, { once: true });
+    const play = document.createElement('span'); play.className = 'edu-play'; play.textContent = '▶';
+    const tag = document.createElement('span'); tag.className = 'edu-thumb-tag'; tag.textContent = c.sec.title;
+    thumb.append(img, play, tag);
+    const body = document.createElement('div'); body.className = 'edu-starter-body';
+    const sec = document.createElement('span'); sec.className = 'edu-starter-sec'; sec.textContent = c.sec.title;
+    const title = document.createElement('span'); title.className = 'edu-starter-title'; title.textContent = v.title || lesson.title || 'Ders';
+    const topic = document.createElement('span'); topic.className = 'edu-starter-topic'; topic.textContent = lesson.title || '';
+    const cta = document.createElement('span'); cta.className = 'edu-starter-cta'; cta.textContent = 'Dersi izle →';
+    body.append(sec, title, topic, cta);
+    card.append(thumb, body);
+    card.addEventListener('click', () => eduOpenStarter(c.t.id, lesson.id, v.id));
+    grid.appendChild(card);
+  });
 }
 window.eduOpenFreeTopic = async function (id) {
   if (!['teknik', 'temel', 'psikoloji', 'onchain', 'free'].includes(id)) return;
