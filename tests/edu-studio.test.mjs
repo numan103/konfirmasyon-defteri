@@ -218,6 +218,33 @@ test('studio tree permits deleting the last section and handles an empty section
   assert.match(treeCode, /!hasSection/);
   assert.doesNotMatch(treeCode, /pendingJournal/);
 });
+test('studio moves lessons between topics and topics between sections without losing content', async () => {
+  let trader = { id: 't', secMeta: [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }], sections: {
+    a: [{ id: 'a1', title: 'A1', videos: [{ id: 'v1', title: 'Ders 1', body: 'not' }] }],
+    b: [{ id: 'b1', title: 'B1', videos: [] }],
+  } };
+  let recalls = 0;
+  const ctx = vm.createContext({
+    structuredClone, chSec: 'a', chTopic: 'a1', chVid: null, renderEduStudioTree() {},
+    chForm: { mode: 'video-edit', sectionId: 'a', topicId: 'a1', vidId: 'v1' },
+    chEditorContext() { recalls++; },
+    chStudioMutate: async change => { const next = structuredClone(trader); change(next); trader = next; return true; },
+  });
+  vm.runInContext(html.slice(html.indexOf('async function chMoveTopicToSection('), html.indexOf('function chRenderStudentInspector(')), ctx);
+  assert.equal(await vm.runInContext("chMoveLesson('a','a1','v1','b','b1')", ctx), true);
+  assert.equal(trader.sections.a[0].videos.length, 0);
+  assert.deepEqual(trader.sections.b[0].videos.map(v => v.id), ['v1']);
+  assert.deepEqual([ctx.chSec, ctx.chTopic, ctx.chVid], ['b', 'b1', 'v1']);
+  assert.deepEqual([ctx.chForm.sectionId, ctx.chForm.topicId], ['b', 'b1'], 'açık düzenleme formu taşınan dersi izler');
+  assert.equal(await vm.runInContext("chMoveLesson('b','b1','v1','b','b1')", ctx), false);
+  assert.equal(await vm.runInContext("chMoveTopicToSection('b','b1','a')", ctx), true);
+  assert.equal(trader.sections.b.length, 0);
+  assert.equal(trader.sections.a.length, 2);
+  assert.equal(trader.sections.a[1].videos[0].body, 'not');
+  assert.deepEqual([ctx.chSec, ctx.chTopic, ctx.chVid], ['a', 'b1', null]);
+  assert.equal(ctx.chForm.sectionId, 'a', 'açık form konu taşımasında bölümü izler');
+  assert.equal(recalls, 2, 'form bağlamı her taşımada yenilenir');
+});
 test('explicit empty section metadata is preserved while legacy metadata still gets defaults', () => {
   const code = html.slice(html.indexOf('function chSecMeta(t)'), html.indexOf('function chDefaultSecMeta()'));
   const ctx = vm.createContext({ chDefaultSecMeta: () => [{ id: 'legacy', title: 'Legacy' }] });

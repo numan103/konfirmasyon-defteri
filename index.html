@@ -3204,29 +3204,20 @@
   .edu-author-head { display:flex; justify-content:space-between; align-items:start; gap:16px; margin:18px 0; }
   .edu-author-head h1 { margin:6px 0; font-size:28px; }
   .edu-author-head p { color:var(--text-3); max-width:760px; line-height:1.7; }
-  .edu-author-grid { display:grid; grid-template-columns:minmax(250px,340px) minmax(0,1fr); gap:18px; margin-top:16px; align-items:start; }
   .edu-author-editor, #edu-author-tree { min-width:0; }
-  #edu-author-tree { max-height:82vh; overflow:auto; }
-  #edu-author-tree select { width:100%; margin:6px 0 12px; background:var(--card); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; }
   .edu-author-actions { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
   .edu-author-levels { display:grid; gap:6px; margin:2px 0 10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); list-style:none; }
   .edu-author-level { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; font-size:12px; }
   .edu-author-level strong { color:var(--text); font-size:12px; }
   .edu-author-level small { color:var(--text-3); }
   .edu-author-hint { margin:0 0 10px; color:var(--text-3); font-size:12px; line-height:1.55; }
-  .edu-author-topic { border-top:1px solid var(--border); margin-top:14px; padding-top:12px; }
-  .edu-author-topic h3 { font-size:15px; margin:0 0 8px; overflow-wrap:anywhere; }
-  .edu-author-item { display:flex; align-items:center; gap:6px; margin:8px 0; }
-  .edu-author-item > button:first-child { flex:1; min-width:0; text-align:left; white-space:normal; overflow-wrap:anywhere; }
   #edu-author-status, #ch-draft-status { font-size:12px; color:var(--text-2); line-height:1.7; }
   #edu-author-drafts { padding:12px; border:1px solid var(--border); border-radius:10px; }
   #edu-author-draft-list > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:8px 0; }
   #page-edustudio .eg-form { margin-top:0; max-width:none; }
   #page-edustudio .eg-form-btns { position:sticky; bottom:8px; z-index:4; padding:10px; background:var(--card); border:1px solid var(--border); border-radius:10px; flex-wrap:wrap; }
   @media(max-width:820px) {
-    .edu-author-grid { grid-template-columns:minmax(0,1fr); }
     .edu-author-head { flex-direction:column; }
-    #edu-author-tree { max-height:45vh; }
   }
   #ch-view .eg-course > .panel { min-width:0; }
   #ch-view .eg-item-t { min-width:0; overflow-wrap:anywhere; }
@@ -5732,7 +5723,7 @@
     .inf-plans { grid-template-columns: 1fr; }
   }
   </style>
-  <link rel="stylesheet" href="/assets/alfa-ui-v2-rollout.css?v=10">
+  <link rel="stylesheet" href="/assets/alfa-ui-v2-rollout.css?v=11">
   <script>
   // Portfolio data is loaded from the shared server record, never seeded here.
   </script>
@@ -5765,7 +5756,7 @@
     });
   })();
   </script>
-<link rel="stylesheet" href="/assets/content-workspace.css?v=2">
+<link rel="stylesheet" href="/assets/content-workspace.css?v=3">
 <link rel="stylesheet" href="/assets/edu-simple.css?v=4">
 </head>
 <body data-page="home">
@@ -7348,12 +7339,24 @@
     </header>
     <div id="edu-author-status" role="status" aria-live="polite"></div>
     <details id="edu-author-drafts"><summary id="edu-author-drafts-title">Taslaklar</summary><div id="edu-author-draft-list"></div></details>
-    <div class="edu-author-grid">
-      <div class="edu-author-sidebar">
-        <div id="edu-course-manager"><input type="search" id="edu-author-search" class="edu-search" placeholder="Bu bölümde konu/not ara…" aria-label="Seçili bölümde konu veya not ara"><aside id="edu-author-tree" class="panel"></aside></div>
+    <div class="edu-studio-shell">
+      <div id="edu-course-manager" class="edu-studio-manager">
+        <div class="edu-studio-toolbar">
+          <input type="search" id="edu-author-search" class="edu-search" placeholder="Konu veya ders ara…" aria-label="Konu veya ders ara">
+          <span class="edu-studio-toolbar-hint">Bölüm ▸ konu ▸ ders sırasıyla düzenle.</span>
+        </div>
+        <aside id="edu-author-tree" class="panel edu-studio-tree"></aside>
       </div>
+      <section class="edu-student-inspector" id="edu-student-panel" aria-label="Öğrenci görünümü">
+        <header class="edu-student-inspector-head">
+          <div><span class="edu-kicker">ÖĞRENCİ GÖZÜYLE</span><h2>Öğrenci görünümü</h2>
+          <p>Seçili konu ve dersin öğrenci ekranında nasıl göründüğünü burada incele; yayındaki kursu değiştirmeden kontrol et.</p></div>
+          <button type="button" class="btn" id="edu-student-full">Tam sayfada aç ↗</button>
+        </header>
+        <div id="edu-student-stage" class="edu-student-stage"></div>
+      </section>
       <section class="edu-author-editor">
-        <div id="edu-author-empty" class="panel">Soldan bir konu seç; “+ Not” ile doğrudan yazmaya başla veya mevcut içeriği düzenle.</div>
+        <div id="edu-author-empty" class="panel">Yukarıdan bir konu seç; “+ Not” ile doğrudan yazmaya başla veya mevcut içeriği düzenle.</div>
         <div id="edu-author-editor-slot"></div>
       </section>
     </div>
@@ -21094,10 +21097,31 @@ async function ap2Hydrate(signal) {
   try {
     var d = await ap2FetchCloud(true, signal);
     if (signal && signal.aborted) throw new Error('Portföy isteğinin süresi doldu.');
-    if (!d || !Array.isArray((d.data || d).positions)) throw new Error('Portföy kaydı bulunamadı.');
+    var cloudData = d && (d.data || d);
+    if (!cloudData || !Array.isArray(cloudData.positions)) {
+      if (!siteIsAdmin()) throw new Error('Portföy kaydı bulunamadı.');
+      // Sunucuda henuz portfoy yok. Yonetici bos bir portfoyle baslayabilmeli;
+      // aksi halde sayfa sonsuza kadar "yukleniyor" durumunda kilitleniyordu.
+      var emptyRecovery = ap2FindRecovery(local);
+      if (emptyRecovery && ap2HasActivity(emptyRecovery.data)) {
+        ap2OfferRecovery(emptyRecovery, 'Sunucuda portföy kaydı yok; bu cihazdaki kopya bulundu');
+        return;
+      }
+      ap2Data = { v: 2, positions: [], sells: [], ideas: [], history: [], cash: 1000, startBalance: 1000, lastUpdate: new Date().toISOString() };
+      ap2Ideas = [];
+      ap2RecoveryCandidate = null;
+      ap2CloudReady = true;
+      ap2LocalPreview = false;
+      ap2ReadOnlyLoaded = true;
+      ap2ReadOnly = false;
+      ap2Dirty = false;
+      try { localStorage.setItem(AP2_KEY, JSON.stringify(ap2Data)); } catch (e) {}
+      ap2Status('Sunucuda portföy kaydı yok · ilk enstrümanı ekleyerek başlat.');
+      renderAlfaPortfoy2();
+      return;
+    }
     // Yükleme sürerken yeni kayıt yapıldıysa ya da yerel kopya sunucudakinden
     // yeniyse, eski sunucu görünümü yerel portföyün üstüne yazılmaz.
-    var cloudData = d.data || d;
     if (ap2SaveSeq !== saveSeqAtStart) local = JSON.parse(JSON.stringify(ap2Data));
     var recovery = ap2FindRecovery(local);
     var localPreserved = !ap2HasActivity(local) || ap2PreserveRecovery(local);
@@ -21138,6 +21162,15 @@ async function ap2Hydrate(signal) {
       ap2OfferRecovery(fallback, 'Sunucu yüklenemedi; bu cihazdaki kopya korunuyor');
     } else {
       ap2Status('Portföy yüklenemedi: ' + e.message);
+      if (siteIsAdmin()) {
+        var failedEmpty = document.getElementById('ap2-empty');
+        if (failedEmpty && failedEmpty.style) {
+          failedEmpty.style.display = '';
+          failedEmpty.classList.remove('ap2-summary-only');
+          failedEmpty.innerHTML = '<div class="data-empty">Portföy yüklenemedi: ' + esc(e.message) +
+            ' <button type="button" class="btn" id="ap2-retry">Tekrar dene</button></div>';
+        }
+      }
     }
   } finally { ap2Hydrating = false; }
 }
@@ -22049,6 +22082,7 @@ function ap2FormBind() {
   if (symInp) symInp.addEventListener('change', function() { ap2FormFetchPrice(symInp.value); });
 }
 function ap2OpenForm(p) {
+  if (!ap2CanEdit()) return;
   document.getElementById('ap2-f-stop-region').value = p ? (p.stopRegion || '') : '';
   ap2FormBind();
   ap2EditId = p ? p.id : null;
@@ -22728,16 +22762,26 @@ function renderAlfaPortfoy2() {
   ap2RenderRecoveryNotice();
   ap2SafetyControls();
   document.querySelector('#page-portfoy .ap2-hd-actions').style.display = '';
+  // Yonetici icin onceki oturumdan kalan "salt okunur" sinifi duzenleme
+  // dugmelerini kalici olarak gizlemesin. Yalnizca gercek salt okunur
+  // gorunumlerde (uye veya kurtarma onizlemesi) gizle.
+  var portfoyPage = document.getElementById('page-portfoy');
+  if (portfoyPage) portfoyPage.classList.toggle('ap2-viewer', !siteIsAdmin() || ap2LocalPreview);
   if (!ap2CloudReady && !ap2LocalPreview) {
     var layout = document.querySelector('#page-portfoy .ap2-layout');
     if (layout) layout.style.display = 'none';
-    ['ap2-empty', 'ap2-add', 'ap2-reset', 'ap2-trades', 'ap2-monthly'].forEach(function(id) {
+    ['ap2-add', 'ap2-reset', 'ap2-trades', 'ap2-monthly'].forEach(function(id) {
       var el = document.getElementById(id); if (el) el.style.display = 'none';
     });
+    var pendingEmpty = document.getElementById('ap2-empty');
+    if (pendingEmpty) {
+      pendingEmpty.style.display = '';
+      pendingEmpty.classList.remove('ap2-summary-only');
+      pendingEmpty.innerHTML = '<div class="data-empty">Portföy sunucudan yükleniyor…</div>';
+    }
     ap2Hydrate();
     return;
   }
-  document.getElementById('page-portfoy').classList.toggle('ap2-viewer', !siteIsAdmin() || ap2LocalPreview);
   var addBtn = document.getElementById('ap2-add'); if (addBtn) addBtn.style.display = siteIsAdmin() && !ap2LocalPreview ? '' : 'none';
   if (!siteIsAdmin() && ap2ReadOnlyLoaded && (!ap2ReadOnly || !ap2CloudData || ap2CloudData.v !== 2)) return;
   var _resetBtn = document.getElementById('ap2-reset'); if (_resetBtn) _resetBtn.style.display = siteIsAdmin() && !ap2LocalPreview ? '' : 'none';
@@ -24278,6 +24322,10 @@ function bindAlfaPortfoy2() {
   view.addEventListener('click', e => {
     if (!siteIsAdmin() && e.target.closest('#ap2-add, #ap2-f-save, #ap2-f-cancel, [data-ap2edit], [data-ap2del], [data-ap2sell], [data-ap2hedge], [data-ap2fill], #ap2-sell-confirm, #ap2-idea-add, [data-idea-del], [data-idea-edit], #ap2-hist-keep, #ap2-hist-usehist, #ap2-hist-cancel, #ap2-hist-cancel2')) return;
     if (e.target.closest('#ap2-add')) { ap2OpenForm(null); return; }
+    if (e.target.closest('#ap2-retry')) {
+      var retryEmpty = document.getElementById('ap2-empty'); if (retryEmpty) retryEmpty.style.display = 'none';
+      ap2Hydrate(); return;
+    }
     if (e.target.closest('#ap2-reset')) { ap2ResetAll(); return; }
     if (e.target.closest('#ap2-f-save')) { ap2SaveForm(); return; }
     if (e.target.closest('#ap2-f-cancel')) { document.getElementById('ap2-form').classList.add('hidden'); ap2EditId = null; return; }
@@ -27537,72 +27585,201 @@ function renderEduStudioTree() {
   tree.replaceChildren();
   const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n; };
   const button = (text, action, parent = tree) => { const b = el('button', text); b.type = 'button'; b.className = 'btn'; b.addEventListener('click', action); parent.appendChild(b); return b; };
+  const badge = (text, parent, tone) => { const b = el('span', text); b.className = 'edu-studio-badge' + (tone ? ' is-' + tone : ''); parent.appendChild(b); return b; };
   const levels = el('ol'); levels.className = 'edu-author-levels'; levels.setAttribute('aria-label', 'İçerik hiyerarşisi');
   [['1 · Eğitim (kanal)', 'Örn. Alfa Eğitim Kütüphanesi'], ['2 · Bölüm', 'Örn. Range'], ['3 · Konu', 'Örn. Swing Dip ve Tepelerde Range']].forEach(([label, example]) => {
     const li = el('li'); li.className = 'edu-author-level';
     li.appendChild(el('strong', label)); li.appendChild(el('small', example)); levels.appendChild(li);
   });
   tree.appendChild(levels);
-  tree.appendChild(el('p', 'Konuyu oluşturduktan sonra içindeki “+ Not” / “+ Video” ile açıklama ve video ekle.')).className = 'edu-author-hint';
+  tree.appendChild(el('p', 'Konuyu oluşturduktan sonra içindeki “+ Not” / “+ Video” ile açıklama ve video ekle. Taşımak için konu ve derslerdeki “Taşı” seçimini kullan.')).className = 'edu-author-hint';
+  const course = el('div'); course.className = 'edu-studio-course'; tree.appendChild(course);
   const channel = el('select'); channel.setAttribute('aria-label', '1 · Eğitim (kanal) seç');
   Object.values(channelsData.traders).filter(chCanEdit).forEach(t => { const o = el('option', t.name); o.value = t.id; o.selected = t.id === channelOpen; channel.appendChild(o); });
   channel.addEventListener('change', () => { if (chMediaPending || chStudioBusy) { channel.value = channelOpen; return; } chCloseForm(); channelOpen = channel.value; chSec = chSecMeta(chCurTrader())[0]?.id; document.getElementById('edu-author-search').value = ''; renderEduStudioTree(); });
-  tree.appendChild(channel);
-  button('+ Yeni eğitim', () => { chCloseForm(); chOpenNew(); });
-  const trader = chCurTrader(); if (!trader) return;
-  button('Eğitim profili', () => chOpenProf(trader.id));
+  course.appendChild(channel);
+  const courseActions = el('div'); courseActions.className = 'edu-author-actions'; course.appendChild(courseActions);
+  button('+ Yeni eğitim', () => { chCloseForm(); chOpenNew(); }, courseActions);
+  const trader = chCurTrader(); if (!trader) { chRenderStudentInspector(); return; }
+  button('Eğitim profili', () => chOpenProf(trader.id), courseActions);
+
   const meta = chSecMeta(trader);
-  const sections = el('select'); sections.setAttribute('aria-label', '2 · Bölüm seç');
-  meta.forEach(s => { const o = el('option', (s.access === 'paid' ? '🔒 ' : '') + s.title); o.value = s.id; o.selected = s.id === chSec; sections.appendChild(o); });
-  if (!sections.options.length) {
-    const emptyOption = el('option', 'Henüz bölüm yok · “+ Yeni bölüm” ile ekle');
-    emptyOption.value = ''; emptyOption.disabled = true; emptyOption.selected = true; sections.appendChild(emptyOption);
-  }
-  sections.addEventListener('change', () => { if (chMediaPending || chStudioBusy) { sections.value = chSec || ''; return; } chCloseForm(); chSec = sections.value; chTopic = null; chVid = null; document.getElementById('edu-author-search').value = ''; renderEduStudioTree(); });
-  tree.appendChild(sections);
-  const actions = el('div'); actions.className = 'edu-author-actions'; tree.appendChild(actions);
-  button('+ Yeni bölüm', () => chOpenForm('sec-add', null, { access: 'paid', plans: ['video'] }), actions);
-  const hasSection = meta.some(s => s.id === chSec);
-  button('Bölümü düzenle', () => chOpenForm('sec-edit', null, meta.find(s => s.id === chSec)), actions).disabled = !hasSection;
-  const deleteSection = button('Bölümü sil', async () => {
-    if (!confirm('Bu bölüm ve içindeki tüm konu/içerikler silinsin mi?')) return;
-    const sid = chSec;
-    if (await chStudioMutate(t => { t.secMeta = chSecMeta(t).filter(s => s.id !== sid); delete t.sections[sid]; }, 'Bölüm silindi.')) { chCloseForm(); chSec = chSecMeta(chCurTrader())[0]?.id; renderEduStudioTree(); }
-  }, actions);
-  deleteSection.disabled = !hasSection;
-  button('+ Yeni konu', () => chOpenForm('topic-add', null, null)).disabled = !hasSection;
   const query = (document.getElementById('edu-author-search')?.value || '').toLocaleLowerCase('tr').trim();
   const matches = value => String(value || '').toLocaleLowerCase('tr').includes(query);
-  const topics = (trader.sections?.[chSec] || []).filter(topic => !query || matches(topic.title) || topic.videos?.some(v => matches(v.title) || matches(v.body) || matches(v.tricks)));
-  if (!topics.length) tree.appendChild(el('p', hasSection ? 'Henüz konu yok. "+ Yeni konu" ile başla.' : 'Henüz bölüm yok. Önce "+ Yeni bölüm" ile bir bölüm oluştur.'));
-  topics.forEach(topic => {
-    const group = el('div'); group.className = 'edu-author-topic'; tree.appendChild(group);
-    group.appendChild(el('h3', topic.title));
-    const tools = el('div'); tools.className = 'edu-author-actions'; group.appendChild(tools);
-    button('+ Not', () => { chTopic = topic.id; chOpenForm('video-add', { topicId: topic.id }, null); document.getElementById('ch-in-body').focus(); }, tools);
-    button('+ Video', () => { chTopic = topic.id; chOpenForm('video-add', { topicId: topic.id }, null); document.getElementById('ch-in-url').focus(); }, tools);
-    button('Adını düzenle', () => chOpenForm('topic-edit', { topicId: topic.id }, topic), tools);
-    button('Konuyu sil', async () => {
-      if (!confirm('“' + topic.title + '” ve içindeki içerikler silinsin mi?')) return;
-      const sid = chSec;
-      if (await chStudioMutate(t => { t.sections[sid] = t.sections[sid].filter(x => x.id !== topic.id); }, 'Konu silindi.')) { if (chForm.topicId === topic.id) chCloseForm(); }
-    }, tools);
-    (topic.videos || []).forEach((item, index) => {
-      const row = el('div'); row.className = 'edu-author-item'; group.appendChild(row);
-      button((item.url ? '▶ ' : '✎ ') + item.title + (item.access === 'paid' ? ' · ücretli' : ' · ücretsiz'), () => { chTopic = topic.id; chVid = item.id; chOpenForm('video-edit', { topicId: topic.id, vidId: item.id }, item); }, row);
-      const move = delta => chStudioMutate(t => {
-        const list = t.sections[chSec].find(x => x.id === topic.id).videos, to = index + delta;
-        if (to >= 0 && to < list.length) [list[index], list[to]] = [list[to], list[index]];
+  const hasSection = meta.length > 0;
+  if (!hasSection) tree.appendChild(el('p', 'Henüz bölüm yok. Önce "+ Yeni bölüm" ile bir bölüm oluştur.'));
+  const sectionsWrap = el('div'); sectionsWrap.className = 'edu-studio-sections'; tree.appendChild(sectionsWrap);
+
+  meta.forEach(section => {
+    const sectionMatches = matches(section.title);
+    const topics = (trader.sections?.[section.id] || []).filter(topic => !query || sectionMatches || matches(topic.title) || topic.videos?.some(v => matches(v.title) || matches(v.body) || matches(v.tricks)));
+    if (query && !sectionMatches && !topics.length) return;
+    const box = el('section'); box.className = 'edu-studio-section' + (section.id === chSec ? ' is-current' : ''); sectionsWrap.appendChild(box);
+    const head = el('div'); head.className = 'edu-studio-section-head'; box.appendChild(head);
+    const title = el('button', section.title || 'Bölüm'); title.type = 'button'; title.className = 'edu-studio-section-title';
+    title.addEventListener('click', () => { if (chMediaPending || chStudioBusy) return; chCloseForm(); chSec = section.id; chTopic = null; chVid = null; renderEduStudioTree(); });
+    head.appendChild(title);
+    badge(section.access === 'paid' ? 'Ücretli' : 'Ücretsiz', head, section.access === 'paid' ? 'paid' : '');
+    badge(topics.length + ' konu', head);
+    const sectionTools = el('div'); sectionTools.className = 'edu-author-actions'; head.appendChild(sectionTools);
+    button('+ Yeni konu', () => { chSec = section.id; chTopic = null; chVid = null; chOpenForm('topic-add', null, null); }, sectionTools);
+    button('Düzenle', () => { chSec = section.id; chOpenForm('sec-edit', null, section); }, sectionTools);
+    const deleteSection = button('Sil', async () => {
+      if (!confirm('Bu bölüm ve içindeki tüm konu/içerikler silinsin mi?')) return;
+      if (await chStudioMutate(t => { t.secMeta = chSecMeta(t).filter(s => s.id !== section.id); delete t.sections[section.id]; }, 'Bölüm silindi.')) { chCloseForm(); chSec = chSecMeta(chCurTrader())[0]?.id; renderEduStudioTree(); }
+    }, sectionTools);
+    deleteSection.title = 'Bölümü sil';
+
+    const body = el('div'); body.className = 'edu-studio-topics'; box.appendChild(body);
+    if (!topics.length) body.appendChild(el('p', query ? 'Bu bölümde eşleşen konu yok.' : 'Bu bölümde henüz konu yok. “+ Yeni konu” ile başla.')).className = 'edu-studio-empty';
+    topics.forEach(topic => {
+      const node = el('article'); node.className = 'edu-studio-topic' + (topic.id === chTopic && section.id === chSec ? ' is-current' : ''); body.appendChild(node);
+      const topicHead = el('div'); topicHead.className = 'edu-studio-topic-head'; node.appendChild(topicHead);
+      const topicTitle = el('button', topic.title || 'Konu'); topicTitle.type = 'button'; topicTitle.className = 'edu-studio-topic-title';
+      topicTitle.addEventListener('click', () => { if (chMediaPending || chStudioBusy) return; chCloseForm(); chSec = section.id; chTopic = topic.id; chVid = null; renderEduStudioTree(); });
+      topicHead.appendChild(topicTitle);
+      badge((topic.videos || []).length + ' ders', topicHead);
+      const topicTools = el('div'); topicTools.className = 'edu-author-actions'; topicHead.appendChild(topicTools);
+      button('+ Not', () => { chSec = section.id; chTopic = topic.id; chOpenForm('video-add', { topicId: topic.id }, null); document.getElementById('ch-in-body').focus(); }, topicTools);
+      button('+ Video', () => { chSec = section.id; chTopic = topic.id; chOpenForm('video-add', { topicId: topic.id }, null); document.getElementById('ch-in-url').focus(); }, topicTools);
+      button('Adını düzenle', () => { chSec = section.id; chOpenForm('topic-edit', { topicId: topic.id }, topic); }, topicTools);
+      button('Konuyu sil', async () => {
+        if (!confirm('“' + topic.title + '” ve içindeki içerikler silinsin mi?')) return;
+        if (await chStudioMutate(t => { t.sections[section.id] = t.sections[section.id].filter(x => x.id !== topic.id); }, 'Konu silindi.')) { if (chForm.topicId === topic.id) chCloseForm(); }
+      }, topicTools);
+      const sectionMove = el('select'); sectionMove.className = 'edu-studio-move'; sectionMove.setAttribute('aria-label', '“' + (topic.title || 'Konu') + '” konusunu başka bölüme taşı');
+      const sectionMoveFirst = el('option', 'Bölüme taşı…'); sectionMoveFirst.value = ''; sectionMove.appendChild(sectionMoveFirst);
+      let sectionTargets = 0;
+      meta.filter(s => s.id !== section.id).forEach(s => { const o = el('option', s.title); o.value = s.id; sectionMove.appendChild(o); sectionTargets++; });
+      sectionMove.disabled = !sectionTargets;
+      sectionMove.addEventListener('change', () => { if (!sectionMove.value) return; chMoveTopicToSection(section.id, topic.id, sectionMove.value); });
+      topicHead.appendChild(sectionMove);
+
+      const lessons = el('div'); lessons.className = 'edu-studio-lessons'; node.appendChild(lessons);
+      (topic.videos || []).forEach((item, index) => {
+        const row = el('div'); row.className = 'edu-studio-lesson' + (item.id === chVid && topic.id === chTopic ? ' is-current' : ''); lessons.appendChild(row);
+        const open = el('button', (item.url ? '▶ ' : '✎ ') + (item.title || 'İçerik')); open.type = 'button'; open.className = 'edu-studio-lesson-title';
+        open.addEventListener('click', () => { chSec = section.id; chTopic = topic.id; chVid = item.id; chOpenForm('video-edit', { topicId: topic.id, vidId: item.id }, item); chRenderStudentInspector(); });
+        row.appendChild(open);
+        badge(item.url ? 'Video' : 'Not', row);
+        if (item.access === 'paid') badge('Paket', row, 'paid');
+        const move = delta => chStudioMutate(t => {
+          const list = t.sections[section.id].find(x => x.id === topic.id).videos, to = index + delta;
+          if (to >= 0 && to < list.length) [list[index], list[to]] = [list[to], list[index]];
+        });
+        const up = button('↑', () => move(-1), row); up.title = 'İçeriği yukarı taşı'; up.disabled = index === 0;
+        const down = button('↓', () => move(1), row); down.title = 'İçeriği aşağı taşı'; down.disabled = index === topic.videos.length - 1;
+        const lessonMove = el('select'); lessonMove.className = 'edu-studio-move'; lessonMove.setAttribute('aria-label', '“' + (item.title || 'İçerik') + '” dersini başka konuya taşı');
+        const lessonMoveFirst = el('option', 'Taşı…'); lessonMoveFirst.value = ''; lessonMove.appendChild(lessonMoveFirst);
+        let lessonTargets = 0;
+        meta.forEach(s => {
+          const group = el('optgroup'); group.label = s.title;
+          (trader.sections?.[s.id] || []).forEach(tp => {
+            if (s.id === section.id && tp.id === topic.id) return;
+            const o = el('option', tp.title); o.value = s.id + '::' + tp.id; group.appendChild(o); lessonTargets++;
+          });
+          if (group.children.length) lessonMove.appendChild(group);
+        });
+        lessonMove.disabled = !lessonTargets;
+        lessonMove.addEventListener('change', () => { if (!lessonMove.value) return; const [toSec, toTopic] = lessonMove.value.split('::'); chMoveLesson(section.id, topic.id, item.id, toSec, toTopic); });
+        row.appendChild(lessonMove);
+        button('Sil', async () => {
+          if (!confirm('“' + (item.title || 'İçerik') + '” içeriği silinsin mi?')) return;
+          if (await chStudioMutate(t => { const target = t.sections[section.id].find(x => x.id === topic.id); target.videos = target.videos.filter(v => v.id !== item.id); }, 'İçerik silindi.')) { if (chForm.vidId === item.id) chCloseForm(); }
+        }, row);
       });
-      const up = button('↑', () => move(-1), row); up.title = 'İçeriği yukarı taşı'; up.disabled = index === 0;
-      const down = button('↓', () => move(1), row); down.title = 'İçeriği aşağı taşı'; down.disabled = index === topic.videos.length - 1;
-      button('Sil', async () => {
-        if (!confirm('“' + item.title + '” içeriği silinsin mi?')) return;
-        const sid = chSec;
-        if (await chStudioMutate(t => { const target = t.sections[sid].find(x => x.id === topic.id); target.videos = target.videos.filter(v => v.id !== item.id); }, 'İçerik silindi.')) { if (chForm.vidId === item.id) chCloseForm(); }
-      }, row);
     });
   });
+
+  const addSection = el('div'); addSection.className = 'edu-studio-add-section'; tree.appendChild(addSection);
+  button('+ Yeni bölüm', () => chOpenForm('sec-add', null, { access: 'paid', plans: ['video'] }), addSection);
+  chRenderStudentInspector();
+}
+async function chMoveTopicToSection(fromSection, topicId, toSection) {
+  if (!fromSection || !toSection || fromSection === toSection) return false;
+  const moved = await chStudioMutate(t => {
+    const list = t.sections?.[fromSection] || [], index = list.findIndex(x => x.id === topicId);
+    if (index < 0) throw new Error('Konu bulunamadı.');
+    const topic = list.splice(index, 1)[0];
+    if (!t.sections[toSection]) t.sections[toSection] = [];
+    t.sections[toSection].push(topic);
+  }, 'Konu başka bölüme taşındı.');
+  if (moved) { chSec = toSection; chTopic = topicId; chVid = null; if (chForm.mode && chForm.topicId === topicId) { chForm.sectionId = toSection; chEditorContext(); } renderEduStudioTree(); }
+  return moved;
+}
+async function chMoveLesson(fromSection, fromTopic, vidId, toSection, toTopic) {
+  if (fromSection === toSection && fromTopic === toTopic) return false;
+  const moved = await chStudioMutate(t => {
+    const from = (t.sections?.[fromSection] || []).find(x => x.id === fromTopic);
+    const to = (t.sections?.[toSection] || []).find(x => x.id === toTopic);
+    if (!from || !to) throw new Error('Hedef konu bulunamadı.');
+    const index = (from.videos || []).findIndex(v => v.id === vidId);
+    if (index < 0) throw new Error('Ders bulunamadı.');
+    const item = from.videos.splice(index, 1)[0];
+    if (!to.videos) to.videos = [];
+    to.videos.push(item);
+  }, 'Ders başka konuya taşındı.');
+  if (moved) { chSec = toSection; chTopic = toTopic; chVid = vidId; if (chForm.mode && chForm.vidId === vidId) { chForm.sectionId = toSection; chForm.topicId = toTopic; chEditorContext(); } renderEduStudioTree(); }
+  return moved;
+}
+function chRenderStudentInspector() {
+  const stage = document.getElementById('edu-student-stage'); if (!stage) return;
+  stage.replaceChildren();
+  const el = (tag, text) => { const n = document.createElement(tag); if (text) n.textContent = text; return n; };
+  const trader = chCurTrader();
+  if (!trader) { stage.appendChild(el('p', 'Önce bir eğitim seç.')); return; }
+  const meta = chSecMeta(trader);
+  const section = meta.find(s => s.id === chSec) || meta[0];
+  if (!section) { stage.appendChild(el('p', 'Henüz bölüm yok. Bir bölüm eklediğinde öğrenci görünümü burada oluşur.')); return; }
+  const course = el('div'); course.className = 'edu-student-course';
+  course.appendChild(el('strong', trader.name || 'Alfa Edu'));
+  const secLabel = el('span', (section.title || 'Bölüm') + (section.access === 'paid' ? ' · ücretli' : ' · ücretsiz')); secLabel.className = 'edu-student-sec';
+  course.appendChild(secLabel); stage.appendChild(course);
+  const topics = trader.sections?.[section.id] || [];
+  if (!topics.length) { stage.appendChild(el('p', 'Bu bölümde henüz konu yok.')); return; }
+  const list = el('div'); list.className = 'edu-student-list'; stage.appendChild(list);
+  topics.forEach(topic => {
+    const group = el('div'); group.className = 'edu-student-topic' + (topic.id === chTopic ? ' is-current' : ''); list.appendChild(group);
+    const head = el('button', topic.title || 'Konu'); head.type = 'button'; head.className = 'edu-student-topic-title';
+    head.addEventListener('click', () => { chTopic = topic.id; chVid = null; chRenderStudentInspector(); renderEduStudioTree(); });
+    group.appendChild(head);
+    const lessons = topic.videos || [];
+    if (!lessons.length) group.appendChild(el('p', 'Bu konuda henüz ders yok.'));
+    lessons.forEach(item => {
+      const row = el('button'); row.type = 'button'; row.className = 'edu-student-lesson' + (item.id === chVid ? ' is-current' : '');
+      row.appendChild(el('span', item.title || (item.url ? 'Video' : 'İçerik')));
+      const tags = el('span'); tags.className = 'edu-student-tags';
+      const typeTag = el('span', item.url ? 'Video' : 'Not'); typeTag.className = 'edu-student-tag'; tags.appendChild(typeTag);
+      const accessTag = el('span', item.access === 'paid' ? 'Paket' : 'Açık'); accessTag.className = 'edu-student-tag' + (item.access === 'paid' ? ' is-paid' : ''); tags.appendChild(accessTag);
+      row.appendChild(tags);
+      row.addEventListener('click', () => { chSec = section.id; chTopic = topic.id; chVid = item.id; chOpenForm('video-edit', { topicId: topic.id, vidId: item.id }, item); chRenderStudentInspector(); });
+      group.appendChild(row);
+    });
+  });
+  const selectedTopic = topics.find(t => t.id === chTopic);
+  const selected = selectedTopic && (selectedTopic.videos || []).find(v => v.id === chVid);
+  if (selected) {
+    const preview = el('div'); preview.className = 'edu-student-preview'; stage.appendChild(preview);
+    preview.appendChild(el('div', 'Seçili ders · öğrenciye görünen içerik')).className = 'edu-student-preview-label';
+    preview.appendChild(el('strong', selected.title || 'İçerik'));
+    if (selected.url) { const link = el('span', 'Video bağlantısı ekli'); link.className = 'edu-student-preview-meta'; preview.appendChild(link); }
+    const text = String(selected.body || '').replace(/\s+/g, ' ').trim();
+    if (text) preview.appendChild(el('p', text.length > 420 ? text.slice(0, 420) + '…' : text));
+    const extras = [];
+    if (selected.photos && selected.photos.length) extras.push(selected.photos.length + ' görsel');
+    if (selected.pdf) extras.push('PDF');
+    if (selected.tricks) extras.push('ipucu');
+    if (extras.length) preview.appendChild(el('small', extras.join(' · ')));
+  }
+}
+function chEditorContext() {
+  const el = document.getElementById('ch-editor-context'); if (!el) return;
+  const trader = chCurTrader(), sec = chSecMeta(trader).find(s => s.id === chSec);
+  const topic = trader?.sections?.[chSec]?.find(t => t.id === chForm.topicId);
+  const parts = [trader?.name && '1 · Eğitim: ' + trader.name];
+  if (chForm.mode !== 'sec-add' && sec) parts.push('2 · Bölüm: ' + sec.title);
+  if (topic) parts.push('3 · Konu: ' + topic.title);
+  el.textContent = parts.filter(Boolean).join(' / ');
 }
 function chOpenForm(mode, ids, prefill) {
   if (!chCanEditCur() || chStudioBusy) return;
@@ -27645,11 +27822,7 @@ function chOpenForm(mode, ids, prefill) {
   g('ch-in-err').textContent = '';
   const titles = { 'topic-add': 'Yeni konu', 'topic-edit': 'Konu adını düzenle', 'video-add': 'Yeni içerik / not', 'video-edit': 'İçeriği düzenle', 'sec-add': 'Yeni bölüm', 'sec-edit': 'Bölümü düzenle' };
   g('ch-form-title').textContent = titles[mode] || 'Düzenle';
-  const trader = chCurTrader(), topic = trader?.sections?.[chSec]?.find(t => t.id === chForm.topicId);
-  const contextParts = [trader?.name && '1 · Eğitim: ' + trader.name];
-  if (mode !== 'sec-add' && sec) contextParts.push('2 · Bölüm: ' + sec.title);
-  if (topic) contextParts.push('3 · Konu: ' + topic.title);
-  g('ch-editor-context').textContent = contextParts.filter(Boolean).join(' / ');
+  chEditorContext();
   g('ch-in-save').textContent = 'Kaydet';
   g('edu-author-student').textContent = 'Yayındaki öğrenci görünümü ↗';
   g('ch-in-title').setAttribute('placeholder', isVideo ? 'Başlık (ör. Swing Dip ve Tepelerde Range - 1)' : isSec ? 'Bölüm başlığı (ör. Range)' : 'Konu başlığı (ör. Swing Dip ve Tepelerde Range)');
@@ -27659,6 +27832,7 @@ function chOpenForm(mode, ids, prefill) {
   chDraftStatus('');
   if (currentPage === 'edustudio') g('edu-author-empty').classList.add('hidden');
   g('ch-in-title').focus();
+  if (currentPage === 'edustudio') chRenderStudentInspector();
 }
 function chCloseForm() {
   chDraftCapture();
@@ -27860,6 +28034,7 @@ function bindChannelsPage() {
   setInterval(() => { if (currentPage === 'home' && !document.hidden && !document.querySelector('dialog[open]')) { loadHomeMagazine(); } }, 60000);
   g('edu-author-preview').addEventListener('click', chPreviewContent);
   g('edu-author-student').addEventListener('click', chStudentView);
+  g('edu-student-full')?.addEventListener('click', chStudentView);
   g('edu-author-search').addEventListener('input', renderEduStudioTree);
   g('edu-author-reload').addEventListener('click', async () => {
     if (!chIsAdmin() || chStudioBusy) return;

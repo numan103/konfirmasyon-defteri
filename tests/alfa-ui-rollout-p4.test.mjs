@@ -19,7 +19,7 @@ test('phase 4: every admin surface is scoped', () => {
 });
 
 test('phase 4: admin shells and status surfaces are restyled', () => {
-  const surfaces = ['.edu-author-head', '.edu-author-grid', '.ds-overall', '.ds-body-panel', '#ca-wrap', '.ana-head', '.ana-note', '.acc-steps'];
+  const surfaces = ['.edu-author-head', '.edu-studio-shell', '.ds-overall', '.ds-body-panel', '#ca-wrap', '.ana-head', '.ana-note', '.acc-steps'];
   for (const surface of surfaces) {
     assert.ok(css.includes(surface), `phase 4 surface ${surface} is not covered`);
   }

@@ -97,6 +97,28 @@ test('network failure preserves unsaved data, blocks edits and cannot trigger au
   await ctx.ap2Hydrate();assert.deepEqual(ctx.ap2Data,data);
   await assert.rejects(ctx.ap2SyncCloud(),/hazır değil/);
 });
+test('an admin without a saved cloud portfolio starts empty and editable instead of a blank page', async () => {
+  let renders = 0;
+  const ctx = vm.createContext({
+    ap2Data: { v:2, positions:[], sells:[], ideas:[], history:[], cash:1000, startBalance:1000 },
+    ap2Ideas: [], ap2SaveSeq: 1, ap2Dirty: false, ap2SyncBlocked: false, ap2CloudReady: false,
+    ap2LocalPreview: false, ap2ReadOnly: false, ap2ReadOnlyLoaded: false, ap2PendingWrites: 0,
+    ap2Hydrating: false, ap2Restoring: false, ap2Revision: '2026-11-16T01:00:00Z',
+    siteIsAdmin: () => true, ap2HasActivity: () => false, ap2LegacySeed: () => false,
+    ap2PreserveRecovery: () => true, ap2FindRecovery: () => null, ap2OfferRecovery: () => {},
+    ap2Status(){}, renderAlfaPortfoy2: () => { renders++; }, ap2LoadPrices(){},
+    localStorage: { setItem(){}, getItem(){ return null; } }, AP2_KEY: 'fund', AP2_HIST_KEY: 'fund-history',
+    ap2FetchCloud: async () => null
+  });
+  vm.runInContext(html.slice(html.indexOf('async function ap2Hydrate('), html.indexOf('let ap2Filter')), ctx);
+  await ctx.ap2Hydrate();
+  assert.equal(ctx.ap2CloudReady, true);
+  assert.equal(ctx.ap2LocalPreview, false);
+  assert.equal(ctx.ap2Dirty, false);
+  assert.deepEqual([...ctx.ap2Data.positions], []);
+  assert.equal(ctx.ap2Data.startBalance, 1000);
+  assert.equal(renders, 1);
+});
 test('cancelled or failed reset does not erase local positions or claim success', async () => {
   const data=document();let calls=0,success=0,blocked=0;
   const ctx=vm.createContext({ap2Data:data,ap2CanEdit:()=>true,prompt:()=> 'wrong',
