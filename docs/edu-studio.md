@@ -10,11 +10,13 @@
 ## Kullanım
 
 1. Gerçek yönetici hesabıyla menüden **İçerik Stüdyosu** veya doğrudan **`?page=edustudio`**. Analitik/admin panelinde de kısayol bulunur.
-2. Stüdyo tek çalışma alanıyla açılır: solda konu ağacı ve taslaklar, sağda kurs yöneticisi ve editör.
-3. Kanal ve bölüm seç; **+ Bölüm**, **+ Konu**, **+ Not / + Video** ile dersleri yönet. YouTube bağlantısı isteğe bağlıdır; açıklama, trickler, görseller ve ek videolar aynı derste saklanır.
-4. Açıklama/trick alanına **Ctrl+V** ile görsel yapıştır, forma dosya sürükle veya fotoğraf satırında dosya seç. Görsel altyazısı ve metin içindeki konumu düzenlenebilir.
-5. **Kaydet** veya **Ctrl/Cmd+S**. Editör başarıdan sonra da açık kalır; tekrar kaydetmek aynı içeriği günceller, ikinci kopya oluşturmaz. Sunucu onaylamazsa yazı, görseller ve cihaz taslağı korunur.
-6. **İçeriği önizle** kaydedilmemiş içerikle yalnız yazara görünen modal açar; **Yayındaki öğrenci görünümü** kaydedilmiş dersi açar.
+2. Stüdyo tek çalışma alanıyla açılır: ortada kanal → bölüm → konu ağacı, altında **Öğrenci görünümü** denetçisi ve düzenleme paneli. Sol sabit kenar çubuğu yoktur; ekleme/silme ve taşıma düğmeleri ilgili bölüm ve konunun içinde durur.
+3. Kanalı seç; bölüm başlığındaki **+ Yeni konu** ve konu başlığındaki **+ Not / + Video** ile dersleri yönet. YouTube bağlantısı isteğe bağlıdır; açıklama, trickler, görseller ve ek videolar aynı derste saklanır.
+4. Konuyu başka bölüme, dersi başka konuya/bölüme taşımak için ilgili satırdaki **Bölüme taşı… / Taşı…** seçimini kullan. Sıralama için ders satırındaki ↑/↓ düğmeleri kalır.
+5. **Öğrenci görünümü** paneli seçili bölümü ve dersi öğrencinin göreceği biçimde stüdyonun içinde gösterir; derse tıklayınca yayındaki içerik değişmeden düzenleme formu açılır. **Tam sayfada aç** gerçek öğrenci sayfasına geçer.
+6. Açıklama/trick alanına **Ctrl+V** ile görsel yapıştır, forma dosya sürükle veya fotoğraf satırında dosya seç. Görsel altyazısı ve metin içindeki konumu düzenlenebilir.
+7. **Kaydet** veya **Ctrl/Cmd+S**. Editör başarıdan sonra da açık kalır; tekrar kaydetmek aynı içeriği günceller, ikinci kopya oluşturmaz. Sunucu onaylamazsa yazı, görseller ve cihaz taslağı korunur.
+8. **İçeriği önizle** kaydedilmemiş içerikle yalnız yazara görünen modal açar; **Yayındaki öğrenci görünümü** kaydedilmiş dersi açar.
 
 Stüdyoda öğrenci değerlendirmesi, video oynatıcı veya paket satış kartı bulunmaz. Öğrenci değerlendirmeleri gerçek adminin öğrenci görünümünde de yüklenmez; üyelerdeki değerlendirme akışı korunur.
 

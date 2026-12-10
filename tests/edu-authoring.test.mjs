@@ -241,8 +241,13 @@ test('content studio is a single course workspace without a Telegram approval st
 test('course studio keeps drafts, tree and preview without daily-note surfaces', () => {
   assert.match(html, /id="edu-author-drafts"/);
   assert.match(html, /id="edu-author-tree"/);
+  assert.match(html, /id="edu-student-stage"/);
   assert.match(html, /function renderEduStudioTree\(\)/);
+  assert.match(html, /function chRenderStudentInspector\(\)/);
+  assert.match(html, /async function chMoveLesson\(/);
+  assert.match(html, /async function chMoveTopicToSection\(/);
   assert.match(html, /async function chSaveForm\(\)/);
+  assert.doesNotMatch(html, /class="edu-author-sidebar"/);
   assert.doesNotMatch(html, /async function chOpenDailyReader\(id\)|function chDailyFeature\(item\)|function chRenderDaily\(/);
   assert.doesNotMatch(html, /view=daily-notes&note=' \+ id/);
 });

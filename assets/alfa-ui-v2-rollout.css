@@ -646,7 +646,7 @@ body[data-page="ayna"] .ay-kpi .k-val {
   body[data-page="chat-admin"],
   body[data-page="analitik"],
   body[data-page="erisim"]
-) .edu-author-grid,
+) .edu-studio-shell,
 :is(
   body[data-page="edustudio"],
   body[data-page="designer"],
@@ -725,7 +725,7 @@ body[data-page="erisim"] .acc-status-code {
   text-shadow: none;
 }
 @media (max-width: 680px) {
-  body[data-page="edustudio"] .edu-author-grid,
+  body[data-page="edustudio"] .edu-studio-shell,
   body[data-page="designer"] .ds-wrap,
   body[data-page="chat-admin"] #ca-wrap,
   body[data-page="analitik"] .ana-shortcuts,

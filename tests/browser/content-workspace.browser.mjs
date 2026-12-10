@@ -15,13 +15,17 @@ await page.route('**/api/**', async route => {
     submissions.push(body);
     return route.fulfill({ json: { ok: true, status: 'pending_review', reference: 'FIXTURE-ONLY' } });
   }
-  if (url.searchParams.get('kind') === 'channel') return route.fulfill({ json: { ok: true, data: {
-    order: ['fixture'], traders: { fixture: { id: 'fixture', name: 'Fixture Academy', canEdit: true,
-      secMeta: [{ id: 'teknik', title: 'Teknik Analiz', access: 'free' }],
-      sections: { teknik: [{ id: 'fixture-topic', title: 'Trend ve risk planı',
-        videos: [{ id: 'fixture-lesson', type: 'note', title: 'İşlem öncesi hazırlık', body: 'Sentetik eğitim notu', access: 'free', locked: false }] }] } },
-    },
-  } } });
+  if (url.searchParams.get('kind') === 'channel') {
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true, trader: body.trader } });
+    return route.fulfill({ json: { ok: true, data: {
+      order: ['fixture'], traders: { fixture: { id: 'fixture', name: 'Fixture Academy', canEdit: true,
+        secMeta: [{ id: 'teknik', title: 'Teknik Analiz', access: 'free' }, { id: 'psiko', title: 'Psikoloji', access: 'free' }],
+        sections: { teknik: [{ id: 'fixture-topic', title: 'Trend ve risk planı',
+          videos: [{ id: 'fixture-lesson', type: 'note', title: 'İşlem öncesi hazırlık', body: 'Sentetik eğitim notu', access: 'free', locked: false }] }],
+          psiko: [{ id: 'psiko-topic', title: 'Disiplin', videos: [] }] } },
+      },
+    } } });
+  }
   return route.fulfill({ json: { ok: true, admin: false, tier: 'free', data: null,
     applications: [], entries: [], records: [], rows: [],
     summary: { count: 0, netR: 0, wins: 0, losses: 0, flat: 0, series: [] } } });
@@ -42,10 +46,43 @@ try {
     assert.equal(await page.locator('[data-author-mode]').count(), 0, 'günlük/kurs mod sekmeleri kaldırılmalı');
     assert.equal(await page.locator('#edu-telegram-inbox').count(), 0, 'Telegram kutusu kaldırılmalı');
     assert.equal(await page.locator('#edu-course-manager').isVisible(), true, 'kurs yöneticisi her zaman görünür');
+    assert.equal(await page.locator('.edu-author-sidebar').count(), 0, 'sol sabit kenar çubuğu kaldırılmalı');
+    assert.equal(await page.locator('.edu-student-inspector').isVisible(), true, `öğrenci görünümü paneli ${width}px'te görünür`);
+    assert.equal(await page.locator('#edu-student-full').isVisible(), true);
     await page.locator('#edu-author-tree').waitFor();
+    const geometry = await page.evaluate(() => {
+      const shell = document.querySelector('.edu-studio-shell').getBoundingClientRect();
+      const host = document.getElementById('page-edustudio').getBoundingClientRect();
+      return { center: shell.left + shell.width / 2, hostCenter: host.left + host.width / 2, width: shell.width };
+    });
+    assert.ok(Math.abs(geometry.center - geometry.hostCenter) <= 2, `stüdyo ${width}px'te ortalanır`);
+    assert.ok(geometry.width <= 921, `stüdyo okunabilir genişlikte kalır (${width}px)`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: `.qa-reports/content-workspace/studio-${width}.png` });
   }
+  await page.locator('.edu-studio-section').first().waitFor();
+  assert.equal(await page.locator('.edu-studio-section').count(), 2, 'her bölüm ağaçta görünür');
+  assert.equal(await page.locator('.edu-studio-add-section button').innerText(), '+ Yeni bölüm', 'bölüm ekleme ağacın içinde');
+  assert.match(await page.locator('.edu-studio-section-head .edu-author-actions').first().innerText(), /\+ Yeni konu/, 'konu ekleme bölüm başlığında');
+  assert.doesNotMatch(await page.locator('.edu-studio-section-head').first().innerText(), /[↑↓]/, 'bölüm sıralama düğmeleri kaldırılmalı');
+  assert.match(await page.locator('#edu-student-stage').innerText(), /İşlem öncesi hazırlık/, 'öğrenci görünümü panel içinde');
+  await page.locator('.edu-studio-lesson-title').first().click();
+  await page.locator('#ch-form').waitFor({ state: 'visible' });
+  assert.match(await page.locator('.edu-student-preview').innerText(), /Sentetik eğitim notu/, 'seçili ders öğrenci gözüyle önizlenir');
+  await page.locator('.edu-studio-lesson .edu-studio-move').first().selectOption('psiko::psiko-topic');
+  await page.waitForFunction(() => document.querySelectorAll('.edu-studio-section')[1]?.textContent.includes('İşlem öncesi hazırlık'));
+  assert.deepEqual(await page.evaluate(() => ({
+    from: channelsData.traders.fixture.sections.teknik[0].videos.length,
+    to: channelsData.traders.fixture.sections.psiko[0].videos.map(v => v.id),
+  })), { from: 0, to: ['fixture-lesson'] }, 'ders başka konuya taşınır');
+  assert.match(await page.locator('#edu-student-stage').innerText(), /Psikoloji/, 'öğrenci görünümü taşınan konuyu izler');
+  await page.locator('.edu-studio-section .edu-studio-topic-head .edu-studio-move').first().selectOption('psiko');
+  await page.waitForFunction(() => document.querySelector('.edu-studio-section .edu-studio-topics')?.textContent.includes('Bu bölümde henüz konu yok'));
+  assert.deepEqual(await page.evaluate(() => ({
+    from: channelsData.traders.fixture.sections.teknik.length,
+    to: channelsData.traders.fixture.sections.psiko.map(t => t.id),
+  })), { from: 0, to: ['psiko-topic', 'fixture-topic'] }, 'konu başka bölüme taşınır');
+  assert.equal(await page.locator('.edu-studio-section .edu-studio-topic').count(), 2, 'taşınan konu hedef bölümde görünür');
   await page.evaluate(() => showPage('portfoy', true));
   for (const id of ['tab-portfoy-mine', 'mnav-portfoy-mine', 'ap2-tab-mine', 'ap2-panel-mine']) {
     assert.equal(await page.locator('#' + id).isVisible(), false, id);

@@ -11,7 +11,7 @@ test('Extras requires owner identity, not a generic admin flag', () => {
 test('retired personal portfolio stays inaccessible without deleting stored records', () => {
   const source = fs.readFileSync('assets/my-portfolio.mjs', 'utf8');
   assert.match(source, /const mine = false; \/\/ Retired personal portfolio/);
-  assert.match(html, /content-workspace\.css\?v=2/);
+  assert.match(html, /content-workspace\.css\?v=3/);
 });
 test('Propr purchase is a distinct manually reviewed route', () => {
   const result = sanitizePurchase({ plan: 'video', route: 'propr', name: 'Fixture',
