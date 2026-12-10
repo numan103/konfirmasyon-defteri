@@ -69,13 +69,11 @@
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=6">
-  <script type="module" src="/assets/site-guide.mjs?v=8"></script>
+  <script type="module" src="/assets/site-guide.mjs?v=9"></script>
   <script type="module" src="/assets/site-features.mjs?v=5"></script>
   <script type="module" src="/assets/site-new.mjs?v=5"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
 <script defer src="/assets/edu-feedback.js?v=4"></script>
-<link rel="stylesheet" href="/assets/daily-note-social.css?v=2">
-<script type="module" src="/assets/daily-note-social.mjs?v=1"></script>
 <link rel="stylesheet" href="/assets/edu-learning-rewards.css?v=2">
 <link rel="stylesheet" href="/assets/edu-certificate.css?v=1">
 <script type="module" src="/assets/edu-progress.mjs?v=2"></script>
@@ -3283,60 +3281,7 @@
   .ch-photo-viewport { overflow:auto; max-height:76vh; touch-action:pan-x pan-y pinch-zoom; }
   .ch-photo-viewport img { display:block; width:100%; max-height:72vh; object-fit:contain; }
   .ch-content-preview > .ch-preview-body { overflow:auto; max-height:78vh; }
-  #edu-telegram-list article { border-top:1px solid var(--border); padding:12px 0; }
-  #edu-telegram-list { max-height:55vh; overflow:auto; }
-  #edu-telegram-list article > small { display:block; margin-bottom:6px; color:var(--text-3); }
-  #edu-telegram-list article.on { border-left:3px solid var(--pc); padding-left:10px; }
-  #edu-telegram-list article > p:not(.ch-paste-help) { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  #edu-author-modes button[aria-pressed="true"] { color:var(--pc); border-color:var(--pc); background:var(--pc-soft); }
-  .daily-notes-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:14px 0; }
-  .daily-note-card { min-width:0; padding:14px; border:1px solid var(--border); border-radius:12px; background:var(--card); overflow-wrap:anywhere; }
-  .daily-note-card img { width:100%; height:150px; object-fit:contain; border-radius:8px; cursor:zoom-in; background:var(--bg); }
-  .daily-note-card h3 { margin:8px 0; font-size:16px; }
-  .daily-note-card p { color:var(--text-2); line-height:1.6; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
-  .daily-note-card time { color:var(--text-3); font-size:12px; }
-  #ch-form[data-daily="true"] #ch-access-row,
-  #ch-form[data-daily="true"] #ch-in-url,
-  #ch-form[data-daily="true"] #ch-video-ed,
-  #ch-form[data-daily="true"] #ch-add-video,
-  #ch-form[data-daily="true"] [data-vid] { display:none; }
-  @media(max-width:900px) { .daily-notes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media(max-width:640px) { .daily-notes-grid { grid-template-columns:minmax(0,1fr); } }
   .daily-kicker { display:inline-flex; align-items:center; gap:6px; font-size:10.5px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--pc); }
-  .daily-feature-card { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:18px; margin:14px 0; padding:16px; border:1px solid rgba(124,92,255,.32); border-radius:16px; background:linear-gradient(135deg,rgba(124,92,255,.13),rgba(56,189,248,.05) 55%,var(--card)); min-height:250px; overflow:hidden; }
-  .daily-feature-media { min-width:0; max-height:290px; border-radius:12px; overflow:hidden; background:rgba(0,0,0,.16); display:flex; align-items:center; justify-content:center; }
-  .daily-feature-media img { width:100%; height:100%; max-height:290px; object-fit:cover; cursor:zoom-in; }
-  .daily-feature-media a { color:var(--text-2); font-size:12px; padding:18px; text-align:center; }
-  .dn-photo-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:120px; padding:18px; color:var(--text-3); font-size:12px; line-height:1.45; text-align:center; }
-  .dn-photo-empty b { font-size:20px; font-weight:400; }
-  .daily-note-card .dn-photo-empty { min-height:74px; padding:10px; border:1px dashed var(--border); border-radius:10px; font-size:11px; margin-bottom:8px; }
-  .daily-feature-body { min-width:0; display:flex; flex-direction:column; justify-content:center; gap:8px; }
-  .daily-feature-body h3 { margin:0; font-family:var(--font-display); font-size:clamp(20px,2.4vw,30px); line-height:1.16; letter-spacing:-.02em; overflow-wrap:anywhere; }
-  .daily-feature-body p { margin:0; color:var(--text-2); font-size:13px; line-height:1.65; display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; }
-  .daily-feature-foot { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:6px; }
-  .daily-feature-foot time { font-size:11px; color:var(--text-3); }
-  .daily-feature-empty { padding:18px; border:1px dashed var(--border); border-radius:12px; color:var(--text-3); font-size:12.5px; }
-  .daily-notes-grid.compact { margin:8px 0 0; }
-  .daily-notes-grid.compact .daily-note-card img { height:96px; }
-  .daily-reader { margin:14px 0; padding:16px; border:1px solid rgba(124,92,255,.32); border-radius:16px; background:linear-gradient(180deg,rgba(124,92,255,.08),var(--card)); }
-  .daily-reader-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-  .daily-reader-head h3 { margin:4px 0 0; font-family:var(--font-display); font-size:22px; letter-spacing:-.02em; overflow-wrap:anywhere; }
-  .daily-reader-actions { display:flex; gap:8px; flex-wrap:wrap; }
-  .daily-reader-body { margin-top:12px; }
-  .daily-reader-body img { max-width:100%; height:auto; border-radius:10px; }
-  /* Günün notu okuma rengi: yalnızca not yazı alanına uygulanır, sayfanın geri kalanına dokunmaz. */
-  .daily-theme-picker { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
-  .daily-theme-picker > span { font-size:11px; color:var(--text-3); margin-right:2px; }
-  .daily-theme-picker button { width:20px; height:20px; padding:0; border:2px solid var(--border); border-radius:50%; background:var(--sw); cursor:pointer; box-shadow:inset 0 0 0 1px rgba(0,0,0,.14); }
-  .daily-theme-picker button[aria-pressed="true"] { border-color:var(--pc); box-shadow:0 0 0 2px var(--pc-soft); }
-  .ch-note-view[data-daily-theme] { transition:background-color .18s ease, color .18s ease, border-color .18s ease; }
-  .ch-note-view.daily-theme-sepia { --card:#FBF0D9; --bg:#FBF0D9; --bg2:#F3E6C9; --text:#3F301D; --text-2:#4A3A22; --text-3:#6B5737; --border:#D8C29C; --pc:#7A5A24; background:#FBF0D9; color:#3F301D; border-color:#D8C29C; }
-  .ch-note-view.daily-theme-light { --card:#F8F9FA; --bg:#F8F9FA; --bg2:#EEF0F2; --text:#1A1A1A; --text-2:#33363B; --text-3:#5A5F66; --border:#D7DBE0; --pc:#5A48C8; background:#F8F9FA; color:#1A1A1A; border-color:#D7DBE0; }
-  .ch-note-view.daily-theme-night { --card:#0F1123; --bg:#0F1123; --bg2:#171A31; --text:#E2E8F0; --text-2:#C2CADB; --text-3:#97A2BA; --border:#2B3357; --pc:#A78BFA; background:#0F1123; color:#E2E8F0; border-color:#2B3357; }
-  .ch-note-view.daily-theme-oled { --card:#000000; --bg:#000000; --bg2:#0A0A0A; --text:#D1D5DB; --text-2:#B4BAC4; --text-3:#8A909B; --border:#2A2D33; --pc:#A78BFA; background:#000000; color:#D1D5DB; border-color:#2A2D33; }
-  .ch-note-view.daily-theme-sage { --card:#E8F0EC; --bg:#E8F0EC; --bg2:#DCE9E2; --text:#1E2C24; --text-2:#31483A; --text-3:#55705F; --border:#BFD4C7; --pc:#3F7A5A; background:#E8F0EC; color:#1E2C24; border-color:#BFD4C7; }
-  .ch-note-view.daily-theme-night a, .ch-note-view.daily-theme-oled a { color:#93C5FD; }
-  .edu-daily-panel { margin:16px 0; }
   .edu-access-head { display:flex; align-items:flex-end; justify-content:space-between; gap:14px; flex-wrap:wrap; margin:18px 0 12px; }
   .edu-access-head h2 { margin:4px 0; font-family:var(--font-display); font-size:22px; letter-spacing:-.02em; }
   .edu-access-head p { margin:0; color:var(--text-3); font-size:12px; line-height:1.55; }
@@ -3354,7 +3299,6 @@
   .ana-shortcut b { font-size:12.5px; }
   .ana-shortcut small { font-size:10.5px; color:var(--text-3); line-height:1.4; }
   .ana-visual-fold > summary { background:linear-gradient(90deg,rgba(124,92,255,.10),transparent); }
-  @media(max-width:640px) { .daily-feature-card { grid-template-columns:minmax(0,1fr); } .daily-feature-media, .daily-feature-media img { max-height:190px; } }
   .ch-pfile { flex: none; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-family: 'Inter', sans-serif; font-size: 12.5px; font-weight: 700; color: var(--text-2); cursor: pointer; }
   .ch-pfile:hover { border-color: var(--pc); color: var(--pc); }
   .ch-pdel { flex: none; width: 26px; height: 26px; border: 1px solid var(--border); background: var(--card); color: var(--red); border-radius: 7px; font-size: 15px; line-height: 1; cursor: pointer; }
@@ -5821,7 +5765,7 @@
     });
   })();
   </script>
-<link rel="stylesheet" href="/assets/content-workspace.css?v=1">
+<link rel="stylesheet" href="/assets/content-workspace.css?v=2">
 <link rel="stylesheet" href="/assets/edu-simple.css?v=4">
 </head>
 <body data-page="home">
@@ -6547,11 +6491,10 @@
          <div class="hf-left">
            <span class="hf-date" id="hf-date"></span>
            <h2 class="hf-title" data-i18n="home.focus.title">Bugün odağın</h2>
-           <p class="hf-sub" id="hf-sub" data-i18n="home.focus.sub">Piyasayı tara, bugünün yazısını oku, küçük bir adım at.</p>
+           <p class="hf-sub" id="hf-sub" data-i18n="home.focus.sub">Piyasayı tara, eğitimlerine göz at, küçük bir adım at.</p>
          </div>
          <div class="hf-actions">
            <button type="button" class="hf-btn" id="hf-news" data-i18n="home.focus.news">📅 Haberler</button>
-           <button type="button" class="hf-btn" id="hf-note" data-i18n="home.focus.note">✍️ Günün yazısı</button>
            <button type="button" class="hf-btn solid" id="hf-cta" data-i18n="home.focus.cta">Borsanı bağla →</button>
          </div>
        </section>
@@ -6579,14 +6522,6 @@
           </div>
         </section>
        <div id="home-mag-editor-slot"></div>
-       <section id="home-daily-notes" class="panel">
-        <div class="hd-head"><div><span class="daily-kicker">✍️ Günün yazısı · Alfa Edu</span><h2>Günlük Notlar</h2><p class="hint">Telegram’daki eğitsel paylaşımlar onay beklemeden buraya gelir.</p></div>
-          <button type="button" class="btn" id="home-daily-refresh">Yenile</button></div>
-        <div id="home-daily-status" role="status"></div>
-        <div id="home-daily-feature"></div>
-        <div id="home-daily-list" class="daily-notes-grid compact"></div>
-        <button type="button" class="btn hidden" id="home-daily-more">Önceki notlar</button>
-      </section>
       <section class="home-guide" id="home-guide" aria-label="Başlangıç rehberi">
         <div class="hg-head"><h2 data-i18n="home.guide.title">🚀 Başlangıç rehberi</h2><span class="hg-count" id="hg-count">0 / 4</span></div>
         <div class="hg-track"><div class="hg-fill" id="hg-fill"></div></div>
@@ -7404,37 +7339,18 @@
   <div id="page-edustudio" class="hidden">
     <header class="edu-author-head">
       <div><div class="edu-kicker">ALFA EDU · İÇERİK YÖNETİMİ</div><h1>İçerik Stüdyosu</h1>
-      <p>Günlük paylaşımlar ve eğitim kütüphanesi, iki ayrı çalışma alanında. İçeriğini seç, düzenle ve önizle. Yazdıkların hesabına özel cihaz taslağı olarak korunur; değişiklikler yalnız kaydettiğinde yayınlanır.</p></div>
+      <p>Eğitim kütüphanesini tek çalışma alanında yönet. Bölüm, konu ve derslerini seç; düzenle ve önizle. Yazdıkların hesabına özel cihaz taslağı olarak korunur; değişiklikler yalnız kaydettiğinde yayınlanır.</p></div>
       <div class="edu-author-actions">
-        <button type="button" class="btn" id="edu-author-preview">İçeriği önizle</button>
+        <button type="button" class="btn solid" id="edu-author-preview">İçeriği önizle</button>
         <button type="button" class="btn" id="edu-author-student">Yayındaki öğrenci görünümü ↗</button>
-        <button type="button" class="btn solid" id="edu-author-journal">＋ Ana sayfa günlük not</button>
       </div>
       <button type="button" class="btn" id="edu-author-reload">İçerikleri yenile</button>
     </header>
     <div id="edu-author-status" role="status" aria-live="polite"></div>
-    <div id="edu-author-modes" class="edu-author-actions" role="group" aria-label="İçerik türü">
-      <button type="button" class="btn" data-author-mode="daily" aria-pressed="true"><strong>01 · Günlük Notlar</strong><small>Ana sayfa akışı · yayın ve taslaklar</small></button>
-      <button type="button" class="btn" data-author-mode="course" aria-pressed="false"><strong>02 · Eğitim İçerikleri</strong><small>Kütüphane · bölüm, konu ve dersler</small></button>
-    </div>
     <details id="edu-author-drafts"><summary id="edu-author-drafts-title">Taslaklar</summary><div id="edu-author-draft-list"></div></details>
     <div class="edu-author-grid">
       <div class="edu-author-sidebar">
-        <details id="edu-telegram-inbox" class="panel" open><summary>Günlük Notlar · otomatik yayın</summary>
-          <p class="ch-paste-help">alfakasim / konu 4’teki yeni yönetici gönderileri onay beklemeden ana sayfaya gelir. Ücretli derslerden bağımsızdır.</p>
-          <div class="edu-author-actions">
-            <button class="btn solid" type="button" id="edu-daily-add">＋ Ana sayfaya günlük not</button>
-            <button class="btn" type="button" id="edu-telegram-refresh">Listeyi yenile</button>
-            <button class="btn" type="button" id="edu-telegram-check">Bağlantıyı kontrol et</button>
-          </div>
-          <div class="studio-library-filters">
-            <label>Notlarda ara<input type="search" id="edu-daily-search" placeholder="Başlık veya içerik…" oninput="chFilterDailyInbox()"></label>
-            <label>Yayın durumu<select id="edu-daily-publication" onchange="chFilterDailyInbox()"><option value="all">Tüm notlar</option><option value="daily">Yayında</option><option value="hidden">Yayından kaldırılan</option></select></label>
-          </div>
-          <p id="edu-daily-count" role="status" aria-live="polite"></p>
-          <div id="edu-telegram-status" role="status"></div><div id="edu-telegram-list"></div>
-        </details>
-        <div id="edu-course-manager" class="hidden"><input type="search" id="edu-author-search" class="edu-search" placeholder="Bu bölümde konu/not ara…" aria-label="Seçili bölümde konu veya not ara"><aside id="edu-author-tree" class="panel"></aside></div>
+        <div id="edu-course-manager"><input type="search" id="edu-author-search" class="edu-search" placeholder="Bu bölümde konu/not ara…" aria-label="Seçili bölümde konu veya not ara"><aside id="edu-author-tree" class="panel"></aside></div>
       </div>
       <section class="edu-author-editor">
         <div id="edu-author-empty" class="panel">Soldan bir konu seç; “+ Not” ile doğrudan yazmaya başla veya mevcut içeriği düzenle.</div>
@@ -7454,16 +7370,6 @@
         <button type="button" class="btn hidden" id="edu-studio">✎ Eğitmen Stüdyosu</button>
       </div>
       <div class="edu-progress-summary" id="edu-overall"></div>
-    </section>
-    <section id="edu-daily-notes" class="panel edu-daily-panel">
-      <div class="hd-head"><div><span class="daily-kicker">✍️ Günün yazısı · Alfa Edu</span><h2>Günlük Notlar</h2><p class="hint">Telegram’dan gelen kısa eğitsel notlar. Ücretli derslerden bağımsız, herkese açık.</p></div>
-        <button type="button" class="btn" id="edu-daily-refresh">Yenile</button></div>
-      <div id="edu-daily-status" role="status"></div>
-      <div id="edu-daily-reader" class="daily-reader hidden"></div>
-      <div id="edu-daily-feature"></div>
-      <div id="edu-daily-list" class="daily-notes-grid compact"></div>
-      <button type="button" class="btn hidden" id="edu-daily-more">Önceki notlar</button>
-      <a href="?page=home" data-nav class="hd-link" style="display:inline-block;margin-top:10px;">Tüm günlük notlar ana sayfada →</a>
     </section>
     <section id="edu-magazine-reading" class="magazine-reading" aria-label="Alfa Edu eğitim yazıları" hidden></section>
     <section id="edu-catalog">
@@ -9773,7 +9679,6 @@
     <div class="ana-note">Ziyaretler anonim ölçülür; ham IP adresi saklanmaz. İsim/e-posta yalnızca kullanıcı giriş yaptıysa görünür. Yönetici ziyaretleri ve 5 sn altı kazara geçişler sayılmaz; üye girişi veya kayıt adımı olan kısa ziyaretler dahil edilir.</div>
     <div class="ana-shortcuts" id="ana-shortcuts" aria-label="Yönetici kısayolları">
       <button type="button" class="ana-shortcut" data-ana-go="edustudio"><i>✎</i><b>İçerik Stüdyosu</b><small>Kurs, video ve notları düzenle</small></button>
-      <button type="button" class="ana-shortcut" data-ana-go="daily"><i>📓</i><b>Günlük Notlar</b><small>Telegram akışını yönet</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="eduplans"><i>🎓</i><b>Eğitim</b><small>İçerik, katılım yolları ve koşullar</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="basvuru"><i>📥</i><b>Başvurular</b><small>Yeni üye talepleri</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="erisim"><i>🔐</i><b>Üye Erişimi</b><small>Premium durumları</small></button>
@@ -16980,7 +16885,7 @@ function showPage(name, skipAnim) {
   const shown = document.getElementById('page-' + name);
   if (shown && !skipAnim) { shown.classList.remove('page-anim'); void shown.offsetWidth; shown.classList.add('page-anim'); }
   try { localStorage.setItem('df-last-page', name); } catch (e) {}
-  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { loadHomeMagazine(); } catch (e) {} try { chLoadHomeDaily(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} try { window.AlfaPodcast?.refreshContext(); } catch (e) {} }
+  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { loadHomeMagazine(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} try { window.AlfaPodcast?.refreshContext(); } catch (e) {} }
   document.getElementById('home-ticker').style.display = name === 'home' ? '' : 'none';
   const tvBar = document.querySelector('.tv-bar');
   if (tvBar) tvBar.style.display = name === 'home' ? '' : 'none';
@@ -21533,8 +21438,6 @@ function homeFocusRender() {
     cta.textContent = L(unlocked ? 'home.focus.panel' : 'home.focus.cta');
     cta.onclick = () => showPage(unlocked ? 'portfoy' : 'erisim');
   }
-  const note = document.getElementById('hf-note');
-  if (note) note.onclick = () => { const el = document.getElementById('home-daily-notes'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const news = document.getElementById('hf-news');
   if (news) news.onclick = () => { const el = document.getElementById('economic-news-trigger'); if (el) el.click(); };
 
@@ -21543,7 +21446,7 @@ function homeFocusRender() {
     const items = [
       { done: authed, label: L(authed ? 'home.guide.welcome' : 'home.guide.login'), auth: true },
       { done: unlocked, label: L(unlocked ? 'home.guide.connected' : 'home.guide.connect'), page: 'erisim' },
-      { done: false, label: L('home.guide.read'), sub: L('home.guide.readSub'), scroll: 'home-daily-notes' },
+      { done: false, label: L('home.guide.learn'), sub: L('home.guide.learnSub'), page: 'egitim' },
       { done: false, label: L('home.guide.tools'), sub: L('home.guide.toolsSub'), scroll: 'home-quick' }
     ];
     steps.innerHTML = items.map((it, i) =>
@@ -25751,7 +25654,6 @@ function renderEgitim() {
   const egAddForm = document.getElementById('eg-add-form');
   const chFormEl = document.getElementById('ch-form');
   const chProfEl = document.getElementById('ch-prof-form');
-  const dailyPanel = document.getElementById('edu-daily-notes');
   const premium = !!refUnlocked();
   const heroTitle = document.getElementById('edu-hero-title');
   const heroSub = document.getElementById('edu-hero-sub');
@@ -25776,7 +25678,6 @@ function renderEgitim() {
   if (channelOpen) {
     if (hero) hero.classList.add('hidden');
     if (catalog) catalog.classList.add('hidden');
-    if (dailyPanel) dailyPanel.classList.add('hidden');
     if (chView) chView.classList.remove('hidden');
     if (chFormEl) chFormEl.classList.toggle('hidden', !chForm.mode);
     if (chProfEl) chProfEl.classList.toggle('hidden', !chProfMode);
@@ -25785,9 +25686,7 @@ function renderEgitim() {
   }
   if (hero) hero.classList.remove('hidden');
   if (catalog) catalog.classList.remove('hidden');
-  if (dailyPanel) dailyPanel.classList.remove('hidden');
   if (chView) chView.classList.add('hidden');
-  chLoadEduDaily();
   renderEduCatalog();
   if (window.EduFeedback) window.EduFeedback.clear();
   return;
@@ -27390,9 +27289,7 @@ function chSyncAccessFields() {
 
 let chDraftId = null, chDraftAccount = '', chDraftBaseline = '', chDraftPersisted = '', chDraftPending = 0;
 let chDraftModule = null, chStudioRestoredFor = '', chStudioBusy = false, chDraftTimer = null;
-let chStudioWorkspace = null, chStudioRestore = false, chWorkspaceEpoch = 0, chStudioMode = 'daily';
-let chDailyOpenSequence = 0, chDailyListSequence = 0;
-const chDailyLegacyChecked = new Set();
+let chStudioWorkspace = null, chStudioRestore = false, chWorkspaceEpoch = 0;
 const chDraftMemory = new Map();
 function chWorkspaceIdentityChanged(event, previousId, nextId) {
   return event === 'SIGNED_OUT' || (['SIGNED_IN', 'USER_UPDATED'].includes(event) && !!nextId && nextId !== previousId);
@@ -27405,14 +27302,13 @@ function chClearAuthorWorkspace() {
   const rewards = document.getElementById('edu-learning-rewards'); if (rewards) { rewards.replaceChildren(); rewards.hidden = true; }
   chClosePhotoOverlays();
   chStudioBusy = false;
-  chStudioMode = 'daily';
   const form = document.getElementById('ch-form'); if (form) form.inert = false;
   const save = document.getElementById('ch-in-save'); if (save) save.disabled = false;
   ['ch-in-title', 'ch-in-body', 'ch-in-tricks', 'ch-in-url', 'ch-prof-name', 'ch-prof-bio', 'ch-prof-editors'].forEach(id => {
     const field = document.getElementById(id); if (field) field.value = '';
   });
-  ['ch-photo-ed', 'ch-video-ed', 'edu-telegram-list', 'edu-author-tree', 'edu-author-draft-list', 'ch-note-box', 'ch-embed', 'ch-vid-list', 'ch-topic-list'].forEach(id => document.getElementById(id)?.replaceChildren());
-  ['ch-editor-context', 'ch-draft-status', 'edu-telegram-status', 'edu-author-status'].forEach(id => { const element = document.getElementById(id); if (element) element.textContent = ''; });
+  ['ch-photo-ed', 'ch-video-ed', 'edu-author-tree', 'edu-author-draft-list', 'ch-note-box', 'ch-embed', 'ch-vid-list', 'ch-topic-list'].forEach(id => document.getElementById(id)?.replaceChildren());
+  ['ch-editor-context', 'ch-draft-status', 'edu-author-status'].forEach(id => { const element = document.getElementById(id); if (element) element.textContent = ''; });
 }
 function chStudioNavigate(next) {
   if (!chIsAdmin()) return;
@@ -27428,7 +27324,7 @@ function chStudioNavigate(next) {
 function chPreviewContent() {
   if (!chIsAdmin()) return;
   if (chMediaPending) { chDraftStatus('Önizleme için görselin hazırlanmasını bekle.'); return; }
-  const fields = chIsDailyForm() || chForm.mode?.startsWith('video-') ? chDraftFields() : chCurTrader()?.sections?.[chSec]?.find(t => t.id === chTopic)?.videos?.find(v => v.id === chVid);
+  const fields = chForm.mode?.startsWith('video-') ? chDraftFields() : chCurTrader()?.sections?.[chSec]?.find(t => t.id === chTopic)?.videos?.find(v => v.id === chVid);
   if (!fields) { chStudioNotice('Önce önizlenecek bir not veya video aç.'); return; }
   chDraftCapture();
   const dialog = document.createElement('dialog'); dialog.className = 'ch-content-preview'; dialog.setAttribute('aria-label', 'İçerik önizleme');
@@ -27447,7 +27343,6 @@ function chPreviewContent() {
 }
 function chStudentView() {
   if (!chIsAdmin() || chMediaPending) return;
-  if (chIsDailyForm()) { if (chForm.dailyId) chOpenDailyViewer(chForm.dailyId); else chStudioNotice('Bu günlük not henüz yayında değil; İçeriği önizle veya Kaydet.'); return; }
   const context = chForm.mode ? chForm : { channelId: channelOpen, sectionId: chSec, topicId: chTopic, vidId: chVid };
   const trader = channelsData.traders[context.channelId], topic = trader?.sections?.[context.sectionId]?.find(t => t.id === context.topicId);
   const itemId = context.vidId || context.newId;
@@ -27456,424 +27351,6 @@ function chStudentView() {
   }
   showPage('egitim'); openCourse(trader.id, context.sectionId);
   chTopic = context.topicId || null; chVid = itemId || null; renderChannelView();
-}
-function chJournalSetup(trader, date = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' })) {
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : new Date().toISOString().slice(0, 10);
-  const journals = chSecMeta(trader).filter(s => s.kind === 'journal');
-  const section = journals.find(s => {
-    const entries = Array.isArray(trader.sections?.[s.id]) ? trader.sections[s.id] : [];
-    return entries.length < 1000 || entries.some(t => t.id === 'gun-' + day);
-  });
-  let sectionId = section?.id || 'trader-gunlugu', suffix = 1;
-  if (!section) while (chSecMeta(trader).some(s => s.id === sectionId)) sectionId = 'trader-gunlugu-' + (++suffix);
-  const defaults = section || journals.at(-1);
-  return { sectionId, topicId: 'gun-' + day, day, title: section?.title || (journals.length ? 'Trader Günlüğü · ' + (journals.length + 1) : 'Trader Günlüğü'),
-    access: defaults?.access || 'paid', plans: defaults?.plans?.length ? defaults.plans : ['video'] };
-}
-function chQuickJournal(prefill = null) {
-  if (!chIsAdmin() || chStudioBusy || chMediaPending) return;
-  const trader = chCurTrader();
-  if (!trader) { chStudioNotice('Önce bir kanal oluştur veya seç.'); return; }
-  const setup = chJournalSetup(trader, prefill?.journalDate);
-  document.getElementById('edu-author-search').value = '';
-  chDraftCapture(); chSec = setup.sectionId; chTopic = setup.topicId; chVid = null;
-  chOpenForm('video-add', { topicId: setup.topicId }, { title: setup.day + ' · Günlük not', access: setup.access, plans: setup.plans, ...(prefill || {}) });
-  chForm.journalSetup = setup;
-  renderEduStudioTree();
-  document.getElementById('ch-editor-context').textContent = trader.name + ' / ' + setup.title + ' / ' + setup.day;
-  document.getElementById('ch-in-body').focus();
-  if (prefill) { chDraftBaseline = ''; chDraftCapture(); }
-}
-async function chLoadTelegramInbox() {
-  if (!chIsAdmin()) return;
-  const sequence = ++chDailyListSequence;
-  const account = AUTH.user.id, epoch = chWorkspaceEpoch, status = document.getElementById('edu-telegram-status'), list = document.getElementById('edu-telegram-list');
-  status.textContent = 'Günlük notlar yükleniyor…';
-  try {
-    const r = await siteFetch('/api/edu-shared?kind=channel&view=telegram-inbox', { cache: 'no-store' });
-    let data = await r.json();
-    if (sequence !== chDailyListSequence || AUTH.user?.id !== account || epoch !== chWorkspaceEpoch || !chIsAdmin()) return;
-    if (!r.ok || !data.ok || !Array.isArray(data.items)) throw new Error('inbox_unavailable');
-    const legacy = data.items.filter(item => !item.publication && !chDailyLegacyChecked.has(epoch + ':' + item.id)).map(item => item.id);
-    for (let offset = 0; offset < legacy.length; offset += 6) {
-      status.textContent = 'Önceki Telegram kayıtları yeni otomatik akışa aktarılıyor…';
-      const ids = legacy.slice(offset, offset + 6);
-      const synced = await siteFetch('/api/edu-shared?kind=channel&view=daily-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'sync-source', ids }) });
-      if (synced.ok) ids.forEach(id => chDailyLegacyChecked.add(epoch + ':' + id));
-    }
-    if (legacy.length) {
-      const fresh = await siteFetch('/api/edu-shared?kind=channel&view=telegram-inbox', { cache: 'no-store' });
-      if (fresh.ok) data = await fresh.json();
-    }
-    if (sequence !== chDailyListSequence || epoch !== chWorkspaceEpoch || AUTH.user?.id !== account) return;
-    list.replaceChildren();
-    status.textContent = data.configured ? (data.items.length ? 'Telegram’dan gelen yeni yönetici paylaşımları ana sayfada otomatik yayınlanır; onay gerekmez.' :
-      'Henüz paylaşım yok. Kaynak konuya gelen yeni yönetici gönderileri otomatik yayınlanacak. Bot grupta yönetici olmalı; geçmiş mesajlar okunmaz.') :
-      'Telegram bağlantısını kontrol et. Elle günlük not ekleyebilirsin.';
-    data.items.forEach(item => {
-      const article = document.createElement('article'), h = document.createElement('strong'), p = document.createElement('p');
-      article.dataset.dailyId = item.id; article.classList.toggle('on', chForm.dailyId === item.id);
-      article.dataset.publication = item.publication || '';
-      article.dataset.searchText = (item.title + ' ' + (item.excerpt || item.body || '')).toLocaleLowerCase('tr');
-      h.textContent = item.title; p.textContent = String(item.excerpt || item.body || '').slice(0, 260); p.style.whiteSpace = 'pre-wrap';
-      article.append(h, p);
-      const badge = document.createElement('small'); badge.textContent = item.publication === 'daily' ? '● Ana sayfada yayında' : item.publication === 'hidden' ? '○ Yayından kaldırıldı' : 'Önceki sürüm kaydı';
-      badge.textContent += item.photoCount ? ' · ' + item.photoCount + ' görsel' : '';
-      article.prepend(badge);
-      if (item.photos?.[0] && chSafeImage(item.photos[0].url)) {
-        const image = document.createElement('button'); image.type = 'button'; image.className = 'btn'; image.textContent = 'Görseli büyüt';
-        image.addEventListener('click', () => chZoomPhoto(item.photos[0].url, item.title)); article.appendChild(image);
-      }
-      if (item.photoMissing) { const warning = document.createElement('p'); warning.textContent = 'Görsel alınamadı; düzenleyerek elle ekleyebilirsin.'; article.appendChild(warning); }
-      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn solid'; edit.textContent = 'Düzenle';
-      edit.addEventListener('click', () => chEditDailyById(item.id));
-      const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn'; toggle.textContent = item.publication === 'daily' ? 'Yayından kaldır' : 'Yayınla';
-      toggle.addEventListener('click', () => chSetDailyPublication(item.id, item.publication === 'daily' ? 'remove' : 'restore'));
-      article.append(edit, toggle);
-      if (item.publication === 'daily') { const view = document.createElement('button'); view.type = 'button'; view.className = 'btn'; view.textContent = 'Yayındaki notu aç'; view.onclick = () => chOpenDailyReader(item.id); article.appendChild(view); }
-      if (item.manualOverride && item.source === 'telegram') { const info = document.createElement('p'); info.className = 'ch-paste-help'; info.textContent = 'Stüdyoda düzenlendi · Telegram tekrarları bu değişikliği veya yayından kaldırmayı geri almaz.'; article.appendChild(info); }
-      list.appendChild(article);
-    });
-    chFilterDailyInbox();
-  } catch { if (AUTH.user?.id === account && epoch === chWorkspaceEpoch) status.textContent = 'Telegram kutusuna ulaşılamadı. Günlük notlarını elle ekleyebilir, kutuyu sonra yenileyebilirsin.'; }
-}
-function chFilterDailyInbox() {
-  const query = (document.getElementById('edu-daily-search')?.value || '').trim().toLocaleLowerCase('tr');
-  const publication = document.getElementById('edu-daily-publication')?.value || 'all';
-  const items = [...document.querySelectorAll('#edu-telegram-list article[data-daily-id]')];
-  let count = 0;
-  items.forEach(item => {
-    const match = (!query || item.dataset.searchText.includes(query)) && (publication === 'all' || item.dataset.publication === publication);
-    item.hidden = !match; if (match) count++;
-  });
-  const status = document.getElementById('edu-daily-count');
-  if (status) status.textContent = items.length ? count + ' / ' + items.length + ' not' + (count ? '' : ' · Eşleşen not bulunamadı.') : 'Henüz günlük not yok.';
-}
-function chSetStudioMode(mode, load = true) {
-  if (!chIsAdmin()) return;
-  chStudioMode = mode === 'course' ? 'course' : 'daily';
-  document.getElementById('edu-telegram-inbox')?.classList.toggle('hidden', chStudioMode !== 'daily');
-  document.getElementById('edu-course-manager')?.classList.toggle('hidden', chStudioMode !== 'course');
-  document.querySelectorAll('[data-author-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.authorMode === chStudioMode)));
-  const empty = document.getElementById('edu-author-empty');
-  if (empty) empty.textContent = chStudioMode === 'daily' ? 'Soldan bir günlük not seç veya “＋ Ana sayfa günlük not” ile yazmaya başla. Telegram gönderileri otomatik yayınlanır.' : 'Soldan bir konu seç; “+ Not” veya “+ Video” ile eğitim içeriği ekle.';
-  if (load && chStudioMode === 'daily') chLoadTelegramInbox();
-  if (load && chStudioMode === 'course' && !channelsLoaded) renderEduStudio();
-}
-async function chEditDailyById(id) {
-  if (!chIsAdmin() || chStudioBusy || chMediaPending) return;
-  const epoch = chWorkspaceEpoch, sequence = ++chDailyOpenSequence;
-  chStudioNotice('Not açılıyor…');
-  try {
-    const r = await siteFetch('/api/edu-shared?kind=channel&view=telegram-inbox&manage=' + encodeURIComponent(id), { cache: 'no-store', signal: AbortSignal.timeout(10000) }), data = await r.json();
-    if (epoch !== chWorkspaceEpoch || sequence !== chDailyOpenSequence) return;
-    if (!r.ok || !data.ok || !data.item) throw new Error('failed');
-    chOpenDailyNote(data.item); chStudioNotice('');
-  } catch { if (epoch === chWorkspaceEpoch && sequence === chDailyOpenSequence) chStudioNotice('Not açılamadı; tekrar dene.'); }
-}
-function chOpenDailyNote(item = null) {
-  if (!chIsAdmin() || chStudioBusy || chMediaPending) return;
-  if (currentPage !== 'edustudio') showPage('edustudio');
-  chPlaceEditor(true);
-  chOpenForm(item ? 'daily-edit' : 'daily-add', null, item || { title: new Date().toLocaleDateString('tr-TR') + ' · Günlük not' });
-  chForm.dailyId = item?.id || null;
-  document.querySelectorAll('#edu-telegram-list article').forEach(article => article.classList.toggle('on', article.dataset.dailyId === chForm.dailyId));
-  document.getElementById('ch-in-body').focus();
-}
-async function chSaveDailyNote() {
-  if (!chIsAdmin() || chStudioBusy || chMediaPending) return;
-  const g = id => document.getElementById(id), fields = chDraftFields(), id = chDraftId, account = AUTH.user.id, epoch = chWorkspaceEpoch;
-  if (fields.photos.some(p => !p.url || !chSafeImage(p.url)) || fields.photos.length > 10) { g('ch-in-err').textContent = 'Görselleri tamamla veya boş satırı kaldır.'; return; }
-  if (g('ch-pdf-editor')?.dataset.uploading === 'true') { g('ch-in-err').textContent = 'PDF yüklemesinin tamamlanmasını bekle.'; return; }
-  if (!fields.body.trim() && !fields.tricks.trim() && !fields.photos.length && !fields.pdf) { g('ch-in-err').textContent = 'Not metni, görsel veya PDF ekle.'; return; }
-  chStudioBusy = true; g('ch-form').inert = true; g('ch-in-save').disabled = true; g('ch-in-err').textContent = 'Ana sayfaya kaydediliyor…';
-  await chDraftCapture();
-  try {
-    const body = JSON.stringify({ action: 'save', id: chForm.dailyId || undefined, draftId: id, fields });
-    if (new Blob([body]).size > 2800000) throw new Error('Not çok büyük; görselleri azalt.');
-    const r = await siteFetch('/api/edu-shared?kind=channel&view=daily-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(20000) }), data = await r.json();
-    if (!r.ok || !data.ok || !data.item) throw new Error('Kaydedilemedi; yazın formda ve cihaz taslağında korunuyor.');
-    if (epoch !== chWorkspaceEpoch || AUTH.user?.id !== account || chDraftId !== id) return;
-    await chDraftForget(id, account);
-    chForm.mode = 'daily-edit'; chForm.dailyId = data.item.id;
-    g('ch-in-title').value = data.item.title;
-    chDraftBaseline = JSON.stringify(chDraftFields()); chDraftPersisted = '';
-    g('ch-in-err').textContent = ''; chDraftStatus('✓ Ana sayfadaki Günlük Notlar’a kaydedildi. Editör açık; devam edebilirsin.');
-    await Promise.all([chLoadTelegramInbox(), chLoadHomeDaily(false, true)]);
-  } catch (error) { if (epoch === chWorkspaceEpoch) g('ch-in-err').textContent = error.message; }
-  finally { if (epoch === chWorkspaceEpoch) { chStudioBusy = false; g('ch-form').inert = false; g('ch-in-save').disabled = false; } }
-}
-async function chSetDailyPublication(id, action) {
-  if (!chIsAdmin() || chStudioBusy || !confirm(action === 'remove' ? 'Bu not ana sayfadan kaldırılsın mı? Telegram mesajı ve ücretli dersler değişmez.' : 'Bu not ana sayfada yeniden yayınlansın mı?')) return;
-  const epoch = chWorkspaceEpoch;
-  chStudioBusy = true;
-  try {
-    const r = await siteFetch('/api/edu-shared?kind=channel&view=daily-notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, id }) });
-    if (!r.ok) throw new Error('failed');
-    if (epoch !== chWorkspaceEpoch) return;
-    await Promise.all([chLoadTelegramInbox(), chLoadHomeDaily(false, true)]);
-    if (chForm.dailyId === id) chDraftStatus(action === 'remove' ? 'Not yayından kaldırıldı. Kaydet dediğinde yeniden yayınlanır.' : 'Not yeniden yayında.');
-  } catch { if (epoch === chWorkspaceEpoch) chStudioNotice('Yayın durumu değiştirilemedi; tekrar dene.'); }
-  finally { if (epoch === chWorkspaceEpoch) chStudioBusy = false; }
-}
-let chHomeDailyOffset = 0, chHomeDailyLast = 0, chHomeDailyRequest = null;
-let chDailyReaderEpoch = 0;
-let chEduDailyRequest = null, chEduDailyLoaded = false, chEduDailyOffset = 0, chEduDailyHasMore = false;
-function chDailyDate(stamp, long = false) {
-  try { return new Date(stamp).toLocaleDateString('tr-TR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' }); }
-  catch { return ''; }
-}
-function chDailyImage(url, title, onFail) {
-  if (!url || !chSafeImage(url)) return null;
-  const image = document.createElement('img'); image.src = url; image.alt = title; image.loading = 'lazy'; image.tabIndex = 0; image.setAttribute('role', 'button');
-  image.onclick = () => chZoomPhoto(url, title);
-  image.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); image.click(); } };
-  image.onerror = () => { if (onFail) onFail(); else image.remove(); };
-  return image;
-}
-function chDailySocialBlock(id) {
-  const root = document.createElement('div'); root.className = 'daily-social'; root.dataset.noteId = id;
-  if (window.DailyNoteSocial) window.DailyNoteSocial.mount(root, id);
-  return root;
-}
-// Günün notu okuma rengi: seçim tarayıcıda saklanır, yalnızca not yazı alanına uygulanır.
-const DAILY_NOTE_THEME_KEY = 'alfa_daily_note_theme';
-const DAILY_NOTE_THEMES = [
-  { id: 'sepia', label: 'Sepya / Parşömen', bg: '#FBF0D9', fg: '#3F301D' },
-  { id: 'light', label: 'Aydınlık / Gündüz', bg: '#F8F9FA', fg: '#1A1A1A' },
-  { id: 'night', label: 'Gece / Lacivert', bg: '#0F1123', fg: '#E2E8F0' },
-  { id: 'oled', label: 'OLED / Zifiri Karanlık', bg: '#000000', fg: '#D1D5DB' },
-  { id: 'sage', label: 'Adaçayı / Mint Yeşili', bg: '#E8F0EC', fg: '#1E2C24' }
-];
-function chDailyThemeCurrent() {
-  try { const v = localStorage.getItem(DAILY_NOTE_THEME_KEY); return DAILY_NOTE_THEMES.some(t => t.id === v) ? v : 'sepia'; }
-  catch { return 'sepia'; }
-}
-function chDailyThemeApply(node) {
-  if (!node) return;
-  const theme = chDailyThemeCurrent();
-  node.dataset.dailyTheme = theme;
-  DAILY_NOTE_THEMES.forEach(t => node.classList.remove('daily-theme-' + t.id));
-  node.classList.add('daily-theme-' + theme);
-}
-function chDailyThemePicker() {
-  const bar = document.createElement('div'); bar.className = 'daily-theme-picker';
-  const label = document.createElement('span'); label.textContent = 'Not rengi'; bar.appendChild(label);
-  const current = chDailyThemeCurrent();
-  DAILY_NOTE_THEMES.forEach(theme => {
-    const btn = document.createElement('button'); btn.type = 'button';
-    btn.title = theme.label; btn.setAttribute('aria-label', theme.label);
-    btn.setAttribute('aria-pressed', String(theme.id === current));
-    btn.style.setProperty('--sw', theme.bg);
-    btn.onclick = () => {
-      try { localStorage.setItem(DAILY_NOTE_THEME_KEY, theme.id); } catch (e) {}
-      document.querySelectorAll('.ch-note-view[data-daily-theme]').forEach(chDailyThemeApply);
-      bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    };
-    bar.appendChild(btn);
-  });
-  return bar;
-}
-function chDailyCard(item) {
-  const card = document.createElement('article'); card.className = 'daily-note-card'; card.dataset.dailyId = item.id;
-  card.dataset.contentPublishedAt = item.publishedAt || '';
-  const time = document.createElement('time'); time.dateTime = new Date(item.publishedAt).toISOString(); time.textContent = chDailyDate(item.publishedAt);
-  const title = document.createElement('h3'); title.textContent = item.title;
-  const image = chDailyImage(item.photoUrl, item.title); if (image) card.appendChild(image);
-  else { const visual = document.createElement('img'); visual.src = '/assets/daily-notes-cover.svg?v=1'; visual.alt = 'Günlük notlar için defter illüstrasyonu'; visual.loading = 'lazy'; card.appendChild(visual); }
-  const excerpt = document.createElement('p'); excerpt.textContent = item.excerpt;
-  const open = document.createElement('button'); open.type = 'button'; open.className = 'btn'; open.textContent = item.pdf ? 'PDF ve notu aç →' : 'Notu aç →'; open.onclick = () => chOpenDailyReader(item.id);
-  card.append(time, title, excerpt, open); return card;
-}
-function chDailyFeature(item) {
-  const box = document.createElement('article'); box.className = 'daily-feature-card'; box.dataset.dailyId = item.id;
-  box.dataset.contentPublishedAt = item.publishedAt || '';
-  const media = document.createElement('div'); media.className = 'daily-feature-media';
-  const placeholder = () => {
-    const visual = document.createElement('img'); visual.src = '/assets/daily-notes-cover.svg?v=1';
-    visual.alt = 'Günlük notlar için defter illüstrasyonu'; visual.loading = 'lazy';
-    media.replaceChildren(visual);
-  };
-  const image = chDailyImage(item.photoUrl, item.title, placeholder);
-  if (image) media.appendChild(image); else placeholder();
-  const body = document.createElement('div'); body.className = 'daily-feature-body';
-  const kicker = document.createElement('span'); kicker.className = 'daily-kicker'; kicker.textContent = 'Günün yazısı · ' + chDailyDate(item.publishedAt, true);
-  const title = document.createElement('h3'); title.textContent = item.title;
-  const excerpt = document.createElement('p'); excerpt.textContent = item.excerpt;
-  const foot = document.createElement('div'); foot.className = 'daily-feature-foot';
-  const open = document.createElement('button'); open.type = 'button'; open.className = 'btn solid'; open.textContent = item.pdf ? 'PDF ve yazıyı aç →' : 'Yazıyı oku →'; open.onclick = () => chOpenDailyReader(item.id);
-  const hint = document.createElement('span'); hint.className = 'hint'; hint.textContent = item.photoCount ? item.photoCount + ' görsel · herkese açık' : 'Herkese açık';
-  foot.append(open, hint); body.append(kicker, title, excerpt, foot); box.append(media, body); return box;
-}
-function chDailyUnlocked() { try { return localStorage.getItem('alfa-daily-notes-unlocked') === '1'; } catch { return false; } }
-function chRenderDaily(scope, items, more, hasMore) {
-  const list = document.getElementById(scope + '-daily-list'), feature = document.getElementById(scope + '-daily-feature'), status = document.getElementById(scope + '-daily-status');
-  if (!list) return;
-  const homeLocked = scope === 'home' && !chDailyUnlocked();
-  if (!more) {
-    list.replaceChildren(); feature?.replaceChildren();
-    if (items.length && feature) feature.appendChild(chDailyFeature(items[0]));
-    if (!homeLocked) items.slice(feature ? 1 : 0).forEach(item => list.appendChild(chDailyCard(item)));
-  } else if (!homeLocked) {
-    const existing = new Set(Array.from(list.children, card => card.dataset.dailyId));
-    items.forEach(item => { if (!existing.has(item.id)) { existing.add(item.id); list.appendChild(chDailyCard(item)); } });
-  }
-  if (status) {
-    if (!items.length && !feature?.children.length) status.textContent = 'Günlük notlar burada görünecek.';
-    else if (homeLocked && items.length > 1) status.textContent = 'Bugünün notu hazır. Önceki notları okumak için önce bugünün notunu aç.';
-    else status.textContent = '';
-  }
-  if (scope === 'home') {
-    const moreBtn = document.getElementById('home-daily-more');
-    if (moreBtn) {
-      moreBtn.textContent = homeLocked ? 'Önceki notlar' : 'Önceki notları göster';
-      moreBtn.classList.toggle('hidden', homeLocked ? items.length <= 1 : !hasMore);
-    }
-  }
-  if (scope === 'edu') { chEduDailyHasMore = !!hasMore; document.getElementById('edu-daily-more')?.classList.toggle('hidden', !hasMore); }
-}
-async function chFetchDaily(offset, force) {
-  const r = await fetch('/api/edu-shared?kind=channel&view=daily-notes&offset=' + offset + (force ? '&v=' + Date.now() : ''), { credentials: 'omit', signal: AbortSignal.timeout(10000) }), data = await r.json();
-  if (!r.ok || !data.ok || !Array.isArray(data.items)) throw new Error('daily_unavailable');
-  return data;
-}
-function chLoadHomeDaily(more = false, force = false) {
-  const list = document.getElementById('home-daily-list');
-  if (!list) return Promise.resolve();
-  if (chHomeDailyRequest) return force ? chHomeDailyRequest.then(() => chLoadHomeDaily(more, true)) : chHomeDailyRequest;
-  if (!more && !force && (list.children.length > 3 || Date.now() - chHomeDailyLast < 15000)) return Promise.resolve();
-  const moreButton = document.getElementById('home-daily-more'); if (moreButton) moreButton.disabled = true;
-  const offset = more ? chHomeDailyOffset : 0;
-  const pending = chFetchDaily(offset, force).then(data => {
-    chRenderDaily('home', data.items, more, data.hasMore);
-    chHomeDailyOffset = offset + data.items.length; chHomeDailyLast = Date.now();
-  }).catch(() => {
-    const status = document.getElementById('home-daily-status');
-    if (status) status.textContent = 'Günlük notlar şu an yüklenemedi. Yenile ile tekrar dene.';
-  }).finally(() => { if (moreButton) moreButton.disabled = false; if (chHomeDailyRequest === pending) chHomeDailyRequest = null; });
-  chHomeDailyRequest = pending; return pending;
-}
-function chLoadEduDaily(more = false, force = false) {
-  if (!document.getElementById('edu-daily-list')) return Promise.resolve();
-  if (chEduDailyRequest) return force ? chEduDailyRequest.then(() => chLoadEduDaily(more, true)) : chEduDailyRequest;
-  if (!more && !force && chEduDailyLoaded) return Promise.resolve();
-  const moreButton = document.getElementById('edu-daily-more'); if (moreButton) moreButton.disabled = true;
-  const offset = more ? chEduDailyOffset : 0;
-  const pending = chFetchDaily(offset, force).then(data => {
-    chRenderDaily('edu', more ? data.items : data.items.slice(0, 4), more, data.hasMore);
-    chEduDailyOffset = offset + data.items.length; chEduDailyLoaded = true;
-  }).catch(() => { const status = document.getElementById('edu-daily-status'); if (status) status.textContent = 'Günlük notlar şu an yüklenemedi.'; })
-    .finally(() => { if (moreButton) moreButton.disabled = false; if (chEduDailyRequest === pending) chEduDailyRequest = null; });
-  chEduDailyRequest = pending; return pending;
-}
-function chCloseDailyReader() {
-  chDailyReaderEpoch++;
-  const reader = document.getElementById('edu-daily-reader'); if (!reader) return;
-  reader.replaceChildren(); reader.classList.add('hidden');
-  document.getElementById('edu-daily-feature')?.classList.remove('hidden');
-  document.getElementById('edu-daily-list')?.classList.remove('hidden');
-  document.getElementById('edu-daily-more')?.classList.toggle('hidden', !chEduDailyHasMore);
-}
-async function chOpenDailyReader(id) {
-  if (!/^edutg_[a-f0-9]{64}$/.test(id || '')) return;
-  const sequence = ++chDailyReaderEpoch;
-  if (currentPage !== 'egitim') showPage('egitim');
-  if (channelOpen) { channelOpen = null; renderEgitim(); }
-  const panel = document.getElementById('edu-daily-notes'), reader = document.getElementById('edu-daily-reader');
-  if (!reader) return;
-  if (panel) panel.classList.remove('hidden');
-  document.getElementById('edu-daily-feature')?.classList.add('hidden');
-  document.getElementById('edu-daily-list')?.classList.add('hidden');
-  document.getElementById('edu-daily-more')?.classList.add('hidden');
-  reader.classList.remove('hidden');
-  reader.innerHTML = '<p class="hint">Not yükleniyor…</p>';
-  reader.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  try {
-    const r = await fetch('/api/edu-shared?kind=channel&view=daily-notes&note=' + id, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000) }), data = await r.json();
-    if (sequence !== chDailyReaderEpoch) return;
-    if (!r.ok || !data.ok || !data.item) throw new Error('not_found');
-    const item = data.item;
-    reader.replaceChildren();
-    const head = document.createElement('div'); head.className = 'daily-reader-head';
-    const heading = document.createElement('div');
-    const kicker = document.createElement('span'); kicker.className = 'daily-kicker'; kicker.textContent = 'Günün yazısı · ' + chDailyDate(item.publishedAt, true);
-    const title = document.createElement('h3'); title.textContent = item.title;
-    heading.append(kicker, title);
-    const actions = document.createElement('div'); actions.className = 'daily-reader-actions';
-    if (chIsAdmin()) {
-      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn'; edit.textContent = 'Stüdyoda düzenle';
-      edit.onclick = () => { chCloseDailyReader(); showPage('edustudio'); chEditDailyById(id); };
-      actions.appendChild(edit);
-    }
-    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Listeye dön ×'; close.onclick = chCloseDailyReader;
-    actions.appendChild(close);
-    head.append(heading, actions);
-    const body = document.createElement('div'); body.className = 'daily-reader-body';
-    body.appendChild(chDailyThemePicker());
-    const note = chBuildNoteBox({ ...item, access: 'free' }, item.title);
-    if (note) { chDailyThemeApply(note); body.appendChild(note); }
-    else {
-      const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = 'Bu paylaşımın medyası şu an görüntülenemiyor.'; body.appendChild(hint);
-      if (/^https?:\/\//i.test(item.url || '')) { const source = document.createElement('a'); source.href = item.url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Telegram kaynağını aç ↗'; body.appendChild(source); }
-    }
-    reader.append(head);
-    if (window.AlfaArticleSpeech) reader.appendChild(window.AlfaArticleSpeech.controls([item.body, item.tricks].filter(Boolean).join('\n\n'), item.title));
-    reader.append(body, chDailySocialBlock(item.id));
-    try { localStorage.setItem('alfa-daily-notes-unlocked','1'); } catch {}
-  } catch {
-    if (sequence !== chDailyReaderEpoch) return;
-    reader.replaceChildren();
-    const hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = 'Bu not yayından kaldırılmış veya şu an yüklenemiyor.';
-    const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Listeye dön'; close.onclick = chCloseDailyReader;
-    reader.append(hint, close);
-  }
-}
-async function chOpenDailyViewer(id) {
-  if (!/^edutg_[a-f0-9]{64}$/.test(id || '')) return;
-  const dialog = document.createElement('dialog'); dialog.className = 'ch-content-preview'; dialog.setAttribute('aria-label', 'Günlük not');
-  const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = 'Kapat ×'; close.onclick = () => dialog.close();
-  const body = document.createElement('div'); body.className = 'ch-preview-body'; body.textContent = 'Not yükleniyor…';
-  dialog.append(close, body); dialog.addEventListener('close', () => dialog.remove(), { once: true }); document.body.appendChild(dialog); dialog.showModal();
-  if (chIsAdmin()) {
-    const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn'; edit.textContent = 'Stüdyoda düzenle';
-    edit.onclick = () => { dialog.close(); dialog.remove(); showPage('edustudio'); chEditDailyById(id); };
-    close.after(edit);
-  }
-  try {
-    const r = await fetch('/api/edu-shared?kind=channel&view=daily-notes&note=' + id, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000) }), data = await r.json();
-    if (!dialog.open) return;
-    if (!r.ok || !data.ok || !data.item) throw new Error('not_found');
-    body.replaceChildren(chDailyThemePicker());
-    const note = chBuildNoteBox({ ...data.item, access: 'free' }, data.item.title);
-    if (note) { chDailyThemeApply(note); body.appendChild(note); }
-    else {
-      const title = document.createElement('h3'); title.textContent = data.item.title; body.appendChild(title);
-      const hint = document.createElement('p'); hint.textContent = 'Bu paylaşımın medyası burada görüntülenemedi.'; body.appendChild(hint);
-      if (/^https?:\/\//i.test(data.item.url || '')) { const source = document.createElement('a'); source.href = data.item.url; source.target = '_blank'; source.rel = 'noopener noreferrer'; source.textContent = 'Telegram kaynağını aç ↗'; body.appendChild(source); }
-    }
-  } catch { if (dialog.open) body.textContent = 'Bu not yayından kaldırılmış veya şu an yüklenemiyor.'; }
-}
-async function chCheckTelegramConnection() {
-  if (!chIsAdmin()) return;
-  const account = AUTH.user.id, epoch = chWorkspaceEpoch, status = document.getElementById('edu-telegram-status');
-  status.textContent = 'Botun grup ve webhook erişimi kontrol ediliyor…';
-  try {
-    const r = await siteFetch('/api/edu-shared?kind=channel&view=telegram-inbox&check=1', { cache: 'no-store' }), data = await r.json();
-    if (AUTH.user?.id !== account || epoch !== chWorkspaceEpoch) return;
-    if (!r.ok || !data.ok || !data.connection) throw new Error('check_failed');
-    const c = data.connection, bot = c.botUsername ? '@' + c.botUsername : 'Bot';
-    status.textContent = c.ready ? bot + ' kaynak grupta yönetici; webhook hazır. Yeni yönetici gönderileri ana sayfada otomatik yayınlanır; onay gerekmez. Geçmiş mesajlar okunmaz.' :
-      bot + ': ' + (!c.sourceReady ? 'alfakasim grubunda yönetici erişimi doğrulanamadı. Botu gruba yönetici ekle. ' : '') +
-      (!c.webhookReady ? 'Bu siteye mesaj ileten webhook doğrulanamadı. ' : '') + 'Kurulumu tamamlayıp tekrar kontrol et.';
-  } catch { if (AUTH.user?.id === account && epoch === chWorkspaceEpoch) status.textContent = 'Telegram bağlantısı doğrulanamadı; bağlıymış gibi göstermedim. Biraz sonra tekrar kontrol et.'; }
-}
-function chEnsureJournal(trader, setup) {
-  if (!setup || !/^\d{4}-\d{2}-\d{2}$/.test(setup.day)) throw new Error('journal_date_invalid');
-  trader.secMeta = chSecMeta(trader).slice();
-  if (!trader.secMeta.some(s => s.id === setup.sectionId)) trader.secMeta.push({ id: setup.sectionId, title: setup.title, kind: 'journal', access: setup.access, plans: setup.plans });
-  trader.sections ||= {};
-  trader.sections[setup.sectionId] ||= [];
-  if (!trader.sections[setup.sectionId].some(t => t.id === setup.topicId)) trader.sections[setup.sectionId].unshift({ id: setup.topicId, title: setup.day, videos: [] });
 }
 function chDraftStore() { return chDraftModule || (chDraftModule = import('/assets/edu-author-drafts.mjs?v=1').catch(error => { chDraftModule = null; throw error; })); }
 function chDraftSchedule() {
@@ -27890,17 +27367,16 @@ function chDraftFields() {
     vids: Array.from(g('ch-video-ed').children).map(row => ({ url: row.querySelector('.ch-vurl').value })),
   };
 }
-function chIsDailyForm() { return ['daily-add', 'daily-edit'].includes(chForm.mode); }
-function chCanEditForm() { return chIsDailyForm() ? chIsAdmin() : chCanEditCur(); }
+function chCanEditForm() { return chCanEditCur(); }
 function chDraftStatus(text) { const el = document.getElementById('ch-draft-status'); if (el) el.textContent = text; }
 async function chDraftCapture() {
   clearTimeout(chDraftTimer); chDraftTimer = null;
   if (!chForm.mode || !chDraftId || !chDraftAccount || window.ALFA_PREVIEW_CONFIG ||
-      AUTH.user?.id !== chDraftAccount || !(chIsDailyForm() ? chIsAdmin() : chCanEdit(channelsData.traders[chForm.channelId]))) return;
+      AUTH.user?.id !== chDraftAccount || !chCanEdit(channelsData.traders[chForm.channelId])) return;
   const fields = chDraftFields(), signature = JSON.stringify(fields);
   if (signature === chDraftPersisted || (signature === chDraftBaseline && !chDraftPersisted && !chDraftMemory.has(chDraftAccount + ':' + chDraftId))) return;
   const account = chDraftAccount, id = chDraftId;
-  const record = { id, account, updatedAt: Date.now(), channelId: chForm.channelId || 'daily-notes', sectionId: chForm.sectionId, mode: chForm.mode, dailyId: chForm.dailyId, topicId: chForm.topicId, vidId: chForm.vidId, newId: chForm.newId, journalSetup: chForm.journalSetup, fields };
+  const record = { id, account, updatedAt: Date.now(), channelId: chForm.channelId, sectionId: chForm.sectionId, mode: chForm.mode, topicId: chForm.topicId, vidId: chForm.vidId, newId: chForm.newId, fields };
   const memoryKey = account + ':' + id;
   chDraftMemory.set(memoryKey, record);
   chDraftPending++;
@@ -27947,7 +27423,7 @@ async function renderEduDraftList(resume = false) {
     const list = document.getElementById('edu-author-draft-list'); if (!list) return;
     list.replaceChildren();
     document.getElementById('edu-author-drafts-title').textContent = 'Kaydedilmemiş taslaklar (' + records.length + ')';
-    records.filter(r => r.mode?.startsWith('daily-') || chCanEdit(channelsData.traders[r.channelId])).forEach(record => {
+    records.filter(r => !r.mode?.startsWith('daily-') && chCanEdit(channelsData.traders[r.channelId])).forEach(record => {
       const row = document.createElement('div'), title = document.createElement('span');
       title.textContent = (record.fields.title || 'Başlıksız not') + ' · ' + new Date(record.updatedAt).toLocaleString('tr-TR');
       const open = document.createElement('button'); open.type = 'button'; open.className = 'btn'; open.textContent = 'Devam et';
@@ -27960,7 +27436,7 @@ async function renderEduDraftList(resume = false) {
       });
       row.append(title, open, remove); list.appendChild(row);
       const channel = channelsData.traders[record.channelId];
-      if (!record.journalSetup && record.mode.startsWith('video-') && !channel?.sections?.[record.sectionId]?.some(t => t.id === record.topicId)) {
+      if (record.mode.startsWith('video-') && !channel?.sections?.[record.sectionId]?.some(t => t.id === record.topicId)) {
         open.disabled = true;
         const select = document.createElement('select'); select.setAttribute('aria-label', 'Taslağın taşınacağı konu');
         const blank = document.createElement('option'); blank.value = ''; blank.textContent = 'Yeni hedef konu seç…'; select.appendChild(blank);
@@ -27979,26 +27455,19 @@ async function renderEduDraftList(resume = false) {
     });
     if (resume && !chForm.mode && chStudioRestoredFor !== account) {
       chStudioRestoredFor = account;
-      const latest = records.find(r => r.mode?.startsWith('daily-') || chCanEdit(channelsData.traders[r.channelId]));
+      const latest = records.find(r => !r.mode?.startsWith('daily-') && chCanEdit(channelsData.traders[r.channelId]));
       if (latest) chResumeDraft(latest);
     }
   } catch (e) { chStudioNotice('Cihaz taslaklarına ulaşılamadı. Açık metnini sunucuya kaydetmeden sekmeyi kapatma.'); }
 }
 function chResumeDraft(record) {
-  if (record.mode?.startsWith('daily-')) {
-    if (!chIsAdmin() || chStudioBusy || chMediaPending) return;
-    chOpenForm(record.mode, null, record.fields);
-    chForm.dailyId = record.dailyId || null;
-    chDraftId = record.id; chDraftAccount = AUTH.user.id; chDraftBaseline = ''; chDraftPersisted = JSON.stringify(chDraftFields());
-    chDraftStatus('Ana sayfa notunun cihaz taslağı geri açıldı · Kaydetmeden yayınlanmaz.'); return;
-  }
   if (!chIsAdmin() || chStudioBusy || chMediaPending || !chCanEdit(channelsData.traders[record.channelId])) return;
   const trader = channelsData.traders[record.channelId], topics = trader.sections?.[record.sectionId] || [];
   if (record.mode === 'video-edit' && topics.some(t => t.id === record.topicId) && !topics.find(t => t.id === record.topicId).videos?.some(v => v.id === record.vidId)) {
     record = { ...record, mode: 'video-add', vidId: null };
   }
   if (record.mode === 'topic-edit' && !topics.some(t => t.id === record.topicId)) record = { ...record, mode: 'topic-add', topicId: null };
-  if (!record.journalSetup && record.topicId && !topics.some(t => t.id === record.topicId)) {
+  if (record.topicId && !topics.some(t => t.id === record.topicId)) {
     chStudioNotice('Bu taslağın konusu silinmiş. Metin korunuyor; yeni bir konu oluşturup taslağı oraya aktarabilirsin.');
     return;
   }
@@ -28006,7 +27475,6 @@ function chResumeDraft(record) {
   channelOpen = record.channelId; chSec = record.sectionId; chTopic = record.topicId || null; chVid = record.vidId || null;
   chOpenForm(record.mode, { topicId: record.topicId, vidId: record.vidId }, record.fields);
   if (record.newId) chForm.newId = record.newId;
-  if (record.journalSetup) chForm.journalSetup = record.journalSetup;
   chDraftId = record.id; chDraftAccount = AUTH.user.id; chDraftBaseline = ''; chDraftPersisted = JSON.stringify(chDraftFields());
   chDraftStatus('Cihaz taslağın geri açıldı · Henüz sunucuya kaydedilmedi.');
   renderEduStudioTree();
@@ -28020,7 +27488,7 @@ async function renderEduStudio() {
   if (epoch !== chWorkspaceEpoch || currentPage !== 'edustudio' || !chIsAdmin()) return;
   if (!channelsLoaded) {
     chStudioNotice(channelsError);
-    chSetStudioMode('daily', false); chLoadTelegramInbox(); renderEduDraftList(true);
+    renderEduDraftList(true);
     document.getElementById('ch-form').classList.toggle('hidden', !chForm.mode);
     return;
   }
@@ -28035,12 +27503,11 @@ async function renderEduStudio() {
   const editable = Object.values(channelsData.traders).filter(chCanEdit);
   if (!chCanEdit(chCurTrader())) channelOpen = (chMineTrader() || editable[0])?.id || null;
   const trader = chCurTrader();
-  if (trader && !chSecMeta(trader).some(s => s.id === chSec) && chForm.journalSetup?.sectionId !== chSec) chSec = (chSecMeta(trader).find(s => s.access === 'paid') || chSecMeta(trader)[0])?.id;
+  if (trader && !chSecMeta(trader).some(s => s.id === chSec)) chSec = (chSecMeta(trader).find(s => s.access === 'paid') || chSecMeta(trader)[0])?.id;
   renderEduStudioTree();
   document.getElementById('ch-form').classList.toggle('hidden', !chForm.mode);
   document.getElementById('edu-author-empty').classList.toggle('hidden', !!chForm.mode || !!chProfMode);
   renderEduDraftList(true);
-  chSetStudioMode(chStudioMode, false);
   chStudioRestore = false;
   if (workspace) requestAnimationFrame(() => {
     if (currentPage !== 'edustudio') return;
@@ -28049,7 +27516,6 @@ async function renderEduStudio() {
     const field = document.getElementById(workspace.focus);
     if (field && !field.closest('.hidden')) { field.focus({ preventScroll: true }); if (Number.isInteger(workspace.start) && field.setSelectionRange) field.setSelectionRange(workspace.start, workspace.end); }
   });
-  if (chStudioMode === 'daily' && document.getElementById('edu-telegram-inbox')?.open) chLoadTelegramInbox();
 }
 async function chStudioMutate(change, message) {
   if (!chCanEditCur() || chStudioBusy || chMediaPending) return false;
@@ -28086,10 +27552,8 @@ function renderEduStudioTree() {
   const trader = chCurTrader(); if (!trader) return;
   button('Eğitim profili', () => chOpenProf(trader.id));
   const meta = chSecMeta(trader);
-  const pendingJournal = chForm.channelId === trader.id && chForm.journalSetup?.sectionId === chSec && !meta.some(s => s.id === chSec);
   const sections = el('select'); sections.setAttribute('aria-label', '2 · Bölüm seç');
   meta.forEach(s => { const o = el('option', (s.access === 'paid' ? '🔒 ' : '') + s.title); o.value = s.id; o.selected = s.id === chSec; sections.appendChild(o); });
-  if (pendingJournal) { const option = el('option', '📝 ' + chForm.journalSetup.title + ' · henüz kaydedilmedi'); option.value = chSec; option.selected = true; sections.appendChild(option); }
   if (!sections.options.length) {
     const emptyOption = el('option', 'Henüz bölüm yok · “+ Yeni bölüm” ile ekle');
     emptyOption.value = ''; emptyOption.disabled = true; emptyOption.selected = true; sections.appendChild(emptyOption);
@@ -28098,19 +27562,19 @@ function renderEduStudioTree() {
   tree.appendChild(sections);
   const actions = el('div'); actions.className = 'edu-author-actions'; tree.appendChild(actions);
   button('+ Yeni bölüm', () => chOpenForm('sec-add', null, { access: 'paid', plans: ['video'] }), actions);
-  const hasSection = meta.some(s => s.id === chSec) || pendingJournal;
-  button('Bölümü düzenle', () => chOpenForm('sec-edit', null, meta.find(s => s.id === chSec)), actions).disabled = pendingJournal || !hasSection;
+  const hasSection = meta.some(s => s.id === chSec);
+  button('Bölümü düzenle', () => chOpenForm('sec-edit', null, meta.find(s => s.id === chSec)), actions).disabled = !hasSection;
   const deleteSection = button('Bölümü sil', async () => {
     if (!confirm('Bu bölüm ve içindeki tüm konu/içerikler silinsin mi?')) return;
     const sid = chSec;
     if (await chStudioMutate(t => { t.secMeta = chSecMeta(t).filter(s => s.id !== sid); delete t.sections[sid]; }, 'Bölüm silindi.')) { chCloseForm(); chSec = chSecMeta(chCurTrader())[0]?.id; renderEduStudioTree(); }
   }, actions);
-  deleteSection.disabled = pendingJournal || !hasSection;
-  button('+ Yeni konu', () => chOpenForm('topic-add', null, null)).disabled = pendingJournal || !hasSection;
+  deleteSection.disabled = !hasSection;
+  button('+ Yeni konu', () => chOpenForm('topic-add', null, null)).disabled = !hasSection;
   const query = (document.getElementById('edu-author-search')?.value || '').toLocaleLowerCase('tr').trim();
   const matches = value => String(value || '').toLocaleLowerCase('tr').includes(query);
   const topics = (trader.sections?.[chSec] || []).filter(topic => !query || matches(topic.title) || topic.videos?.some(v => matches(v.title) || matches(v.body) || matches(v.tricks)));
-  if (!topics.length) tree.appendChild(el('p', pendingJournal ? 'Günlük bölümü ve gün başlığı ilk notu Kaydet dediğinde oluşacak. Açık notun taslak olarak korunuyor.' : (hasSection ? 'Henüz konu yok. “+ Yeni konu” ile başla.' : 'Henüz bölüm yok. Önce “+ Yeni bölüm” ile bir bölüm oluştur.')));
+  if (!topics.length) tree.appendChild(el('p', hasSection ? 'Henüz konu yok. "+ Yeni konu" ile başla.' : 'Henüz bölüm yok. Önce "+ Yeni bölüm" ile bir bölüm oluştur.'));
   topics.forEach(topic => {
     const group = el('div'); group.className = 'edu-author-topic'; tree.appendChild(group);
     group.appendChild(el('h3', topic.title));
@@ -28141,30 +27605,26 @@ function renderEduStudioTree() {
   });
 }
 function chOpenForm(mode, ids, prefill) {
-  const daily = ['daily-add', 'daily-edit'].includes(mode);
-  if (!(daily ? chIsAdmin() : chCanEditCur()) || chStudioBusy) return;
+  if (!chCanEditCur() || chStudioBusy) return;
   if (chMediaPending) { chDraftStatus('Görsel hazırlanıyor; tamamlandıktan sonra diğer içeriği açabilirsin.'); return; }
-  chDailyOpenSequence++;
   chDraftCapture();
   chCloseProf();
-  chSetStudioMode(daily ? 'daily' : 'course', false);
   const g = id => document.getElementById(id);
-  const isVideo = daily || (mode === 'video-add' || mode === 'video-edit');
+  const isVideo = (mode === 'video-add' || mode === 'video-edit');
   const isSec = (mode === 'sec-add' || mode === 'sec-edit');
   const form = g('ch-form');
   form.dataset.mode = isVideo ? 'content' : isSec ? 'section' : 'topic';
-  form.dataset.daily = String(daily);
   form.dataset.generation = chUid();
-  chForm = { mode: mode, channelId: daily ? null : channelOpen, sectionId: daily ? null : chSec, topicId: (ids && ids.topicId) || null, vidId: (ids && ids.vidId) || null, newId: mode === 'video-add' ? chUid() : null, ctype: 'not' };
+  chForm = { mode: mode, channelId: channelOpen, sectionId: chSec, topicId: (ids && ids.topicId) || null, vidId: (ids && ids.vidId) || null, newId: mode === 'video-add' ? chUid() : null, ctype: 'not' };
   g('ch-in-title').value = (prefill && prefill.title) || '';
   g('ch-in-body').value = (prefill && prefill.body) || '';
-  g('ch-in-body').maxLength = daily ? 200000 : 40000;
+  g('ch-in-body').maxLength = 40000;
   const pdfEditor = g('ch-pdf-editor'); if (pdfEditor) { pdfEditor._pdf = prefill?.pdf || null; if (window.EduPDF) window.EduPDF.paint(); }
   g('ch-in-tricks').value = (prefill && prefill.tricks) || '';
   g('ch-in-url').value = (prefill && prefill.url) || '';
   const sec = chSecMeta(chCurTrader()).find(s => s.id === chSec);
   const defaults = prefill || (isVideo ? sec : null);
-  const paid = !daily && !!(defaults && defaults.access === 'paid');
+  const paid = !!(defaults && defaults.access === 'paid');
   if (g('ch-in-access')) g('ch-in-access').value = paid ? 'paid' : 'free';
   const planVals = paid && Array.isArray(defaults.plans) && defaults.plans.length ? defaults.plans : ['video'];
   const planBox = g('ch-plan-opts');
@@ -28183,15 +27643,15 @@ function chOpenForm(mode, ids, prefill) {
     (Array.isArray(prefill?.vids) ? prefill.vids : []).forEach(video => videoEd.appendChild(chVideoRow(typeof video === 'string' ? video : (video?.url || ''))));
   }
   g('ch-in-err').textContent = '';
-  const titles = { 'daily-add': 'Ana sayfaya yeni günlük not', 'daily-edit': 'Günlük notu düzenle', 'topic-add': 'Yeni konu', 'topic-edit': 'Konu adını düzenle', 'video-add': 'Yeni içerik / not', 'video-edit': 'İçeriği düzenle', 'sec-add': 'Yeni bölüm', 'sec-edit': 'Bölümü düzenle' };
+  const titles = { 'topic-add': 'Yeni konu', 'topic-edit': 'Konu adını düzenle', 'video-add': 'Yeni içerik / not', 'video-edit': 'İçeriği düzenle', 'sec-add': 'Yeni bölüm', 'sec-edit': 'Bölümü düzenle' };
   g('ch-form-title').textContent = titles[mode] || 'Düzenle';
   const trader = chCurTrader(), topic = trader?.sections?.[chSec]?.find(t => t.id === chForm.topicId);
   const contextParts = [trader?.name && '1 · Eğitim: ' + trader.name];
   if (mode !== 'sec-add' && sec) contextParts.push('2 · Bölüm: ' + sec.title);
   if (topic) contextParts.push('3 · Konu: ' + topic.title);
-  g('ch-editor-context').textContent = daily ? 'HERKESE AÇIK · Ana Sayfa / Günlük Notlar · Ücretli derslerden bağımsız' : contextParts.filter(Boolean).join(' / ');
-  g('ch-in-save').textContent = daily ? 'Ana sayfaya kaydet' : 'Kaydet';
-  g('edu-author-student').textContent = daily ? 'Yayındaki notu aç ↗' : 'Yayındaki öğrenci görünümü ↗';
+  g('ch-editor-context').textContent = contextParts.filter(Boolean).join(' / ');
+  g('ch-in-save').textContent = 'Kaydet';
+  g('edu-author-student').textContent = 'Yayındaki öğrenci görünümü ↗';
   g('ch-in-title').setAttribute('placeholder', isVideo ? 'Başlık (ör. Swing Dip ve Tepelerde Range - 1)' : isSec ? 'Bölüm başlığı (ör. Range)' : 'Konu başlığı (ör. Swing Dip ve Tepelerde Range)');
   g('ch-form').classList.remove('hidden');
   chDraftId = chUid(); chDraftAccount = AUTH.user.id;
@@ -28214,7 +27674,6 @@ function chCloseForm() {
 function chCloseProf() { chProfMode = null; chProfTarget = null; const f = document.getElementById('ch-prof-form'); if (f) f.classList.add('hidden'); const empty = document.getElementById('edu-author-empty'); if (empty && currentPage === 'edustudio' && !chForm.mode) empty.classList.remove('hidden'); }
 
 async function chSaveForm() {
-  if (chIsDailyForm()) return chSaveDailyNote();
   const g = id => document.getElementById(id);
   const context = { ...chForm }, sectionId = context.sectionId, draftId = chDraftId, account = chDraftAccount;
   const source = channelsData.traders[context.channelId];
@@ -28246,7 +27705,6 @@ async function chSaveForm() {
     return;
   }
   let nextSection = sectionId, nextTopic = context.topicId, nextVid = context.vidId;
-  if (context.journalSetup) chEnsureJournal(t, context.journalSetup);
   if (mode === 'sec-add') {
     const id = chUid();
     t.secMeta = chSecMeta(t).concat([{ id, title: title || 'Yeni Bölüm', access, plans }]);
@@ -28273,7 +27731,7 @@ async function chSaveForm() {
     if (x) {
       const defTitle = hasVideoLink ? ((ytListId(url) && !ytId(url)) ? 'Oynatma listesi' : 'Video') : 'İçerik';
       const v = { id: context.newId || chUid(), title: title || defTitle, url, type: ctype, access, plans, body, tricks, photos, vids: chCollectVideos(),
-        publishedAt: Date.now(), journalDate: context.journalSetup?.day || '' };
+        publishedAt: Date.now() };
       if (!x.videos) x.videos = [];
       const existing = x.videos.find(item => item.id === v.id);
       if (existing) Object.assign(existing, v); else x.videos.push(v);
@@ -28388,10 +27846,6 @@ async function chDelProf() {
 
 function bindChannelsPage() {
   const g = id => document.getElementById(id);
-  g('home-daily-refresh')?.addEventListener('click', () => chLoadHomeDaily(false, true));
-  g('home-daily-more')?.addEventListener('click', () => { if (!chDailyUnlocked()) { try { localStorage.setItem('alfa-daily-notes-unlocked','1'); } catch {} chLoadHomeDaily(false, true); } else { chLoadHomeDaily(true); } });
-  g('edu-daily-refresh')?.addEventListener('click', () => { chCloseDailyReader(); chLoadEduDaily(false, true); });
-  g('edu-daily-more')?.addEventListener('click', () => chLoadEduDaily(true));
   g('edu-rename-btn')?.addEventListener('click', () => chRenameSection(g('edu-rename-section')?.value));
   g('edu-access-tabs')?.addEventListener('click', e => {
     const button = e.target.closest('[data-access]'); if (!button) return;
@@ -28400,22 +27854,13 @@ function bindChannelsPage() {
   });
   g('ana-shortcuts')?.addEventListener('click', e => {
     const button = e.target.closest('[data-ana-go]'); if (!button) return;
-    const go = button.dataset.anaGo;
-    if (go === 'daily') { showPage('edustudio'); chSetStudioMode('daily'); return; }
-    if (go === 'edustudio') { showPage('edustudio'); chSetStudioMode('course'); return; }
-    showPage(go);
+    showPage(button.dataset.anaGo);
   });
-  window.addEventListener('focus', () => { if (currentPage === 'home') chLoadHomeDaily(); });
-  setInterval(() => { if (currentPage === 'home' && !document.hidden && !document.querySelector('dialog[open]')) { chLoadHomeDaily(); loadHomeMagazine(); } }, 60000);
-  g('edu-author-modes').addEventListener('click', e => { const button = e.target.closest('[data-author-mode]'); if (button) chSetStudioMode(button.dataset.authorMode); });
+  window.addEventListener('focus', () => { if (currentPage === 'home') loadHomeMagazine(); });
+  setInterval(() => { if (currentPage === 'home' && !document.hidden && !document.querySelector('dialog[open]')) { loadHomeMagazine(); } }, 60000);
   g('edu-author-preview').addEventListener('click', chPreviewContent);
   g('edu-author-student').addEventListener('click', chStudentView);
-  g('edu-author-journal').addEventListener('click', () => chOpenDailyNote());
-  g('edu-daily-add').addEventListener('click', () => chOpenDailyNote());
   g('edu-author-search').addEventListener('input', renderEduStudioTree);
-  g('edu-telegram-refresh').addEventListener('click', chLoadTelegramInbox);
-  g('edu-telegram-check').addEventListener('click', chCheckTelegramConnection);
-  g('edu-telegram-inbox').addEventListener('toggle', () => { if (g('edu-telegram-inbox').open) chLoadTelegramInbox(); });
   g('edu-author-reload').addEventListener('click', async () => {
     if (!chIsAdmin() || chStudioBusy) return;
     await chDraftCapture(); channelsLoaded = false; renderEduStudio();
@@ -31049,7 +30494,6 @@ function migrateLegacyLocal() {
 
 async function onAuthed(user) {
   AUTH.user = user;
-  if (window.DailyNoteSocial) { window.DailyNoteSocial.reset(); window.DailyNoteSocial.scan(); }
   AUTH.ns = 'u:' + user.id + ':';
   // Buluttan bu kullanıcının verisini çek
   let data = null;
@@ -31304,7 +30748,6 @@ function bootAuth() {
     if (chWorkspaceIdentityChanged(event, AUTH.user?.id || chDraftAccount, session?.user?.id)) {
       chDraftCapture();
       chWorkspaceEpoch++;
-      if (typeof window !== 'undefined' && window.DailyNoteSocial) window.DailyNoteSocial.reset();
       channelsData = { traders: {}, order: [] }; channelsLoaded = false;
       channelsLoading = null;
       channelsError = '';
@@ -34118,9 +33561,8 @@ loadSfx();
     'edupub.cta.btn': { tr: 'Ücretsiz kayıt ol →', en: 'Sign up free →' },
     'app.home': { tr: 'Ana Menü', en: 'Home' },
     'home.focus.title': { tr: 'Bugün odağın', en: 'Your focus today' },
-    'home.focus.sub': { tr: 'Piyasayı tara, bugünün yazısını oku, küçük bir adım at.', en: 'Scan the market, read today’s note, take one small step.' },
+    'home.focus.sub': { tr: 'Piyasayı tara, eğitimlerine göz at, küçük bir adım at.', en: 'Scan the market, browse your courses, take one small step.' },
     'home.focus.news': { tr: '📅 Haberler', en: '📅 News' },
-    'home.focus.note': { tr: '✍️ Günün yazısı', en: '✍️ Today’s note' },
     'home.focus.cta': { tr: 'Borsanı bağla →', en: 'Connect exchange →' },
     'home.focus.panel': { tr: 'Panele git →', en: 'Go to dashboard →' },
     'home.guide.title': { tr: '🚀 Başlangıç rehberi', en: '🚀 Getting started' },
@@ -34128,8 +33570,8 @@ loadSfx();
     'home.guide.welcome': { tr: 'Hoş geldin', en: 'Welcome' },
     'home.guide.connect': { tr: 'Borsanı bağla', en: 'Connect exchange' },
     'home.guide.connected': { tr: 'Bağlandın', en: 'Connected' },
-    'home.guide.read': { tr: 'Günün yazısını oku', en: 'Read today’s note' },
-    'home.guide.readSub': { tr: 'Bir yazıyla başla', en: 'Start with one note' },
+    'home.guide.learn': { tr: 'Eğitimlere göz at', en: 'Browse the courses' },
+    'home.guide.learnSub': { tr: 'Kurs kataloğunu aç', en: 'Open the course catalog' },
     'home.guide.tools': { tr: 'Araçları keşfet', en: 'Explore the tools' },
     'home.guide.toolsSub': { tr: 'Hızlı erişime göz at', en: 'Browse quick access' },
     'home.find.ph': { tr: 'Araç, sayfa veya konu ara…', en: 'Search tools, pages or topics…' },

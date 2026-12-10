@@ -11,14 +11,17 @@ test('removed home promotions and old channel previews are absent from markup', 
   }
   assert.ok(home.includes('id="home-edu-section"'));
   assert.ok(home.includes('id="daily-tasks-panel"'));
+  assert.ok(!home.includes('home-daily-notes'), 'günlük notlar ana sayfadan kaldırılmalı');
 });
 
 test('new cover and journal illustration are local assets; reader filters never overwrite raw editor history', () => {
-  for (const asset of ['alfa-dergi-cover.svg', 'daily-notes-cover.svg']) {
+  for (const asset of ['alfa-dergi-cover.svg']) {
     const svg = fs.readFileSync(new URL('../assets/' + asset, import.meta.url), 'utf8');
     assert.match(svg, /^<svg/);
     assert.ok(html.includes('/assets/' + asset + '?v=1'));
   }
+  assert.ok(!html.includes('/assets/daily-notes-cover.svg'));
+  assert.ok(fs.existsSync(new URL('../assets/daily-notes-cover.svg', import.meta.url)) === false);
   assert.ok(html.includes('if (!rawAdmin) magApplyWeek(magData)'));
   assert.ok(html.includes('magMainList().forEach(en =>'));
   assert.ok(api.includes('Number(e.sourceThread) === 977'));

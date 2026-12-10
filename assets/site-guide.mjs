@@ -53,22 +53,18 @@ const GLOBAL = [
 /* Sayfa rehberleri: tanıtım paneli + o sayfadaki gerçek kontroller. */
 const PAGES = {
   edustudio: p('İçerik Stüdyosu',
-    'Eğitim içeriklerini, günlük notları ve taslakları yönettiğin yönetici çalışma alanı.',
+    'Eğitim kurslarını, konu ağacını ve taslakları yönettiğin yönetici çalışma alanı.',
     ['İçerik ve öğrenci görünümünü aynı veri üzerinde önizleyebilirsin.',
-     'Ana sayfa günlük notu buradan oluşturulur.',
-     'Telegram taslakları ve konu ağacı burada toplanır.'],
+     'Bölüm, konu ve dersleri tek çalışma alanında düzenlersin.',
+     'Kaydedilmemiş değişiklikler cihaz taslağı olarak korunur.'],
     'Varsayılan olarak gizlidir; yönetici erişimiyle açılır.',
     [
       c('#edu-author-preview', 'İçerik görünümünü önizler.'),
       c('#edu-author-student', 'Öğrencinin göreceği görünümü önizler.'),
-      c('#edu-author-journal', 'Günlük not üretme alanını açar.'),
-      c('#edu-daily-add', 'Ana sayfada görünecek yeni günlük not oluşturur.'),
       c('#edu-author-reload', 'Konu ağacını yeniden yükler.'),
-      c('#edu-telegram-refresh', 'Telegram kaynak içeriklerini yeniler.'),
       c('#edu-author-search', 'Konular arasında arama yapar.'),
       c('#edu-author-tree', 'Konu başlıklarını ve alt başlıkları listeler.'),
       c('#edu-author-drafts', 'Kaydedilmemiş taslakları gösterir.'),
-      c('#edu-telegram-inbox', 'Telegram’dan gelen taslakları listeler.'),
       c('#edu-course-manager', 'Kurs ve bölüm yapısını yönetir.')
     ]),
   eduplans: p('Eğitim Paketleri',
@@ -89,9 +85,9 @@ const PAGES = {
       c('.eduplans-faq-title', 'Sık sorulan sorular bölümünün başlığıdır.')
     ]),
   home: p('Ana Menü',
-    'Günlük kontrol panelin. Sabah kartı, haberler, haftalık dergi, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
+    'Günlük kontrol panelin. Sabah kartı, haberler, haftalık dergi, eğitim, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
     ['Sabah kartı ruh halini ve günlük kriterlerini kaydeder.',
-     'Günün yazısı, ekonomik haberler ve dergi akışı buradan okunur.',
+     'Ekonomik haberler ve dergi akışı buradan okunur.',
      'Günlük görevler XP ve seri biriktirir.',
      'Paylaşılan portföy özeti ve hızlı erişim kartları altta yer alır.'],
     'Yöneticiye özel Ayna ve veri kartları erişim seviyesine göre gizlenir.',
@@ -104,7 +100,6 @@ const PAGES = {
       c('#hmr-collapse', 'Haftalık dergi okuyucusunu daraltır veya genişletir.'),
       c('#hmr-prev', 'Haftalık dergide önceki haftaya geçer.'),
       c('#hmr-next', 'Haftalık dergide sonraki haftaya geçer.'),
-      c('#home-daily-refresh', 'Günlük notları yeniden yükler.'),
       c('#daily-tasks-panel', 'Günlük görevleri, XP ve seri durumunu gösterir.'),
       c('#dt-remind', 'Görev hatırlatıcısını ayarlar.'),
       c('#dt-add', 'Kendi görevine yeni bir satır ekler.'),
@@ -392,9 +387,9 @@ const PAGES = {
       c('#ek-grid a[href^="?page="]', 'İlgili modül sayfasını açar.')
     ]),
   egitim: p('Alfa Edu',
-    'Kurs kataloğu, günlük notlar, video izleme, notlar ve yönetici içerik araçları.',
-    ['Katalog, devam edilen dersler ve stüdyo sekmeleri vardır.',
-     'Günlük notlar okunur, arama ve seviye filtreleri kullanılır.',
+    'Kurs kataloğu, video izleme, notlar ve yönetici içerik araçları.',
+    ['Katalog, devam edilen dersler ve stüdyo bağlantısı vardır.',
+     'Arama ve seviye filtreleri kursları daraltır.',
      'Ders içinde not alma ve konu ekleme yapılabilir.'],
     'Ücretsiz üyelere açıktır; içerik yazma araçları yöneticiye özeldir.',
     [
@@ -408,8 +403,6 @@ const PAGES = {
       c('.edu-play', 'Kursu açıp dersleri oynatır.'),
       c('#edu-empty', 'Aramaya uygun kurs bulunamadığında görünür.'),
       c('#edu-manage-toggle', 'Yönetici içerik araçlarını açıp kapatır.'),
-      c('#edu-daily-refresh', 'Günlük notları yeniler.'),
-      c('#edu-daily-more', 'Daha eski günlük notları gösterir.'),
       c('#eg-add-topic', 'Derse yeni konu ekler.'),
       c('#eg-done', 'Konuyu tamamlandı olarak işaretler.'),
       c('#ch-add-topic', 'Kanal konusu ekler.'),
@@ -629,7 +622,7 @@ const PAGES = {
   analitik: p('Ziyaretçi & Ürün Analitiği',
     'Ziyaretçi ve ürün metrikleri ile yönetici kısayolları.',
     ['Gün sayısı ve yönetici dahil etme filtresi vardır.',
-     'Kısayollar İçerik Stüdyosu, Günlük Notlar, Eğitim Paketleri ve Başvurulara götürür.',
+     'Kısayollar İçerik Stüdyosu, Eğitim Paketleri ve Başvurulara götürür.',
      'CRM alanı ayrı bir slotta yüklenir.'],
     'Yöneticiye açıktır.',
     [
@@ -675,7 +668,6 @@ d('#hf-news', 'Günün haberi', 'Ekonomik gündemin kısa özetini popover için
 d('#hf-cta', 'Odak kartının aksiyonu', 'Erişim durumuna göre portföyü açar veya borsa bağlama sayfasına yönlendirir.', []);
 d('#hmr-prev', 'Önceki hafta', 'Haftalık dergide bir önceki haftanın yazılarına geçer.', []);
 d('#hmr-next', 'Sonraki hafta', 'Haftalık dergide bir sonraki haftanın yazılarına geçer.', []);
-d('#home-daily-refresh', 'Günlük notları yenile', 'Telegram’dan gelen eğitsel notları yeniden çeker; yeni not varsa listeye ekler.', []);
 d('#daily-tasks-panel', 'Günlük görevler', 'Gün içi alışkanlıkları takip eder. Bitirdikçe XP ve seri kazanırsın; veri bu cihazda tutulur.', [
   'Bugünün görevlerini oku.',
   'Tamamladıklarını işaretle.',
@@ -687,11 +679,11 @@ d('#home-quick', 'Hızlı erişim kartları', 'En çok kullanılan modüllere k�
 d('#economic-news-trigger', 'Ekonomik takvim', 'Yüksek etkili makro olayları ve açıklanan sonuçları gösterir.', []);
 d('#home-guide', 'Başlangıç rehberi', 'Siteyi kullanmaya başlamak için dört adımlı kontrol listesi. Adımlar tamamlandıkça çubuk dolar.', [
   'Giriş yap veya erişim kodunu doğrula.',
-  'Günlük notlardan birini oku.',
+  'Eğitim kataloğundan bir kursa göz at.',
   'Hızlı kartlardan bir modüle git.',
   'Adımlar tamamlandıkça sayacın 4 / 4 olduğunu gör.'
 ]);
-d('#hg-steps .hg-step', 'Başlangıç adımı', 'Adıma dokunduğunda ilgili yere gider: giriş, borsa bağlama, günlük notlar veya hızlı kartlar.', []);
+d('#hg-steps .hg-step', 'Başlangıç adımı', 'Adıma dokunduğunda ilgili yere gider: giriş, borsa bağlama, eğitim veya hızlı kartlar.', []);
 d('#home-top', 'Yukarı çık', 'Uzun sayfalarda başa dönmek için kullanılır.', []);
 
 /* Gelir / Gider */
@@ -790,8 +782,7 @@ d('#edu-browse', 'Kurs kataloğu', 'Tüm kursları ve konu başlıklarını list
 ]);
 d('#edu-continue', 'Kaldığın dersler', 'Yarım kalan konulara hızlı dönüş sağlar.', []);
 d('#edu-access-tabs [data-access]', 'Erişim filtresi', 'Ücretsiz, referans veya premium gibi seviyelere göre içerik gösterir.', []);
-d('#edu-search', 'Eğitimde ara', 'Kurs, konu ve günlük not içeriklerinde arar.', []);
-d('#edu-daily-more', 'Eski günlük notlar', 'Daha önceki eğitsel paylaşımları listeler.', []);
+d('#edu-search', 'Eğitimde ara', 'Kurs ve konu içeriklerinde arar.', []);
 d('#eg-done', 'Konuyu tamamla', 'Açık konuyu tamamlandı olarak işaretler; ilerleme takibine eklenir.', []);
 
 /* Defter */

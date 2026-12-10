@@ -29,9 +29,10 @@ test('Ek menü sonuna yakın kalır, Alfa Influencer en sondadır', () => {
 });
 
 test('ana sayfa odak, rehber ve dergi kontrolleri mevcuttur', () => {
-  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-note', 'hf-cta', 'home-guide', 'hg-count', 'hg-fill', 'hg-steps', 'hmr-collapse', 'home-top']) {
+  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-cta', 'home-guide', 'hg-count', 'hg-fill', 'hg-steps', 'hmr-collapse', 'home-top']) {
     assert.ok(html.includes(`id="${id}"`), `${id} eksik`);
   }
+  assert.ok(!html.includes('id="hf-note"'), 'günlük not kısayolu kaldırılmalı');
   for (const key of ['home.focus.sub', 'home.guide.title', 'home.mag.less', 'home.mag.more']) {
     assert.ok(html.includes(`'${key}':`), `${key} çevirisi eksik`);
   }
