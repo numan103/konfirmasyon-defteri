@@ -1,4 +1,4 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=7';
 export const EDU_STAGES = { interested: 'İlgileniyor', applied: 'Başvurdu', verified: 'Alımı onaylandı', declined: 'Uygun değil', cancelled: 'İptal' };
 export const EDU_ROUTES = { cash: 'Eğitim ücreti', breakout: 'Breakout ilk alım', breakout100k: 'Breakout 100K ilk alım', propr: 'Propr ilk alım' };
 export const planName = id => EDU_PLANS.find(p => p.id === id)?.name.tr || id;

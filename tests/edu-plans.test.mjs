@@ -76,8 +76,8 @@ test('Eğitim sayfası poster yerine okunabilir müfredat ve kompakt görsel kur
   assert.match(css, /\.eduplans-art img \{[^}]*aspect-ratio: 1122\/1402[^}]*object-fit: contain/);
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
-  assert.match(html, /\/assets\/edu-plans\.css\?v=10/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=16/);
+  assert.match(html, /\/assets\/edu-plans\.css\?v=11/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=17/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -88,7 +88,7 @@ test('public package offer is separate from existing course access and has clear
   assert.match(html, /id="tab-eduplans"/);
   assert.match(html, /data-mnav="eduplans"/);
   assert.match(html, /get\('page'\) === 'eduplans'/);
-  for (const phrase of ['Ücretsiz', 'OKX', 'Bybit', 'manuel', 'kazanç garantisi verilmez', 'haftada 2', '400.000 USD']) assert.ok(client.includes(phrase), phrase);
+  for (const phrase of ['Ücretsiz', 'OKX', 'Bybit', 'manuel', 'kazanç garantisi verilmez', 'Haftada 1 canlı', '400.000 USD']) assert.ok(client.includes(phrase), phrase);
   assert.ok(client.includes('Breakout: ALFA referansıyla uygun ilk hesap alımı.'));
   assert.ok(!client.includes('Coaching Plus'));
   assert.ok(!client.includes('innerHTML'));

@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { educationCSV } from '../assets/education-crm-model.mjs';
 
-test('education copy and checkout consistently advertise two months', () => {
+test('public copy advertises the single Mentorship; legacy two-month coaching stays only in checkout/CRM contracts', () => {
   const plans = fs.readFileSync('assets/edu-plans.mjs', 'utf8');
   const checkout = fs.readFileSync('assets/edu-checkout.mjs', 'utf8');
-  assert.match(plans, /2 ay boyunca haftada 2 birebir ders/);
-  assert.match(plans, /Two private lessons weekly for two months/);
-  assert.match(checkout, /2 aylık süreç/);
+  assert.match(plans, /Haftada 1 canlı/);
+  assert.match(plans, /30 video/);
+  assert.doesNotMatch(plans, /haftada 2 birebir|Two private lessons weekly/);
+  assert.match(checkout, /2 aylık süreç/, 'legacy coaching contracts keep their cadence text in checkout');
   assert.doesNotMatch(plans + checkout, /3 ay|three months|Three-month|3 months|3-month/);
 });
 test('education keeps the curriculum, explicit offers and sourced alumni excerpts', () => {

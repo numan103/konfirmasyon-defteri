@@ -19,7 +19,9 @@
 .eduplan.featured { border-color: var(--pc); background: linear-gradient(160deg,var(--pc-soft),var(--card) 70%); }
 .eduplan-level { font-size: 10px; letter-spacing: .09em; color: var(--text-3); font-weight: 800; }
 .eduplan h3 { margin: 12px 0 8px; font-size: 18px; }
-.eduplan-price { font-size: 31px; font-weight: 800; font-family: var(--font-display); letter-spacing: -.03em; }
+.eduplan-breakout { font-size: 24px; font-weight: 800; font-family: var(--font-display); letter-spacing: -.02em; line-height: 1.25; color: var(--pc); margin: 2px 0 8px; }
+.eduplan-fee-note { font-size: 11px; line-height: 1.6; color: var(--text-3); margin: 0 0 10px; }
+.eduplan-price { font-size: 16px; font-weight: 700; font-family: var(--font-display); letter-spacing: -.01em; color: var(--text-2); }
 .eduplan-period { font-size: 10px; color: var(--text-3); margin: 5px 0 10px; }
 .eduplan-account { font-size: 12px; line-height: 1.6; padding: 10px; border-radius: 10px; background: var(--panel-alt); color: var(--text-2); }
 .eduplan ul { padding: 0; margin: 18px 0; list-style: none; }
@@ -380,14 +382,29 @@ body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan h3 {
   line-height: 1.15;
   letter-spacing: -.02em;
 }
-body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan-price {
+body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan-breakout {
   margin: 0 0 10px;
   font-family: var(--font-display);
-  font-size: clamp(36px, 4vw, 46px);
+  font-size: clamp(28px, 3.2vw, 38px);
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -.04em;
-  color: var(--text);
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  color: var(--edu-gold-text, var(--pc));
+}
+body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan-price {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  color: var(--edu-muted);
+}
+body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan-fee-note {
+  margin: 2px 0 12px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--edu-muted);
 }
 body[data-page="eduplans"] #eduplans-root.edu-simple .eduplan-badge {
   display: inline-flex;

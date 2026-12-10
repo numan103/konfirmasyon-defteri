@@ -1,4 +1,4 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=7';
 import './edu-checkout.mjs?v=6';
 const en = () => window.LANG === 'en';
 const t = (a, b) => en() ? b : a;

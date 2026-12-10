@@ -1,10 +1,7 @@
 export const EDU_OFFERS = Object.freeze([
-  { id: 'mentorship', name: { tr: 'Video Eğitim + Mentorship', en: 'Video Training + Mentorship' },
+  { id: 'mentorship', name: { tr: 'Mentorship', en: 'Mentorship' },
     usd: 100, minimumAccount: 25000, account: { tr: '25K ve üzeri', en: '25K or above' },
     groupMonths: 1, groupLessons: 4, privateLessons: 0 },
-  { id: 'coaching', name: { tr: 'Personal Coaching', en: 'Personal Coaching' },
-    usd: 350, minimumAccount: 50000, account: { tr: '50K ve üzeri', en: '50K or above' },
-    groupMonths: 2, groupLessons: 0, privateLessons: null, privateSchedule: { perWeek: 2, months: 2 } },
 ]);
 // Existing purchase IDs retain their original prices and lesson allowances.
 export const EDU_PLANS = Object.freeze([
@@ -15,6 +12,8 @@ export const EDU_PLANS = Object.freeze([
   { id: 'personal', name: { tr: 'Personal Coaching', en: 'Personal Coaching' }, usd: 250,
     account: { tr: '50K Classic veya onaylı Pro muadili', en: '50K Classic or an approved Pro equivalent' }, groupMonths: 1, groupLessons: 4, privateLessons: 2,
     upgrade: { account: { tr: '100K Classic', en: '100K Classic' }, privateLessons: 4 } },
+  { id: 'coaching', name: { tr: 'Personal Coaching', en: 'Personal Coaching' }, usd: 350,
+    account: { tr: '50K ve üzeri', en: '50K or above' }, groupMonths: 2, groupLessons: 0, privateLessons: null, privateSchedule: { perWeek: 2, months: 2 } },
   ...EDU_OFFERS,
 ]);
 export const PRIVATE_LESSON_MINUTES = Object.freeze({ min: 90, max: 180 });
