@@ -278,7 +278,7 @@ for (const [label, width, height] of VIEWPORTS) {
       const cs = getComputedStyle(el);
       return cs.display !== 'none' && cs.visibility !== 'hidden' && cs.opacity !== '0';
     };
-    const primary = [...document.querySelectorAll('.eduplan-buttons > button.btn.solid')].filter(shown);
+    const primary = [...document.querySelectorAll('.eduplan-cta')].filter(shown);
     return {
       heading: document.querySelector('.eduplans h1')?.textContent.trim(),
       curriculumCount: document.querySelectorAll('.edu-curriculum-grid article').length,
@@ -292,8 +292,8 @@ for (const [label, width, height] of VIEWPORTS) {
   });
   assert.equal(edu.heading, 'Öğren. Uygula. Birlikte geliştir.', `${label}: Alfa Edu headline changed`);
   assert.equal(edu.curriculumCount, 7, `${label}: programme contents are missing`);
-  assert.deepEqual(edu.prices, ['$100', '$350'], `${label}: approved offer prices changed`);
-  assert.equal(edu.primaryCount, 2, `${label}: package primary CTAs disappeared`);
+  assert.deepEqual(edu.prices, ['$100'], `${label}: approved offer prices changed`);
+  assert.equal(edu.primaryCount, 1, `${label}: package primary CTA disappeared`);
   if (width <= 680) {
     assert.ok(edu.heroPad <= 24, `${label}: mobile Edu hero is still tall (${edu.heroPad}px padding)`);
     assert.ok(edu.h1Font <= 30, `${label}: mobile Edu hero title is oversized (${edu.h1Font}px)`);

@@ -1,4 +1,4 @@
-import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=6';
+import { EDU_PLANS, EDU_PAYMENT, eduQuestionURL } from './edu-plans-model.mjs?v=7';
 const API = '/api/analytics?education=1';
 const t = (tr, en) => window.LANG === 'en' ? en : tr;
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };

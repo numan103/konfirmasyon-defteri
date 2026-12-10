@@ -42,7 +42,8 @@ try {
     return route.fulfill({ json: { ok: true, admin, tier: admin ? 'admin' : 'free', episode: null } });
   });
   await page.goto((arg('url') || 'http://127.0.0.1:4186') + '/?page=eduplans');
-  await page.locator('[data-edu-apply="coaching"][data-edu-route="breakout"]').waitFor({ state: 'visible' });
+  await page.locator('article[data-plan="mentorship"] .eduplan-cta').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('article[data-plan="coaching"]').count(), 0, 'coaching is no longer advertised');
   await page.waitForFunction(() => !!window.AlfaEduCheckout);
   // Re-open a legacy member's contract without advertising it in the public catalogue.
   await page.evaluate(() => {

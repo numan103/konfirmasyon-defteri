@@ -12,8 +12,9 @@ try {
   await page.goto((arg('url') || 'http://127.0.0.1:4199') + '/?page=eduplans');
   await page.locator('#page-eduplans').waitFor({ state: 'visible' });
   const root = page.locator('#eduplans-root');
-  assert.equal(await page.locator('.eduplan').count(), 2);
-  assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100', '$350']);
+  assert.equal(await page.locator('.eduplan').count(), 1);
+  assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100']);
+  assert.equal(await page.locator('article[data-plan="coaching"]').count(), 0, 'Personal Coaching is no longer advertised');
   assert.equal(await root.locator('.edu-free-card').count(), 4);
   assert.deepEqual(await root.locator('.edu-free-title').allTextContents(), ['Teknik Analiz', 'Temel Analiz', 'Trade Psikolojisi', 'Onchain Veriler']);
   assert.equal(await root.locator('.edu-acc-item').count(), 7);
@@ -22,11 +23,12 @@ try {
   await page.locator('#education-alumni summary').click();
   await page.waitForFunction(() => [...document.querySelectorAll('#education-alumni img')].every(img => img.complete && img.naturalWidth > 0));
   assert.equal(await page.locator('#education-partners').count(), 0, 'the partner strip now lives in the shared footer');
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /2 ay boyunca haftada 2 birebir ders/);
-  assert.match(await page.locator('article[data-plan="mentorship"]').innerText(), /NELER DAHİL\?[\s\S]*4 canlı grup dersi/);
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Mentorship içeriğinin tamamı/);
-  assert.equal(await page.locator('.edu-compare tbody tr').count(), 6);
-  assert.match(await page.locator('.edu-compare').innerText(), /Birebir ders[\s\S]*Yok[\s\S]*Haftada 2/s);
+  const mentorshipText = await page.locator('article[data-plan="mentorship"]').innerText();
+  assert.match(mentorshipText, /NELER DAHİL\?[\s\S]*Haftada 1 canlı/);
+  assert.match(mentorshipText, /30 video/);
+  assert.match(mentorshipText, /İşlem kontrolü/);
+  assert.ok(mentorshipText.indexOf('Breakout') < mentorshipText.indexOf('$100'), 'Breakout headline precedes the fee');
+  assert.equal(await page.locator('.edu-compare').count(), 0, 'single offer needs no comparison table');
   // The plan CTA opens one route selector, which keeps the checkout wiring.
   await page.locator('article[data-plan="mentorship"] .eduplan-cta').click();
   const selector = page.locator('.eduplans-route-selector');
@@ -37,10 +39,9 @@ try {
   await selector.getByRole('button', { name: 'Kapat', exact: true }).click();
   assert.equal(await page.locator('.eduplans-route-selector').count(), 0);
   await page.evaluate(() => setLang('en'));
-  await page.waitForFunction(() => document.querySelector('article[data-plan="mentorship"] h3').textContent === 'Video Training + Mentorship');
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Two private lessons weekly for two months/);
-  assert.match(await page.locator('article[data-plan="coaching"]').innerText(), /Everything in Mentorship/);
-  assert.match(await page.locator('.edu-compare').innerText(), /The difference at a glance/);
+  await page.waitForFunction(() => document.querySelector('article[data-plan="mentorship"] h3').textContent === 'Mentorship');
+  assert.match(await page.locator('article[data-plan="mentorship"]').innerText(), /Weekly live session/);
+  assert.match(await page.locator('article[data-plan="mentorship"]').innerText(), /Trade reviews/);
   assert.equal(await root.locator('.edu-free-title').first().innerText(), 'Technical Analysis');
   await page.setViewportSize({ width: 320, height: 900 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
@@ -52,5 +53,5 @@ try {
   assert.equal(await page.evaluate(() => document.body.dataset.page), 'egitim');
   assert.equal(await page.evaluate(() => siteCanOpen('alfacharts')), false, 'anonymous visitor is not a registered member');
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ passed: true, publicOffer: true, packages: 2, freeCards: 4, curriculum: 7, routeSelector: true, bilingual: true, mobile: true, legacyOffersNotAdvertised: true }));
+  console.log(JSON.stringify({ passed: true, publicOffer: true, packages: 1, freeCards: 4, curriculum: 7, routeSelector: true, bilingual: true, mobile: true, legacyOffersNotAdvertised: true }));
 } finally { await browser.close(); }

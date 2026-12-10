@@ -8,12 +8,14 @@ import influencerContent from '../lib/influencer-content.mjs';
 import { sanitizePurchase, sanitizeAdminRecord } from '../lib/education-crm.mjs';
 import { allowance } from '../assets/education-crm-model.mjs';
 
-test('new education catalogue has only the two approved offers and calendar cadence', () => {
+test('public catalogue has the single Mentorship offer; legacy coaching stays only as a fulfilment plan', () => {
   assert.ok(Array.isArray(model.EDU_OFFERS));
   assert.deepEqual(model.EDU_OFFERS.map(p => [p.id, p.usd, p.minimumAccount]), [
-    ['mentorship', 100, 25000], ['coaching', 350, 50000],
+    ['mentorship', 100, 25000],
   ]);
-  const coaching = model.EDU_OFFERS[1];
+  assert.equal(model.EDU_OFFERS[0].groupLessons, 4, 'weekly live session over the one-month programme');
+  const coaching = model.EDU_PLANS.find(p => p.id === 'coaching');
+  assert.ok(coaching, 'existing coaching purchases keep their plan record');
   assert.deepEqual(coaching.privateSchedule, { perWeek: 2, months: 2 });
   assert.equal(coaching.privateLessons, null, 'do not invent a fixed lesson total for two calendar months');
   assert.equal(model.EDU_PLANS.find(p => p.id === 'personal').usd, 250, 'legacy purchases retain their own contract');

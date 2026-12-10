@@ -12,18 +12,18 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'index.html': { 'edu-plans.mjs': 16, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
-    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 3, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
+  'index.html': { 'edu-plans.mjs': 17, 'edu-application.mjs': 7, 'site-partners.mjs': 3, 'site-features.mjs': 5,
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
     'mentorship-trades.mjs':11,'mentor-results-preview.mjs':10,'mentor-before-after.mjs':8,'mentor-before-after.css':4 },
   'assets/mentor-before-after.mjs':{'mentor-curve.mjs':8},
   'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':8,'mentor-before-after.mjs':8},
   'assets/mentorship-trades.mjs':{'mentor-curve.mjs':8,'mentor-feed-model.mjs':5},
   'assets/mentor-curve.mjs':{'mentor-feed-model.mjs':5},
-  'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 6 },
-  'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 6, 'edu-curriculum.mjs': 1 },
-  'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 6 },
-  'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 6 },
-  'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 6 },
+  'assets/edu-application.mjs': { 'edu-checkout.mjs': 6, 'edu-plans-model.mjs': 7 },
+  'assets/edu-plans.mjs': { 'edu-plans-model.mjs': 7, 'edu-curriculum.mjs': 1 },
+  'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
+  'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
+  'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
   'alfa-charts.html': { 'alfa-charts.css': 92, 'alfa-charts.mjs': 136, 'alfa-charts-mobile.css': 17,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {

@@ -1,4 +1,4 @@
-import { EDU_PLANS } from './edu-plans-model.mjs?v=6';
+import { EDU_PLANS } from './edu-plans-model.mjs?v=7';
 import { EDU_STAGES, EDU_ROUTES, planName, allowance, groupState, filterEducationRecords, educationTotals, educationCSV } from './education-crm-model.mjs?v=4';
 const API = '/api/analytics?education=1';
 const root = document.createElement('section'); root.className = 'education-crm'; root.id = 'education-crm'; root.hidden = true;

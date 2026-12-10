@@ -106,7 +106,7 @@ function walk(node, fn) {
 test('partner şeridi eğitim sayfasından alınıp ortak alt alana bağlandı', () => {
   assert.ok(html.includes('/assets/site-partners.css?v=4'));
   assert.ok(html.includes('/assets/site-partners.mjs?v=3'));
-  assert.ok(html.includes('/assets/edu-plans.mjs?v=16'));
+  assert.ok(html.includes('/assets/edu-plans.mjs?v=17'));
   assert.ok(html.includes("new CustomEvent('alfa:site-access')"), 'referans linkleri sunucu ayarından yenilenmeli');
   assert.ok(html.includes('window.SITE = SITE;'), 'modüller sunucu linklerini window.SITE üzerinden okuyabilmeli');
   assert.ok(moduleSrc.includes("okx: 'https://www.okx.com/join/CRYPTOAHMET'"));

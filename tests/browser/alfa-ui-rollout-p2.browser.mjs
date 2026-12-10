@@ -109,7 +109,7 @@ for (const [label, width, height] of [['1440', 1440, 900], ['768', 768, 1024], [
       assert.match(m.priceFont || '', /IBM Plex Mono/, `${label}/influencer: price font is ${m.priceFont}`);
     }
     if (route === 'eduplans') {
-      for (const price of ['$100', '$350']) {
+      for (const price of ['$100']) {
         assert.ok(m.text.includes(price), `${label}/eduplans: protected price ${price} is missing`);
       }
       assert.match(m.text, /Öğren\. Uygula\. Birlikte geliştir\./, `${label}/eduplans: education headline missing`);
