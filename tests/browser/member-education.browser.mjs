@@ -60,9 +60,9 @@ try {
           const contrast = (fg, bg) => (Math.max(lum(fg), lum(bg)) + .05) / (Math.min(lum(fg), lum(bg)) + .05);
           const hero = getComputedStyle(document.querySelector('.eduplans-hero'));
           const lead = getComputedStyle(document.querySelector('.eduplans-lead'));
-          const rules = getComputedStyle(document.querySelector('.eduplans-rules'));
-          const rule = getComputedStyle(document.querySelector('.eduplans-rules p'));
-          const cta = getComputedStyle(document.querySelector('.eduplan-buttons .btn.solid'));
+          const rules = getComputedStyle(document.querySelector('.eduplan'));
+          const rule = getComputedStyle(document.querySelector('.eduplan-audience'));
+          const cta = getComputedStyle(document.querySelector('.eduplan-cta'));
           return { heroLum: lum(hero.backgroundColor), heroContrast: contrast(lead.color, hero.backgroundColor),
             rulesContrast: contrast(rule.color, rules.backgroundColor), ctaContrast: contrast(cta.color, cta.backgroundColor),
             foreground: lead.color, background: hero.backgroundColor };
@@ -77,24 +77,26 @@ try {
     await page.screenshot({ path: `.qa-reports/member-education/education-${width}.png` });
   }
   assert.equal(await page.locator('#tab-eduplans span').innerText(), 'Eğitim');
-  const paid = page.locator('#education-conditions'), breakout = paid;
+  // Payment/Breakout conditions live in the enrollment selector opened from the card CTA.
+  await page.locator('.eduplan-cta').click();
+  const paid = page.locator('.eduplans-route-selector');
+  await paid.waitFor();
   assert.equal(await paid.isVisible(), true);
-  assert.equal(await breakout.isVisible(), true);
   assert.match(await paid.innerText(), /USDT.*TRC20/s);
   assert.match(await paid.innerText(), /TXID/);
   assert.match(await paid.innerText(), /onay/i);
-  assert.match(await breakout.innerText(), /ALFA/);
-  assert.match(await breakout.innerText(), /ilk hesap alımı/);
-  assert.match(await breakout.innerText(), /25K/s);
+  assert.match(await paid.innerText(), /ALFA/);
+  assert.match(await paid.innerText(), /ilk hesap alımı/);
+  assert.match(await paid.innerText(), /25K/s);
   assert.match(await paid.innerText(), /Hesap büyüklüğü satın alma ücreti değildir/);
   assert.equal(await page.locator('.eduplan').count(), 1);
   assert.deepEqual(await page.locator('.eduplan-price').allTextContents(), ['$100']);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="cash"]').count(), 1);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout"]').count(), 1);
-  assert.equal(await page.locator('.eduplan button[data-edu-route="propr"]').count(), 1);
+  assert.equal(await paid.locator('button[data-edu-route="cash"]').count(), 1);
+  assert.equal(await paid.locator('button[data-edu-route="breakout"]').count(), 1);
+  assert.equal(await paid.locator('button[data-edu-route="propr"]').count(), 1);
   assert.equal(await page.locator('#education-free [data-free-course]').count(), 4);
-  assert.equal(await page.locator('#education-partners a').last().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
-  assert.equal(await page.locator('.eduplan button[data-edu-route="breakout100k"]').count(), 0);
+  assert.equal(await page.locator('.site-partners-footer a').last().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
+  assert.equal(await page.locator('button[data-edu-route="breakout100k"]').count(), 0);
   // Original review images are intentionally lazy inside a closed disclosure.
   await page.locator('#education-alumni summary').click();
   for (const image of await page.locator('#eduplans-root img').all()) {
@@ -104,8 +106,10 @@ try {
   }
   await page.evaluate(() => setLang('en'));
   await page.waitForFunction(() => document.querySelector('#tab-eduplans span').textContent === 'Education');
-  assert.match(await paid.innerText(), /TRC20/);
-  assert.match(await breakout.innerText(), /first purchase/);
+  await page.locator('.eduplan-cta').click();
+  await page.locator('.eduplans-route-selector').waitFor();
+  assert.match(await page.locator('.eduplans-route-selector').innerText(), /TRC20/);
+  assert.match(await page.locator('.eduplans-route-selector').innerText(), /first purchase/);
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, adminOnlyNavigation: true, roleSwitching: true,
     educationTermsVisible: true, newPricesConfirmed: true, bilingual: true, widths: [390, 768, 1024, 1440] }));

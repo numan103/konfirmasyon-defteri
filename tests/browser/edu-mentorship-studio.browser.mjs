@@ -51,18 +51,36 @@ try {
   assert.equal(firstRoute, 'breakout', 'katılımda ilk seçenek Breakout');
   await page.locator('.eduplans-route-selector [data-edu-route="cash"]').waitFor();
 
-  // --- Student catalogue: Ücretsiz Eğitim group collects the four sections. ---
+  // --- Student catalogue: the four free sections are ONE Alfa Edu course. ---
   await page.evaluate(() => {
     AUTH.user = { id: 'fixture-member', email: 'member@example.test' };
     SITE.admin = false; SITE.tier = 'free'; SITE.loaded = true;
     hideLanding(); showPage('egitim', true);
   });
-  await page.locator('#edu-grid [data-course="teknik"]').waitFor();
-  const sequence = await page.evaluate(() => [...document.querySelectorAll('#edu-grid .edu-group-head, #edu-grid [data-course]')].map(node => node.classList.contains('edu-group-head') ? 'HEAD:' + node.textContent.trim() : 'CARD:' + node.dataset.course));
-  assert.deepEqual(sequence, ['HEAD:Ücretsiz Eğitim', 'CARD:teknik', 'CARD:temel', 'CARD:psikoloji', 'CARD:onchain', 'HEAD:Diğer bölümler', 'CARD:islem'], 'ücretsiz grup önce, İşlem & Backtest ayrı');
-  await page.locator('#edu-chips .edu-chip', { hasText: 'Ücretsiz Eğitim' }).click();
-  await page.waitForFunction(() => !!document.querySelector('#edu-grid [data-course="teknik"]') && !document.querySelector('#edu-grid [data-course="islem"]'));
-  assert.equal(await page.locator('#edu-grid [data-course="islem"]').count(), 0, 'grup çipi İşlem bölümünü gizler');
+  await page.locator('#edu-grid [data-course="free"]').waitFor();
+  const sequence = await page.evaluate(() => [...document.querySelectorAll('#edu-grid [data-course]')].map(node => 'CARD:' + node.dataset.course));
+  assert.deepEqual(sequence, ['CARD:free', 'CARD:islem'], 'tek Alfa Edu kartı önde, İşlem & Backtest ayrı');
+  assert.deepEqual((await page.locator('#edu-chips .edu-chip').allTextContents()).map(s => s.trim()), ['Tümü', 'Alfa Edu', 'İşlem & Backtest'], 'üstte ayrı teknik/temel/psikoloji/onchain çipleri yok');
+  const alfaEduCard = await page.locator('#edu-grid [data-course="free"]').innerText();
+  assert.match(alfaEduCard, /Alfa Edu/);
+  assert.match(alfaEduCard, /Teknik Analiz/);
+  assert.match(alfaEduCard, /Onchain Analizi/);
+  await page.locator('#edu-chips .edu-chip', { hasText: 'Alfa Edu' }).click();
+  await page.waitForFunction(() => !!document.querySelector('#edu-grid [data-course="free"]') && !document.querySelector('#edu-grid [data-course="islem"]'));
+  assert.equal(await page.locator('#edu-grid [data-course="islem"]').count(), 0, 'Alfa Edu çipi İşlem bölümünü gizler');
+
+  // Opening Alfa Edu shows one combined topic list (no per-section tabs for the free four).
+  await page.locator('#edu-grid [data-course="free"]').click();
+  await page.waitForFunction(() => document.querySelector('#ch-view-name')?.textContent.includes('Alfa Edu'));
+  assert.deepEqual((await page.locator('#ch-sec-seg .pair-tab').allTextContents()).map(s => s.trim().replace(/×$/, '')), ['Alfa Edu', 'İşlem & Backtest'], 'kursta da tek Alfa Edu sekmesi');
+  const topicListText = await page.locator('#ch-topic-list').innerText();
+  for (const title of ['Market Yapısı', 'Makro Veriler', 'Disiplin', 'Zincir Verisi']) assert.ok(topicListText.includes(title), 'Alfa Edu listesinde: ' + title);
+  assert.ok(!topicListText.includes('Backtest'), 'İşlem konusu Alfa Edu listesinde değil');
+  await page.locator('#ch-topic-list .eg-item', { hasText: 'Zincir Verisi' }).click();
+  await page.locator('#ch-vid-list .eg-vid-row', { hasText: 'Akışlar' }).waitFor();
+  await page.locator('#ch-vid-list .eg-vid-row .eg-check').first().click();
+  assert.equal(await page.evaluate(() => chIsDone('fixture', 'onchain', 't-onc', 'v5')), true, 'ilerleme gerçek bölüm anahtarıyla yazılır');
+  assert.equal(await page.evaluate(() => chIsDone('fixture', 'free', 't-onc', 'v5')), false, 'sahte free anahtarıyla yazılmaz');
 
   // --- Studio: group heading, collapse, search, drag & drop. ---
   await page.evaluate(() => {

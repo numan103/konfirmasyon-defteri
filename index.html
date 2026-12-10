@@ -3139,6 +3139,7 @@
   .eg-list-panel { position: sticky; top: 14px; }
   .eg-list { display: flex; flex-direction: column; gap: 6px; max-height: 64vh; overflow-y: auto; }
   .eg-item { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); cursor: pointer; transition: border-color .15s ease, background-color .15s ease; }
+  .eg-sec-head { margin: 8px 2px 0; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pc); }
   .eg-item:hover { border-color: var(--pc); background: var(--pc-soft); }
   .eg-item.on { border-color: var(--pc); background: var(--pc-soft); box-shadow: inset 3px 0 0 var(--pc); }
   .eg-item-idx { flex: none; width: 22px; height: 22px; border-radius: 6px; background: var(--bg); color: var(--text-3); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
@@ -26245,6 +26246,44 @@ function eduCourses() {
   out.sort((a, b) => (Number(b.total > 0) - Number(a.total > 0)) || (a.order - b.order));
   return out;
 }
+// Öğrenci görünümünde teknik/temel/psikoloji/onchain tek "Alfa Edu" kursu olarak görünür;
+// gerçek bölüm kayıtları (stüdyo düzenleme, ilerleme anahtarları) değişmez, yalnızca sunum birleşir.
+function eduSecIdForTopic(t, topicId) {
+  if (!t || !topicId) return null;
+  for (const [sid, topics] of Object.entries(t.sections || {})) {
+    if ((topics || []).some(x => x.id === topicId)) return sid;
+  }
+  return null;
+}
+function eduFreeTopics(t) {
+  if (!t) return [];
+  const meta = chSecMeta(t);
+  const ids = EDU_FREE_SECTIONS.filter(id => meta.some(m => m.id === id));
+  const out = [];
+  ids.forEach(id => { ((t.sections && t.sections[id]) || []).forEach(topic => out.push(topic)); });
+  return out;
+}
+function eduDisplayCourses(list) {
+  const out = [];
+  const byTrader = Object.create(null);
+  (list || []).forEach(c => {
+    if (!EDU_FREE_SECTIONS.includes(c.sec.id)) { out.push(c); return; }
+    let merged = byTrader[c.t.id];
+    if (!merged) {
+      merged = { t: c.t, sec: { id: 'free', title: 'Alfa Edu' }, lessons: [], items: [], done: 0, total: 0, openTotal: 0, lockedTotal: 0, order: c.order, freeSecs: [] };
+      byTrader[c.t.id] = merged;
+      out.push(merged);
+    }
+    merged.lessons.push.apply(merged.lessons, c.lessons || []);
+    merged.items.push.apply(merged.items, c.items || []);
+    merged.done += c.done || 0; merged.total += c.total || 0;
+    merged.openTotal += c.openTotal || 0; merged.lockedTotal += c.lockedTotal || 0;
+    merged.order = Math.min(merged.order, c.order);
+    if (merged.freeSecs.indexOf(c.sec.title || c.sec.id) === -1) merged.freeSecs.push(c.sec.title || c.sec.id);
+  });
+  out.sort((a, b) => (a.order || 0) - (b.order || 0));
+  return out;
+}
 const EDU_THUMBS = {
   teknik: 'assets/edu-technical.jpg',
   temel: 'assets/edu-fundamental.jpg',
@@ -26298,7 +26337,7 @@ function eduCard(c, i, packageView = false) {
   const thumb = document.createElement('div'); thumb.className = 'edu-thumb';
   const img = document.createElement('img');
   img.src = eduThumb(c.sec.id); img.alt = c.sec.title || 'Alfa Edu'; img.loading = 'lazy';
-  const topic = document.createElement('span'); topic.className = 'edu-thumb-topic'; topic.textContent = eduTopicTag(c.sec.id);
+  const topic = document.createElement('span'); topic.className = 'edu-thumb-topic'; topic.textContent = c.sec.id === 'free' ? 'Ücretsiz Eğitim' : eduTopicTag(c.sec.id);
   const play = document.createElement('span'); play.className = 'edu-play'; play.textContent = packageView ? '🔒' : '▶';
   const tag = document.createElement('span'); tag.className = 'edu-thumb-tag';
   tag.textContent = packageView ? ('PAKETE ÖZEL · ' + c.lockedTotal + ' ders') : ('KURS · ' + c.openTotal + ' açık ders');
@@ -26306,7 +26345,9 @@ function eduCard(c, i, packageView = false) {
   const body = document.createElement('div'); body.className = 'edu-card-body';
   const title = document.createElement('div'); title.className = 'edu-card-title'; title.textContent = c.sec.title || 'Alfa Edu';
   const sub = document.createElement('div'); sub.className = 'edu-card-sub';
-  sub.innerHTML = 'Alfa Edu · <strong>' + esc(c.t.name || eduT('edu.instructor', 'Eğitmen')) + '</strong>';
+  sub.innerHTML = c.sec.id === 'free'
+    ? esc((c.freeSecs && c.freeSecs.length ? c.freeSecs.join(' · ') : 'Ücretsiz Eğitim')) + ' · <strong>' + esc(c.t.name || eduT('edu.instructor', 'Eğitmen')) + '</strong>'
+    : 'Alfa Edu · <strong>' + esc(c.t.name || eduT('edu.instructor', 'Eğitmen')) + '</strong>';
   const foot = document.createElement('div'); foot.className = 'edu-card-foot';
   const bar = document.createElement('span'); bar.className = 'edu-bar';
   const fill = document.createElement('span'); fill.style.width = (c.openTotal ? Math.round(c.done / c.openTotal * 100) : 0) + '%'; bar.appendChild(fill);
@@ -26342,18 +26383,20 @@ function renderEduCatalog() {
   }
   const mine = courses.filter(c => c.openTotal > 0);
   const locked = courses.filter(c => c.lockedTotal > 0);
-  if (eduAccessView === 'package' && !locked.length) eduAccessView = 'mine';
+  const displayMine = eduDisplayCourses(mine);
+  const displayLocked = eduDisplayCourses(locked);
+  if (eduAccessView === 'package' && !displayLocked.length) eduAccessView = 'mine';
   const packageView = eduAccessView === 'package';
-  const viewCourses = packageView ? locked : mine;
+  const viewCourses = packageView ? displayLocked : displayMine;
 
   const openCount = document.getElementById('edu-open-count');
   const packageCount = document.getElementById('edu-package-count');
-  if (openCount) openCount.textContent = String(mine.length);
-  if (packageCount) packageCount.textContent = String(locked.length);
+  if (openCount) openCount.textContent = String(displayMine.length);
+  if (packageCount) packageCount.textContent = String(displayLocked.length);
   document.querySelectorAll('#edu-access-tabs [data-access]').forEach(button => {
     const isPackage = button.dataset.access === 'package';
     button.setAttribute('aria-pressed', String(isPackage === packageView));
-    button.classList.toggle('hidden', isPackage && !locked.length);
+    button.classList.toggle('hidden', isPackage && !displayLocked.length);
   });
 
   const searchEl = document.getElementById('edu-search');
@@ -26361,9 +26404,10 @@ function renderEduCatalog() {
   const chips = document.getElementById('edu-chips');
   if (chips) {
     const defs = [{ id: 'all', title: eduT('edu.all', 'Tümü') }];
-    if (viewCourses.some(c => EDU_FREE_SECTIONS.includes(c.sec.id))) defs.push({ id: 'free', title: 'Ücretsiz Eğitim' });
+    if (viewCourses.some(c => c.sec.id === 'free')) defs.push({ id: 'free', title: 'Alfa Edu' });
     const seen = Object.create(null);
-    viewCourses.forEach(c => { if (!seen[c.sec.id]) { seen[c.sec.id] = 1; defs.push({ id: c.sec.id, title: c.sec.title }); } });
+    viewCourses.forEach(c => { if (c.sec.id !== 'free' && !seen[c.sec.id]) { seen[c.sec.id] = 1; defs.push({ id: c.sec.id, title: c.sec.title }); } });
+    if (EDU_FREE_SECTIONS.includes(eduFilter)) eduFilter = 'free';
     if (eduFilter === 'free' && !defs.some(d => d.id === 'free')) eduFilter = 'all';
     else if (eduFilter !== 'all' && eduFilter !== 'free' && !seen[eduFilter]) eduFilter = 'all';
     chips.replaceChildren();
@@ -26376,30 +26420,16 @@ function renderEduCatalog() {
     });
   }
   const list = viewCourses.filter(c => {
-    if (eduFilter === 'free') { if (!EDU_FREE_SECTIONS.includes(c.sec.id)) return false; }
+    if (eduFilter === 'free') { if (c.sec.id !== 'free') return false; }
     else if (eduFilter !== 'all' && c.sec.id !== eduFilter) return false;
     if (!q) return true;
-    const hay = [c.sec.title, c.t.name, c.t.bio].concat(c.lessons.map(l => l.title)).join(' ').toLocaleLowerCase();
+    const hay = [c.sec.title, (c.freeSecs || []).join(' '), c.t.name, c.t.bio].concat(c.lessons.map(l => l.title)).join(' ').toLocaleLowerCase();
     return hay.indexOf(q) !== -1;
   });
   grid.replaceChildren();
   if (packageView) grid.appendChild(eduAdvancedCard());
-  const grouped = !q && (eduFilter === 'all' || eduFilter === 'free');
-  const ordered = grouped
-    ? [...list.filter(c => EDU_FREE_SECTIONS.includes(c.sec.id)).sort((a, b) => EDU_FREE_SECTIONS.indexOf(a.sec.id) - EDU_FREE_SECTIONS.indexOf(b.sec.id)), ...list.filter(c => !EDU_FREE_SECTIONS.includes(c.sec.id))]
-    : list;
-  let lastGroup = null;
+  const ordered = [...list].sort((a, b) => (Number(b.sec.id === 'free') - Number(a.sec.id === 'free')) || ((a.order || 0) - (b.order || 0)));
   ordered.forEach((c, i) => {
-    if (grouped) {
-      const group = EDU_FREE_SECTIONS.includes(c.sec.id) ? 'free' : 'other';
-      if (group !== lastGroup) {
-        lastGroup = group;
-        const head = document.createElement('div');
-        head.className = 'edu-group-head';
-        head.textContent = group === 'free' ? 'Ücretsiz Eğitim' : 'Diğer bölümler';
-        grid.appendChild(head);
-      }
-    }
     grid.appendChild(eduCard(c, i, packageView));
   });
   const empty = document.getElementById('edu-empty');
@@ -26425,17 +26455,17 @@ function renderEduCatalog() {
   }
   const cont = document.getElementById('edu-continue');
   const last = eduLast();
-  const target = last && mine.find(c => c.t.id === last.ch && c.sec.id === last.sec && c.openTotal);
+  const target = last && displayMine.find(c => c.t.id === last.ch && (c.sec.id === last.sec || (c.sec.id === 'free' && EDU_FREE_SECTIONS.includes(last.sec))) && c.openTotal);
   if (cont) {
     cont.classList.toggle('hidden', !target);
     if (target) cont.textContent = (target.done ? eduT('edu.continue', 'Kaldığın yerden devam et') : eduT('edu.start', 'Başla'));
   }
 }
 window.eduOpenFreeTopic = async function (id) {
-  if (!['teknik', 'temel', 'psikoloji', 'onchain'].includes(id)) return;
+  if (!['teknik', 'temel', 'psikoloji', 'onchain', 'free'].includes(id)) return;
   await loadChannels();
   if (currentPage !== 'egitim') return;
-  channelOpen = null; eduAccessView = 'mine'; eduFilter = id;
+  channelOpen = null; eduAccessView = 'mine'; eduFilter = 'free';
   const search = document.getElementById('edu-search'); if (search) search.value = '';
   renderChannelView();
   document.getElementById('edu-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -26480,7 +26510,10 @@ async function renderHomeEdu() {
 
   const last = (typeof eduLast === 'function') ? eduLast() : null;
   let continueItem = null;
-  if (last) continueItem = openItems.find(x => x.c.t.id === last.ch && x.c.sec.id === last.sec && !x.done) || openItems.find(x => x.c.t.id === last.ch && x.c.sec.id === last.sec);
+  if (last) {
+    const lastMatches = x => x.c.t.id === last.ch && (x.c.sec.id === last.sec || (last.sec === 'free' && EDU_FREE_SECTIONS.includes(x.c.sec.id)) || (EDU_FREE_SECTIONS.includes(last.sec) && EDU_FREE_SECTIONS.includes(x.c.sec.id)));
+    continueItem = openItems.find(x => lastMatches(x) && !x.done) || openItems.find(lastMatches);
+  }
   if (!continueItem) continueItem = openItems.find(x => !x.done) || openItems[0];
 
   const dayIdx = Math.floor(Date.now() / 86400000);
@@ -26607,7 +26640,9 @@ function openCourse(traderId, secId) {
   if (chIsMine(t)) chSeedFromEdu(t);
   const meta = chSecMeta(t);
   channelOpen = traderId;
-  chSec = (meta.some(m => m.id === secId) ? secId : (meta[0] && meta[0].id));
+  chSec = ((secId === 'free' || EDU_FREE_SECTIONS.includes(secId)) && meta.some(m => EDU_FREE_SECTIONS.includes(m.id)))
+    ? 'free'
+    : (meta.some(m => m.id === secId) ? secId : (meta[0] && meta[0].id));
   chTopic = null; chVid = null; chDelArmed = null;
   if (!(chIsAdmin() && currentPage === 'egitim')) { chCloseForm(); chCloseProf(); }
   try { localStorage.setItem('alfa-edu-last', JSON.stringify({ ch: traderId, sec: chSec })); } catch (e) {}
@@ -26644,7 +26679,9 @@ function applyChTarget(target) {
   if (!t) return;
   channelOpen = t.id;
   const meta = chSecMeta(t);
-  chSec = (target.sec && meta.some(m => m.id === target.sec)) ? target.sec : (meta[0] && meta[0].id);
+  chSec = ((target.sec === 'free' || EDU_FREE_SECTIONS.includes(target.sec)) && meta.some(m => EDU_FREE_SECTIONS.includes(m.id)))
+    ? 'free'
+    : ((target.sec && meta.some(m => m.id === target.sec)) ? target.sec : (meta[0] && meta[0].id));
   chTopic = null; chVid = null;
   if (target.t && (chTopics(t) || []).some(x => x.id === target.t)) chTopic = target.t;
   const topic = chCurTopic(t);
@@ -26686,7 +26723,7 @@ function chShareTopic() {
     }
   });
 }
-function chTopics(t) { const sec = chSec; return (t.sections && t.sections[sec]) || []; }
+function chTopics(t) { if (chSec === 'free') return eduFreeTopics(t); const sec = chSec; return (t.sections && t.sections[sec]) || []; }
 function chCurTopic(t) {
   const list = chTopics(t);
   if (!list.length) return null;
@@ -26701,7 +26738,7 @@ function chCurVid(topic) {
   return v;
 }
 function chMoveTopic(t, topic, dir) {
-  const arr = t.sections[chSec];
+  const arr = t.sections[eduSecIdForTopic(t, topic.id) || chSec];
   if (!arr || !arr.length) return false;
   const i = arr.indexOf(topic), j = i + dir;
   if (i < 0 || j < 0 || j >= arr.length) return false;
@@ -26732,11 +26769,17 @@ function renderChannelView() {
   const t = chCurTrader();
   const canEdit = chCanEditCur() && !(chIsAdmin() && currentPage === 'egitim');
   if (!t) { if (window.EduFeedback) window.EduFeedback.clear(); return; }
-  const sec = chSecMeta(t).find(m => m.id === chSec) || chSecMeta(t)[0] || { id: '', title: 'Alfa Edu' };
+  // Öğrenci görünümünde dört ücretsiz bölüm tek Alfa Edu kursu; gerçek bölüm yalnızca ilerleme/düzenleme anahtarı olarak yaşar.
+  if (currentPage === 'egitim' && (chSec === 'free' || EDU_FREE_SECTIONS.includes(chSec))) {
+    const metaNow = chSecMeta(t);
+    chSec = metaNow.some(m => EDU_FREE_SECTIONS.includes(m.id)) ? 'free' : ((metaNow[0] && metaNow[0].id) || chSec);
+  }
+  const topicSecId = topic => eduSecIdForTopic(t, topic && topic.id) || sec.id;
+  const sec = chSec === 'free' ? { id: 'free', title: 'Alfa Edu' } : (chSecMeta(t).find(m => m.id === chSec) || chSecMeta(t)[0] || { id: '', title: 'Alfa Edu' });
   const secTitle = sec.title || 'Alfa Edu';
-  const lessons = (t.sections && Array.isArray(t.sections[sec.id])) ? t.sections[sec.id] : [];
+  const lessons = chSec === 'free' ? eduFreeTopics(t) : ((t.sections && Array.isArray(t.sections[sec.id])) ? t.sections[sec.id] : []);
   const items = lessons.reduce((all, lesson) => all.concat(lesson.videos || []), []);
-  const doneCount = lessons.reduce((n, lesson) => n + (lesson.videos || []).filter(v => chIsDone(t.id, sec.id, lesson.id, v.id)).length, 0);
+  const doneCount = lessons.reduce((n, lesson) => n + (lesson.videos || []).filter(v => chIsDone(t.id, topicSecId(lesson), lesson.id, v.id)).length, 0);
   // kurs başlığı
   const ava = document.getElementById('ch-view-ava');
   if (ava) {
@@ -26770,15 +26813,18 @@ function renderChannelView() {
   // bölüm sekmeleri
   const seg = document.getElementById('ch-sec-seg');
   seg.innerHTML = '';
-  chSecMeta(t).forEach(s => {
+  const displayTabs = [];
+  if (chSecMeta(t).some(m => EDU_FREE_SECTIONS.includes(m.id))) displayTabs.push({ id: 'free', title: 'Alfa Edu' });
+  chSecMeta(t).filter(m => !EDU_FREE_SECTIONS.includes(m.id)).forEach(m => displayTabs.push(m));
+  displayTabs.forEach(s => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pair-tab' + (s.id === chSec ? ' on-gold' : '');
+    b.className = 'pair-tab' + ((s.id === chSec || (s.id === 'free' && EDU_FREE_SECTIONS.includes(chSec))) ? ' on-gold' : '');
     const lbl = document.createElement('span');
     lbl.textContent = s.title;
     lbl.addEventListener('click', () => { chSec = s.id; chTopic = null; chVid = null; renderChannelView(); });
     b.appendChild(lbl);
-    if (canEdit) {
+    if (canEdit && s.id !== 'free') {
       const armed = chDelArmed === s.id;
       const x = document.createElement('span');
       x.className = 'pair-x' + (armed ? ' armed' : '');
@@ -26817,7 +26863,17 @@ function renderChannelView() {
   const cur = chCurTopic(t);
   const listEl = document.getElementById('ch-topic-list');
   listEl.innerHTML = '';
+  let prevTopicSec = null;
   topics.forEach((topic, i) => {
+    if (chSec === 'free') {
+      const tsid = topicSecId(topic);
+      if (tsid !== prevTopicSec) {
+        prevTopicSec = tsid;
+        const head = document.createElement('div'); head.className = 'eg-sec-head';
+        head.textContent = (chSecMeta(t).find(m => m.id === tsid) || {}).title || tsid;
+        listEl.appendChild(head);
+      }
+    }
     const row = document.createElement('div');
     row.className = 'eg-item' + (cur && topic.id === cur.id ? ' on' : '');
     row.style.cursor = 'pointer';
@@ -26835,7 +26891,7 @@ function renderChannelView() {
     row.appendChild(tt);
     const cnt = document.createElement('span'); cnt.className = 'eg-count';
     const tVids = topic.videos || [];
-    const tDone = tVids.filter(v => chIsDone(t.id, sec.id, topic.id, v.id)).length;
+    const tDone = tVids.filter(v => chIsDone(t.id, topicSecId(topic), topic.id, v.id)).length;
     cnt.textContent = tDone + '/' + tVids.length;
     cnt.title = 'Okunan/izlenen içerik sayısı';
     if (tVids.length && tDone === tVids.length) cnt.classList.add('done');
@@ -26848,7 +26904,8 @@ function renderChannelView() {
       del.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!confirm('“' + (topic.title || 'Bu konu') + '” ve içindeki videolar silinsin mi?')) return;
-        t.sections[chSec] = t.sections[chSec].filter(x => x.id !== topic.id);
+        const delSecId = topicSecId(topic);
+        t.sections[delSecId] = (t.sections[delSecId] || []).filter(x => x.id !== topic.id);
         if (chTopic === topic.id) chTopic = null;
         saveChannel(t); renderChannelView();
       });
@@ -26943,9 +27000,9 @@ function renderChannelView() {
     foot.classList.remove('hidden');
     foot.innerHTML = '';
     const db = document.createElement('button'); db.type = 'button';
-    db.className = 'eg-done-btn' + (chIsDone(t.id, sec.id, cur.id, curVid.id) ? ' on' : '');
-    db.textContent = (chIsDone(t.id, sec.id, cur.id, curVid.id) ? '✓ ' : '') + (src ? 'İzledim' : 'Okudum');
-    db.addEventListener('click', () => { chProgSet(t.id, sec.id, cur.id, curVid.id, !chIsDone(t.id, sec.id, cur.id, curVid.id)); renderChannelView(); });
+    db.className = 'eg-done-btn' + (chIsDone(t.id, topicSecId(cur), cur.id, curVid.id) ? ' on' : '');
+    db.textContent = (chIsDone(t.id, topicSecId(cur), cur.id, curVid.id) ? '✓ ' : '') + (src ? 'İzledim' : 'Okudum');
+    db.addEventListener('click', () => { chProgSet(t.id, topicSecId(cur), cur.id, curVid.id, !chIsDone(t.id, topicSecId(cur), cur.id, curVid.id)); renderChannelView(); });
     foot.appendChild(db);
   } else {
     foot.classList.add('hidden');
@@ -26969,7 +27026,7 @@ function renderChannelView() {
     const itemLocked = chItemLocked(v);
     const vtype = (v.url && egEmbedSrc(v)) ? 'video' : 'not';
     const kind = egKind(v);
-    const done = chIsDone(t.id, sec.id, cur.id, v.id);
+    const done = chIsDone(t.id, topicSecId(cur), cur.id, v.id);
     const row = document.createElement('div');
     row.className = 'eg-vid-row' + (curVid && v.id === curVid.id ? ' on' : '') + (done ? ' done' : '');
     row.style.cursor = 'pointer';
@@ -26984,7 +27041,7 @@ function renderChannelView() {
     if (!itemLocked) {
       const chk = document.createElement('button'); chk.className = 'eg-check' + (done ? ' on' : ''); chk.type = 'button'; chk.textContent = '✓';
       chk.title = done ? (vtype === 'not' ? 'Okundu — geri al' : 'İzlendi — geri al') : (vtype === 'not' ? 'Okundu olarak işaretle' : 'İzlendi olarak işaretle');
-      chk.addEventListener('click', (e) => { e.stopPropagation(); chProgSet(t.id, sec.id, cur.id, v.id, !chIsDone(t.id, sec.id, cur.id, v.id)); renderChannelView(); });
+      chk.addEventListener('click', (e) => { e.stopPropagation(); chProgSet(t.id, topicSecId(cur), cur.id, v.id, !chIsDone(t.id, topicSecId(cur), cur.id, v.id)); renderChannelView(); });
       row.appendChild(chk);
     }
     if (canEdit) {
@@ -27406,8 +27463,10 @@ function chPreviewContent() {
 }
 function chStudentView() {
   if (!chIsAdmin() || chMediaPending) return;
-  const context = chForm.mode ? chForm : { channelId: channelOpen, sectionId: chSec, topicId: chTopic, vidId: chVid };
-  const trader = channelsData.traders[context.channelId], topic = trader?.sections?.[context.sectionId]?.find(t => t.id === context.topicId);
+  const context = chForm.mode ? { ...chForm } : { channelId: channelOpen, sectionId: chSec, topicId: chTopic, vidId: chVid };
+  const trader = channelsData.traders[context.channelId];
+  if (context.sectionId === 'free') context.sectionId = eduSecIdForTopic(trader, context.topicId) || (chSecMeta(trader).find(m => EDU_FREE_SECTIONS.includes(m.id)) || {}).id;
+  const topic = trader?.sections?.[context.sectionId]?.find(t => t.id === context.topicId);
   const itemId = context.vidId || context.newId;
   if (!trader || !chSecMeta(trader).some(s => s.id === context.sectionId) || (chForm.mode && (!topic || !topic.videos?.some(v => v.id === itemId)))) {
     chStudioNotice('Bu not henüz yayında değil. “İçeriği önizle” ile bakabilir veya önce Kaydet diyebilirsin.'); return;
@@ -27871,8 +27930,9 @@ function chRenderStudentInspector() {
 }
 function chEditorContext() {
   const el = document.getElementById('ch-editor-context'); if (!el) return;
-  const trader = chCurTrader(), sec = chSecMeta(trader).find(s => s.id === chSec);
-  const topic = trader?.sections?.[chSec]?.find(t => t.id === chForm.topicId);
+  const sid = chForm.sectionId || chSec;
+  const trader = chCurTrader(), sec = chSecMeta(trader).find(s => s.id === sid);
+  const topic = trader?.sections?.[sid]?.find(t => t.id === chForm.topicId);
   const parts = [trader?.name && '1 · Eğitim: ' + trader.name];
   if (chForm.mode !== 'sec-add' && sec) parts.push('2 · Bölüm: ' + sec.title);
   if (topic) parts.push('3 · Konu: ' + topic.title);
@@ -27889,14 +27949,22 @@ function chOpenForm(mode, ids, prefill) {
   const form = g('ch-form');
   form.dataset.mode = isVideo ? 'content' : isSec ? 'section' : 'topic';
   form.dataset.generation = chUid();
-  chForm = { mode: mode, channelId: channelOpen, sectionId: chSec, topicId: (ids && ids.topicId) || null, vidId: (ids && ids.vidId) || null, newId: mode === 'video-add' ? chUid() : null, ctype: 'not' };
+  // Alfa Edu birleşik görünümünde düzenleme gerçek bölüme çözülür; kayıtlar hiçbir zaman sahte "free" bölümüne yazılmaz.
+  let resolvedSecId = chSec;
+  if (resolvedSecId === 'free') {
+    const traderNow = chCurTrader();
+    resolvedSecId = (ids && ids.topicId && eduSecIdForTopic(traderNow, ids.topicId))
+      || ((chSecMeta(traderNow).find(m => EDU_FREE_SECTIONS.includes(m.id)) || {}).id)
+      || resolvedSecId;
+  }
+  chForm = { mode: mode, channelId: channelOpen, sectionId: resolvedSecId, topicId: (ids && ids.topicId) || null, vidId: (ids && ids.vidId) || null, newId: mode === 'video-add' ? chUid() : null, ctype: 'not' };
   g('ch-in-title').value = (prefill && prefill.title) || '';
   g('ch-in-body').value = (prefill && prefill.body) || '';
   g('ch-in-body').maxLength = 40000;
   const pdfEditor = g('ch-pdf-editor'); if (pdfEditor) { pdfEditor._pdf = prefill?.pdf || null; if (window.EduPDF) window.EduPDF.paint(); }
   g('ch-in-tricks').value = (prefill && prefill.tricks) || '';
   g('ch-in-url').value = (prefill && prefill.url) || '';
-  const sec = chSecMeta(chCurTrader()).find(s => s.id === chSec);
+  const sec = chSecMeta(chCurTrader()).find(s => s.id === resolvedSecId);
   const defaults = prefill || (isVideo ? sec : null);
   const paid = !!(defaults && defaults.access === 'paid');
   if (g('ch-in-access')) g('ch-in-access').value = paid ? 'paid' : 'free';

@@ -260,7 +260,7 @@ test('education catalog opens on "Sana açık" with a separate package option', 
   assert.match(html, /const locked = courses\.filter\(c => c\.lockedTotal > 0\)/);
   assert.match(html, /grid\.appendChild\(eduCard\(c, i, packageView\)\)/);
   assert.doesNotMatch(html, /grid\.appendChild\(eduAdvancedCard\(\)\);\s*list\.forEach\(\(c, i\) => grid\.appendChild\(eduCard\(c, i\)\)\)/);
-  assert.match(html, /button\.classList\.toggle\('hidden', isPackage && !locked\.length\)/);
+  assert.match(html, /button\.classList\.toggle\('hidden', isPackage && !displayLocked\.length\)/);
   assert.match(html, /g\('edu-access-tabs'\)\?\.addEventListener\('click'/);
 });
 test('admin analytics opens with shortcut cards and folds the heavy charts', () => {
