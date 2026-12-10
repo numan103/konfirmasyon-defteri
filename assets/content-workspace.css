@@ -1,7 +1,3 @@
-/* Retired entry points only. Local portfolio records are deliberately preserved. */
-#tab-portfoy-mine, #mnav-portfoy-mine, #ap2-tab-mine, #ap2-panel-mine,
-[data-new-feature="portfoy-clone"] { display:none !important; }
-
 #eduplans-root :is(.eduplans-free,.eduplans-propr) {
   border:1px solid var(--border); border-radius:18px; padding:clamp(20px,3vw,32px);
   background:var(--card); margin:24px 0; color:var(--text);

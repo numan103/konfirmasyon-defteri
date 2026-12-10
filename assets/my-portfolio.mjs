@@ -597,7 +597,7 @@ function markActive(which) {
   const top = $('tab-portfoy'); if (top) top.classList.add('on');
 }
 function activate(which) {
-  const mine = false; // Retired personal portfolio: keep storage, open shared portfolio only.
+  const mine = which === 'mine';
   $('ap2-tab-alpha')?.classList.toggle('on', !mine);
   $('ap2-tab-mine')?.classList.toggle('on', mine);
   $('ap2-tab-alpha')?.setAttribute('aria-selected', String(!mine));
@@ -930,6 +930,8 @@ function bind() {
   setInterval(maybeRefresh, PRICE_TTL);
 }
 
-// Retired UI: do not initialize, migrate or write personal portfolio storage.
+bind();
+state = load();
+render();
 try { if (new URLSearchParams(location.search).get('portfoyTab') === 'mine') activate('mine'); else markActive('alpha'); } catch (e) { markActive('alpha'); }
-window.AlfaMyPortfolio = { activate, refresh() {}, markActive, refreshPrices() {}, normSym };
+window.AlfaMyPortfolio = { activate, refresh: render, markActive, refreshPrices, normSym };
