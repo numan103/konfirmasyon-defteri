@@ -215,7 +215,8 @@ test('studio tree permits deleting the last section and handles an empty section
   assert.doesNotMatch(treeCode, /Son bölüm silinemez/);
   assert.match(treeCode, /Henüz bölüm yok/);
   assert.match(treeCode, /chSecMeta\(chCurTrader\(\)\)\[0\]\?\.id/);
-  assert.match(treeCode, /pendingJournal \|\| !hasSection/);
+  assert.match(treeCode, /!hasSection/);
+  assert.doesNotMatch(treeCode, /pendingJournal/);
 });
 test('explicit empty section metadata is preserved while legacy metadata still gets defaults', () => {
   const code = html.slice(html.indexOf('function chSecMeta(t)'), html.indexOf('function chDefaultSecMeta()'));

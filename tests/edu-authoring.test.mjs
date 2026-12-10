@@ -187,29 +187,10 @@ test('actual auth callback preserves form/data on tab-focus reauthentication and
   assert.equal(closes, 1); assert.equal(capturedWithData, true);
   assert.equal(Object.keys(state.channelsData.traders).length, 0); assert.equal(state.chStudioWorkspace, null);
 });
-test('journal setup is deterministic per day, does not mutate existing courses and only materializes on save', () => {
-  const context = vm.createContext({ chSecMeta: t => t.secMeta });
-  vm.runInContext(html.slice(html.indexOf('function chJournalSetup('), html.indexOf('function chQuickJournal(')), context);
-  vm.runInContext(html.slice(html.indexOf('function chEnsureJournal('), html.indexOf('function chDraftStore(')), context);
-  const trader = { id: 'teacher', secMeta: [{ id: 'free', title: 'Ücretsiz kurs' }], sections: { free: [{ id: 'old', videos: [{ id: 'free-video', access: 'free' }] }] } };
-  context.trader = trader;
-  vm.runInContext("setup=chJournalSetup(trader,'2026-11-20')", context);
-  assert.equal(trader.secMeta.length, 1, 'opening a journal editor must not create saved content');
-  vm.runInContext('chEnsureJournal(trader,setup);chEnsureJournal(trader,setup)', context);
-  assert.equal(trader.secMeta.length, 2);
-  assert.equal(trader.secMeta[1].kind, 'journal');
-  assert.equal(trader.secMeta[1].access, 'paid', 'private-source notes do not default to public');
-  assert.equal(trader.sections['trader-gunlugu'].length, 1, 'same-day retries never duplicate a topic');
-  assert.equal(trader.sections.free[0].videos[0].access, 'free');
-  vm.runInContext("chEnsureJournal(trader,chJournalSetup(trader,'2026-11-21'))", context);
-  assert.equal(trader.sections['trader-gunlugu'][0].title, '2026-11-21');
-  trader.sections['trader-gunlugu'] = Array.from({ length: 1000 }, (_, i) => ({ id: 'old-' + i, videos: [] }));
-  trader.secMeta[1].access = 'free';
-  const rollover = vm.runInContext("chJournalSetup(trader,'2026-11-22')", context);
-  assert.equal(rollover.sectionId, 'trader-gunlugu-2');
-  assert.equal(rollover.title, 'Trader Günlüğü · 2');
-  assert.equal(rollover.access, 'free', 'archive rollover inherits the author-selected visibility');
-  assert.equal(trader.sections['trader-gunlugu'].length, 1000);
+test('daily journal authoring path is removed with daily notes', () => {
+  assert.doesNotMatch(html, /chJournalSetup|chQuickJournal|chEnsureJournal|journalSetup/);
+  assert.doesNotMatch(html, /Trader Günlüğü/);
+  assert.doesNotMatch(html, /journalDate|journal_date_invalid/);
 });
 function channelLoaderFixture(siteFetch) {
   const original = { traders: { teacher: { id: 'teacher', name: 'Saved channel' } }, order: ['teacher'] };
@@ -246,39 +227,24 @@ test('temporary channel read failure keeps the saved channel and current selecti
   assert.equal(f.state.channelsData, f.original); assert.equal(f.state.channelOpen, 'teacher');
   assert.equal(f.state.channelsLoaded, true); assert.match(f.state.channelsError, /yüklenemedi/);
 });
-test('public Daily Notes belong to the home page and have a separate studio mode without a Telegram approval step', () => {
-  const home = html.indexOf('id="page-home"'), notes = html.indexOf('id="home-daily-notes"'), studio = html.indexOf('id="page-edustudio"');
-  assert.ok(home >= 0 && notes > home && notes < studio);
-  assert.equal([...html.matchAll(/id="home-daily-notes"/g)].length, 1);
-  assert.match(html, /data-author-mode="daily"/); assert.match(html, /data-author-mode="course"/);
-  assert.doesNotMatch(html, /Günlüğe taslak olarak al|Taslağa alıp kontrol ederek kaydet/);
-  assert.match(html, /g\('edu-author-journal'\)\.addEventListener\('click', \(\) => chOpenDailyNote\(\)\)/);
-  assert.match(html, /dailyId: chForm\.dailyId/);
+test('content studio is a single course workspace without a Telegram approval step', () => {
+  const home = html.indexOf('id="page-home"'), studio = html.indexOf('id="page-edustudio"');
+  assert.ok(home >= 0 && studio > home);
+  assert.doesNotMatch(html, /id="home-daily-notes"/);
+  assert.doesNotMatch(html, /data-author-mode/);
+  assert.match(html, /id="edu-course-manager"/);
+  assert.doesNotMatch(html, /id="edu-course-manager" class="hidden"/);
+  assert.match(html, /id="edu-author-preview"/);
+  assert.match(html, /id="edu-author-student"/);
+  assert.doesNotMatch(html, /id="edu-author-journal"|id="edu-telegram-inbox"|id="edu-daily-add"/);
 });
-test('Daily Notes live on the education page too, with a featured "günün yazısı" on both surfaces', () => {
-  const edu = html.indexOf('id="page-egitim"'), eduNotes = html.indexOf('id="edu-daily-notes"');
-  assert.ok(edu > 0 && eduNotes > edu);
-  assert.equal([...html.matchAll(/id="home-daily-feature"/g)].length, 1);
-  assert.equal([...html.matchAll(/id="edu-daily-feature"/g)].length, 1);
-  assert.equal([...html.matchAll(/Günün yazısı · Alfa Edu/g)].length, 2);
-  assert.match(html, /function chDailyFeature\(item\)/);
-  assert.match(html, /function chRenderDaily\(scope, items, more, hasMore\)/);
-  assert.match(html, /chLoadEduDaily\(\)/);
-  assert.match(html, /g\('edu-daily-refresh'\)\?\.addEventListener\('click', \(\) => \{ chCloseDailyReader\(\); chLoadEduDaily\(false, true\); \}\)/);
-  assert.match(html, /if \(dailyPanel\) dailyPanel\.classList\.add\('hidden'\);/);
-});
-test('daily notes open inline in the education panel with paging for older notes', () => {
-  assert.match(html, /id="edu-daily-reader" class="daily-reader hidden"/);
-  assert.match(html, /id="edu-daily-more"/);
-  assert.match(html, /g\('edu-daily-more'\)\?\.addEventListener\('click', \(\) => chLoadEduDaily\(true\)\)/);
-  assert.match(html, /async function chOpenDailyReader\(id\)/);
-  assert.match(html, /function chCloseDailyReader\(\)/);
-  assert.match(html, /view=daily-notes&note=' \+ id/);
-  assert.match(html, /chBuildNoteBox\(\{ \.\.\.item, access: 'free' \}, item\.title\)/);
-  assert.match(html, /showPage\('egitim'\)/);
-  assert.match(html, /chEditDailyById\(id\)/);
-  assert.match(html, /'Listeye dön ×'/);
-  assert.doesNotMatch(html, /Yazıyı oku →'.*chOpenDailyViewer/);
+test('course studio keeps drafts, tree and preview without daily-note surfaces', () => {
+  assert.match(html, /id="edu-author-drafts"/);
+  assert.match(html, /id="edu-author-tree"/);
+  assert.match(html, /function renderEduStudioTree\(\)/);
+  assert.match(html, /async function chSaveForm\(\)/);
+  assert.doesNotMatch(html, /async function chOpenDailyReader\(id\)|function chDailyFeature\(item\)|function chRenderDaily\(/);
+  assert.doesNotMatch(html, /view=daily-notes&note=' \+ id/);
 });
 test('education catalog opens on "Sana açık" with a separate package option', () => {
   assert.match(html, /id="edu-access-tabs"/);
@@ -295,9 +261,8 @@ test('education catalog opens on "Sana açık" with a separate package option', 
 test('admin analytics opens with shortcut cards and folds the heavy charts', () => {
   const page = html.indexOf('id="page-analitik"'), shortcuts = html.indexOf('id="ana-shortcuts"');
   assert.ok(page > 0 && shortcuts > page);
-  assert.match(html, /data-ana-go="daily"/);
   assert.match(html, /data-ana-go="edustudio"/);
   assert.match(html, /class="ana-fold ana-visual-fold"/);
   assert.match(html, /visual\.push\('<div class="ana-section ana-growth"/);
-  assert.match(html, /if \(go === 'daily'\) \{ showPage\('edustudio'\); chSetStudioMode\('daily'\); return; \}/);
+  assert.doesNotMatch(html, /data-ana-go="daily"/);
 });

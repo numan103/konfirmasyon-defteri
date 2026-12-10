@@ -8,10 +8,6 @@ const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
 const errors = [], submissions = [];
 page.on('pageerror', error => errors.push(error.message));
-const items = [
-  { id: 'fixture-note-1', title: 'Bitcoin günlük plan', excerpt: 'Risk ve senaryo', publication: 'daily' },
-  { id: 'fixture-note-2', title: 'Psikoloji çalışma notu', excerpt: 'Disiplin', publication: 'hidden' },
-];
 await page.route('**/api/**', async route => {
   const url = new URL(route.request().url());
   let body = {}; try { body = route.request().postDataJSON() || {}; } catch {}
@@ -19,7 +15,6 @@ await page.route('**/api/**', async route => {
     submissions.push(body);
     return route.fulfill({ json: { ok: true, status: 'pending_review', reference: 'FIXTURE-ONLY' } });
   }
-  if (url.searchParams.get('view') === 'telegram-inbox') return route.fulfill({ json: { ok: true, configured: true, items } });
   if (url.searchParams.get('kind') === 'channel') return route.fulfill({ json: { ok: true, data: {
     order: ['fixture'], traders: { fixture: { id: 'fixture', name: 'Fixture Academy', canEdit: true,
       secMeta: [{ id: 'teknik', title: 'Teknik Analiz', access: 'free' }],
@@ -44,19 +39,10 @@ try {
   });
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.locator('[data-author-mode="daily"]').click();
-    await page.locator('#edu-telegram-list article').first().waitFor();
-    assert.equal(await page.locator('#edu-telegram-inbox').isVisible(), true);
-    await page.locator('#edu-daily-search').fill('bitcoin');
-    assert.equal(await page.locator('#edu-telegram-list article:visible').count(), 1);
-    await page.locator('#edu-daily-search').fill('');
-    await page.locator('#edu-daily-publication').selectOption('hidden');
-    assert.equal(await page.locator('#edu-telegram-list article:visible').count(), 1);
-    assert.match(await page.locator('#edu-telegram-list article:visible').innerText(), /Psikoloji/);
-    await page.locator('#edu-daily-publication').selectOption('all');
-    await page.locator('[data-author-mode="course"]').click();
-    assert.equal(await page.locator('#edu-telegram-inbox').isVisible(), false);
-    assert.equal(await page.locator('#edu-course-manager').isVisible(), true);
+    assert.equal(await page.locator('[data-author-mode]').count(), 0, 'günlük/kurs mod sekmeleri kaldırılmalı');
+    assert.equal(await page.locator('#edu-telegram-inbox').count(), 0, 'Telegram kutusu kaldırılmalı');
+    assert.equal(await page.locator('#edu-course-manager').isVisible(), true, 'kurs yöneticisi her zaman görünür');
+    await page.locator('#edu-author-tree').waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await page.screenshot({ path: `.qa-reports/content-workspace/studio-${width}.png` });
   }

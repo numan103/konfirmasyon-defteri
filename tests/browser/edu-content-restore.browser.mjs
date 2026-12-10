@@ -28,7 +28,6 @@ const isChannel = url => url.pathname === '/api/edu-shared' && url.search === '?
 await page.route(url => isChannel(url), route => route.fulfill({ json: channel }));
 await page.route('**/api/access**', route => route.fulfill({ json: { ok: true, admin: false, tier: 'free', status: 'none' } }));
 await page.route('**/api/edu-shared?kind=progress**', route => route.fulfill({ json: { ok: true, data: null } }));
-await page.route('**/api/edu-shared?kind=channel&view=daily-notes**', route => route.fulfill({ json: { ok: true, data: { items: [] } } }));
 
 try {
   await page.goto((arg('url') || 'http://127.0.0.1:4173') + '/?page=egitim');

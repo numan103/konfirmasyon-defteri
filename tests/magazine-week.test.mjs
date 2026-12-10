@@ -193,7 +193,7 @@ test('hem tam dergi hem ana sayfa gömülü dergi haftalık filtreyi uygular', (
   assert.match(full, /magApplyWeek\(magData\)/);
   assert.match(home, /homeMagData = magApplyWeek\(j\.data\)/);
   assert.ok(html.includes('/assets/alfa-dergi-cover.svg?v=1'));
-  assert.ok(html.includes('/assets/daily-notes-cover.svg?v=1'));
+  assert.ok(!html.includes('/assets/daily-notes-cover.svg'));
 });
 
 test('forum sohbeti ve teknik başlık yanıtları içindekilere karışmaz', () => {
