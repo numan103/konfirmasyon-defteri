@@ -21015,6 +21015,16 @@ function ap2SafetyControls() {
 function ap2HasActivity(data) {
   return !!data && Array.isArray(data.positions) && (data.positions.length > 0 || (Array.isArray(data.sells) && data.sells.length > 0));
 }
+function ap2StableStringify(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return '[' + value.map(ap2StableStringify).join(',') + ']';
+  return '{' + Object.keys(value).sort().map(function(k) { return JSON.stringify(k) + ':' + ap2StableStringify(value[k]); }).join(',') + '}';
+}
+function ap2SamePositions(a, b) {
+  if (!a || !b) return false;
+  return ap2StableStringify(a.positions || []) === ap2StableStringify(b.positions || [])
+    && ap2StableStringify(a.sells || []) === ap2StableStringify(b.sells || []);
+}
 function ap2PreserveRecovery(data) {
   if (!siteIsAdmin() || !ap2HasActivity(data) || ap2LegacySeed(data)) return false;
   try { return !!window.AlfaPortfolioRecovery && window.AlfaPortfolioRecovery.preserve(localStorage, data); }
@@ -21123,12 +21133,17 @@ async function ap2Hydrate(signal) {
     if (ap2SaveSeq !== saveSeqAtStart) local = JSON.parse(JSON.stringify(ap2Data));
     var recovery = ap2FindRecovery(local);
     var localPreserved = !ap2HasActivity(local) || ap2PreserveRecovery(local);
+    // İçerik aynıysa lastUpdate damgası farkı (eski/eksik bulut damgası ya da
+    // yarım kalmış bir kayıt denemesi) yerel kopyayı her açılışta "daha yeni"
+    // gösterip düzenlemeyi kilitlememeli; kilit yalnızca içerik gerçekten
+    // farklıysa devreye girer.
     var cloudStamp = Date.parse(cloudData.lastUpdate || d.updated_at || '');
     var localStamp = Date.parse((local && local.lastUpdate) || '');
-    if (siteIsAdmin() && (ap2SaveSeq !== saveSeqAtStart || (localStamp && (!cloudStamp || localStamp > cloudStamp)))) {
+    var sameContent = recovery ? ap2SamePositions(recovery.data, cloudData) : ap2SamePositions(local, cloudData);
+    if (siteIsAdmin() && !sameContent && (ap2SaveSeq !== saveSeqAtStart || (localStamp && (!cloudStamp || localStamp > cloudStamp)))) {
       if (recovery) { ap2OfferRecovery(recovery, 'Bu cihazda sunucudan daha yeni bir kopya var'); return; }
     }
-    if (recovery && (!ap2HasActivity(cloudData) || ap2LegacySeed(cloudData) || !localPreserved)) {
+    if (recovery && !sameContent && (!ap2HasActivity(cloudData) || ap2LegacySeed(cloudData) || !localPreserved)) {
       ap2OfferRecovery(recovery, 'Sunucu kaydı boş/eski veya yerel yedek alınamadı; cihazdaki veriler korundu');
       return;
     }
