@@ -8,10 +8,11 @@ test('Extras requires owner identity, not a generic admin flag', () => {
   assert.match(html, /if \(page === 'ek'\) return siteIsOwner\(\)/);
   assert.match(html, /if \(p === 'ek'\) ok = siteIsOwner\(\)/);
 });
-test('retired personal portfolio stays inaccessible without deleting stored records', () => {
+test('personal portfolio tab stays available next to the shared portfolio', () => {
   const source = fs.readFileSync('assets/my-portfolio.mjs', 'utf8');
-  assert.match(source, /const mine = false; \/\/ Retired personal portfolio/);
-  assert.match(html, /content-workspace\.css\?v=3/);
+  assert.match(source, /const mine = which === 'mine';/);
+  assert.match(html, /my-portfolio\.mjs\?v=7/);
+  assert.match(html, /content-workspace\.css\?v=4/);
 });
 test('Propr purchase is a distinct manually reviewed route', () => {
   const result = sanitizePurchase({ plan: 'video', route: 'propr', name: 'Fixture',
