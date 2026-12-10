@@ -21097,31 +21097,10 @@ async function ap2Hydrate(signal) {
   try {
     var d = await ap2FetchCloud(true, signal);
     if (signal && signal.aborted) throw new Error('Portföy isteğinin süresi doldu.');
-    var cloudData = d && (d.data || d);
-    if (!cloudData || !Array.isArray(cloudData.positions)) {
-      if (!siteIsAdmin()) throw new Error('Portföy kaydı bulunamadı.');
-      // Sunucuda henuz portfoy yok. Yonetici bos bir portfoyle baslayabilmeli;
-      // aksi halde sayfa sonsuza kadar "yukleniyor" durumunda kilitleniyordu.
-      var emptyRecovery = ap2FindRecovery(local);
-      if (emptyRecovery && ap2HasActivity(emptyRecovery.data)) {
-        ap2OfferRecovery(emptyRecovery, 'Sunucuda portföy kaydı yok; bu cihazdaki kopya bulundu');
-        return;
-      }
-      ap2Data = { v: 2, positions: [], sells: [], ideas: [], history: [], cash: 1000, startBalance: 1000, lastUpdate: new Date().toISOString() };
-      ap2Ideas = [];
-      ap2RecoveryCandidate = null;
-      ap2CloudReady = true;
-      ap2LocalPreview = false;
-      ap2ReadOnlyLoaded = true;
-      ap2ReadOnly = false;
-      ap2Dirty = false;
-      try { localStorage.setItem(AP2_KEY, JSON.stringify(ap2Data)); } catch (e) {}
-      ap2Status('Sunucuda portföy kaydı yok · ilk enstrümanı ekleyerek başlat.');
-      renderAlfaPortfoy2();
-      return;
-    }
+    if (!d || !Array.isArray((d.data || d).positions)) throw new Error('Portföy kaydı bulunamadı.');
     // Yükleme sürerken yeni kayıt yapıldıysa ya da yerel kopya sunucudakinden
     // yeniyse, eski sunucu görünümü yerel portföyün üstüne yazılmaz.
+    var cloudData = d.data || d;
     if (ap2SaveSeq !== saveSeqAtStart) local = JSON.parse(JSON.stringify(ap2Data));
     var recovery = ap2FindRecovery(local);
     var localPreserved = !ap2HasActivity(local) || ap2PreserveRecovery(local);
@@ -21162,15 +21141,6 @@ async function ap2Hydrate(signal) {
       ap2OfferRecovery(fallback, 'Sunucu yüklenemedi; bu cihazdaki kopya korunuyor');
     } else {
       ap2Status('Portföy yüklenemedi: ' + e.message);
-      if (siteIsAdmin()) {
-        var failedEmpty = document.getElementById('ap2-empty');
-        if (failedEmpty && failedEmpty.style) {
-          failedEmpty.style.display = '';
-          failedEmpty.classList.remove('ap2-summary-only');
-          failedEmpty.innerHTML = '<div class="data-empty">Portföy yüklenemedi: ' + esc(e.message) +
-            ' <button type="button" class="btn" id="ap2-retry">Tekrar dene</button></div>';
-        }
-      }
     }
   } finally { ap2Hydrating = false; }
 }
@@ -22082,7 +22052,6 @@ function ap2FormBind() {
   if (symInp) symInp.addEventListener('change', function() { ap2FormFetchPrice(symInp.value); });
 }
 function ap2OpenForm(p) {
-  if (!ap2CanEdit()) return;
   document.getElementById('ap2-f-stop-region').value = p ? (p.stopRegion || '') : '';
   ap2FormBind();
   ap2EditId = p ? p.id : null;
@@ -22762,26 +22731,16 @@ function renderAlfaPortfoy2() {
   ap2RenderRecoveryNotice();
   ap2SafetyControls();
   document.querySelector('#page-portfoy .ap2-hd-actions').style.display = '';
-  // Yonetici icin onceki oturumdan kalan "salt okunur" sinifi duzenleme
-  // dugmelerini kalici olarak gizlemesin. Yalnizca gercek salt okunur
-  // gorunumlerde (uye veya kurtarma onizlemesi) gizle.
-  var portfoyPage = document.getElementById('page-portfoy');
-  if (portfoyPage) portfoyPage.classList.toggle('ap2-viewer', !siteIsAdmin() || ap2LocalPreview);
   if (!ap2CloudReady && !ap2LocalPreview) {
     var layout = document.querySelector('#page-portfoy .ap2-layout');
     if (layout) layout.style.display = 'none';
-    ['ap2-add', 'ap2-reset', 'ap2-trades', 'ap2-monthly'].forEach(function(id) {
+    ['ap2-empty', 'ap2-add', 'ap2-reset', 'ap2-trades', 'ap2-monthly'].forEach(function(id) {
       var el = document.getElementById(id); if (el) el.style.display = 'none';
     });
-    var pendingEmpty = document.getElementById('ap2-empty');
-    if (pendingEmpty) {
-      pendingEmpty.style.display = '';
-      pendingEmpty.classList.remove('ap2-summary-only');
-      pendingEmpty.innerHTML = '<div class="data-empty">Portföy sunucudan yükleniyor…</div>';
-    }
     ap2Hydrate();
     return;
   }
+  document.getElementById('page-portfoy').classList.toggle('ap2-viewer', !siteIsAdmin() || ap2LocalPreview);
   var addBtn = document.getElementById('ap2-add'); if (addBtn) addBtn.style.display = siteIsAdmin() && !ap2LocalPreview ? '' : 'none';
   if (!siteIsAdmin() && ap2ReadOnlyLoaded && (!ap2ReadOnly || !ap2CloudData || ap2CloudData.v !== 2)) return;
   var _resetBtn = document.getElementById('ap2-reset'); if (_resetBtn) _resetBtn.style.display = siteIsAdmin() && !ap2LocalPreview ? '' : 'none';
@@ -24322,10 +24281,6 @@ function bindAlfaPortfoy2() {
   view.addEventListener('click', e => {
     if (!siteIsAdmin() && e.target.closest('#ap2-add, #ap2-f-save, #ap2-f-cancel, [data-ap2edit], [data-ap2del], [data-ap2sell], [data-ap2hedge], [data-ap2fill], #ap2-sell-confirm, #ap2-idea-add, [data-idea-del], [data-idea-edit], #ap2-hist-keep, #ap2-hist-usehist, #ap2-hist-cancel, #ap2-hist-cancel2')) return;
     if (e.target.closest('#ap2-add')) { ap2OpenForm(null); return; }
-    if (e.target.closest('#ap2-retry')) {
-      var retryEmpty = document.getElementById('ap2-empty'); if (retryEmpty) retryEmpty.style.display = 'none';
-      ap2Hydrate(); return;
-    }
     if (e.target.closest('#ap2-reset')) { ap2ResetAll(); return; }
     if (e.target.closest('#ap2-f-save')) { ap2SaveForm(); return; }
     if (e.target.closest('#ap2-f-cancel')) { document.getElementById('ap2-form').classList.add('hidden'); ap2EditId = null; return; }
