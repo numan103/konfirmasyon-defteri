@@ -88,16 +88,26 @@ Kalıcı sürümde ayrı kurulum anahtarı yolu yoktur; yönetim yalnızca admin
   girmez. Açık işlemler, notlar ve Telegram linkleri verilmez; görseller yalnızca
   allowlist'teki sonuç ID'leri için kimlik doğrulamalı, aynı kökenli proxy ile
   gelir. Ham dosya ID'si, kaynak mesajı veya medya verisi tarayıcıya çıkmaz.
-- Giriş sayfasının sağındaki İşlemler sekmesi, üye ana sayfası ve Trader Ahmet
-  işlem akışının **en altı** günlük kümülatif R'yi gösterir: başlangıç 0R, tüm
-  aktarılan teyitli sonuçlar, negatif/0R dahil. Günlük kapanış eğrisidir, gün içi
-  drawdown iddiası değildir. Kayıt sayısı ve veri dönemi görünür; tam
-  geçmiş/bağımsız doğrulanmış getiri iddia edilmez. R etiketleri en fazla bir
-  ondalık gösterir; `1.001` gibi kayan nokta artıkları `+1R` olur.
+- Giriş sayfasının sağındaki İşlemler sekmesi ve üye ana sayfası tüm geçmişin
+  günlük kümülatif R eğrisini gösterir: başlangıç 0R, tüm aktarılan teyitli
+  sonuçlar, negatif/0R dahil. Trader Ahmet işlem akışında ise liste ve eğri
+  **ay bazlıdır**: varsayılan görünüm içinde bulunulan aydır (Europe/Istanbul)
+  ve eğri o ayın başında 0R'dan başlar. Ay seçici üstte önceki ayları ve
+  "Tüm geçmiş"i sunar; geçmiş ayın işlemleri kanıt/arşiv olarak aynen görünür,
+  eğrinin altında tüm zamanlar kümülatif R ayrıca yazılır. Hiçbir kayıt ay
+  değişiminde silinmez. Günlük kapanış eğrisidir, gün içi drawdown iddiası
+  değildir. Kayıt sayısı ve veri dönemi görünür; tam geçmiş/bağımsız
+  doğrulanmış getiri iddia edilmez. R etiketleri en fazla bir ondalık gösterir;
+  `1.001` gibi kayan nokta artıkları `+1R` olur.
 - Anonim ziyaretçi yalnızca toplu günlük eğriyi görür; sembol bazlı sonuçlar
   kayıt gerektirir. Bias ve aktif işlem ayrıntıları girişte gösterilmez.
 
-`?summary=1` anonim toplu eğri; `?results=1` kayıtlı üyeye güvenli sonuç listesi.
+`?summary=1` anonim toplu eğri (tüm zamanlar); `?results=1` kayıtlı üyeye
+güvenli sonuç listesi. Liste API'si `month=YYYY-MM|all` alır; parametre yoksa
+içinde bulunulan ay seçilir, geçersiz değer `invalid_month` ile 400 döner.
+Cevap `month`, kullanılabilir ayların `months` listesini, seçili ayın
+kümülatif `summary` özetini ve `allTimeSummary` tüm zamanlar özetini içerir.
+Ana sayfa önizlemesi sonuçları bilinçli olarak `month=all` ile ister.
 Normal liste API'si premium üyeye özel akış, free üyeye güvenli sonuçlar döner.
 `?image=<id>&index=0|1` free üyede yalnızca public allowlist'teki sonuçlar için
 açılır. Teyitli çiftte index 1 "önce", index 0 "sonra"dır. Yanıtsız tek görselli

@@ -1,4 +1,4 @@
-import { renderMentorCurve, renderMentorEvaluation, resultTeasers } from './mentor-curve.mjs?v=8';
+import { renderMentorCurve, renderMentorEvaluation, resultTeasers } from './mentor-curve.mjs?v=9';
 import { renderMentorBeforeAfter } from './mentor-before-after.mjs?v=8';
 const API = '/api/ai?mentorTrades=1';
 const trade = document.getElementById('lp-live-trades'), bias = document.getElementById('lp-live-bias'), results = document.getElementById('lp-live-results'), home = document.getElementById('home-results-panel');
@@ -39,7 +39,7 @@ async function refresh() {
       }
       return;
     }
-    const response = await window.siteFetch(API + '&results=1', { cache: 'no-store' });
+    const response = await window.siteFetch(API + '&results=1&month=all', { cache: 'no-store' });
     if (!response.ok) throw new Error();
     const out = await response.json();
     if (run !== epoch || current !== uid()) return;

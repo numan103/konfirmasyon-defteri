@@ -1,11 +1,17 @@
 import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=5';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=8';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=9';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;
 page?.insertBefore(root, page.querySelector('.at-filters') || page.querySelector('#at-feed') || null);
 let owner = '', generation = 0, loading = false, lastLoad = 0, index = 0, urls = [];
-let category = 'all', coin = '', observers = [], imageQueue = [], inFlight = 0;
+let category = 'all', coin = '', month = '', observers = [], imageQueue = [], inFlight = 0;
+const monthLabel = key => {
+  if (key === 'all') return 'Tüm geçmiş';
+  const [y, m] = String(key).split('-').map(Number);
+  return new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', month: 'long', year: 'numeric' }).format(new Date(Date.UTC(y, m - 1, 15)));
+};
+const currentMonthKey = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit' }).format(new Date());
 const imageControllers = new Set();
 const labels = { all: 'Tümü', trade: 'İşlemler', bias: 'Bias görüşleri', result: 'Sonuçlar', post: 'Analiz / Onchain' };
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
@@ -103,7 +109,7 @@ async function load(force = false) {
   root.append(head, el('p', 'İşlem = aktif pozisyon · Bias = yön görüşü · Analiz / Onchain = zincir ve grafik yorumu · Sonuç = kapanmış R. R değerleri paylaşılan sonuçlardır; bağımsız doğrulanmış getiri veya kazanç garantisi değildir.', 'mentor-trades-note'));
   const status = el('p', 'Yükleniyor…'); status.setAttribute('role', 'status'); root.appendChild(status);
   try {
-    const data = await request(null, '&page=' + index + '&category=' + category + '&coin=' + encodeURIComponent(coin));
+    const data = await request(null, '&page=' + index + '&category=' + category + '&coin=' + encodeURIComponent(coin) + (month ? '&month=' + encodeURIComponent(month) : ''));
     if (!valid()) return;
     const premium = data.access !== 'results';
     document.body.dataset.mentorAccess = premium ? 'premium' : 'results';
@@ -121,9 +127,24 @@ async function load(force = false) {
     } else {
       const upsell = el('a', 'Aktif işlemler, biaslar ve grafikler için premium’u aç →'); upsell.href = '?page=erisim'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
     }
+    const monthsRow = el('div', undefined, 'mentor-months');
+    const monthKeys = [...(Array.isArray(data.months) ? data.months : []), ...(data.months?.length > 1 ? ['all'] : [])];
+    if (monthKeys.length) {
+      monthsRow.appendChild(el('span', 'Ay seç', 'mentor-months-lbl'));
+      const cur = currentMonthKey();
+      for (const key of monthKeys) {
+        const button = btn(monthLabel(key) + (key === cur ? ' · bu ay' : ''), () => { month = key; index = 0; load(true); });
+        button.setAttribute('aria-pressed', String((data.month || cur) === key));
+        monthsRow.appendChild(button);
+      }
+      root.appendChild(monthsRow);
+    }
     root.appendChild(filters);
-    root.appendChild(el('p', 'Listede son 14 gün gösterilir. Eski kayıtlar saklanır ve kümülatif R hesabına dahil olmaya devam eder.', 'mentor-trades-note'));
-    status.textContent = data.records.length ? '' : 'Bu kategoride henüz paylaşım yok.';
+    const monthNote = data.month === 'all'
+      ? 'Tüm geçmiş gösteriliyor. Kümülatif eğri listenin altında tüm kayıtları içerir.'
+      : monthLabel(data.month || currentMonthKey()) + ' gösteriliyor; eğri bu ay 0R\'dan başlar. Geçmiş işlemleri görmek için önceki ayı seç. Eski kayıtlar saklanır.';
+    root.appendChild(el('p', monthNote, 'mentor-trades-note'));
+    status.textContent = data.records.length ? '' : (data.month === 'all' ? 'Bu kategoride henüz paylaşım yok.' : monthLabel(data.month || currentMonthKey()) + ' içinde bu kategoride henüz paylaşım yok.');
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
     for (const record of data.records) {
       const card = el('article', undefined, 'mentor-trade'); card.dataset.mentorTrade = record.id;
@@ -210,7 +231,11 @@ async function load(force = false) {
     }
     if (data.summary) {
       const curve = el('div', undefined, 'mentor-curve mentor-trades-cumulative');
-      renderMentorCurve(curve, data.summary); root.appendChild(curve);
+      renderMentorCurve(curve, data.summary);
+      if (data.month !== 'all' && data.allTimeSummary?.count) {
+        curve.appendChild(el('p', 'Tüm zamanlar kümülatif: ' + signedR(data.allTimeSummary.netR) + ' · ' + data.allTimeSummary.count + ' kayıt · ' + data.allTimeSummary.wins + ' artı / ' + data.allTimeSummary.losses + ' eksi. Yukarıdaki eğri seçili ayda 0R\'dan başlar.', 'mentor-trades-note mentor-alltime'));
+      }
+      root.appendChild(curve);
     }
     lastLoad = Date.now();
   } catch {
@@ -219,7 +244,7 @@ async function load(force = false) {
 }
 function context() {
   const uid = userId() + ':' + (typeof SITE !== 'undefined' ? SITE.tier + ':' + SITE.admin : '');
-  if (owner !== uid) { owner = uid; index = 0; category = 'all'; clear(); }
+  if (owner !== uid) { owner = uid; index = 0; category = 'all'; month = ''; clear(); }
   if (!active()) { clear(); return; }
   load();
 }

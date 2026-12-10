@@ -26,6 +26,9 @@ test('all preview writes and dangerous GET operations fail closed', () => {
 });
 test('shared role reads are reconstructed, never forwarded with arbitrary admin flags', () => {
   assert.equal(policy('/api/ai?mentorTrades=1&connect=1&category=trade').url,'/api/ai?mentorTrades=1&page=0&results=1');
+  assert.equal(policy('/api/ai?mentorTrades=1&month=2026-11').url,'/api/ai?mentorTrades=1&page=0&results=1&month=2026-11');
+  assert.equal(policy('/api/ai?mentorTrades=1&month=all').url,'/api/ai?mentorTrades=1&page=0&results=1&month=all');
+  assert.equal(policy('/api/ai?mentorTrades=1&month=2026-13').url,'/api/ai?mentorTrades=1&page=0&results=1');
   assert.equal(policy('/api/ai?mentorTrades=1').results,true);
   assert.equal(policy('/api/ai?mentorTrades=1','landing').status,403);
   assert.equal(policy('/api/edu-shared?kind=portfolio&versions=1').url,'/api/edu-shared?kind=portfolio&view=summary');
