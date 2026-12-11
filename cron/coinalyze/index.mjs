@@ -3,7 +3,7 @@ const TARGET = 'https://alfa-trader.com/api/ai?coinalyze=1';
 
 export default {
   async scheduled(_controller, env, ctx) {
-    const secret = env.CRON_SECRET || env.MACRO_CRON_SECRET;
+    const secret = env.COINALYZE_CRON_SECRET;
     if (!secret) { console.error('coinalyze cron secret missing'); return; }
     ctx.waitUntil(
       fetch(TARGET, {
@@ -12,9 +12,11 @@ export default {
         signal: AbortSignal.timeout(60000),
       })
         .then(async (res) => {
-          const body = await res.text();
-          if (!res.ok) console.error('coinalyze cron failed', res.status, body.slice(0, 300));
-          else console.log('coinalyze cron ok', res.status, body.slice(0, 200));
+          const result = await res.json().catch(() => ({}));
+          console.log('coinalyze cron', JSON.stringify({ status: res.status,
+            ok: res.ok && result.ok === true,
+            skipped: result.skipped === 'same_pressure' || result.skipped === 'pressure_not_confirmed' || result.skipped === 'already_claimed' ? result.skipped : undefined,
+            messageId: Number.isSafeInteger(result.messageId) ? result.messageId : undefined }));
         })
         .catch((e) => console.error('coinalyze cron error', e && e.message ? e.message : e)),
     );
