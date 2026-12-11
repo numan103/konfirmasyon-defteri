@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradingView Library Denemesi — Alfa Charts</title>
+<meta name="robots" content="noindex, nofollow">
+<script type="text/javascript" src="/assets/vendor/charting-library/charting_library.standalone.js"></script>
+<style>
+  :root{--bg:#0d1117;--panel:#131a26;--line:#26324a;--text:#dbe6f5;--muted:#8fa2c0;--accent:#2962ff}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .bar h1{font-size:15px;margin:0 12px 0 0}
+  .bar .tag{font-size:10px;font-weight:700;letter-spacing:.6px;color:#ffb454;border:1px solid #6b4a1f;border-radius:99px;padding:2px 8px}
+  .ctl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .ctl select{background:#0d1420;color:var(--text);border:1px solid var(--line);border-radius:6px;min-height:30px;padding:3px 8px;font-size:13px}
+  .bar .spacer{flex:1}
+  .back{color:#fff;background:var(--accent);text-decoration:none;border-radius:6px;padding:7px 12px;font-weight:600}
+  .back:hover{background:#1b4bd8}
+  .workspace{flex:1;min-height:0;display:flex}
+  #tv-chart{flex:1;min-width:0;position:relative}
+  .watch{width:296px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px}
+  .watch h2{font-size:12px;margin:2px 4px 8px;color:var(--muted);letter-spacing:.4px}
+  .watch-row{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;padding:8px 10px;margin-bottom:4px;background:#0d1420;border:1px solid var(--line);border-radius:8px;color:var(--text);cursor:pointer;text-align:left}
+  .watch-row:hover{border-color:#3b4d70}
+  .watch-row.active{border-color:var(--accent);background:#16233d}
+  .watch-row .sym{font-weight:700;font-size:13px}
+  .watch-row .sym small{display:block;color:var(--muted);font-weight:400;font-size:10px}
+  .watch-row .px{text-align:right;font-variant-numeric:tabular-nums}
+  .watch-row .px small{display:block;font-size:11px}
+  .up{color:#26a69a}.down{color:#ef5350}
+  @media(max-width:900px){.workspace{flex-direction:column}.watch{width:auto;border-left:0;border-top:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px}.watch h2{display:none}.watch-row{width:auto;flex:none;margin-bottom:0}}
+  .notes{padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  .notes strong{color:var(--text)}
+  .notes ul{margin:4px 0 0;padding-left:18px}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <h1>TradingView Library Denemesi</h1>
+    <span class="tag">TEST SAYFASI · PRODUCTION DEĞİL</span>
+    <label class="ctl">Sembol
+      <select id="tv-symbol">
+        <option value="BTCUSDT" selected>BTCUSDT · Binance</option>
+        <option value="ETHUSDT">ETHUSDT · Binance</option>
+        <option value="SOLUSDT">SOLUSDT · Binance</option>
+        <option value="BNBUSDT">BNBUSDT · Binance</option>
+        <option value="XRPUSDT">XRPUSDT · Binance</option>
+        <option value="DOGEUSDT">DOGEUSDT · Binance</option>
+        <option value="ADAUSDT">ADAUSDT · Binance</option>
+      </select>
+    </label>
+    <label class="ctl">Aralık
+      <select id="tv-interval">
+        <option value="5">5dk</option>
+        <option value="15">15dk</option>
+        <option value="60" selected>1s</option>
+        <option value="240">4s</option>
+        <option value="D">1G</option>
+      </select>
+    </label>
+    <label class="ctl">Tema
+      <select id="tv-theme">
+        <option value="dark" selected>Koyu</option>
+        <option value="light">Açık</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <a class="back" href="/tv-chart.html">Widget PoC</a>
+    <a class="back" href="/alfa-charts.html">Alfa Charts'a dön</a>
+  </header>
+
+  <div class="workspace">
+    <main id="tv-chart"></main>
+    <aside class="watch" aria-label="İzleme listesi (bizim panelimiz)">
+      <h2>İZLEME LİSTESİ · ALFA</h2>
+      <div id="tv-watch-rows"></div>
+    </aside>
+  </div>
+
+  <footer class="notes">
+    <strong>Bu PoC'ta doğrulananlar:</strong>
+    <ul>
+      <li>Advanced Charts Library kendi sayfamızda çalışıyor; veri Binance datafeed'inden (REST geçmiş + WebSocket canlı).</li>
+      <li>Sağdaki watchlist tıklaması grafiği yeniden yüklemeden değiştirir (widget PoC'undan farkı).</li>
+      <li>İndikatör menüsü TV'nin kendi kataloğu; misafir/widget limiti burada yok. Çizimler localStorage'a kaydolur — production'da kendi backend'imizede saklarız.</li>
+      <li>Not: Library production kullanımı TV lisans/onay süreci ister; bu paket demo build'dir, canlıda böyle kullanılmaz.</li>
+    </ul>
+  </footer>
+
+<script>
+  const SYMBOLS = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'DOGEUSDT', 'ADAUSDT'];
+  const RESOLUTIONS = ['1', '3', '5', '15', '30', '60', '240', 'D', 'W', 'M'];
+  const INTERVAL_MS = { '1m': 60000, '3m': 180000, '5m': 300000, '15m': 900000, '30m': 1800000, '1h': 3600000, '4h': 14400000, '1d': 86400000, '1w': 604800000, '1M': 2592000000 };
+  const toBinanceInterval = r => ({ '1': '1m', '3': '3m', '5': '5m', '15': '15m', '30': '30m', '60': '1h', '240': '4h', 'D': '1d', 'W': '1w', 'M': '1M' }[r] || '1h');
+  const normalizeSymbol = s => String(s || '').split(':').pop().toUpperCase();
+  const listeners = new Map();
+  const priceScaleCache = new Map();
+
+  async function fetchKlines(symbol, interval, params) {
+    const url = new URL('https://api.binance.com/api/v3/klines');
+    url.searchParams.set('symbol', symbol);
+    url.searchParams.set('interval', interval);
+    for (const [k, v] of Object.entries(params)) if (v != null) url.searchParams.set(k, v);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Binance klines ' + res.status);
+    return res.json();
+  }
+  // Charting Library expects bar times in MILLISECONDS (periodParams stay seconds).
+  const toBar = k => ({ time: k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], volume: +k[5] });
+
+  async function priceScaleFor(symbol) {
+    if (priceScaleCache.has(symbol)) return priceScaleCache.get(symbol);
+    let scale = 100;
+    try {
+      const res = await fetch('https://api.binance.com/api/v3/exchangeInfo?symbol=' + encodeURIComponent(symbol));
+      const data = await res.json();
+      const filter = (data.symbols?.[0]?.filters || []).find(f => f.filterType === 'PRICE_FILTER');
+      const tick = filter ? parseFloat(filter.tickSize) : 0;
+      if (tick > 0) scale = Math.pow(10, Math.max(0, -Math.floor(Math.log10(tick))));
+    } catch {}
+    priceScaleCache.set(symbol, scale);
+    return scale;
+  }
+
+  const datafeed = {
+    onReady(cb) {
+      setTimeout(() => cb({
+        supported_resolutions: RESOLUTIONS,
+        supports_search: true,
+        supports_group_request: false,
+        supports_multiple_symbols: false,
+        supports_timescale_marks: false,
+        supports_time: true,
+        supports_markets: false,
+      }), 0);
+    },
+    searchSymbols(userInput, exchange, symbolType, onResult) {
+      const q = String(userInput || '').toUpperCase();
+      onResult(SYMBOLS.filter(s => s.includes(q)).map(s => ({
+        symbol_name: s,
+        exchange_name: 'Binance',
+        full_name: 'BINANCE:' + s,
+        description: s + ' · Binance',
+        ticker: s,
+        type: 'crypto',
+      })));
+    },
+    resolveSymbol(symbolName, onResolve, onError) {
+      const symbol = normalizeSymbol(symbolName);
+      if (!SYMBOLS.includes(symbol)) { onError('unknown symbol ' + symbol); return; }
+      priceScaleFor(symbol).then(pricescale => onResolve({
+        name: symbol,
+        ticker: symbol,
+        description: symbol + ' · Binance',
+        type: 'crypto',
+        session: '24x7',
+        timezone: 'Etc/UTC',
+        exchange: 'Binance',
+        listed_exchange: 'Binance',
+        minmov: 1,
+        minmove2: 0,
+        pricescale,
+        format: 'price',
+        has_intraday: true,
+        has_daily: true,
+        has_weekly_and_monthly: true,
+        has_empty_bars: false,
+        volume_precision: 8,
+        visible_plots_set: 'ohlcv',
+        data_status: 'streaming',
+        supported_resolutions: RESOLUTIONS,
+      })).catch(onError);
+    },
+    async getBars(symbolInfo, resolution, periodParams, onResult, onError) {
+      try {
+        const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
+        const interval = toBinanceInterval(resolution);
+        let bars = [];
+        if (periodParams.countBack) {
+          const rows = await fetchKlines(symbol, interval, { endTime: (periodParams.to || Math.floor(Date.now() / 1000)) * 1000, limit: Math.min(periodParams.countBack, 1000) });
+          bars = rows.map(toBar);
+        } else {
+          const to = (periodParams.to || Math.floor(Date.now() / 1000)) * 1000;
+          const step = INTERVAL_MS[interval] || 3600000;
+          // Cap the window near `to` (library paginates for older history);
+          // starting at epoch would load years of bars and squash the view.
+          const from = Math.max((periodParams.from || 0) * 1000, to - 5000 * step);
+          let start = from;
+          while (start < to && bars.length < 5000) {
+            const rows = await fetchKlines(symbol, interval, { startTime: start, endTime: to, limit: 1000 });
+            if (!rows.length) break;
+            bars.push(...rows.map(toBar));
+            start = rows[rows.length - 1][0] + step;
+          }
+          bars = bars.filter(b => b.time >= from && b.time <= to);
+        }
+        onResult(bars, { noData: bars.length === 0 });
+      } catch (e) { onError(String(e)); }
+    },
+    subscribeBars(symbolInfo, resolution, onTick, listenerGuid) {
+      const symbol = normalizeSymbol(symbolInfo.ticker || symbolInfo.name);
+      const interval = toBinanceInterval(resolution);
+      const ws = new WebSocket('wss://stream.binance.com:9443/ws/' + symbol.toLowerCase() + '@kline_' + interval);
+      ws.onmessage = ev => {
+        try {
+          const k = JSON.parse(ev.data).k;
+          if (k) onTick({ time: k.t, open: +k.o, high: +k.h, low: +k.l, close: +k.c, volume: +k.v });
+        } catch {}
+      };
+      listeners.set(listenerGuid, ws);
+    },
+    unsubscribeBars(listenerGuid) {
+      const ws = listeners.get(listenerGuid);
+      if (ws) { try { ws.close(); } catch {} listeners.delete(listenerGuid); }
+    },
+  };
+
+  let widget = null;
+  function createWidget() {
+    if (widget?.remove) { try { widget.remove(); } catch {} }
+    document.getElementById('tv-chart').replaceChildren();
+    widget = new TradingView.widget({
+      container: 'tv-chart',
+      library_path: '/assets/vendor/charting-library/',
+      locale: 'tr',
+      theme: document.getElementById('tv-theme').value,
+      symbol: document.getElementById('tv-symbol').value,
+      interval: document.getElementById('tv-interval').value,
+      timezone: 'Europe/Istanbul',
+      datafeed,
+      fullscreen: false,
+      autosize: true,
+      disabled_features: ['header_symbol_search'],
+      enabled_features: [],
+    });
+    widget.chartReady().then(() => { window.__tvWidget = widget; renderWatch(); });
+  }
+
+  // Our watchlist docked beside the chart: seamless setSymbol (no reload).
+  const watchRows = document.getElementById('tv-watch-rows');
+  function renderWatch() {
+    const active = document.getElementById('tv-symbol').value;
+    watchRows.replaceChildren(...SYMBOLS.map(sym => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'watch-row' + (sym === active ? ' active' : '');
+      btn.dataset.watchSymbol = sym;
+      btn.innerHTML = `<span class="sym">${sym}<small>Binance</small></span><span class="px" data-px="${sym}">—</span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('tv-symbol').value = sym;
+        if (widget?.chart) widget.chart().setSymbol(sym, document.getElementById('tv-interval').value);
+        renderWatch();
+      });
+      return btn;
+    }));
+    paintWatchPrices();
+  }
+  async function paintWatchPrices() {
+    try {
+      const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(SYMBOLS)));
+      const rows = await res.json();
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const el = watchRows.querySelector(`[data-px="${row.symbol}"]`);
+        if (!el) continue;
+        const price = Number(row.lastPrice), change = Number(row.priceChangePercent);
+        el.innerHTML = `${price.toLocaleString('tr-TR', { maximumFractionDigits: price >= 100 ? 0 : 2 })}<small class="${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</small>`;
+      }
+    } catch {}
+  }
+
+  document.getElementById('tv-interval').addEventListener('change', e => {
+    if (widget?.chart) widget.chart().setResolution(e.target.value);
+  });
+  document.getElementById('tv-theme').addEventListener('change', createWidget);
+  document.getElementById('tv-symbol').addEventListener('change', e => {
+    if (widget?.chart) widget.chart().setSymbol(e.target.value, document.getElementById('tv-interval').value);
+    renderWatch();
+  });
+
+  renderWatch();
+  createWidget();
+</script>
+</body>
+</html>
