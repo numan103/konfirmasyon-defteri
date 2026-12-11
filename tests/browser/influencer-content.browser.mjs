@@ -196,8 +196,8 @@ try {
     AUTH.user = { id: 'new-member-fixture' }; applyTierUi();
   });
   assert.equal(await app.locator('#page-influencer').isVisible(), false, 'switching away from the owner closes the private page');
-  assert.equal(await app.locator('#tab-influencer').isVisible(), false);
-  assert.equal(await app.locator('#mnav-influencer').isVisible(), false);
+  assert.equal(await app.locator('#tab-influencer').count(), 0, 'influencer is not a main-nav tab');
+  assert.equal(await app.locator('#mnav-influencer').count(), 0, 'influencer is not a mobile-nav tab');
   assert.equal(await app.locator('#inf-content-library').isVisible(), false);
   await app.close();
   console.log(JSON.stringify({ passed: true, personalProgress:true, recurringReminders:true, privateProgress:true, adminEditor: true, topicMap:true, sectionDrilldown:true, topicDelete:true, savePublishes:true, failedSavePreservesState:true, topicsAndSubheadings: true, multiImageUpload: true, nativeCtrlVPaste: true, multiImageDrop: true, postExamples: true, adminMarketingHidden: true, newMemberMarketingVisible: true, navAutoHide:true, navHoverReveal:true, navKeyboardReveal:true, navMobileReveal:true, videoEmbed: true, save: true, reader: true, mobile: true, logoutClears: true, productionWrites: false }));

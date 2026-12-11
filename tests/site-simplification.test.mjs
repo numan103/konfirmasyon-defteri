@@ -11,10 +11,10 @@ test('primary desktop and phone navigation keep Charts and move secondary tools 
     for (const page of ['butce', 'defter', 'review', 'pano', 'calc', 'zaman', 'strateji']) {
       assert.ok(!nav.includes('?page=' + page), page + ' is not a primary navigation item');
     }
-    assert.ok(nav.lastIndexOf('?page=influencer') > nav.lastIndexOf('?page=ek'), 'Influencer is last');
+    assert.ok(!nav.includes('?page=influencer'), 'Influencer left the primary navigation for the Ek hub');
   }
   const extras = html.slice(html.indexOf('function renderEk()'), html.indexOf('const INF_CHECK_KEY'));
-  for (const page of ['review', 'pano', 'zaman', 'strateji', 'butce']) assert.ok(extras.includes("page: '" + page + "'"));
+  for (const page of ['review', 'pano', 'zaman', 'strateji', 'butce', 'influencer']) assert.ok(extras.includes("page: '" + page + "'"));
   assert.ok(html.includes('id="page-butce"'), 'budget data/legacy route remains intact');
   assert.match(html, /ek: 'free'/, 'Extras is a navigable directory, not an admin-only gate for member tools');
 });

@@ -547,7 +547,7 @@
   .nw-meta { display:flex; gap:8px; flex-wrap:wrap; font-size:10px; font-weight:700; color:var(--text-3); text-transform:uppercase; letter-spacing:.04em; }
   .nw-title { margin:0; font-size:13px; font-weight:800; color:var(--text); line-height:1.35; }
   .nw-excerpt { margin:0; font-size:11.5px; color:var(--text-2); line-height:1.5; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-  .nw-open { justify-self:start; margin-top:1px; padding:6px 10px; border:1px solid var(--pc); border-radius:8px; background:transparent; color:var(--pc); font-size:11px; font-weight:800; cursor:pointer; }
+  .nw-open { justify-self:start; margin-top:1px; padding:6px 10px; border:1px solid var(--pc); border-radius:8px; background:transparent; color:var(--pc); font-size:11px; font-weight:800; cursor:pointer; text-decoration:none; }
   @media (max-width:640px) { .nw-card { grid-template-columns:84px minmax(0,1fr); gap:10px; padding:10px; } .nw-thumb { width:84px; height:72px; } .nw-excerpt { -webkit-line-clamp:2; } }
   .nw-open:hover { background:var(--pc); color:#fff; }
   .nw-empty { grid-column:1/-1; margin:0; font-size:12px; color:var(--text-3); }
@@ -3751,6 +3751,14 @@
   #eg-level-seg .seg button.on-gold { background:var(--pc);border-color:var(--pc);color:#fff; }
   /* ===== AlfaNews — dergi flipbook ===== */
   .mag-wrap { max-width: none; margin: 8px 0 0; }
+  #page-news:not(.mag-admin) .mag-wrap { display:none; }
+  #page-news:not(.mag-admin) .mag-foot, #page-news:not(.mag-admin) .mag-hint { display:none; }
+  #home-mag-reader:not(.mag-admin) #hmr-book { display:none; }
+  #home-mag-reader:not(.mag-admin) .hmr-collapse { display:none; }
+  .news-telegram-cta { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin:0 0 14px; padding:14px 16px; border:1px solid var(--border); border-radius:16px; background:var(--card); }
+  .news-telegram-cta strong { display:block; font-size:14px; color:var(--text); }
+  .news-telegram-cta span { display:block; font-size:12px; color:var(--dim); margin-top:2px; }
+  .news-telegram-cta a { padding:8px 14px; border-radius:999px; background:var(--pc); color:#fff; font-size:12.5px; font-weight:800; text-decoration:none; white-space:nowrap; }
   .mag-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
   .mag-brand2 { font-family: var(--font-display); font-size: 19px; font-weight: 800; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
   .mag-adminbadge { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: var(--pc); background: var(--pc-soft); border-radius: 999px; padding: 3px 9px; }
@@ -5826,18 +5834,18 @@
     <div class="lp-hero-copy">
     <span class="lp-badge">İŞLEM · BİAS · PORTFÖY · TOPLULUK</span>
     <h2>İşlemini planla.<br><span class="grad">Sürecini yönet.</span></h2>
-    <p>Check list, haftalık değerlendirme ve kişisel çalışma panosuyla disiplinli trading. Premium, borsanı bağlayınca ücretsiz.</p>
+    <p>İşlemleri gerekçesiyle oku, biasını veriyle takip et, toplulukla birlikte tartış. Premium, borsanı bağlayınca ücretsiz.</p>
+    <div class="lp-cta">
+      <button class="primary" id="hero-register" type="button" data-i18n="hero.register">Ücretsiz kayıt ol →</button>
+      <button class="ghost" id="hero-login" type="button" data-i18n="nav.login">Giriş yap</button>
+    </div>
+    <div class="lp-assurance">Kredi kartı yok · Aidat yok · Borsanı bağla, premium ücretsiz</div>
     <div class="lp-hero-video">
       <div class="lp-video-frame" id="lp-hero-video-frame">
         <iframe src="https://www.youtube.com/embed/MOKNqsj6WfU" title="Alfa Traders tanıtım videosu" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>
       </div>
       <p class="lp-video-caption">Alfa Traders nasıl kullanılır? 2 dakikada platform turu.</p>
     </div>
-    <div class="lp-cta">
-      <button class="primary" id="hero-register" type="button" data-i18n="hero.register">Ücretsiz kayıt ol →</button>
-      <button class="ghost" id="hero-login" type="button" data-i18n="nav.login">Giriş yap</button>
-    </div>
-    <div class="lp-assurance">Kredi kartı yok · Aidat yok · Borsanı bağla, premium ücretsiz</div>
     <div id="landing-podcast-slot" hidden></div>
     <a href="?page=eduplans" class="eduplans-entry" data-i18n="edu.plansEntry">🎓 Alfa Edu · Video, canlı grup ve birebir eğitim paketleri →</a>
     <div class="lp-hero-values" aria-label="Platformun dört odağı">
@@ -6235,7 +6243,6 @@
         </div>
       </div>
       <a href="?page=ek" class="nav-link" id="tab-ek" data-nav style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z"/><path d="M8 4v3H4"/></svg><span>Ek</span></a>
-      <a href="?page=influencer" class="nav-link" id="tab-influencer" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4c3-1 6 2 5 5l-3 8-5-5zM9 13l-4 7 7-4"/><circle cx="15" cy="9" r="1.5"/></svg><span data-i18n="app.influencer">Alfa Influencer</span></a>
     </div>
     <div class="nav-contact" id="nav-contact">
       <span class="nc-lbl" data-i18n="app.contact">İletişim</span>
@@ -6281,7 +6288,6 @@
       <a href="?page=erisim" class="mnav-link" data-nav data-mnav="erisim" id="mnav-erisim" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Borsanı Bağla</span></a>
       <a href="?page=analitik" class="mnav-link" data-nav data-mnav="analitik" id="mnav-analitik" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m6 10V4m6 16v-7m4 7H2"/></svg><span>Ziyaretçi Analitiği</span></a>
       <a href="?page=ek" class="mnav-link" data-nav data-mnav="ek" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2-2H6a2 2 0 0 1-2-2V8z"/></svg><span>Ek</span></a>
-      <a href="?page=influencer" class="mnav-link" data-nav data-mnav="influencer" id="mnav-influencer"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4c3-1 6 2 5 5l-3 8-5-5zM9 13l-4 7 7-4"/></svg><span data-i18n="app.influencer">Alfa Influencer</span></a>
       <div class="mnav-contact">
         <span class="nc-lbl" data-i18n="app.contact">İletişim</span>
         <a class="soc-link tg" id="nc-tg-m" href="#" target="_blank" rel="noopener noreferrer" title="Telegram" aria-label="Telegram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.8 15.6l-.33 3.9c.47 0 .68-.2.93-.45l2.24-2.15 4.64 3.4c.85.47 1.46.22 1.7-.79l3.07-14.4c.28-1.26-.46-1.75-1.28-1.45L1.2 9.53c-1.23.48-1.21 1.17-.21 1.48l4.9 1.53L17.28 6.1c.54-.35 1.03-.16.63.2z"/></svg></a>
@@ -6537,7 +6543,7 @@
               <button type="button" class="hmr-edit-btn" id="hmr-telegram-publish" hidden>📣 Yayında bildir</button>
               <button type="button" class="hmr-edit-btn" id="hmr-edit-toggle" hidden>Güncelleme ekle</button>
               <button type="button" class="hmr-collapse" id="hmr-collapse" aria-expanded="true" aria-controls="hmr-book" data-i18n="home.mag.less">Daralt</button>
-              <a id="home-magazine-link" href="?page=news" data-nav class="home-magazine">Tam ekranda aç <span class="hm-arrow" aria-hidden="true">→</span></a>
+              <a id="home-magazine-link" href="https://t.me/alfatraderspublic" target="_blank" rel="noopener" class="home-magazine">Telegram'da oku <span class="hm-arrow" aria-hidden="true">→</span></a>
             </div>
           </div>
           <div class="mag-book hmr-book" id="hmr-book">
@@ -7308,6 +7314,10 @@
       <div class="nw-head"><h2 id="news-weekly-title">🗞️ Haftalık Dergi</h2><p>HTF bias, makro analiz ve seviye yazıları · yeni kayıt, premium ve yönetici okuyabilir</p></div>
       <div class="nw-list" id="news-weekly-list"><p class="nw-empty">Haftalık yazılar yükleniyor…</p></div>
     </section>
+    <div class="news-telegram-cta" id="news-telegram-cta">
+      <div><strong>🗞️ Alfa Dergi artık Telegram'da</strong><span>Haftalık bölümler public kanalda yayınlanıyor; yeni sayıyı oradan oku.</span></div>
+      <a href="https://t.me/alfatraderspublic" target="_blank" rel="noopener">Telegram'da oku →</a>
+    </div>
     <div id="news-mag-editor-slot"></div>
     <section id="mag-editor" class="mag-editor hidden" aria-labelledby="mag-editor-title">
       <div class="mag-editor-head">
@@ -13363,6 +13373,13 @@ function renderEk() {
     { icon: '🪞', page: 'karne', title: 'Günün Karnesi', desc: 'Süreç disiplinini 8 maddeyle puanla, 30 günlük eğrini ve serini izle' },
     { icon: '📣', page: 'sosyalmetre', title: 'Sosyalmetre', desc: 'Sosyal medya analiz ve karar aracı' },
     { icon: '🔓', page: 'erisim', title: 'Erişim', desc: 'Referans doğrulaması ve üyelik durumu' },
+    { icon: '📣', page: 'influencer', title: 'Alfa Influencer', desc: 'İçerik ve büyüme paketleri' },
+    { icon: '🗓️', page: 'calendar', title: 'Ekonomik Takvim', desc: 'Haftalık ekonomik olaylar' },
+    { icon: '🧮', page: 'calc', title: 'Alfa Calculator', desc: 'Pozisyon ve risk hesapları' },
+    { icon: '📒', page: 'data', title: 'Trade Günlüğü', desc: 'İşlem kayıtları ve istatistik' },
+    { icon: '✅', page: 'defter', title: 'Check List', desc: 'İşlem öncesi kriter puanlama' },
+    { icon: '📈', page: 'indicators', title: 'İndikatörler', desc: 'Grafik indikatörleri' },
+    { icon: '🎨', page: 'designer', title: 'Alfa Designer', desc: 'Kart ve görsel tasarım' },
   ];
   grid.innerHTML = cards.map(c => {
     const canOpen = (typeof siteCanOpen === 'function') ? siteCanOpen(c.page) : true;
@@ -14957,15 +14974,20 @@ function renderNewsWeekly() {
     const excerpt = document.createElement('p'); excerpt.className = 'nw-excerpt';
     const raw = String(e.body || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     excerpt.textContent = raw ? (raw.slice(0, 180) + (raw.length > 180 ? '…' : '')) : 'Özet bekleniyor.';
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nw-open'; btn.textContent = 'Dergide oku →';
-    btn.addEventListener('click', function () {
-      let page;
-      if (magIsUpd(e)) { const pi = magUpdParentIdx(e); page = pi >= 0 ? magMainIdx(pi) : 0; }
-      else { const idx = magEntryIndex(e); page = idx >= 0 ? magMainIdx(idx) : 2; }
-      magGoTo(page);
-      const book = document.getElementById('mag-book');
-      if (book && book.scrollIntoView) book.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    let btn;
+    if (magIsAdmin() && !magPreview) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.className = 'nw-open'; btn.textContent = 'Dergide oku →';
+      btn.addEventListener('click', function () {
+        let page;
+        if (magIsUpd(e)) { const pi = magUpdParentIdx(e); page = pi >= 0 ? magMainIdx(pi) : 0; }
+        else { const idx = magEntryIndex(e); page = idx >= 0 ? magMainIdx(idx) : 2; }
+        magGoTo(page);
+        const book = document.getElementById('mag-book');
+        if (book && book.scrollIntoView) book.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    } else {
+      btn = document.createElement('a'); btn.href = 'https://t.me/alfatraderspublic'; btn.target = '_blank'; btn.rel = 'noopener'; btn.className = 'nw-open'; btn.textContent = "Telegram'da oku →";
+    }
     copy.append(meta, title, excerpt, btn);
     card.append(photo, copy);
     box.appendChild(card);
@@ -15120,7 +15142,7 @@ function hmrApply() {
   const p = document.getElementById('hmr-prev'), nx = document.getElementById('hmr-next');
   if (p) p.disabled = hmrIndex <= 0; if (nx) nx.disabled = hmrIndex >= hmrPages - 1;
   const cur = stage.children[hmrIndex]; if (cur) { const inr = cur.querySelector('.mag-inner'); if (inr) inr.scrollTop = 0; }
-  try { if (typeof anaMagView === 'function') anaMagView(hmrIndex); } catch (e) {}
+  try { if (typeof anaMagView === 'function' && document.getElementById('home-mag-reader')?.classList.contains('mag-admin')) anaMagView(hmrIndex); } catch (e) {}
 }
 function hmrGoTo(i) { if (!hmrPages) return; i = Math.max(0, Math.min(hmrPages - 1, i)); if (i === hmrIndex) return; if (window.AlfaArticleSpeech) window.AlfaArticleSpeech.stop(); hmrIndex = i; hmrApply(); }
 function hmrNext() { hmrGoTo(hmrIndex + 1); }
@@ -15493,6 +15515,7 @@ function hmrIssueData() {
 function renderHomeMagazine() {
   const stage = document.getElementById('hmr-stage'); if (!stage) return;
   const isAdmin = magIsAdmin();
+  document.getElementById('home-mag-reader')?.classList.toggle('mag-admin', isAdmin && !magPreview);
   const editor = document.getElementById('mag-editor');
   if (currentPage === 'home' && (editor?.parentElement?.id !== 'home-mag-editor-slot' || !isAdmin)) {
     renderMagEditor(isAdmin && !magPreview);
@@ -15509,7 +15532,7 @@ function renderHomeMagazine() {
   const dots = document.getElementById('hmr-dots'); if (dots) dots.innerHTML = '';
   const weekEl = document.getElementById('hmr-week');
   const week = issueData.weekLabel || magWeek();
-  if (weekEl) weekEl.textContent = 'Haftalık · ' + week + ' — sayfaları çevirerek oku';
+  if (weekEl) weekEl.textContent = 'Haftalık · ' + week + ((isAdmin && !magPreview) ? ' — sayfaları çevirerek oku' : ' — güncel bölümler Telegram public kanalda');
   const data = issueData;
   const bySec = hmrSectionContent(data);
   const pages = [hmrBuildCover(data), hmrBuildToc(hmrGoTo, data)];
@@ -15538,6 +15561,7 @@ function renderNews() {
   const admin = isAdmin && !magPreview;
   const tools = document.getElementById('mag-tools'); if (tools) tools.style.display = 'none';
   const exitBtn = document.getElementById('mag-preview-exit'); if (exitBtn) exitBtn.style.display = (isAdmin && magPreview) ? '' : 'none';
+  document.getElementById('page-news')?.classList.toggle('mag-admin', admin);
   renderRoster();
   renderNewsWeekly();
   renderMagEditor(admin);
@@ -15567,7 +15591,7 @@ function magApply() {
   const p = document.getElementById('mag-prev'), nx = document.getElementById('mag-next');
   if (p) p.disabled = magIndex <= 0; if (nx) nx.disabled = magIndex >= n - 1;
   const cur = stage.children[magIndex]; if (cur) { const inr = cur.querySelector('.mag-inner'); if (inr) inr.scrollTop = 0; }
-  try { if (typeof anaMagView === 'function') anaMagView(magIndex); } catch (e) {}
+  try { if (typeof anaMagView === 'function' && document.getElementById('page-news')?.classList.contains('mag-admin')) anaMagView(magIndex); } catch (e) {}
 }
 function magGoTo(i) { const n = magCount(); i = Math.max(0, Math.min(n - 1, i)); if (i === magIndex) return; magIndex = i; magApply(); }
 function magNext() { magGoTo(magIndex + 1); }

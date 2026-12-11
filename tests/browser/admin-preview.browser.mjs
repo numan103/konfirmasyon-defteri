@@ -94,7 +94,9 @@ try {
   assert.equal(await preview.locator('#mag-tools:visible').count(),0,'embedded home flipbook stays read-only in preview');
   assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage .mag-cover3').length),1,'preview embedded flipbook has a real cover');
   assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage input, #hmr-stage textarea').length),0,'preview embedded flipbook has no editor fields');
-  await preview.locator('#home-magazine-link').click();
+  assert.equal(await preview.evaluate(() => getComputedStyle(document.getElementById('hmr-book')).display), 'none', 'preview readers do not get the site flipbook');
+  assert.equal(await preview.locator('#home-magazine-link').getAttribute('href'), 'https://t.me/alfatraderspublic', 'home magazine link goes to Telegram');
+  await preview.evaluate(() => showPage('news'));
   await preview.waitForFunction(() => document.body.dataset.page === 'news');
   await preview.locator('#news-weekly-list .nw-card').first().waitFor();
   assert.equal(await preview.locator('#mag-tools:visible').count(),0,'preview roles read the weekly magazine without editor tools');

@@ -194,7 +194,7 @@ for (const [view, isAdmin, minLinks] of [['admin', true, 8], ['guest', false, 4]
   const nav = await probeNav(page);
   assert.equal(await page.locator('#tab-portfoy-mine').count(), 0, 'retired personal portfolio entry stays absent');
   assert.equal(await page.locator('#tab-portfoy').evaluate(el => el.tagName), 'A');
-  assert.equal(await page.locator('#tab-influencer').evaluate(el => getComputedStyle(el).display), 'none', 'Influencer is not a generic admin or guest page');
+  assert.equal(await page.locator('#tab-influencer').count(), 0, 'Influencer moved from the main nav to the Ek hub');
   assert.ok(nav.total >= minLinks, `768/${view}: too few nav links found (${nav.total})`);
   assert.equal(nav.retired, 0, 'secondary modules no longer inflate the primary navigation');
   assert.deepEqual(nav.broken, [], `768/${view}: unreachable nav links ${JSON.stringify(nav.broken)}`);
