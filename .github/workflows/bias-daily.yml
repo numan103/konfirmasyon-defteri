@@ -5,8 +5,8 @@ name: bias-daily
 on:
   workflow_dispatch:
     inputs:
-      slot:
-        description: 'Gönderim slotu (09:00 veya 16:00). Boşsa saatten hesaplanır.'
+      evidence:
+        description: 'Optional reviewed M2 evidence JSON. Empty: market pressure only.'
         required: false
         default: ''
 
@@ -29,21 +29,11 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Resolve slot
-        id: slot
-        run: |
-          if [ -n "${{ github.event.inputs.slot }}" ]; then
-            SLOT="${{ github.event.inputs.slot }}"
-          else
-            SLOT=""
-          fi
-          echo "value=${SLOT}" >> "$GITHUB_OUTPUT"
       - name: Post bias charts
         env:
           BIAS_DAILY_ENABLED: ${{ vars.BIAS_DAILY_ENABLED }}
-          BIAS_SLOT: ${{ steps.slot.outputs.value }}
-          BIAS_SYMBOLS: 'BTC'
-          BIAS_CHAT_ID: ${{ secrets.BIAS_CHAT_ID || secrets.TG_CHAT_ID }}
-          BIAS_THREAD: '4'
+          BIAS_M2_EVIDENCE: ${{ inputs.evidence }}
+          COINALYZE_API_KEY: ${{ secrets.COINALYZE_API_KEY }}
+          SUPABASE_SERVICE_ROLE: ${{ secrets.SUPABASE_SERVICE_ROLE }}
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
         run: node scripts/bias-daily.mjs

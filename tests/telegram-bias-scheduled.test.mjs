@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { makeBiasScheduledHandler } from '../lib/telegram-bias-scheduled.mjs';
 
 test('scheduled BTC bias requires its own secret, uses Public Charts and claims each slot once', async t => {
-  const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE', 'TG_THREAD'];
+  const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE', 'TG_THREAD', 'BIAS_M2_EVIDENCE'];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  delete process.env.BIAS_M2_EVIDENCE;
   Object.assign(process.env, { BIAS_CRON_SECRET: 'unit-cron', TG_BOT_TOKEN: 'unit-bot', SUPABASE_SERVICE_ROLE: 'unit-store', TG_THREAD: '434' });
   t.after(() => { for (const key of keys) { if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key]; } });
   const claimed = new Set();
@@ -28,6 +29,7 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
       assert.ok(['09:00', '16:00'].includes(opts.slot));
       assert.deepEqual(opts.symbols, ['BTC']);
       assert.equal(opts.requireM2, true);
+      assert.equal(opts.requirePressure, true);
       assert.equal(opts.target.chat, '@alfatraderspublic');
       assert.equal(opts.target.thread, 4);
       return opts.slot === '09:00'

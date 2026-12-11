@@ -16,7 +16,7 @@ function resetEnv(env = {}) {
 }
 
 async function loadHandler(env) {
-  resetEnv(env);
+  resetEnv({ CRON_SECRET: 'unit-cron', ...env });
   const mod = await import('../lib/coinalyze.mjs?case=' + Math.random());
   return mod;
 }
@@ -132,20 +132,30 @@ function makeState(now) {
 
 const NOW = Date.UTC(2026, 10, 9, 6, 0, 0); // 09:00 TSİ
 
-test('Coinalyze cronu Istanbul 09:00 (06:00 UTC) icin ayarli', () => {
+const cronHeaders = { authorization: 'Bearer unit-cron' };
+function pressureState(now) {
+  const state = makeState(now), at = atFor(now) - 3600;
+  state.ohlcv = ['A', 'B', 'C'].map(symbol => ({ symbol, history: Array.from({ length: 25 }, (_, i) =>
+    ({ t: at - (24-i) * 3600, c: 70000 + i * 55, v: 10, bv: 6 })) }));
+  state.oi = ['A', 'B', 'C'].map(symbol => ({ symbol, history: [{ t: at - 86400, c: 1000 }, { t: at, c: 1020 }] }));
+  state.lsr = ['A', 'B'].map(symbol => ({ symbol, history: [{ t: at, l: 60, s: 40 }] }));
+  return state;
+}
+
+test('Coinalyze cron checks closed data hourly', () => {
   const vercel = JSON.parse(fs.readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   const cron = (vercel.crons || []).find(item => String(item.path).includes('coinalyze=1'));
   assert.ok(cron, 'coinalyze cron must exist');
-  assert.equal(cron.schedule, '0 6 * * *');
+  assert.equal(cron.schedule, '5 * * * *');
 
   const workerConfig = fs.readFileSync(new URL('../cron/coinalyze/wrangler.toml', import.meta.url), 'utf8');
   const workerScript = fs.readFileSync(new URL('../cron/coinalyze/index.mjs', import.meta.url), 'utf8');
-  assert.match(workerConfig, /crons\s*=\s*\["0 6 \* \* \*"\]/);
+  assert.match(workerConfig, /crons\s*=\s*\["5 \* \* \* \*"\]/);
   assert.match(workerScript, /https:\/\/alfa-trader\.com\/api\/ai\?coinalyze=1/);
-  assert.match(workerScript, /x-vercel-cron/);
+  assert.match(workerScript, /Authorization/);
 });
 
-test('Cloudflare cron worker Istanbul 09 cagrisini dogru baslikla yapar', async () => {
+test('Cloudflare cron worker uses its existing bearer credential', async () => {
   const mod = await import('../cron/coinalyze/index.mjs?case=' + Math.random());
   const realFetch = globalThis.fetch;
   let request;
@@ -155,14 +165,14 @@ test('Cloudflare cron worker Istanbul 09 cagrisini dogru baslikla yapar', async 
   };
   try {
     let pending;
-    await mod.default.scheduled({}, {}, { waitUntil(promise) { pending = promise; } });
+    await mod.default.scheduled({}, { CRON_SECRET: 'unit-cron' }, { waitUntil(promise) { pending = promise; } });
     await pending;
   } finally {
     globalThis.fetch = realFetch;
   }
   assert.equal(request.url, 'https://alfa-trader.com/api/ai?coinalyze=1');
   assert.equal(request.options.method, 'GET');
-  assert.equal(request.options.headers['x-vercel-cron'], '1');
+  assert.equal(request.options.headers.Authorization, 'Bearer unit-cron');
 });
 
 test('Coinalyze metni CVD, long/short ve OI degerlerini Turkce bicimde yazar', async () => {
@@ -195,10 +205,10 @@ test('yetici dryRun ile veriyi gorur, Telegram mesaji atmaz', async () => {
 });
 
 test('zamanlanmis gonderim gun icinde tek mesaj atar', async () => {
-  const state = makeState(NOW);
+  const state = pressureState(NOW);
   globalThis.fetch = fetchStub(state, NOW);
   const mod = await loadHandler({ COINALYZE_API_KEY: 'k', TG_BOT_TOKEN: 't', TG_CHAT_ID: '@public', TG_THREAD: '4', WEBSITE_NOTIFY_CHAT_ID: '@charts', WEBSITE_NOTIFY_THREAD: '434', SUPABASE_SERVICE_ROLE: 'sb_secret_x' });
-  const req = { method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: { 'x-vercel-cron': '1', 'user-agent': 'vercel-cron/1.0' } };
+  const req = { method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: cronHeaders };
   const first = makeRes();
   await withNow(NOW, () => mod.default(req, first));
   assert.equal(first.statusCode, 200);
@@ -214,16 +224,16 @@ test('zamanlanmis gonderim gun icinde tek mesaj atar', async () => {
   const second = makeRes();
   await withNow(NOW, () => mod.default(req, second));
   assert.equal(second.statusCode, 200);
-  assert.equal(second.body.skipped, 'already_sent');
+  assert.equal(second.body.skipped, 'same_pressure');
   assert.equal(state.calls.length, 1);
 });
 
 test('Coinalyze günlük özeti website bildirim konusuna gider', async () => {
-  const state = makeState(NOW);
+  const state = pressureState(NOW);
   globalThis.fetch = fetchStub(state, NOW);
   const mod = await loadHandler({ COINALYZE_API_KEY: 'k', TG_BOT_TOKEN: 't', TG_CHAT_ID: '@public', TG_THREAD: '4', SUPABASE_SERVICE_ROLE: 'sb_secret_x' });
   const res = makeRes();
-  await withNow(NOW, () => mod.default({ method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: { 'x-vercel-cron': '1' } }, res));
+  await withNow(NOW, () => mod.default({ method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: cronHeaders }, res));
   assert.equal(res.statusCode, 200);
   assert.equal(state.calls.length, 1);
   assert.equal(state.calls[0].body.chat_id, '@public');
@@ -231,14 +241,14 @@ test('Coinalyze günlük özeti website bildirim konusuna gider', async () => {
 });
 
 test('Coinalyze kullanıcıya özel env override kullanmaz', async () => {
-  const state = makeState(NOW);
+  const state = pressureState(NOW);
   globalThis.fetch = fetchStub(state, NOW);
   const mod = await loadHandler({
     COINALYZE_API_KEY: 'k', TG_BOT_TOKEN: 't', TG_CHAT_ID: '@public', TG_THREAD: '4',
     COINALYZE_CHAT_ID: '@traderahmetd', COINALYZE_THREAD: '0', SUPABASE_SERVICE_ROLE: 'sb_secret_x',
   });
   const res = makeRes();
-  await withNow(NOW, () => mod.default({ method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: { 'x-vercel-cron': '1' } }, res));
+  await withNow(NOW, () => mod.default({ method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: cronHeaders }, res));
   assert.equal(res.statusCode, 200);
   assert.equal(state.calls.length, 1);
   assert.equal(state.calls[0].body.chat_id, '@public');
@@ -246,16 +256,21 @@ test('Coinalyze kullanıcıya özel env override kullanmaz', async () => {
   assert.equal(state.calls.some(call => call.body.chat_id === '@traderahmetd'), false);
 });
 
-test('zamanlanmis gonderim Istanbul 09 disinda mesaj atmaz', async () => {
+test('outside 09:00 only strong pressure may send', async () => {
   const offNow = Date.UTC(2026, 10, 9, 8, 0, 0); // 11:00 TSİ
   const state = makeState(offNow);
   globalThis.fetch = fetchStub(state, offNow);
   const mod = await loadHandler({ COINALYZE_API_KEY: 'k', TG_BOT_TOKEN: 't', TG_CHAT_ID: '@charts', TG_THREAD: '434', SUPABASE_SERVICE_ROLE: 'sb_secret_x' });
   const res = makeRes();
-  await withNow(offNow, () => mod.default({ method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: { 'x-vercel-cron': '1' } }, res));
+  const req = { method: 'GET', url: 'https://x/api/ai?coinalyze=1', headers: cronHeaders };
+  await withNow(offNow, () => mod.default(req, res));
   assert.equal(res.statusCode, 200);
-  assert.equal(res.body.skipped, 'outside_window');
+  assert.equal(res.body.skipped, 'pressure_not_confirmed');
   assert.equal(state.calls.length, 0);
+  Object.assign(state, pressureState(offNow));
+  await withNow(offNow, () => mod.default(req, res));
+  assert.equal(res.body.messageId, 900);
+  assert.equal(state.calls.length, 1);
 });
 
 test('yetkisiz istek 401 doner ve mesaj atmaz', async () => {

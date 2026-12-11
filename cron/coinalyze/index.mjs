@@ -1,13 +1,14 @@
-// Gunluk Coinalyze BTC turev ozetini Istanbul 09:00'da tetikler.
-// Endpoint ayni gun icin tek mesaj garantisini kendisi verir (edu_shared state).
+// Check closed hourly Coinalyze data; the endpoint decides whether to publish.
 const TARGET = 'https://alfa-trader.com/api/ai?coinalyze=1';
 
 export default {
-  async scheduled(_controller, _env, ctx) {
+  async scheduled(_controller, env, ctx) {
+    const secret = env.CRON_SECRET || env.MACRO_CRON_SECRET;
+    if (!secret) { console.error('coinalyze cron secret missing'); return; }
     ctx.waitUntil(
       fetch(TARGET, {
         method: 'GET',
-        headers: { 'x-vercel-cron': '1' },
+        headers: { Authorization: `Bearer ${secret}` },
         signal: AbortSignal.timeout(60000),
       })
         .then(async (res) => {
