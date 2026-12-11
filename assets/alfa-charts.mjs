@@ -1,11 +1,11 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=17';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=18';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
 import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=28';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=21';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=22';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
@@ -2144,6 +2144,9 @@ watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => sy
     multiChart.setOpen(true);
     multiChart.notifySymbol(ref, interval);
   },
+  // Watchlist row "Alarm kur" selects the pair first because alarms bind to
+  // the active chart symbol.
+  onAlarm: ref => { setActiveSymbol(ref); openAlarmManager(); },
   onStatus: connection });
 // The legend symbol is the primary pair explorer entry on desktop and phone.
 $('market-title')?.addEventListener('click', () => watchlist?.openExplorer());

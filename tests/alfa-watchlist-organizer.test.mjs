@@ -116,7 +116,7 @@ test('TV-style settings stay bounded and old favorites become starred classifica
   flags: { FX: { color: 'red' }, 'FX:XAUUSD': { color: '#123456', note: '<b>altın</b>', starred: false } } };
   const doc = normalizeWatchlistDocument({ ...raw, symbols: ['FX:XAUUSD'] });
   assert.deepEqual(doc.settings, { sort: 'custom', direction: 'asc', groupBy: 'none', compact: true,
-    showFlags: false, showQuotes: false, collapsedGroups: { forex: true } });
+    showFlags: false, showQuotes: false, showSparkline: true, showVolume: true, collapsedGroups: { forex: true } });
   assert.deepEqual(doc.flags['FX:XAUUSD'], { color: '#123456', note: '<b>altın</b>' });
   assert.equal(doc.flags.FX, undefined);
 });
@@ -133,6 +133,24 @@ test('classification is display-only and grouped by venue/market without forcing
   const quotes = new Map([['BTCUSDT', { change: -2, price: 60000 }], ['FX:EURUSD', { change: 4, price: 1.1 }]]);
   assert.deepEqual(sortWatchlistRefs(refs, { sort: 'change', direction: 'desc' }, quotes).slice(0, 2), ['FX:EURUSD', 'BTCUSDT']);
   assert.deepEqual(sortWatchlistRefs(refs, { sort: 'custom' }), refs);
+});
+
+test('volume sort ranks known 24h volume first and unknown quotes last', () => {
+  const refs = ['ETHUSDT', 'BTCUSDT', 'SOLUSDT'];
+  const quotes = new Map([['BTCUSDT', { volume: 3e9 }], ['ETHUSDT', { volume: 9e8 }]]);
+  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'volume', direction: 'desc' }, quotes), ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'volume', direction: 'asc' }, quotes), ['SOLUSDT', 'ETHUSDT', 'BTCUSDT']);
+});
+
+test('sparkline and volume row settings default on and survive normalisation', () => {
+  assert.equal(normalizeWatchlistDocument({ symbols: ['BTCUSDT'] }).settings.showSparkline, true);
+  assert.equal(normalizeWatchlistDocument({ symbols: ['BTCUSDT'] }).settings.showVolume, true);
+  const off = normalizeWatchlistDocument({ symbols: ['BTCUSDT'], settings: { showSparkline: false, showVolume: false } });
+  assert.equal(off.settings.showSparkline, false);
+  assert.equal(off.settings.showVolume, false);
+  const roundTrip = normalizeWatchlistDocument(off);
+  assert.equal(roundTrip.settings.showSparkline, false);
+  assert.equal(roundTrip.settings.showVolume, false);
 });
 
 test('restored FX and crypto refs keep their public/gated data classification', () => {

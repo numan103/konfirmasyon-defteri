@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseMarketRef, fetchMarketQuotes } from '../assets/alfa-charts-data.mjs';
 import { marketQuotes } from '../lib/chart-market-data.mjs';
-import { ChartWatchlist } from '../assets/alfa-watchlist.mjs';
+import { ChartWatchlist, sparklinePoints, formatCompactVolume } from '../assets/alfa-watchlist.mjs';
 import { bindMobileTap } from '../assets/alfa-charts-mobile.mjs';
 
 const response = value => ({ ok: true, headers: { get: () => null }, text: async () => JSON.stringify(value) });
@@ -21,6 +21,51 @@ test('Bybit fractional change is converted to percent and exchange timestamp sur
   }));
   assert.equal(quotes['BYBIT:XAUTUSDT'].change, 2.5);
   assert.equal(quotes['BYBIT:XAUTUSDT'].at, at);
+});
+
+test('Binance direct quotes carry 24h volume, high and low for watchlist rows', async () => {
+  const quotes = await fetchMarketQuotes(['BTCUSDT'], null, async () => ({
+    ok: true, json: async () => [{
+      symbol: 'BTCUSDT', lastPrice: '65000.5', priceChangePercent: '1.25',
+      quoteVolume: '1987654321.75', highPrice: '66000', lowPrice: '63000', closeTime: Date.now()
+    }]
+  }));
+  assert.equal(quotes.BTCUSDT.volume, 1987654321.75);
+  assert.equal(quotes.BTCUSDT.high, 66000);
+  assert.equal(quotes.BTCUSDT.low, 63000);
+});
+
+test('Bybit server quotes carry turnover volume and day range', async () => {
+  const quotes = await marketQuotes(['BYBIT:BTCUSDT'], async () => response({
+    retCode: 0, time: Date.now(), result: { list: [{
+      symbol: 'BTCUSDT', lastPrice: '65000', price24hPcnt: '.01',
+      turnover24h: '123456789', highPrice: '66000', lowPrice: '64000'
+    }] }
+  }));
+  assert.equal(quotes['BYBIT:BTCUSDT'].volume, 123456789);
+  assert.equal(quotes['BYBIT:BTCUSDT'].high, 66000);
+  assert.equal(quotes['BYBIT:BTCUSDT'].low, 64000);
+});
+
+test('sparkline geometry normalises closes and reports direction honestly', () => {
+  const rising = sparklinePoints([100, 110, 120]);
+  assert.equal(rising.up, true);
+  const risingEnds = rising.points.split(' ').map(p => p.split(',').map(Number));
+  assert.ok(risingEnds[0][1] > risingEnds[2][1], 'rising series ends higher on screen (smaller y)');
+  const falling = sparklinePoints([120, 110, 100]);
+  assert.equal(falling.up, false);
+  const flat = sparklinePoints([50, 50, 50]);
+  assert.equal(flat.up, true);
+  assert.equal(sparklinePoints([100]), null);
+  assert.equal(sparklinePoints([]), null);
+  assert.equal(sparklinePoints(null), null);
+  assert.equal(sparklinePoints([100, Number.NaN, 105]).up, true);
+});
+
+test('compact volume formatting stays short and rejects bad values', () => {
+  assert.match(formatCompactVolume(1234567), /1[.,]2/);
+  assert.equal(formatCompactVolume(-5), '—');
+  assert.equal(formatCompactVolume(Number.NaN), '—');
 });
 test('Yahoo prices retain observation time instead of being stamped live on receipt', async () => {
   const at = Math.floor((Date.now() - 900000) / 1000);

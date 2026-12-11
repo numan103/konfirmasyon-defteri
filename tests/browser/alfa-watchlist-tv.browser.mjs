@@ -206,7 +206,7 @@ try {
     let snapshot = await state(page);
     assert.equal(snapshot.title, 'Klasik FX/Kripto');
     assert.deepEqual(snapshot.doc.settings, { sort: 'venue', direction: 'asc', groupBy: 'type', compact: true,
-      showFlags: true, showQuotes: false, collapsedGroups: {} });
+      showFlags: true, showQuotes: false, showSparkline: true, showVolume: true, collapsedGroups: {} });
     assert.ok(snapshot.groups.includes('Kripto · Spot'));
     assert.ok(snapshot.groups.includes('Kripto · Vadeli'));
     assert.ok(snapshot.groups.includes('Döviz / Emtia'));

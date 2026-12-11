@@ -271,9 +271,34 @@ function quoteFromTicker(row) {
   if (!Number.isFinite(price) || price <= 0) return null;
   const change = Number(row?.priceChangePercent);
   const rawAt = Number(row?.closeTime);
+  const nonNegative = value => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : null; };
   return { price, change: Number.isFinite(change) ? change : 0,
+    volume: nonNegative(row?.quoteVolume), high: nonNegative(row?.highPrice), low: nonNegative(row?.lowPrice),
     at: rawAt > 0 && Number.isFinite(rawAt) ? Math.min(Date.now(), rawAt) : null,
     receivedAt: Date.now(), source: `BINANCE · ${row?.symbol || ''}` };
+}
+// Lightweight 24-point sparkline series for watchlist rows. Only Binance
+// spot/perp feeds get a direct kline call; every other venue returns null so
+// the row simply renders without a sparkline instead of guessing a source.
+export async function fetchSparklineCloses(ref, signal, fetcher = fetch) {
+  let parsed;
+  try { parsed = parseMarketRef(ref); } catch { return null; }
+  if (parsed.feed !== 'binance' && parsed.feed !== 'binance-perp') return null;
+  const base = parsed.feed === 'binance'
+    ? REST_ORIGINS.map(origin => `${origin}/api/v3/klines`)
+    : ['https://fapi.binance.com/fapi/v1/klines'];
+  const query = `symbol=${encodeURIComponent(parsed.feedSymbol)}&interval=1h&limit=24`;
+  for (const urlBase of base) {
+    try {
+      const response = await fetcher(`${urlBase}?${query}`, { signal, cache: 'no-store' });
+      if (!response.ok) continue;
+      const rows = await response.json();
+      if (!Array.isArray(rows) || !rows.length) continue;
+      const closes = rows.map(row => Number(row[4])).filter(n => Number.isFinite(n) && n > 0);
+      return closes.length >= 2 ? closes : null;
+    } catch { if (signal?.aborted) throw new Error('aborted'); }
+  }
+  return null;
 }
 // Binance's public REST endpoints are CORS-enabled, so the browser reads those
 // quotes directly. The shared /api/access proxy cannot reliably reach Binance
