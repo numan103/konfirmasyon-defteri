@@ -34,13 +34,13 @@ try {
       const state = await page.evaluate(() => ({
         charts: document.getElementById('tab-alfacharts').style.display !== 'none',
         mobileCharts: document.getElementById('mnav-alfacharts').style.display !== 'none',
-        influencer: document.getElementById('tab-influencer').style.display !== 'none',
+        influencer: !!document.getElementById('tab-influencer'),
         canInfluencer: siteCanOpen('influencer'),
         portfolio: document.getElementById('tab-portfoy').tagName,
       }));
       assert.equal(state.charts, role !== 'guest');
       assert.equal(state.mobileCharts, role !== 'guest');
-      assert.equal(state.influencer, role === 'owner');
+      assert.equal(state.influencer, false, 'influencer left the main nav for every role; it lives in the Ek hub');
       assert.equal(state.canInfluencer, role === 'owner');
       assert.equal(state.portfolio, 'A');
       assert.equal(await page.locator('#tab-portfoy').innerText(), 'Alfa Portföy');

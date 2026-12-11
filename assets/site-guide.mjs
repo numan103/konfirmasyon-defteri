@@ -37,7 +37,7 @@ const GLOBAL = [
   c('#lang-btn-app', 'Site dilini Türkçe / İngilizce arasında değiştirir.', 'left'),
   c('#nav-live', 'Şu an sitede kaç kişi olduğunu gösterir.', 'right'),
   c('#economic-news-trigger', 'Ekonomik takvim ve yüksek etkili haberleri açar.', 'right'),
-  c('#home-magazine-link', 'Haftalık derginin tamamını yeni sayfada açar.', 'right'),
+  c('#home-magazine-link', 'Haftalık dergiyi Telegram kanalında açar.', 'right'),
   c('#tab-portfoy', 'Portföy menüsünü açar: Alfa Portföy ve kendi Portföyüm.', 'left'),
   c('#tab-alfacharts', 'Grafikler, pariteye bağlı hesaplayıcı ve kişisel checklist.', 'left'),
   c('#tab-ek', 'Diğer modüllere giden kısayol kartları.', 'left'),
@@ -834,7 +834,7 @@ d('#ap2-gate-verify', 'Premium kodu doğrula', 'Alfa Portföy detayını açan e
 d('#mp-new', 'Yeni portföy', 'Kişisel portföylerinden bir yenisini oluşturur.', []);
 d('#mp-add', 'Pozisyon ekle', 'Seçili kişisel portföye yeni pozisyon ekler.', []);
 d('#mp-delete', 'Portföyü sil', 'Seçili kişisel portföyü cihazdan kaldırır; onay ister.', []);
-d('#home-magazine-link', 'Derginin tamamı', 'Haftalık dergiyi okumak için ayrı sayfaya götürür.', []);
+d('#home-magazine-link', 'Derginin tamamı', 'Haftalık dergiyi okumak için Telegram kanalına götürür.', []);
 d('#hmr-collapse', 'Dergi okuyucusunu katla', 'Önizleme alanını daraltıp genişletir; sayfada daha az yer kaplar.', []);
 d('#dt-add', 'Görev ekle', 'Kendi günlük görevini listeye ekler; tamamlayınca XP kazanırsın.', []);
 d('#ht-cta', 'Portföy özeti', 'Ana sayfadaki kısa portföy kartından ilgili detay sayfasına geçer.', []);

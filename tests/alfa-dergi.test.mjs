@@ -35,7 +35,7 @@ test('Alfa Dergi sits directly under the home video and has a weekly reading sec
   const video = html.indexOf('id="home-member-video"');
   const card = html.indexOf('id="home-magazine-link"');
   assert.ok(video > -1 && card > video, 'magazine card must follow the video');
-  assert.match(html.slice(card, card + 400), /href="\?page=news" data-nav class="home-magazine"/);
+  assert.match(html.slice(card, card + 400), /href="https:\/\/t\.me\/alfatraderspublic" target="_blank" rel="noopener" class="home-magazine">Telegram'da oku/);
   assert.match(html, /id="news-weekly"/);
   assert.match(html, /id="news-weekly-list"/);
   assert.match(html, /function renderNewsWeekly\(\)/);
@@ -45,7 +45,7 @@ test('Alfa Dergi sits directly under the home video and has a weekly reading sec
   assert.ok(!/\['data', 'karne', 'news'/.test(tierUi), 'magazine card must not be hidden for non-admin');
 });
 
-test('home embeds the real weekly flipbook in read-only mode for everyone', () => {
+test('home keeps the flipbook markup for editors; readers are sent to Telegram', () => {
   const home = html.slice(html.indexOf('id="home-member-video"'), html.indexOf('id="home-diary-link"'));
   assert.match(home, /id="home-mag-reader"/);
   assert.match(home, /class="mag-book hmr-book" id="hmr-book"/);
@@ -74,7 +74,7 @@ test('home embeds the real weekly flipbook in read-only mode for everyone', () =
   assert.match(html, /function invalidateHomeMagazine\(\)/);
   assert.match(html, /magInvalidateHome\(\)/);
   assert.match(html, /if \(name === 'home'\).*loadHomeMagazine\(\)/);
-  assert.match(html, /Tam ekranda a/);
+  assert.match(html, /Telegram'da oku/);
 });
 
 

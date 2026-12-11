@@ -12,9 +12,10 @@ test('influencer sayfası herkese açık bir sayfa olarak kayıtlı', () => {
   assert.ok(html.includes('<div id="page-influencer" class="hidden">'));
 });
 
-test('influencer masaüstü ve mobil menüde görünür', () => {
-  assert.match(html, /href="\?page=influencer" class="nav-link" id="tab-influencer" data-nav/);
-  assert.match(html, /data-mnav="influencer" id="mnav-influencer"/);
+test('influencer üst menüde değil, Ek kartı olarak görünür', () => {
+  assert.ok(!html.includes('id="tab-influencer"'), 'influencer masaüstü üst menüde olmamalı');
+  assert.ok(!html.includes('id="mnav-influencer"'), 'influencer mobil menüde olmamalı');
+  assert.match(html, /\{\s*icon: '📣', page: 'influencer', title: 'Alfa Influencer'/);
 });
 
 test('sayfa açılırken kontrol listesi çizilir', () => {
@@ -137,7 +138,8 @@ test('sosyal önizleme için middleware sayfa başlığı var', () => {
 });
 
 test('Alfa Influencer hesap, içerik ve topluluk desteği sunar', () => {
-  assert.match(html, /data-i18n="app\.influencer">Alfa Influencer/);
+  assert.match(html, /"app\.influencer":\s*\{\s*tr:\s*"Alfa Influencer"/);
+  assert.match(html, /page: 'influencer', title: 'Alfa Influencer'/);
   assert.match(html, /data-i18n="pg\.influencer\.t">Alfa Influencer/);
   assert.match(html, /Kripto ve FX içeriklerinde hesabını, etkileşimini ve kişisel markanı/);
   assert.match(html, /Sadece izleyen değil, üreten tarafta ol/);
