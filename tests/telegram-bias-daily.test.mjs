@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { biasSlotFor, biasTarget, biasSymbols, runBiasDaily } from '../lib/telegram-bias-daily.mjs';
+import { coinalyzePressure } from '../lib/coinalyze.mjs';
 import { biasDailyCaption } from '../lib/telegram-bias-chart.mjs';
 
 const ENV_KEYS = ['TG_BOT_TOKEN', 'TG_CHAT_ID', 'TG_THREAD', 'BIAS_CHAT_ID', 'BIAS_THREAD', 'BIAS_DAILY_ENABLED', 'BIAS_SYMBOLS', 'BIAS_SLOT', 'BIAS_FORCE'];
@@ -26,6 +27,17 @@ const model = () => ({
 });
 const candles = symbol => ({ at: Date.now(), source: 'Binance', candles: [{ t: 1, o: 1, h: 1, l: 1, c: 1, v: 1 }] });
 
+test('pressure requires fresh flow, price agreement and meaningful OI growth; crowding is context', () => {
+  const now = Date.parse('2026-12-01T12:05:00Z');
+  const data = { at: now / 1000 - 300, priceChangePct: -2, flowShare: -.06,
+    oiGrowthPct: 2, lsr: { ratio: 1.4, markets: 3 } };
+  assert.equal(coinalyzePressure(data, now)?.direction, 'short');
+  assert.equal(coinalyzePressure({ ...data, flowShare: .06 }, now), null);
+  assert.equal(coinalyzePressure({ ...data, oiGrowthPct: -.5 }, now), null);
+  assert.equal(coinalyzePressure({ ...data, at: data.at - 7200 }, now), null);
+  assert.equal(coinalyzePressure({ ...data, lsr: null }, now), null);
+});
+
 test('daily slots are Istanbul 09:00 and 16:00, independent of host timezone', () => {
   assert.equal(biasSlotFor(new Date('2026-12-01T06:00:00Z')), '09:00');
   assert.equal(biasSlotFor(new Date('2026-12-01T07:00:00Z')), null);
@@ -38,9 +50,8 @@ test('legacy workflow is manual only, so automation cannot duplicate its 09:00/1
   const yaml = fs.readFileSync(new URL('../.github/workflows/bias-daily.yml', import.meta.url), 'utf8');
   assert.doesNotMatch(yaml, /cron:/);
   assert.match(yaml, /BIAS_DAILY_ENABLED: \$\{\{ vars\.BIAS_DAILY_ENABLED \}\}/);
-  assert.match(yaml, /BIAS_SYMBOLS: 'BTC'/);
-  assert.match(yaml, /BIAS_CHAT_ID: \$\{\{ secrets\.BIAS_CHAT_ID \|\| secrets\.TG_CHAT_ID \}\}/);
-  assert.match(yaml, /BIAS_THREAD: '4'/);
+  assert.match(yaml, /COINALYZE_API_KEY: \$\{\{ secrets\.COINALYZE_API_KEY \}\}/);
+  assert.match(yaml, /SUPABASE_SERVICE_ROLE: \$\{\{ secrets\.SUPABASE_SERVICE_ROLE \}\}/);
   assert.match(yaml, /run: node scripts\/bias-daily\.mjs/);
 });
 
@@ -135,6 +146,62 @@ test('a missing target fails closed before any network send', async () => {
   });
   assert.equal(out.ok, false);
   assert.deepEqual(out.errors, [{ error: 'target_missing' }]);
+});
+
+test('scheduled M2 gate skips without a confirmed plan, even when forced', async () => {
+  const out = await runBiasDaily({
+    enabled: true, force: true, slot: '09:00', symbols: ['BTC'],
+    requireM2: true, target: { chat: '@public', thread: 4, ready: true },
+    getCandlesFn: async () => candles(), buildModelFn: () => model(),
+    renderFn: () => assert.fail('must not render'),
+    sendPhotoFn: async () => assert.fail('must not send'),
+  });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.skipped, [{ symbol: 'BTC', reason: 'm2_not_confirmed' }]);
+  assert.deepEqual(out.errors, []);
+});
+
+test('verified public pressure posts once without pretending it is a 0.382 entry', async () => {
+  const now = new Date('2026-12-01T12:05:00Z');
+  const claimed = new Set();
+  const posts = [];
+  const common = {
+    now, enabled: true, force: true, requirePressure: true, symbols: ['BTC'],
+    target: { chat: '@alfatraderspublic', thread: 4, ready: true },
+    getCandlesFn: async () => candles(), buildModelFn: () => model(),
+    collectPressureFn: async () => ({ pressureData: { at: now.getTime() / 1000 - 300,
+      priceChangePct: 2, flowShare: .06, oiGrowthPct: 2, lsr: { ratio: 1.4, markets: 3 } } }),
+    claimDeliveryFn: async id => {
+      if (claimed.has(id)) return false;
+      claimed.add(id);
+      return true;
+    },
+    renderFn: () => Buffer.from('png'),
+    sendPhotoFn: async (_photo, caption, chat, thread) => {
+      posts.push({ caption, chat, thread });
+      return { ok: true, result: { message_id: 42, chat: { username: 'alfatraderspublic' }, message_thread_id: 4 } };
+    },
+  };
+  assert.deepEqual((await runBiasDaily(common)).sent, [{ symbol: 'BTC', messageId: 42 }]);
+  assert.equal((await runBiasDaily(common)).skipped[0].reason, 'already_claimed');
+  const mismatch = await runBiasDaily({ ...common, buildModelFn: () => ({ ...model(), bias: 'bearish' }) });
+  assert.equal(mismatch.skipped[0].reason, 'pressure_not_confirmed');
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].chat, '@alfatraderspublic');
+  assert.equal(posts[0].thread, 4);
+  assert.match(posts[0].caption, /İşlem sinyali değil/);
+  assert.match(posts[0].caption, /CVD.*OI/s);
+  const m2 = { ...model(), strategy: { approved: true, plan: {
+    msb: { t: 123 }, levels: { direction: 'long', entry: 100, stop: 96, tp: 110 },
+  } } };
+  const picked = await runBiasDaily({ ...common, requireM2: true, buildModelFn: () => m2 });
+  assert.equal(picked.sent[0].messageId, 42);
+  assert.match(posts[1].caption, /0\.382.*Limit bekliyor/);
+  assert.match(posts[1].caption, /Giriş 100,00.*Stop 96,00.*Hedef 110,00/);
+  const wrongTopic = await runBiasDaily({ ...common, claimDeliveryFn: async () => true,
+    sendPhotoFn: async () => ({ ok: true, result: { message_id: 43, chat: { username: 'alfatraderspublic' }, message_thread_id: 434 } }) });
+  assert.equal(wrongTopic.ok, false);
+  assert.deepEqual(wrongTopic.sent, []);
 });
 
 test('an oversized chart is skipped before Telegram upload', async () => {

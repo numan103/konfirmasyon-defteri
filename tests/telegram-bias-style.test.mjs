@@ -8,6 +8,18 @@ import { renderWorkerBiasChart } from '../lib/telegram-bias-worker-image.mjs';
 
 const history = JSON.parse(fs.readFileSync(new URL('./fixtures/alpha-v16/btc-2025-01.json', import.meta.url)));
 const model = buildBiasChartModel({ detail: history.detail, asOf: history.end, view: 'compact' });
+test('approved M2 renders its actual coordinates and hides speculative brushes', () => {
+  const swing = model.bars.at(-8), breakout = model.bars.at(-4);
+  const entry = model.anchorPrice;
+  const plan = { levels: { entry, stop: entry - 100, tp: entry + 250 }, evidence: { swing },
+    msb: { t: breakout.t, level: swing.h } };
+  const svg = biasBrushSvg({ ...model, strategy: { approved: true, plan } });
+  assert.match(svg, /Teyitli kırılım/);
+  assert.match(svg, /data-m2-brush="entry"[^>]+ C/);
+  assert.match(svg, /0\.382.*Limit bekliyor/);
+  assert.match(svg, /0\.805 stop/);
+  assert.doesNotMatch(svg, /data-scenario=/);
+});
 test('bias explanation is short natural Turkish, not an internal strategy report', () => {
   const text = compactBiasReply(model);
   assert.ok(text.length < 420, 'plain bias caption must stay short');
