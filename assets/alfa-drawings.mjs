@@ -219,7 +219,7 @@ export class DrawingEngine {
     }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
-  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
+  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...document.querySelectorAll('#drawing-favs [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
@@ -252,6 +252,14 @@ export class DrawingEngine {
     if (favorites) {
       favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
       favorites.hidden = this.favs.length === 0;
+    }
+    // Horizontal favorites strip across the top of the chart (desktop): the
+    // same global list mirrored as one-click buttons, TradingView-style.
+    // Phones keep the FAB tool sheet instead; CSS hides the strip there.
+    const strip = $('drawing-favs');
+    if (strip) {
+      strip.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      strip.hidden = this.favs.length === 0;
     }
   }
   placeToolMenu(menu, anchor) {
@@ -371,6 +379,9 @@ export class DrawingEngine {
     const chartState = this.getChartMenuState?.() || {};
     const chartItem = (text, action, options = {}) => item(text, () => this.onChartAction?.(action), options);
     const fmtPrice = p => Number(p).toLocaleString('tr-TR', { maximumFractionDigits: 6 });
+    // Resetting the view is the most common right-click intent, so it stays
+    // the very first row of the chart menu (TradingView keeps it at top too).
+    if (this.onChartAction) chartItem('Grafik görünümü sıfırla', 'reset-view', { symbol: '⟲', shortcut: 'Alt+R' });
     if (point && this.onAlarm) {
       heading('ALARM');
       item(`Alarm: fiyat ≥ ${fmtPrice(point.price)}`, () => this.onAlarm(point.price, 'above'), { symbol: '🔔' });
@@ -392,7 +403,6 @@ export class DrawingEngine {
     }
     if (this.onChartAction) {
       heading('GRAFİK');
-      chartItem('Grafik görünümü sıfırla', 'reset-view', { symbol: '⟲', shortcut: 'Alt+R' });
       chartItem('Görünümü sığdır', 'fit', { symbol: '⊞', shortcut: 'Alt+F' });
       chartItem('Son muma dön', 'realtime', { symbol: '▶', shortcut: 'Alt+L' });
       chartItem('Tam ekran', 'fullscreen', { symbol: '⛶' });

@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=28';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=29';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=22';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
@@ -2827,9 +2827,12 @@ if (!isMobile) {
   }
   const desktopSettings = $('mobile-settings-toggle');
   if (desktopSettings) desktopSettings.onclick = () => openAllSettingsModal();
-  const railKey = 'alfa-drawing-rail-position:v1';
+  // TradingView docks the drawing panel to the left edge. The v2 key starts
+  // every chart there (flush, full-height); dragging by the grip still works
+  // and persists under v2, while stale v1 middle-of-screen spots are ignored.
+  const railKey = 'alfa-drawing-rail-position:v2';
   if (rail && work) {
-    try { if (!localStorage.getItem(railKey)) localStorage.setItem(railKey, JSON.stringify({ x: 0, y: 0.88 })); } catch {}
+    try { if (!localStorage.getItem(railKey)) localStorage.setItem(railKey, JSON.stringify({ x: 0, y: 0 })); } catch {}
     new FloatingToolbar({ element: rail, host: work, key: railKey,
       getBounds: () => ({ width: work.clientWidth, height: work.clientHeight }) });
   }
@@ -3791,6 +3794,32 @@ function resetChartView() {
   applyViewConfig(); persistViewConfig(); saveLayout(); clearViewport();
   connection('Grafik görünümü sıfırlandı', 'ok');
 }
+// TradingView-style settings: a left tab rail switches the fieldset panels
+// instead of one long scroll. Hidden panels still submit (FormData includes
+// display:none controls), so Apply keeps reading every section.
+function makeSettingsTabs(container) {
+  if (!container || container.classList.contains('settings-tabbed')) return;
+  const panels = [...container.querySelectorAll(':scope > fieldset')];
+  if (panels.length < 2) return;
+  container.classList.add('settings-tabbed');
+  const nav = document.createElement('div');
+  nav.className = 'settings-tablist'; nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-label', 'Ayar bölümleri');
+  panels.forEach((panel, i) => {
+    const legend = panel.querySelector(':scope > legend')?.textContent.trim() || `Bölüm ${i + 1}`;
+    const tab = document.createElement('button');
+    tab.type = 'button'; tab.className = 'settings-tab'; tab.setAttribute('role', 'tab');
+    tab.textContent = legend; tab.dataset.settingsTab = legend;
+    tab.setAttribute('aria-selected', String(i === 0));
+    panel.classList.add('settings-tab-panel');
+    panel.hidden = i !== 0;
+    tab.onclick = () => {
+      for (const p of panels) p.hidden = p !== panel;
+      nav.querySelectorAll('.settings-tab').forEach(b => b.setAttribute('aria-selected', String(b === tab)));
+    };
+    nav.append(tab);
+  });
+  container.prepend(nav);
+}
 function openChartSettingsModal() {
   const owner = currentUserKey();
   const intervalOptions = Object.entries(TIMEFRAMES).map(([label, value]) =>
@@ -3819,6 +3848,7 @@ function openChartSettingsModal() {
       <div class="settings-actions"><button id="chart-settings-reset" type="button">Görünümü sıfırla</button><button id="chart-settings-cancel" type="button">Vazgeç</button><button class="apply" type="submit">Uygula</button></div>
     </form>`);
   const box = modal.box;
+  makeSettingsTabs(box.querySelector('#chart-settings-form'));
   box.querySelector('#chart-settings-close').onclick = modal.close;
   box.querySelector('#chart-settings-cancel').onclick = modal.close;
   box.querySelector('#chart-settings-reset').onclick = () => { modal.close(); handleChartAction('reset-view'); };
@@ -3894,6 +3924,7 @@ function openAllSettingsModal() {
     <div class="settings-actions"><button id="settings-all-done" class="apply">Tamam</button></div>
   </div>`, 'all-settings-dialog');
   const box = modal.box;
+  makeSettingsTabs(box.querySelector('.all-settings-grid'));
   const closeThen = action => () => { modal.close(); queueMicrotask(action); };
   box.querySelector('#settings-all-close').onclick = modal.close;
   box.querySelector('#settings-all-done').onclick = modal.close;

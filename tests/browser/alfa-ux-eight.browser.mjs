@@ -46,7 +46,7 @@ try {
       const fab = document.querySelector('#mobile-draw-fab');
       const buttons = [...(fab?.querySelectorAll('button') || [])];
       return {
-        duplicateFavs: !!document.querySelector('#drawing-favs'),
+        favsStripDisplay: document.querySelector('#drawing-favs') ? getComputedStyle(document.querySelector('#drawing-favs')).display : 'missing',
         desktopRail: getComputedStyle(document.querySelector('.drawing-space')).display,
         quick: !!document.querySelector('#mobile-draw-quick'),
         fab: fab ? getComputedStyle(fab).display : 'missing',
@@ -55,7 +55,7 @@ try {
         groups: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length
       };
     });
-    assert.equal(surface.duplicateFavs, false, 'duplicate favourites rail must stay removed');
+    assert.equal(surface.favsStripDisplay, 'none', 'desktop favorites strip must stay hidden on phones');
     assert.equal(surface.desktopRail, 'none', 'desktop tool rail must not leak into the phone shell');
     assert.equal(surface.quick, false, 'the old quick bar must stay removed');
     assert.equal(surface.fab, 'flex', 'the single thumb-reachable pencil FAB must be visible');
@@ -212,23 +212,24 @@ try {
     await desktop.waitForFunction(() => !document.querySelector('dialog[open]'));
   });
 
-  await run('Web araç çubuğu sürüklenebiliyor ve konumu saklanıyor', async () => {
+  await run('Web araç çubuğu solda sabit başlıyor, sürüklenebiliyor ve konumu saklanıyor', async () => {
     const readRail = () => desktop.evaluate(() => {
       const el = document.querySelector('.drawing-space'), rect = el.getBoundingClientRect();
       return { left: parseFloat(el.style.left) || 0, top: parseFloat(el.style.top) || 0, x: Math.round(rect.x), y: Math.round(rect.y) };
     });
     const before = await readRail();
+    assert.ok(before.x <= 2, `rail must start flush-left like the TradingView panel: ${JSON.stringify(before)}`);
     const grip = await desktop.locator('#drawing-rail-grip').boundingBox();
     assert.ok(grip && grip.width >= 24 && grip.height >= 24, 'tool rail needs a visible grip');
     const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
     await desktop.mouse.move(gx, gy);
     await desktop.mouse.down();
-    await desktop.mouse.move(gx + 220, gy - 160, { steps: 10 });
+    await desktop.mouse.move(gx + 220, gy, { steps: 10 });
     await desktop.mouse.up();
     const after = await readRail();
-    assert.ok(after.x > before.x + 100 && after.y < before.y - 80, `rail did not follow drag: ${JSON.stringify({ before, after })}`);
-    const stored = await desktop.evaluate(() => JSON.parse(localStorage.getItem('alfa-drawing-rail-position:v1') || 'null'));
-    assert.ok(stored && Number.isFinite(stored.x) && Number.isFinite(stored.y), 'rail position must persist');
+    assert.ok(after.x > before.x + 100, `rail did not follow horizontal drag: ${JSON.stringify({ before, after })}`);
+    const stored = await desktop.evaluate(() => JSON.parse(localStorage.getItem('alfa-drawing-rail-position:v2') || 'null'));
+    assert.ok(stored && Number.isFinite(stored.x) && Number.isFinite(stored.y), 'rail position must persist under v2');
     await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-dragged.png'), fullPage: false });
   });
 

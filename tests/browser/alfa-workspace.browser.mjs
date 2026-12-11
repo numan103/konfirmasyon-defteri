@@ -38,7 +38,12 @@ try {
   await page.goto(origin + '/alfa-charts.html?debug=1'); await ready();
   await test('clean entry, compact toolbar, grouped drawing rail, no unsolicited overlays', async () => {
     assert.equal(await page.locator('#drawing-tools>button').count(), 8);
-    assert.equal(await page.locator('#drawing-favs').count(), 0, 'the separate favorites strip is removed');
+    assert.equal(await page.locator('#drawing-favs').count(), 1, 'desktop keeps one horizontal favorites strip');
+    assert.equal(await page.locator('#drawing-favs').isVisible(), true, 'favorites strip is visible on desktop');
+    assert.deepEqual(
+      await page.locator('#drawing-favs [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool)),
+      await state(() => window.__alfaDebug.drawings.favs.slice()),
+      'strip mirrors the persisted favorites list');
     assert.equal(await page.locator('#drawing-favorites-edit').isVisible(), true, 'favorites stay editable from the rail');
     assert.equal(await state(() => window.__alfaDebug.marketStructure.priceLines.length), 0);
     assert.equal(await state(() => window.__alfaDebug.sessionLevels.lines.length), 0);
@@ -183,17 +188,18 @@ try {
   });
   await test('right click adds price alarm and opens the full TradingView-style chart menu', async () => {
     const r = await page.locator('#chart').boundingBox();
-    await page.mouse.click(r.x + 200, r.y + 180, { button: 'right' });
+    await page.mouse.click(r.x + r.width * .5, r.y + r.height * .55, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
-    assert.match(labels[0], /Alarm: fiyat/);
+    assert.match(labels[0], /Grafik görünümü sıfırla/, 'reset-view must be the first menu row');
     assert.match(labels[1], /Alarm: fiyat/);
+    assert.match(labels[2], /Alarm: fiyat/);
     for (const expected of ['Grafik görünümü sıfırla', 'Grafik ayarları…', 'Görünümü sığdır', 'Son muma dön',
       'Tam ekran', 'Izgara çizgileri', 'Sade mod', 'Logaritmik fiyat ölçeği', 'Gösterge ekle / yönet…',
       'Ekran görüntüsü indir', 'Bağlantıyı kopyala']) {
       assert.ok(labels.some(text => text.includes(expected)), expected);
     }
     assert.equal(await page.locator('.chart-context-menu .context-shortcut', { hasText: 'Alt+R' }).count(), 1);
-    await page.locator('.chart-context-menu button').first().click();
+    await page.locator('.chart-context-menu button').filter({ hasText: 'Alarm: fiyat' }).first().click();
     assert.equal(await state(() => JSON.parse(localStorage.getItem('alfa-alarms:v1:guest')).length), 1);
     await page.click('#lab-menu summary');
     assert.equal(await page.locator('#lab-menu #replay-toggle').isVisible(), true);
@@ -261,7 +267,11 @@ try {
     assert.ok(before.drawings > 0);
     await page.click('#view-menu > summary'); await page.click('#chart-settings');
     await page.waitForFunction(() => !!document.querySelector('#chart-settings-form'));
+    // TradingView-style tab rail: only one panel shows at a time, but a value
+    // set in a panel that later gets hidden must still apply on submit.
+    await page.click('#chart-settings-form [data-settings-tab="GÖRÜNÜM"]');
     await page.uncheck('#chart-settings-form input[name=grid]');
+    await page.click('#chart-settings-form [data-settings-tab="ÖLÇEK"]');
     await page.check('#chart-settings-form input[name=logScale]');
     await page.click('#chart-settings-form button[type=submit]');
     await page.waitForFunction(() => !document.querySelector('#chart-settings-form'));
@@ -330,7 +340,9 @@ try {
   await test('empty drawing favorites stay empty; star editor adds a persisted favorite', async () => {
     await page.evaluate(() => localStorage.setItem('alfa-draw-fav:v1', '[]'));
     await page.reload(); await ready();
-    assert.equal(await page.locator('#drawing-favs').count(), 0);
+    assert.equal(await page.locator('#drawing-favs').count(), 1, 'strip element exists but stays hidden while favorites are empty');
+    assert.equal(await page.locator('#drawing-favs').isHidden(), true, 'empty favorites hide the strip');
+    assert.equal(await page.locator('#drawing-favs [data-tool]').count(), 0);
     await page.click('#drawing-favorites-edit');
     await page.waitForSelector('.favorites-flyout .favorites-empty');
     await page.click('.favorites-flyout [data-action="edit-all"]');
@@ -341,6 +353,7 @@ try {
     await page.reload(); await ready();
     await page.click('#drawing-favorites-edit');
     assert.equal(await page.locator('.favorites-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('#drawing-favs [data-tool="trend"]').isVisible(), true, 'added favorite appears in the strip after reload');
     await page.keyboard.press('Escape');
   });
   await test('searchable venue picker, bounded TXT import and scoped watchlist persistence', async () => {

@@ -53,9 +53,11 @@ try {
   await desktop.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
   await ready(desktop);
 
-  await test('desktop rail stays single-surface and mirrors the armed category icon', async () => {
+  await test('desktop rail plus horizontal favorites strip mirror the same list and armed category icon', async () => {
     assert.equal(await desktop.locator('#drawing-tools button').count(), 8, 'desktop rail keeps one compact control set');
-    assert.equal(await desktop.locator('#drawing-favs').count(), 0, 'the removed favorites strip must stay removed');
+    assert.equal(await desktop.locator('#drawing-favs').count(), 1, 'desktop gets one horizontal favorites strip');
+    assert.equal(await desktop.locator('#drawing-favs>button').count(), FAVS.length, 'strip mirrors every favorite');
+    assert.equal(await desktop.locator('#drawing-favs').isVisible(), true, 'favorites strip must be visible on desktop');
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
     await desktop.click('.tool-flyout [data-tool="ray"]');
@@ -140,8 +142,10 @@ try {
       'the desktop rail must not be appended into the phone sheet');
     assert.equal(await phone.evaluate(() => getComputedStyle(document.querySelector('.drawing-space')).display), 'none',
       'the desktop rail must stay hidden on phones');
-    assert.equal(await phone.locator('#drawing-favs,#mobile-draw-quick').count(), 0,
-      'removed favorite/quick strips must stay removed');
+    assert.equal(await phone.locator('#mobile-draw-quick').count(), 0,
+      'the old quick bar must stay removed');
+    assert.equal(await phone.locator('#drawing-favs').isHidden(), true,
+      'the desktop favorites strip must stay hidden on phones (FAB sheet only)');
     await openTools(phone);
     const order = await phone.evaluate(() => {
       return {

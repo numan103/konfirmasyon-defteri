@@ -11,9 +11,9 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 
 ## Drawing tools
 
-- There is exactly one drawing entry surface on desktop: the draggable main rail.
-- There is exactly one drawing entry surface on mobile: `#mobile-draw-fab`.
-- `#drawing-favs`, `#mobile-draw-quick`, and the separate favorites strip must not return.
+- The desktop drawing entry surfaces are the left-docked main rail (draggable by its grip; default flush-left full-height panel, position key `alfa-drawing-rail-position:v2`) and the horizontal favorites strip `#drawing-favs` across the top of the chart. Both mirror the same global favorites list; there is no second persisted copy.
+- There is exactly one drawing entry surface on mobile: `#mobile-draw-fab`. The horizontal strip renders only on desktop (`display:none` under `body.mobile-shell`); `#mobile-draw-quick` stays absent on phones.
+- User-requested reversal (2026-12-11): `#drawing-favs` horizontal strip returned at the product owner's direct request (TradingView-style); `#mobile-draw-quick` remains forbidden.
 - The mobile FAB opens the full tool sheet; it does not expose only a quick subset.
 - FAB geometry: explicit `width/height`, JS-set `left/top`; never rely on `right/bottom` or it stretches and intercepts clicks.
 - Brush stays armed after finishing a stroke and after a single tap. Other tools return to cursor after completion.
@@ -22,7 +22,10 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Mobile drawing sheet: title `Çizimler`, close button, horizontal scrollable category tabs in this order: `Favoriler`, `Araçlar`, `Trend Araçları`, `Gann ve Fibonacci`, `Tahmin ve Ölçüm`, `Geometrik Şekiller`, `Ek Açıklama`. `Desenler` and `Görseller` have no supported engine tool and must stay absent, not rendered as dead buttons.
 - Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
 - Mobile tool cards use a three-column grid; long names wrap to at most two lines; category change keeps the sheet open; selecting a card closes the sheet and arms the tool; a star tap toggles the favorite without arming or closing.
-- `Grafikte favorileri göster` controls Favoriler tab visibility only. A separate favorites strip (`#drawing-favs`, `#mobile-draw-quick`) remains forbidden.
+- `Grafikte favorileri göster` controls Favoriler tab visibility only. The desktop horizontal strip (`#drawing-favs`) mirrors the same list; `#mobile-draw-quick` remains forbidden.
+- The Alfa Charts mark (`#chart-brand-bl`) stays pinned at the bottom-left of the workspace, clearing the 48px rail; it links to `/?page=home`.
+- Chart right-click menu: `Grafik görünümü sıfırla` is always the first row.
+- Chart/all settings dialogs use the TradingView-style left tab rail (`.settings-tabbed`); hidden panels still submit, so Apply reads every section.
 
 ## Mobile shell
 

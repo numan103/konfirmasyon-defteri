@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=93">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=94">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -128,6 +128,7 @@
       <section class="chart-panel" id="chart-panel-single" aria-label="Fiyat grafiği">
         <div id="share-banner" class="share-banner" role="status" hidden></div>
         <div class="legend">
+          <nav id="drawing-favs" class="drawing-favs" aria-label="Favori çizim araçları" hidden></nav>
           <div class="market-legend">
             <div class="market-symbol-stack">
               <strong id="market-title" role="button" tabindex="0" aria-label="Parite listesini aç">BTCUSDT · 1H</strong>
@@ -376,6 +377,7 @@
       <button id="replay-exit" type="button" title="Replay'den çık" aria-label="Replay'den çık"><span aria-hidden="true">✕</span><span class="replay-label">Çık</span></button>
     </div>
     <footer>
+      <a id="chart-brand-bl" class="chart-brand-bl" href="/?page=home" aria-label="Alfa Charts ana sayfasına dön" title="Alfa Charts"><span class="brand-mark" aria-hidden="true">A</span><span class="chart-brand-bl-text">ALFA CHARTS</span></a>
       <span id="connection" role="status">Bağlantı hazırlanıyor</span>
       <span id="drawing-status" role="status">Çizim oturumu hazırlanıyor</span>
       <button id="cloud-conflict" type="button" hidden>Bulut çakışmasını çöz</button>
@@ -465,6 +467,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=137"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=138"></script>
 </body>
 </html>

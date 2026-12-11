@@ -563,7 +563,8 @@ try {
     const r = await plot();
     await page.mouse.click(r.x + r.width * .5, r.y + r.height * .5, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
-    assert.match(labels[0], /Alarm/);
+    assert.match(labels[0], /Grafik görünümü sıfırla/, 'reset-view must be the first menu row');
+    assert.match(labels[1], /Alarm/);
     for (const expected of ['Grafik görünümü sıfırla', 'Görünümü sığdır', 'Son muma dön', 'Sade mod', 'Ekran görüntüsü indir']) {
       assert.ok(labels.some(text => text.includes(expected)), expected);
     }
