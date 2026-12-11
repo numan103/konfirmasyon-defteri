@@ -6,12 +6,13 @@ import { ChartWatchlist, sparklinePoints, formatCompactVolume } from '../assets/
 import { bindMobileTap } from '../assets/alfa-charts-mobile.mjs';
 
 const response = value => ({ ok: true, headers: { get: () => null }, text: async () => JSON.stringify(value) });
-test('spot/broker gold references never masquerade as GC futures', () => {
+test('spot/broker gold references use explicit delayed GC=F futures', () => {
   for (const symbol of ['FX:XAUUSD', 'FOREXCOM:XAUUSD', 'OANDA:XAUUSD', 'TVC:GOLD']) {
     const ref = parseMarketRef(symbol);
-    assert.notEqual(ref.feedSymbol, 'GC=F', symbol);
-    assert.equal(ref.feed, 'tv', 'quote must use the requested provider reference');
-    assert.equal(ref.chartable, false, 'do not invent broker candle history without a matching feed');
+    assert.equal(ref.feedSymbol, 'GC=F', symbol);
+    assert.equal(ref.feed, 'yahoo');
+    assert.equal(ref.chartable, true);
+    assert.match(ref.label, /vadeli \(10dk gecikmeli\)/, 'label must not masquerade as spot');
   }
 });
 test('Bybit fractional change is converted to percent and exchange timestamp survives', async () => {
@@ -113,15 +114,14 @@ test('a failed Binance perpetual does not discard successful sibling quotes', as
   assert.equal(quotes['BINANCE:BTCUSDT.P'], undefined);
 });
 
-test('a failed spot gold source never falls back to a different instrument', async () => {
+test('a failed GC=F gold source yields no quote instead of substituting another instrument', async () => {
   const calls = [];
   const quotes = await marketQuotes(['FOREXCOM:XAUUSD'], async url => {
     calls.push(url); throw Error('fixture source unavailable');
   });
   assert.deepEqual(quotes, {});
   assert.equal(calls.length, 1);
-  assert.match(calls[0], /symbol=FOREXCOM%3AXAUUSD/);
-  assert.ok(calls.every(url => !url.includes('GC%3DF')));
+  assert.match(calls[0], /finance\/chart\/GC%3DF/);
 });
 
 const watchlistFixture = refs => {

@@ -6,17 +6,30 @@ import { LEGACY_TV_LIST } from '../assets/alfa-watchlist-model.mjs';
 import { parseMarketRef, isFreeMarketRef } from '../assets/alfa-charts-data.mjs';
 import { foreignMarkets } from '../assets/alfa-watchlist-model.mjs';
 
-test('gold futures history is explicit and never replaces a broker spot symbol', async () => {
+test('gold spot refs use explicit delayed GC=F futures with an honest label', async () => {
   const futures = parseMarketRef('COMEX:GC1!');
   assert.equal(futures.feedSymbol, 'GC=F');
   assert.equal(futures.chartable, true);
   assert.equal(isFreeMarketRef('COMEX:GC1!'), true);
   assert.ok(foreignMarkets().some(m => m.key === 'COMEX:GC1!'));
-  for (const ref of ['TVC:GOLD', 'FX:XAUUSD', 'OANDA:XAUUSD']) {
+  // Product decision (2026-12-11): spot gold has no free candle feed, so the
+  // FX gold refs deliberately read Yahoo GC=F (10dk gecikmeli vadeli) and the
+  // label says so; they never claim broker spot OHLC.
+  for (const ref of ['TVC:GOLD', 'FX:XAUUSD', 'FOREXCOM:XAUUSD', 'OANDA:XAUUSD']) {
     const spot = parseMarketRef(ref);
-    assert.equal(spot.chartable, false, `${ref} has no matching broker history`);
-    assert.notEqual(spot.feedSymbol, 'GC=F', 'spot must not borrow futures OHLC');
+    assert.equal(spot.feedSymbol, 'GC=F', `${ref} must use the explicit GC=F series`);
+    assert.equal(spot.feed, 'yahoo');
+    assert.equal(spot.chartable, true, `${ref} must produce real candles`);
+    assert.match(spot.label, /vadeli \(10dk gecikmeli\)/, `${ref} label must stay honest`);
+    assert.equal(isFreeMarketRef(ref), true, `${ref} stays on the anonymous path`);
   }
+  const xau = await marketHistory('FX:XAUUSD', '1h', null, null, async url => {
+    assert.match(url, /finance\/chart\/GC%3DF\?/);
+    return response({ chart: { result: [{ timestamp: [1794751200],
+      indicators: { quote: [{ open: [3600], high: [3602], low: [3599], close: [3601], volume: [10] }] } }] } });
+  });
+  assert.equal(xau.chartable, true);
+  assert.equal(xau.candles[0].close, 3601);
   const result = await marketHistory('COMEX:GC1!', '1h', null, null, async url => {
     assert.match(url, /finance\/chart\/GC%3DF\?/);
     return response({ chart: { result: [{ timestamp: [1794751200],
@@ -57,7 +70,7 @@ test('non-Binance venues read only their allowlisted public upstreams and return
   assert.equal(yahoo.candles[0].close, 20);
 });
 
-test('quote-only TradingView symbols and derived gold/TRY refuse fake candle history', async () => {
+test('quote-only TradingView symbols stay quote-only; derived gram gold aligns both legs', async () => {
   const tv = await marketHistory('CRYPTOCAP:TOTAL', '1h', null, null, async url => {
     assert.match(url, /^https:\/\/scanner\.tradingview\.com\/symbol\?symbol=CRYPTOCAP%3ATOTAL/);
     return response({ close: 2500, change: 1.5 });
@@ -65,16 +78,19 @@ test('quote-only TradingView symbols and derived gold/TRY refuse fake candle his
   assert.equal(tv.chartable, false);
   assert.equal(tv.quote.price, 2500);
 
+  // Derived TRY gram (2026-12-11): candles come only from buckets present in
+  // BOTH legs — GC=F (10dk gecikmeli vadeli) and Yahoo USDTRY=X.
   const derived = await marketHistory('FX_IDC:XAUTRYG', '1d', null, null, async url => {
-    assert.ok(!url.includes('GC%3DF'), 'gram gold must not derive from COMEX futures');
-    if (url.includes('scanner.tradingview.com')) return response({ close: 3000, change: 0 });
-    const price = 40;
+    const gold = url.includes('GC%3DF');
+    const price = gold ? 3600 : 40;
     return response({ chart: { result: [{ timestamp: [1794751200],
       meta: { regularMarketPrice: price, chartPreviousClose: price },
-      indicators: { quote: [{ open: [price], high: [price], low: [price], close: [price], volume: [0] }] } }] } });
+      indicators: { quote: [{ open: [price], high: [price + 2], low: [price - 1], close: [price + 1], volume: [0] }] } }] } });
   });
-  assert.equal(derived.chartable, false, 'without matching spot OHLC, show a derived quote, not invented candles');
-  assert.ok(Math.abs(derived.quote.price - 3000 * 40 / 31.1034768) < 0.01);
+  assert.equal(derived.chartable, true);
+  assert.equal(derived.candles.length, 1);
+  assert.ok(Math.abs(derived.candles[0].close - 3601 * 41 / 31.1034768) < 0.01, 'gram close = GC close x USDTRY close / 31.1034768');
+  assert.ok(Math.abs(derived.candles[0].open - 3600 * 40 / 31.1034768) < 0.01);
 });
 
 test('quotes isolate venue failures and market data is rate limited per account', async () => {
@@ -116,6 +132,18 @@ test('Yahoo backfills use a long interval-scaled window and keep full candle dep
       indicators: { quote: [{ open: [1.5], high: [2], low: [0.5], close: [1.5], volume: [3] }] } }] } });
   });
   assert.equal(live.candles.length, 1);
+
+  // Yahoo serves 15m only to ~30 days back; wider windows 422 and would
+  // empty the chart, so backfill and explicit ranges clamp to the ceiling.
+  const intraday = await marketHistory('FX:EURUSD', '15m', null, null, async url => {
+    const params = new URL(url).searchParams;
+    const period1 = Number(params.get('period1'));
+    assert.ok(period1 >= nowSeconds - 31 * 86400 && period1 <= nowSeconds - 29 * 86400, '15m window clamped to Yahoo-supported 30d');
+    assert.equal(params.get('interval'), '15m');
+    return response({ chart: { result: [{ timestamp: [nowSeconds], meta: { regularMarketPrice: 1.5 },
+      indicators: { quote: [{ open: [1.5], high: [2], low: [1], close: [1.5], volume: [3] }] } }] } });
+  });
+  assert.equal(intraday.candles.length, 1);
 });
 
 test('public market upstreams send a browser-compatible User-Agent', async () => {

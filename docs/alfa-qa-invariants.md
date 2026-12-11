@@ -11,7 +11,7 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 
 ## Drawing tools
 
-- The desktop drawing entry surfaces are the left-docked main rail (draggable by its grip; default flush-left full-height panel, position key `alfa-drawing-rail-position:v2`) and the horizontal favorites strip `#drawing-favs` across the top of the chart. Both mirror the same global favorites list; there is no second persisted copy.
+- The desktop drawing entry surfaces are the left-docked main rail (fixed flush-left full-height panel, never draggable — no grip, no persisted position; revised 2026-12-11 at the product owner's direct request) and the horizontal favorites strip `#drawing-favs` across the top of the chart. The strip shrink-wraps its buttons (`width:fit-content`) so it grows/shrinks with the favorites count instead of spanning the chart. Both mirror the same global favorites list; there is no second persisted copy.
 - There is exactly one drawing entry surface on mobile: `#mobile-draw-fab`. The horizontal strip renders only on desktop (`display:none` under `body.mobile-shell`); `#mobile-draw-quick` stays absent on phones.
 - User-requested reversal (2026-12-11): `#drawing-favs` horizontal strip returned at the product owner's direct request (TradingView-style); `#mobile-draw-quick` remains forbidden.
 - The mobile FAB opens the full tool sheet; it does not expose only a quick subset.

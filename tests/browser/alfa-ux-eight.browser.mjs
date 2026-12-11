@@ -212,25 +212,26 @@ try {
     await desktop.waitForFunction(() => !document.querySelector('dialog[open]'));
   });
 
-  await run('Web araç çubuğu solda sabit başlıyor, sürüklenebiliyor ve konumu saklanıyor', async () => {
+  await run('Web araç çubuğu solda sabit panel (TV gibi): tutamak yok, sürüklenemez', async () => {
     const readRail = () => desktop.evaluate(() => {
       const el = document.querySelector('.drawing-space'), rect = el.getBoundingClientRect();
-      return { left: parseFloat(el.style.left) || 0, top: parseFloat(el.style.top) || 0, x: Math.round(rect.x), y: Math.round(rect.y) };
+      const work = document.querySelector('.workarea').getBoundingClientRect();
+      return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height),
+        workX: Math.round(work.x), workH: Math.round(work.height), grip: !!document.querySelector('#drawing-rail-grip') };
     });
     const before = await readRail();
-    assert.ok(before.x <= 2, `rail must start flush-left like the TradingView panel: ${JSON.stringify(before)}`);
-    const grip = await desktop.locator('#drawing-rail-grip').boundingBox();
-    assert.ok(grip && grip.width >= 24 && grip.height >= 24, 'tool rail needs a visible grip');
-    const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
-    await desktop.mouse.move(gx, gy);
+    assert.equal(before.grip, false, 'docked rail must not expose a drag grip');
+    assert.ok(Math.abs(before.x - before.workX) <= 2, `rail must sit flush with the workarea left edge: ${JSON.stringify(before)}`);
+    assert.ok(before.h >= before.workH - 4, `rail must span the full workarea height: ${JSON.stringify(before)}`);
+    const cx = before.x + before.w / 2, cy = before.y + Math.min(200, before.h / 2);
+    await desktop.mouse.move(cx, cy);
     await desktop.mouse.down();
-    await desktop.mouse.move(gx + 220, gy, { steps: 10 });
+    await desktop.mouse.move(cx + 220, cy + 40, { steps: 10 });
     await desktop.mouse.up();
     const after = await readRail();
-    assert.ok(after.x > before.x + 100, `rail did not follow horizontal drag: ${JSON.stringify({ before, after })}`);
-    const stored = await desktop.evaluate(() => JSON.parse(localStorage.getItem('alfa-drawing-rail-position:v2') || 'null'));
-    assert.ok(stored && Number.isFinite(stored.x) && Number.isFinite(stored.y), 'rail position must persist under v2');
-    await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-dragged.png'), fullPage: false });
+    assert.ok(Math.abs(after.x - before.x) <= 2 && Math.abs(after.y - before.y) <= 2,
+      `rail must not move after a drag attempt: ${JSON.stringify({ before, after })}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-docked.png'), fullPage: false });
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

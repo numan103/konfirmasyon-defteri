@@ -1,5 +1,5 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
-import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=18';
+import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=19';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';

@@ -1,5 +1,5 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=18';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=19';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
@@ -2827,15 +2827,11 @@ if (!isMobile) {
   }
   const desktopSettings = $('mobile-settings-toggle');
   if (desktopSettings) desktopSettings.onclick = () => openAllSettingsModal();
-  // TradingView docks the drawing panel to the left edge. The v2 key starts
-  // every chart there (flush, full-height); dragging by the grip still works
-  // and persists under v2, while stale v1 middle-of-screen spots are ignored.
-  const railKey = 'alfa-drawing-rail-position:v2';
-  if (rail && work) {
-    try { if (!localStorage.getItem(railKey)) localStorage.setItem(railKey, JSON.stringify({ x: 0, y: 0 })); } catch {}
-    new FloatingToolbar({ element: rail, host: work, key: railKey,
-      getBounds: () => ({ width: work.clientWidth, height: work.clientHeight }) });
-  }
+  // The rail is a fixed docked panel (TradingView-style): flush-left,
+  // full-height, never draggable. CSS owns its geometry in both layouts
+  // (grid column normally, absolute dock in chart-first); stale persisted
+  // v1/v2 drag positions are intentionally ignored.
+  void rail; void work;
 }
 try {
   const magOn = localStorage.getItem('alfa-magnet:v1') === '1';

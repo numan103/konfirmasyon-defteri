@@ -26,14 +26,17 @@ const YAHOO = {
   'TVC:DXY': ['DX-Y.NYB', 'DXY', 'USD', 'Endeks'],
   'FPMARKETS:US100': ['^NDX', 'US100', 'USD', 'Endeks'],
   'OANDA:XAGUSD': ['SI=F', 'XAG/USD', 'USD', 'Vadeli yaklaşık'],
+  // Spot gold has no matching free candle feed; GC=F (Yahoo, 10dk gecikmeli
+  // vadeli) is the proper delayed series the product owner asked for. The
+  // label stays honest: these refs never claim to be broker spot OHLC.
+  'TVC:GOLD': ['GC=F', 'Altın · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'FX:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'FOREXCOM:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'OANDA:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
   'FX_IDC:XAUTRYG': ['XAU-TRY-GRAM', 'XAU/TRY gram', 'TRY', 'Türetilmiş'],
+  'FX_IDC:XAUTRY': ['XAU-TRY', 'XAU/TRY ons · türetilmiş (GC=F × USDTRY)', 'TRY', 'Türetilmiş'],
 };
 const TV_ONLY = {
-  'TVC:GOLD': 'Altın · spot',
-  'FX:XAUUSD': 'XAU/USD · spot',
-  'FOREXCOM:XAUUSD': 'XAU/USD · spot',
-  'OANDA:XAUUSD': 'XAU/USD · spot',
-  'FX_IDC:XAUTRY': 'XAU/TRY · ons',
   'CRYPTOCAP:TOTAL': 'Toplam kripto piyasası',
   'CRYPTOCAP:TOTAL2': 'Toplam kripto (BTC hariç)',
   'CRYPTOCAP:TOTAL3': 'Toplam kripto (BTC+ETH hariç)',
@@ -85,7 +88,7 @@ export function parseMarketRef(raw) {
     const [feedSymbol, label, quote, marketType] = YAHOO[ref];
     const derived = marketType === 'Türetilmiş';
     return descriptor(ref, derived ? 'derived' : 'yahoo', feedSymbol, venue, derived ? 'derived' : marketType,
-      `${label} · ${venue}`, ref, quote, !derived);
+      `${label} · ${venue}`, ref, quote, true);
   }
   if (FX_VENUES.has(venue) && /^[A-Z]{6}$/.test(symbol)) {
     return descriptor(ref, 'yahoo', symbol + '=X', venue, 'forex', `${symbol.slice(0, 3)}/${symbol.slice(3)} · ${venue}`, symbol.slice(0, 3), symbol.slice(3));
@@ -116,7 +119,7 @@ export const FREE_REF_SEEDS = [
   'OANDA:USDJPY', 'FX_IDC:GBPAUD', 'OANDA:AUDUSD', 'FOREXCOM:XAUUSD', 'FX:GBPUSD',
   'OANDA:XAGUSD', 'FX:USDCHF', 'OANDA:USDCAD', 'FX:NZDCAD', 'FX:AUDCHF', 'FX:AUDCAD',
   // Legacy 44-list venues that use the same allowlisted Yahoo/OKX adapters.
-  'FX:EURUSD', 'FX:USDJPY', 'FX:AUDUSD', 'FX:USDCAD', 'BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT',
+  'FX:EURUSD', 'FX:USDJPY', 'FX:AUDUSD', 'FX:USDCAD', 'FX:USDTRY', 'OANDA:GBPUSD', 'BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT',
   'OKX:HBARUSDT.P', 'OKX:UNIUSDT.P', 'OKX:TRXUSDT.P', 'OKX:WIFUSDT', 'OKX:BONKUSDT',
   'OKX:POPCATUSDT.P', 'OKX:RENDERUSDT', 'OKX:XLMUSDT.P', 'OKX:ADAUSDT.P', 'OKX:BCHUSDT.P', 'OKX:DOTUSDT.P'
 ];

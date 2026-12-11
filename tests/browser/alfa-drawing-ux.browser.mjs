@@ -58,6 +58,14 @@ try {
     assert.equal(await desktop.locator('#drawing-favs').count(), 1, 'desktop gets one horizontal favorites strip');
     assert.equal(await desktop.locator('#drawing-favs>button').count(), FAVS.length, 'strip mirrors every favorite');
     assert.equal(await desktop.locator('#drawing-favs').isVisible(), true, 'favorites strip must be visible on desktop');
+    const stripFit = await desktop.evaluate(() => {
+      const strip = document.getElementById('drawing-favs'), bar = strip.getBoundingClientRect();
+      const buttons = [...strip.querySelectorAll('button')];
+      const last = buttons.at(-1)?.getBoundingClientRect();
+      return { stripW: Math.round(bar.width), contentW: last ? Math.round(last.right - bar.x) : 0, count: buttons.length };
+    });
+    assert.ok(stripFit.count >= 1 && stripFit.stripW <= stripFit.contentW + 20 && stripFit.stripW < 600,
+      `favorites strip must shrink-wrap its buttons, not span the chart: ${JSON.stringify(stripFit)}`);
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
     await desktop.click('.tool-flyout [data-tool="ray"]');
