@@ -18,7 +18,19 @@
   .bar .spacer{flex:1}
   .back{color:#fff;background:var(--accent);text-decoration:none;border-radius:6px;padding:7px 12px;font-weight:600}
   .back:hover{background:#1b4bd8}
-  #tv-host{flex:1;min-height:0;position:relative}
+  .workspace{flex:1;min-height:0;display:flex}
+  #tv-host{flex:1;min-width:0;position:relative}
+  .watch{width:296px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:10px}
+  .watch h2{font-size:12px;margin:2px 4px 8px;color:var(--muted);letter-spacing:.4px}
+  .watch-row{display:flex;justify-content:space-between;align-items:center;width:100%;gap:8px;padding:8px 10px;margin-bottom:4px;background:#0d1420;border:1px solid var(--line);border-radius:8px;color:var(--text);cursor:pointer;text-align:left}
+  .watch-row:hover{border-color:#3b4d70}
+  .watch-row.active{border-color:var(--accent);background:#16233d}
+  .watch-row .sym{font-weight:700;font-size:13px}
+  .watch-row .sym small{display:block;color:var(--muted);font-weight:400;font-size:10px}
+  .watch-row .px{text-align:right;font-variant-numeric:tabular-nums}
+  .watch-row .px small{display:block;font-size:11px}
+  .up{color:#26a69a}.down{color:#ef5350}
+  @media(max-width:900px){.workspace{flex-direction:column}.watch{width:auto;border-left:0;border-top:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px}.watch h2{display:none}.watch-row{width:auto;flex:none;margin-bottom:0}}
   .tradingview-widget-container{height:100%;width:100%}
   .fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
   .notes{padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
@@ -58,8 +70,8 @@
     </label>
     <label class="ctl">İndikatör başlangıcı
       <select id="tv-studies">
-        <option value="none">Yok</option>
-        <option value="rsi-macd" selected>RSI + MACD</option>
+        <option value="none" selected>Yok (limit dolmasın)</option>
+        <option value="rsi-macd">RSI + MACD</option>
         <option value="ema-bb">EMA + Bollinger</option>
       </select>
     </label>
@@ -67,9 +79,15 @@
     <a class="back" href="/alfa-charts.html">Alfa Charts'a dön</a>
   </header>
 
-  <main id="tv-host">
-    <div class="fallback" id="tv-fallback">TradingView grafiği yükleniyor…<br>Yüklenmezse bu cihazda tradingview.com alanına erişim engelleniyor olabilir.</div>
-  </main>
+  <div class="workspace">
+    <main id="tv-host">
+      <div class="fallback" id="tv-fallback">TradingView grafiği yükleniyor…<br>Yüklenmezse bu cihazda tradingview.com alanına erişim engelleniyor olabilir.</div>
+    </main>
+    <aside class="watch" aria-label="İzleme listesi (bizim panelimiz)">
+      <h2>İZLEME LİSTESİ · ALFA</h2>
+      <div id="tv-watch-rows"></div>
+    </aside>
+  </div>
 
   <footer class="notes">
     <strong>Deneyip gözlemlenecekler:</strong>
@@ -78,6 +96,7 @@
       <li>Ücretsiz widget'ta alttaki TradingView atıf/logosu zorunludur.</li>
       <li>Alarm kurmak TV hesabı ister; bizim alarm yöneticimiz buraya bağlı değildir.</li>
       <li>Veri gecikmesi TV'nin veri durumuna bağlıdır; mum verisine koddan erişilemez (replay/paper/özel çalışmalar çalışmaz).</li>
+      <li>Ücretsiz/ misafir widget'ta aynı anda sınırlı sayıda indikatör çalışır; fazlası TV hesabı/premium duvarına çarpar. Sağdaki liste bizim panelimizdir; tıklayınca widget yeniden yüklenir (demo senkronu).</li>
     </ul>
   </footer>
 
@@ -120,9 +139,62 @@
     container.append(widget, copyright, script);
     host.append(container);
   }
-  for (const id of ['tv-symbol', 'tv-interval', 'tv-theme', 'tv-studies']) {
-    document.getElementById(id).addEventListener('change', buildWidget);
+  // Our own watchlist docked beside the widget (PoC): a click rebuilds the
+  // widget iframe with the new symbol. This reload-sync is the widget
+  // workaround — seamless switching needs the licensed Charting Library,
+  // where our panel and the chart live in the same page.
+  const WATCH = [
+    { tv: 'BINANCE:BTCUSDT', label: 'BTCUSDT', venue: 'Binance', binance: 'BTCUSDT' },
+    { tv: 'BINANCE:ETHUSDT', label: 'ETHUSDT', venue: 'Binance', binance: 'ETHUSDT' },
+    { tv: 'BINANCE:SOLUSDT', label: 'SOLUSDT', venue: 'Binance', binance: 'SOLUSDT' },
+    { tv: 'BINANCE:BNBUSDT', label: 'BNBUSDT', venue: 'Binance', binance: 'BNBUSDT' },
+    { tv: 'BINANCE:XRPUSDT', label: 'XRPUSDT', venue: 'Binance', binance: 'XRPUSDT' },
+    { tv: 'OANDA:XAUUSD', label: 'XAUUSD', venue: 'OANDA · Altın' },
+    { tv: 'OANDA:EURUSD', label: 'EURUSD', venue: 'OANDA · FX' }
+  ];
+  const watchRows = document.getElementById('tv-watch-rows');
+  function renderWatch() {
+    const active = document.getElementById('tv-symbol').value;
+    watchRows.replaceChildren(...WATCH.map(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'watch-row' + (item.tv === active ? ' active' : '');
+      btn.dataset.tvSymbol = item.tv;
+      btn.innerHTML = `<span class="sym">${item.label}<small>${item.venue}</small></span><span class="px" data-px="${item.binance || ''}">—</span>`;
+      btn.addEventListener('click', () => {
+        const sel = document.getElementById('tv-symbol');
+        if (!sel.querySelector(`option[value="${item.tv}"]`)) {
+          const opt = document.createElement('option');
+          opt.value = item.tv;
+          opt.textContent = `${item.label} · ${item.venue}`;
+          sel.append(opt);
+        }
+        sel.value = item.tv;
+        buildWidget();
+        renderWatch();
+        paintWatchPrices();
+      });
+      return btn;
+    }));
   }
+  async function paintWatchPrices() {
+    try {
+      const symbols = WATCH.filter(w => w.binance).map(w => w.binance);
+      const res = await fetch('https://api.binance.com/api/v3/ticker/24hr?symbols=' + encodeURIComponent(JSON.stringify(symbols)));
+      const rows = await res.json();
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const el = watchRows.querySelector(`[data-px="${row.symbol}"]`);
+        if (!el) continue;
+        const price = Number(row.lastPrice), change = Number(row.priceChangePercent);
+        el.innerHTML = `${price.toLocaleString('tr-TR', { maximumFractionDigits: price >= 100 ? 0 : 2 })}<small class="${change >= 0 ? 'up' : 'down'}">${change >= 0 ? '+' : ''}${change.toFixed(2)}%</small>`;
+      }
+    } catch {}
+  }
+  for (const id of ['tv-symbol', 'tv-interval', 'tv-theme', 'tv-studies']) {
+    document.getElementById(id).addEventListener('change', () => { buildWidget(); renderWatch(); paintWatchPrices(); });
+  }
+  renderWatch();
+  paintWatchPrices();
   buildWidget();
 </script>
 </body>
