@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TradingView Widget Denemesi — Alfa Charts</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root{--bg:#0d1117;--panel:#131a26;--line:#26324a;--text:#dbe6f5;--muted:#8fa2c0;--accent:#2962ff}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .bar h1{font-size:15px;margin:0 12px 0 0}
+  .bar .tag{font-size:10px;font-weight:700;letter-spacing:.6px;color:#ffb454;border:1px solid #6b4a1f;border-radius:99px;padding:2px 8px}
+  .ctl{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+  .ctl select{background:#0d1420;color:var(--text);border:1px solid var(--line);border-radius:6px;min-height:30px;padding:3px 8px;font-size:13px}
+  .bar .spacer{flex:1}
+  .back{color:#fff;background:var(--accent);text-decoration:none;border-radius:6px;padding:7px 12px;font-weight:600}
+  .back:hover{background:#1b4bd8}
+  #tv-host{flex:1;min-height:0;position:relative}
+  .tradingview-widget-container{height:100%;width:100%}
+  .fallback{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:24px}
+  .notes{padding:8px 14px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+  .notes strong{color:var(--text)}
+  .notes ul{margin:4px 0 0;padding-left:18px}
+  .blue-text{color:#2962ff}
+  .tradingview-widget-copyright{font-size:13px!important;line-height:32px!important;text-align:center!important;height:32px!important;background:var(--panel);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <h1>TradingView Widget Denemesi</h1>
+    <span class="tag">TEST SAYFASI · PRODUCTION DEĞİL</span>
+    <label class="ctl">Sembol
+      <select id="tv-symbol">
+        <option value="BINANCE:BTCUSDT" selected>BTCUSDT · Binance</option>
+        <option value="BINANCE:ETHUSDT">ETHUSDT · Binance</option>
+        <option value="BINANCE:SOLUSDT">SOLUSDT · Binance</option>
+        <option value="OANDA:XAUUSD">XAUUSD · OANDA (altın)</option>
+        <option value="OANDA:EURUSD">EURUSD · OANDA</option>
+      </select>
+    </label>
+    <label class="ctl">Aralık
+      <select id="tv-interval">
+        <option value="5">5dk</option>
+        <option value="15">15dk</option>
+        <option value="60" selected>1s</option>
+        <option value="240">4s</option>
+        <option value="D">1G</option>
+      </select>
+    </label>
+    <label class="ctl">Tema
+      <select id="tv-theme">
+        <option value="dark" selected>Koyu</option>
+        <option value="light">Açık</option>
+      </select>
+    </label>
+    <label class="ctl">İndikatör başlangıcı
+      <select id="tv-studies">
+        <option value="none">Yok</option>
+        <option value="rsi-macd" selected>RSI + MACD</option>
+        <option value="ema-bb">EMA + Bollinger</option>
+      </select>
+    </label>
+    <span class="spacer"></span>
+    <a class="back" href="/alfa-charts.html">Alfa Charts'a dön</a>
+  </header>
+
+  <main id="tv-host">
+    <div class="fallback" id="tv-fallback">TradingView grafiği yükleniyor…<br>Yüklenmezse bu cihazda tradingview.com alanına erişim engelleniyor olabilir.</div>
+  </main>
+
+  <footer class="notes">
+    <strong>Deneyip gözlemlenecekler:</strong>
+    <ul>
+      <li>Sol çizim çubuğu ve hazır araçlar TV'ye ait; çizimler Alfa hesabına (bulut) kaydolmaz, tarayıcı/TV tarafında yaşar.</li>
+      <li>Ücretsiz widget'ta alttaki TradingView atıf/logosu zorunludur.</li>
+      <li>Alarm kurmak TV hesabı ister; bizim alarm yöneticimiz buraya bağlı değildir.</li>
+      <li>Veri gecikmesi TV'nin veri durumuna bağlıdır; mum verisine koddan erişilemez (replay/paper/özel çalışmalar çalışmaz).</li>
+    </ul>
+  </footer>
+
+<script>
+  const host = document.getElementById('tv-host');
+  const STUDY_PRESETS = {
+    none: [],
+    'rsi-macd': ['STD;RSI', 'STD;MACD'],
+    'ema-bb': ['STD;EMA', 'STD;BB']
+  };
+  function buildWidget() {
+    const config = {
+      autosize: true,
+      symbol: document.getElementById('tv-symbol').value,
+      interval: document.getElementById('tv-interval').value,
+      timezone: 'Europe/Istanbul',
+      theme: document.getElementById('tv-theme').value,
+      style: '1',
+      locale: 'tr',
+      allow_symbol_change: true,
+      save_data: true,
+      hide_side_toolbar: false,
+      with_date_ranges: true,
+      studies: STUDY_PRESETS[document.getElementById('tv-studies').value] || []
+    };
+    host.replaceChildren();
+    const container = document.createElement('div');
+    container.className = 'tradingview-widget-container';
+    const widget = document.createElement('div');
+    widget.className = 'tradingview-widget-container__widget';
+    widget.style.cssText = 'height:calc(100% - 32px);width:100%';
+    const copyright = document.createElement('div');
+    copyright.className = 'tradingview-widget-copyright';
+    copyright.innerHTML = '<a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank"><span class="blue-text">Track all markets on TradingView</span></a>';
+    const script = document.createElement('script');
+    script.type = 'text/javascript';
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
+    script.async = true;
+    script.text = JSON.stringify(config);
+    container.append(widget, copyright, script);
+    host.append(container);
+  }
+  for (const id of ['tv-symbol', 'tv-interval', 'tv-theme', 'tv-studies']) {
+    document.getElementById(id).addEventListener('change', buildWidget);
+  }
+  buildWidget();
+</script>
+</body>
+</html>
