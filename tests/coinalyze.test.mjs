@@ -7,6 +7,7 @@ const ENV_KEYS = [
   'TG_BOT_TOKEN', 'TG_CHAT_ID', 'TG_THREAD', 'TG_TRADE_CHAT_ID', 'TG_TRADE_THREAD',
   'WEBSITE_NOTIFY_THREAD', 'WEBSITE_NOTIFY_CHAT_ID',
   'CRON_SECRET', 'MACRO_CRON_SECRET', 'SUPABASE_SERVICE_ROLE', 'SUPABASE_PUBLISHABLE', 'SUPABASE_URL',
+  'COINALYZE_CRON_SECRET',
   'SITE_ADMIN_EMAILS',
 ];
 
@@ -165,14 +166,33 @@ test('Cloudflare cron worker uses its existing bearer credential', async () => {
   };
   try {
     let pending;
-    await mod.default.scheduled({}, { CRON_SECRET: 'unit-cron' }, { waitUntil(promise) { pending = promise; } });
+    await mod.default.scheduled({}, { COINALYZE_CRON_SECRET: 'unit-coinalyze-cron', CRON_SECRET: 'legacy-cron' },
+      { waitUntil(promise) { pending = promise; } });
     await pending;
   } finally {
     globalThis.fetch = realFetch;
   }
   assert.equal(request.url, 'https://alfa-trader.com/api/ai?coinalyze=1');
   assert.equal(request.options.method, 'GET');
-  assert.equal(request.options.headers.Authorization, 'Bearer unit-cron');
+  assert.equal(request.options.headers.Authorization, 'Bearer unit-coinalyze-cron');
+});
+
+test('dedicated Coinalyze bearer authorizes only a read-only report when dryRun is requested', async () => {
+  const state = makeState(NOW);
+  globalThis.fetch = fetchStub(state, NOW);
+  const mod = await loadHandler({ COINALYZE_CRON_SECRET: 'unit-coinalyze-cron', COINALYZE_API_KEY: 'k',
+    TG_BOT_TOKEN: 't', TG_CHAT_ID: '@charts' });
+  const req = { method: 'GET', url: 'https://x/api/ai?coinalyze=1&dryRun=1' };
+  const rejected = makeRes();
+  await mod.default({ ...req, headers: { authorization: 'Bearer wrong' } }, rejected);
+  assert.equal(rejected.statusCode, 401);
+  assert.equal(state.requests.length, 0);
+  const res = makeRes();
+  await withNow(NOW, () => mod.default({ ...req, headers: { authorization: 'Bearer unit-coinalyze-cron' } }, res));
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.dryRun, true);
+  assert.ok(res.body.data.cvd.bars > 0 && res.body.data.oi.count > 0 && res.body.data.lsr.markets > 0);
+  assert.equal(state.calls.length, 0);
 });
 
 test('Coinalyze metni CVD, long/short ve OI degerlerini Turkce bicimde yazar', async () => {
