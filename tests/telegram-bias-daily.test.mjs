@@ -137,6 +137,19 @@ test('a missing target fails closed before any network send', async () => {
   assert.deepEqual(out.errors, [{ error: 'target_missing' }]);
 });
 
+test('scheduled M2 gate skips without a confirmed plan, even when forced', async () => {
+  const out = await runBiasDaily({
+    enabled: true, force: true, slot: '09:00', symbols: ['BTC'],
+    requireM2: true, target: { chat: '@public', thread: 4, ready: true },
+    getCandlesFn: async () => candles(), buildModelFn: () => model(),
+    renderFn: () => assert.fail('must not render'),
+    sendPhotoFn: async () => assert.fail('must not send'),
+  });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.skipped, [{ symbol: 'BTC', reason: 'm2_not_confirmed' }]);
+  assert.deepEqual(out.errors, []);
+});
+
 test('an oversized chart is skipped before Telegram upload', async () => {
   const calls = [];
   const out = await runBiasDaily({
