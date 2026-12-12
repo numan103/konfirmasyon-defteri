@@ -1,12 +1,12 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=21';
+import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=22';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
 import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=42';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=28';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=29';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=9';
@@ -20,7 +20,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=13';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=6';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=7';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -131,7 +131,7 @@ async function marketAccessToken() {
   } catch { return ''; }
 }
 setMarketTokenProvider(marketAccessToken);
-const priceFormat = { format: value => formatMarketPrice(value, watchlist?.info(symbol).precision) };
+const priceFormat = { format: value => isMarketIndexRef(symbol) ? formatIndexValue(value) : formatMarketPrice(value, watchlist?.info(symbol).precision) };
 const chart = createChart(host, {
   layout: { background: { type: ColorType.Solid, color: '#000000' }, textColor: '#d1d4dc', attributionLogo: false,
     panes: { separatorColor: '#1c1c1c', separatorHoverColor: '#2e2e2e', enableResize: true } },
@@ -1008,13 +1008,14 @@ function volumeData(bars) {
 function lineData(barsArr) { return (barsArr || []).map(c => ({ time: c.time, value: c.close })); }
 function syncSeriesData(barsArr) {
   const d = isChartableRef(symbol) ? barsArr || [] : [];
+  const candlesData = isMarketIndexRef(symbol) ? [] : d;
   clearCustomScriptSeries();
-  candles.setData(d);
-  bars.setData(d);
-  heikin.setData(heikinData(d));
+  candles.setData(candlesData);
+  bars.setData(candlesData);
+  heikin.setData(heikinData(candlesData));
   line.setData(lineData(d));
   area.setData(lineData(d));
-  volume.setData(volumeData(d));
+  volume.setData(volumeData(candlesData));
   scheduleSavedScript();
 }
 function syncSeriesUpdate(c, allBars) {
@@ -1029,6 +1030,7 @@ function syncSeriesUpdate(c, allBars) {
   volume.update(volumeData([c])[0]);
 }
 function activePriceSeries() {
+  if (isMarketIndexRef(symbol)) return line;
   if (type === 'line') return line;
   if (type === 'area') return area;
   if (type === 'bars') return bars;
@@ -1037,22 +1039,25 @@ function activePriceSeries() {
 }
 const CHART_TYPE_LABELS = Object.freeze({ candles: 'Mum', bars: 'Bar', line: 'Çizgi', area: 'Alan', heikin: 'Heikin Ashi' });
 function applyChartType(next) {
-  type = ['candles','bars','line','area','heikin'].includes(next) ? next : 'candles';
-  candles.applyOptions({ visible: type === 'candles' });
-  bars.applyOptions({ visible: type === 'bars' });
-  line.applyOptions({ visible: type === 'line' });
-  area.applyOptions({ visible: type === 'area' });
-  heikin.applyOptions({ visible: type === 'heikin' });
+  const index = isMarketIndexRef(symbol);
+  if (!index) type = ['candles','bars','line','area','heikin'].includes(next) ? next : 'candles';
+  const displayedType = index ? 'line' : type;
+  candles.applyOptions({ visible: displayedType === 'candles' });
+  bars.applyOptions({ visible: displayedType === 'bars' });
+  line.applyOptions({ visible: displayedType === 'line' });
+  area.applyOptions({ visible: displayedType === 'area' });
+  heikin.applyOptions({ visible: displayedType === 'heikin' });
   const sel = $('chart-type');
-  if (sel && sel.value !== type) sel.value = type;
+  if (sel) { sel.value = displayedType; sel.disabled = index; }
   const typeButton = $('chart-type-button'), typeIcon = $('chart-type-icon');
-  if (typeIcon) typeIcon.innerHTML = icon('type-' + type);
+  if (typeIcon) typeIcon.innerHTML = icon('type-' + displayedType);
   if (typeButton) {
-    typeButton.title = `Grafik türü: ${CHART_TYPE_LABELS[type]}`;
-    typeButton.setAttribute('aria-label', `Grafik türü: ${CHART_TYPE_LABELS[type]}`);
+    typeButton.disabled = index;
+    typeButton.title = index ? 'Endeks geçmişi çizgi olarak gösterilir' : `Grafik türü: ${CHART_TYPE_LABELS[displayedType]}`;
+    typeButton.setAttribute('aria-label', typeButton.title);
   }
   document.querySelectorAll('#chart-type-panel [data-chart-type]').forEach(b => {
-    const active = b.dataset.chartType === type;
+    const active = b.dataset.chartType === displayedType;
     b.setAttribute('aria-checked', String(active));
     b.querySelector('.chart-type-check')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
   });
@@ -1368,6 +1373,12 @@ function fmtVol(v) {
 }
 function showCandle(c) {
   if (!c) return;
+  if (isMarketIndexRef(symbol)) {
+    const ref = parseMarketRef(symbol);
+    $('ohlc').textContent = `${ref.base} · ${formatIndexValue(c.close)} · CoinMarketCap`;
+    $('ohlc').style.color = '';
+    return;
+  }
   let d = c;
   if (type === 'heikin') {
     const hd = heikinData(history);
@@ -1400,6 +1411,12 @@ function showMobileCandle(c) {
   const node = $('mobile-candle-readout');
   if (!node || !isMobile) return;
   if (!c) { node.hidden = true; hideMobileDate(); return; }
+  if (isMarketIndexRef(symbol)) {
+    node.textContent = `${formatIndexValue(c.close)} · ${chartTimeFormats.dateTime(c.time)}`;
+    node.style.color = ''; node.hidden = false;
+    showMobileDate(c);
+    return;
+  }
   let d = c;
   if (type === 'heikin') {
     const hd = heikinData(history);
@@ -1544,6 +1561,10 @@ function startQuickReplay({ tester = false } = {}) {
 }
 async function enterReplay({target,session=null,researchPacket=null,tester=false}={}) {
   if (replayMode) return;
+  if (isMarketIndexRef(session?.symbol || symbol)) {
+    connection('Piyasa endeksleri örneklenmiş değerlerdir; Replay ve backtest için işlem mumları gerekir.', 'error');
+    return;
+  }
   if(replayBusy || !drawings.ready)return;
   if(session) {
     if(!isMarketSymbol(session.symbol) || !Object.values(TIMEFRAMES).includes(session.timeframe)){
@@ -1746,10 +1767,15 @@ function restartReplay() {
   pauseReplay(); replayEngine.restart();
   applyReplaySlice();
 }
+const compactIndexNumber = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 2 });
+function formatIndexValue(value) {
+  return symbol === 'CRYPTOCAP:BTC.D' ? `%${Number(value).toFixed(2).replace('.', ',')}` : `${compactIndexNumber.format(value)} $`;
+}
 function quote() {
   const c = history.at(-1);
   if (!c) return;
-  $('last-price').textContent = priceFormat.format(c.close);
+  const index = isMarketIndexRef(symbol);
+  $('last-price').textContent = index ? formatIndexValue(c.close) : priceFormat.format(c.close);
   if (isMobile) paintMobileMarket();
   let market = null;
   try { market = parseMarketRef(symbol); } catch {}
@@ -1769,12 +1795,15 @@ function quote() {
   const precision = info?.precision ?? (c.close < 1 ? Math.min(10, Math.max(4, -Math.floor(Math.log10(c.close)) + 3)) : 2);
   const precisionKey = symbol + ':' + precision;
   if (pricePrecisionKey !== precisionKey) {
-    for (const s of [candles, bars, heikin, line, area]) s.applyOptions({ priceFormat: { type: 'price', precision, minMove: 10 ** -precision } });
+    for (const s of [candles, bars, heikin, line, area]) s.applyOptions({ priceFormat: index
+      ? { type: 'custom', formatter: formatIndexValue, minMove: .01 }
+      : { type: 'price', precision, minMove: 10 ** -precision } });
     pricePrecisionKey = precisionKey;
   }
   const live = market && !market.chartable ? watchlist?.quotes.get(symbol) : null;
   const change = live && Number.isFinite(live.change) ? live.change : c.open ? (c.close - c.open) / c.open * 100 : 0;
-  $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · ${live ? 'canlı değer' : 'son mum'}`;
+  $('quote-change').textContent = index ? 'CoinMarketCap · endeks değeri'
+    : `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · ${live ? 'canlı değer' : 'son mum'}`;
   $('quote-change').style.color = change >= 0 ? '#26c89c' : '#ef6677';
   // Historical candle closes must not overwrite a fresher ticker quote.
   rightPanel?.update();
@@ -1975,7 +2004,7 @@ function updateUI() {
   const pickerText = $('market-picker-text');
   if (pickerText) pickerText.textContent = name;
   const dataInfo = $('data-info');
-  if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
+  if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.feed === 'cmc-index' ? 'CoinMarketCap' : market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
   document.querySelectorAll('#timeframes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
   document.querySelectorAll('.watch-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.symbol === symbol)));
   syncMobileShell();
@@ -2040,6 +2069,8 @@ async function loadMarket() {
     setChartLoading(false);
   }
   updateUI();
+  applyChartType(type);
+  drawings.series = isMarketIndexRef(symbol) ? line : candles;
   try { multiChart?.notifySymbol(symbol, interval); } catch {}
   if (syncGate && syncReady && !syncApplyDepth) syncGate.send('interval', { interval });
   try { publicStudies?.setContext(symbol, interval); } catch {}
@@ -2065,6 +2096,7 @@ async function loadMarket() {
 function connectPolling(id, resetView, ref) {
   const controller = new AbortController(); aborter = controller;
   const quoteOnly = !ref.chartable;
+  const index = ref.feed === 'cmc-index';
   let ready = false, ended = false;
   lastReceipt = Date.now();
   const requestSignal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
@@ -2101,7 +2133,8 @@ function connectPolling(id, resetView, ref) {
       attempts = 0;
       lastReceipt = Date.now();
       showMessage(quoteOnly ? 'Mum geçmişi yok · yalnızca canlı değer gösterilir.' : '');
-      connection(`${quoteOnly ? 'Kaynak fiyatı' : 'Canlı'} · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'mum geçmişi yok' : ref.venue}`, quoteOnly ? 'quote' : 'live');
+      connection(index ? `CoinMarketCap · ${['1m', '3m'].includes(interval) ? '5 dk aralıklı ' : ''}tarihsel endeks değerleri`
+        : `${quoteOnly ? 'Kaynak fiyatı' : 'Canlı'} · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'mum geçmişi yok' : ref.venue}`, quoteOnly ? 'quote' : 'live');
       if (quoteData && Number.isFinite(quoteData.price)) {
         $('last-price').textContent = priceFormat.format(quoteData.price);
         const change = Number(quoteData.change) || 0;
@@ -2117,7 +2150,7 @@ function connectPolling(id, resetView, ref) {
     }
   }
   tick();
-  pollTimer = setInterval(tick, quoteOnly ? 15000 : 30000);
+  pollTimer = setInterval(tick, index ? 60000 : quoteOnly ? 15000 : 30000);
 }
 function connect(id, resetView = false) {
   if (id !== generation || disposed) return;

@@ -47,7 +47,8 @@ test('TradingView TXT/CSV preview keeps every venue and market type, deduplicate
   assert.ok(!preview.skipped.some(x => x.reason.includes('Vadeli')));
   assert.deepEqual(importPreview(parseWatchlistText('BTC/USDT;XRPUSDT'), markets).added, ['BTCUSDT', 'XRPUSDT']);
   assert.deepEqual(cleanWatchlist(['BINANCE:BTCUSDT.P', 'OKX:USDTTRY', '<script>']), ['BINANCE:BTCUSDT.P', 'OKX:USDTTRY']);
-  assert.ok(foreignMarkets().some(m => m.key === 'CRYPTOCAP:TOTAL' && m.chartable === false));
+  assert.ok(foreignMarkets().some(m => m.key === 'CRYPTOCAP:TOTAL' && m.chartable === true));
+  assert.ok(foreignMarkets().some(m => m.key === 'CRYPTOCAP:USDT.D' && m.chartable === false));
   assert.ok(foreignMarkets().some(m => m.key === 'OKX:BTCUSDT.P' && m.marketType === 'perp'));
   assert.ok(!foreignMarkets().some(m => m.key === 'XRPUSDT'), 'Binance Spot refs must not be duplicated in the foreign picker');
 });

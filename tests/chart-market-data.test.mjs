@@ -71,12 +71,12 @@ test('non-Binance venues read only their allowlisted public upstreams and return
 });
 
 test('quote-only TradingView symbols stay quote-only; derived gram gold aligns both legs', async () => {
-  const tv = await marketHistory('CRYPTOCAP:TOTAL', '1h', null, null, async url => {
-    assert.match(url, /^https:\/\/scanner\.tradingview\.com\/symbol\?symbol=CRYPTOCAP%3ATOTAL/);
-    return response({ close: 2500, change: 1.5 });
+  const tv = await marketHistory('CRYPTOCAP:USDT.D', '1h', null, null, async url => {
+    assert.match(url, /^https:\/\/scanner\.tradingview\.com\/symbol\?symbol=CRYPTOCAP%3AUSDT\.D/);
+    return response({ close: 100, change: 1 });
   });
   assert.equal(tv.chartable, false);
-  assert.equal(tv.quote.price, 2500);
+  assert.equal(tv.quote.price, 100);
 
   // Derived TRY gram (2026-12-11): candles come only from buckets present in
   // BOTH legs — GC=F (10dk gecikmeli vadeli) and Yahoo USDTRY=X.
@@ -93,12 +93,29 @@ test('quote-only TradingView symbols stay quote-only; derived gram gold aligns b
   assert.ok(Math.abs(derived.candles[0].open - 3600 * 40 / 31.1034768) < 0.01);
 });
 
+test('market index history uses one shared snapshot feed and preserves the requested cutoff', async () => {
+  const time = Date.parse('2025-01-01T00:00:00Z') / 1000;
+  const snapshot = at => ({ timestamp: new Date(at * 1000).toISOString(), btcDominance: 50, ethDominance: 10,
+    quote: [{ name: 'USD', totalMarketCap: 1000 }] });
+  let requests = 0;
+  const results = await Promise.all(['TOTAL', 'TOTAL2', 'TOTAL3', 'BTC.D'].map(ticker =>
+    marketHistory(`CRYPTOCAP:${ticker}`, '1h', time * 1000, (time - 3600) * 1000, async url => {
+      requests++;
+      const parsed = new URL(url);
+      assert.equal(parsed.origin, 'https://api.coinmarketcap.com');
+      assert.equal(parsed.searchParams.get('timeEnd'), String(time));
+      return response({ status: { error_code: 0 }, data: { quotes: [snapshot(time), snapshot(time + 3600)] } });
+    })));
+  assert.equal(requests, 1);
+  assert.deepEqual(results, [1000, 500, 400, 50].map(value => ({ chartable: true, samples: [{ time, value }] })));
+});
+
 test('quotes isolate venue failures and market data is rate limited per account', async () => {
-  const quotes = await marketQuotes(['CRYPTOCAP:BTC.D', 'UNKNOWN:X'], async url => {
-    assert.match(url, /CRYPTOCAP%3ABTC\.D/);
-    return response({ close: 59.2, change: -0.3 });
+  const quotes = await marketQuotes(['CRYPTOCAP:USDT.D', 'UNKNOWN:X'], async url => {
+    assert.match(url, /CRYPTOCAP%3AUSDT\.D/);
+    return response({ close: 100, change: 1 });
   });
-  assert.equal(quotes['CRYPTOCAP:BTC.D'].price, 59.2);
+  assert.equal(quotes['CRYPTOCAP:USDT.D'].price, 100);
   assert.equal(quotes['UNKNOWN:X'], undefined);
   for (let i = 0; i < 120; i++) assert.equal(allowMarketData('market-rate-unit', 100000), true);
   assert.equal(allowMarketData('market-rate-unit', 100000), false);
@@ -181,15 +198,15 @@ test('market ops accept any signed-in member and keep responses private/no-store
     return res;
   };
   try {
-    assert.equal((await invoke(false, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' })).statusCode, 401);
-    assert.equal((await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' })).statusCode, 200);
+    assert.equal((await invoke(false, 'chart-market-data', { ref: 'CRYPTOCAP:USDT.D', interval: '1h' })).statusCode, 401);
+    assert.equal((await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:USDT.D', interval: '1h' })).statusCode, 200);
     granted = true;
-    const history = await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:TOTAL2', interval: '1h' });
+    const history = await invoke(true, 'chart-market-data', { ref: 'CRYPTOCAP:USDT.D', interval: '1h' });
     assert.equal(history.statusCode, 200);
     assert.equal(history.body.chartable, false);
-    const quotes = await invoke(true, 'chart-market-quotes', { refs: ['CRYPTOCAP:TOTAL2'] });
+    const quotes = await invoke(true, 'chart-market-quotes', { refs: ['CRYPTOCAP:USDT.D'] });
     assert.equal(quotes.statusCode, 200);
-    assert.equal(quotes.body.quotes['CRYPTOCAP:TOTAL2'].price, 100);
+    assert.equal(quotes.body.quotes['CRYPTOCAP:USDT.D'].price, 100);
     assert.equal(quotes.headers['Cache-Control'], 'private, no-store');
     assert.equal(quotes.headers.Vary, 'Authorization');
     assert.ok(calls.every(c => !c.url.includes('/rest/v1/') && (c.opts.method || 'GET') === 'GET'), 'no database writes');
@@ -223,15 +240,15 @@ test('anonymous free market ops are allowlisted, private/no-store and rate limit
     assert.equal(history.headers['Cache-Control'], 'private, no-store');
     assert.equal(history.headers.Vary, 'Authorization');
 
-    const quotes = await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:TOTAL2'] }, `${tag}-quotes`);
+    const quotes = await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:USDT.D'] }, `${tag}-quotes`);
     assert.equal(quotes.statusCode, 200);
-    assert.equal(quotes.body.quotes['CRYPTOCAP:TOTAL2'].price, 100);
+    assert.equal(quotes.body.quotes['CRYPTOCAP:USDT.D'].price, 100);
     assert.equal(quotes.headers['Cache-Control'], 'private, no-store');
     assert.equal(quotes.headers.Vary, 'Authorization');
 
     const rateIp = `${tag}-rate`;
-    for (let i = 0; i < 60; i++) assert.equal((await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:TOTAL2'] }, rateIp)).statusCode, 200);
-    assert.equal((await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:TOTAL2'] }, rateIp)).statusCode, 429);
+    for (let i = 0; i < 60; i++) assert.equal((await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:USDT.D'] }, rateIp)).statusCode, 200);
+    assert.equal((await invoke('chart-market-quotes-free', { refs: ['CRYPTOCAP:USDT.D'] }, rateIp)).statusCode, 429);
 
     const resetAt = Date.now() + 60001;
     assert.equal(allowPublicMarketData(`${tag}-direct`, resetAt), true);
@@ -247,6 +264,13 @@ test('anonymous free quotes cover every default watchlist reference', async () =
     if (url.includes('/ticker/24hr')) return response({ lastPrice: '100', priceChangePercent: '1' });
     if (url.includes('www.okx.com/api/v5/market/ticker')) return response({ data: [{ last: '100', open24h: '99' }] });
     if (url.includes('api.bybit.com/v5/market/tickers')) return response({ result: { list: [{ lastPrice: '100', priceChangePercent: '1' }] } });
+    if (url.startsWith('https://api.coinmarketcap.com/')) {
+      const time = Number(new URL(url).searchParams.get('timeEnd'));
+      return response({ status: { error_code: 0 }, data: { quotes: [{
+        timestamp: new Date(time * 1000).toISOString(), btcDominance: 50, ethDominance: 10,
+        quote: [{ name: 'USD', totalMarketCap: 1000 }]
+      }] } });
+    }
     if (url.includes('scanner.tradingview.com')) return response({ close: 100, change: 1 });
     if (url.includes('query1.finance.yahoo.com')) return response({ chart: { result: [{ timestamp: [1794751200], indicators: { quote: [{ close: [100], open: [99], high: [101], low: [98], volume: [1] }] }, meta: { regularMarketPrice: 100, chartPreviousClose: 99 } }] } });
     throw new Error('unexpected upstream ' + url);

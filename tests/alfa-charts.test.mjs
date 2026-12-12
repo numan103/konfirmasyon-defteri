@@ -63,7 +63,8 @@ test('every skipped TradingView reference keeps its own venue and market type', 
   assert.equal(parseMarketRef('BIST:XU100').feedSymbol, 'XU100.IS');
   assert.equal(parseMarketRef('OANDA:EURUSD').feedSymbol, 'EURUSD=X');
   assert.equal(parseMarketRef('FX_IDC:XAUTRYG').feed, 'derived');
-  assert.equal(parseMarketRef('CRYPTOCAP:TOTAL').chartable, false);
+  assert.equal(parseMarketRef('CRYPTOCAP:TOTAL').feed, 'cmc-index');
+  assert.equal(parseMarketRef('CRYPTOCAP:USDT.D').chartable, false);
 });
 
 test('request URLs stay inside Binance spot endpoints', () => {
@@ -189,7 +190,7 @@ test('imported refs use the free public data path while keeping the original ref
     ok: false, status: 502, json: async () => ({ ok: false, error: 'market_unavailable' })
   })), /market_unavailable/);
 
-  const quoteOnly = await fetchHistory('CRYPTOCAP:TOTAL', '1h', undefined, async () => ({
+  const quoteOnly = await fetchHistory('CRYPTOCAP:USDT.D', '1h', undefined, async () => ({
     ok: true, json: async () => ({ ok: true, chartable: false, quote: { price: 2500, change: 1.5 } })
   }));
   assert.equal(quoteOnly.length, 1);

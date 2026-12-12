@@ -1,4 +1,4 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=21';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=22';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
@@ -639,7 +639,7 @@ export class ChartWatchlist {
       marketType: (d.marketType || '').toUpperCase(), label: d.label, chartable: d.chartable !== false });
     // A failed catalog fetch must not leave an empty explorer. These are the
     // default Binance Spot pairs the chart itself already supports.
-    const fallbackSpots = SYMBOLS.map(ref => {
+    const fallbackSpots = [...SYMBOLS, 'ETHBTC'].map(ref => {
       const quote = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH'].find(q => ref.endsWith(q)) || 'USDT';
       return { ref, base: ref.slice(0, -quote.length), quote, venue: 'BINANCE', marketType: 'SPOT',
         label: `${ref.slice(0, -quote.length)}/${quote} · Binance Spot`, chartable: true };

@@ -36,11 +36,14 @@ const YAHOO = {
   'FX_IDC:XAUTRYG': ['XAU-TRY-GRAM', 'XAU/TRY gram', 'TRY', 'Türetilmiş'],
   'FX_IDC:XAUTRY': ['XAU-TRY', 'XAU/TRY ons · türetilmiş (GC=F × USDTRY)', 'TRY', 'Türetilmiş'],
 };
+const MARKET_INDEXES = new Map([
+  ['CRYPTOCAP:TOTAL', ['TOTAL', 'Toplam kripto piyasası', 'USD']],
+  ['CRYPTOCAP:TOTAL2', ['TOTAL2', 'Toplam kripto (BTC hariç)', 'USD']],
+  ['CRYPTOCAP:TOTAL3', ['TOTAL3', 'Toplam kripto (BTC ve ETH hariç)', 'USD']],
+  ['CRYPTOCAP:BTC.D', ['BTC.D', 'BTC dominansı', '%']]
+]);
+export const isMarketIndexRef = ref => MARKET_INDEXES.has(ref);
 const TV_ONLY = {
-  'CRYPTOCAP:TOTAL': 'Toplam kripto piyasası',
-  'CRYPTOCAP:TOTAL2': 'Toplam kripto (BTC hariç)',
-  'CRYPTOCAP:TOTAL3': 'Toplam kripto (BTC+ETH hariç)',
-  'CRYPTOCAP:BTC.D': 'BTC dominansı',
   'CRYPTOCAP:USDT.D': 'USDT dominansı',
 };
 const splitQuote = symbol => {
@@ -77,6 +80,10 @@ export function parseMarketRef(raw) {
     const feedSymbol = venue === 'OKX' ? `${base}-${quote}${perp ? '-SWAP' : ''}` : symbol;
     const label = `${base}/${quote} · ${venue} ${perp ? 'Vadeli' : 'Spot'}`;
     return descriptor(ref, venue.toLowerCase(), feedSymbol, venue, perp ? 'perp' : 'spot', label, base, quote);
+  }
+  if (isMarketIndexRef(ref)) {
+    const [ticker, label, quote] = MARKET_INDEXES.get(ref);
+    return descriptor(ref, 'cmc-index', ticker, venue, 'index', `${ticker} · ${label} · CoinMarketCap`, ticker, quote);
   }
   if (TV_ONLY[ref]) {
     const label = TV_ONLY[ref];
@@ -197,7 +204,7 @@ async function directHistory(ref, interval, endTime, startTime, signal, fetcher)
 export function validateMarket(symbol, interval) {
   if (!Object.values(TIMEFRAMES).includes(interval)) throw new Error('Desteklenmeyen zaman dilimi');
   const ref = parseMarketRef(symbol);
-  if (!ref.chartable) throw new Error('Bu sembol için mum geçmişi yok');
+  if (!ref.chartable || isMarketIndexRef(ref.key)) throw new Error('Bu sembol için mum geçmişi yok');
 }
 function validateSpot(symbol, interval) {
   if (!isSpotSymbol(symbol) || !Object.values(TIMEFRAMES).includes(interval)) throw new Error('Desteklenmeyen piyasa');
@@ -400,6 +407,10 @@ export async function fetchHistory(symbol, interval, signal, fetcher = fetch, en
       const price = Number(quote.price);
       if (!Number.isFinite(price) || price <= 0) throw new Error('Canlı değer alınamadı');
       return [{ time: Math.floor(Date.now() / 1000 / 60) * 60, open: price, high: price, low: price, close: price, volume: 0 }];
+    }
+    if (ref.feed === 'cmc-index') {
+      if (!Array.isArray(data.samples)) throw new Error('Geçersiz endeks geçmişi');
+      return data.samples.map(({ time, value }) => candle(time * 1000, value, value, value, value, 0));
     }
     if (!Array.isArray(data.candles)) throw new Error('Geçersiz mum yanıtı');
     // The server adapter already normalizes upstream timestamps to seconds;

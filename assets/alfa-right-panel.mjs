@@ -1,4 +1,5 @@
 import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-script-sandbox.mjs?v=3';
+import { isMarketIndexRef } from './alfa-charts-data.mjs?v=22';
 
 const $ = id => document.getElementById(id);
 
@@ -36,10 +37,14 @@ export function initRightPanel({
     const drawings = getDrawings() || [];
     $('right-data-symbol').textContent = symbol;
     $('right-data-timeframe').textContent = interval;
-    $('right-data-ohlc').textContent = last
+    const index = isMarketIndexRef(symbol);
+    $('right-data-ohlc').previousElementSibling.textContent = index ? 'Endeks' : 'OHLC';
+    $('right-data-ohlc').textContent = index && last
+      ? `${Number(last.close).toLocaleString('tr-TR', { maximumFractionDigits: 2 })} · CoinMarketCap`
+      : last
       ? `A ${Number(last.open).toFixed(2)} · Y ${Number(last.high).toFixed(2)} · D ${Number(last.low).toFixed(2)} · K ${Number(last.close).toFixed(2)}`
       : 'Veri bekleniyor';
-    $('right-data-volume').textContent = last ? String(Number(last.volume) || 0) : '—';
+    $('right-data-volume').textContent = last && !index ? String(Number(last.volume) || 0) : '—';
     const active = alarms.filter(alarm => alarm.symbol === symbol && alarm.enabled !== false);
     const badge = $('right-alarm-count');
     if (badge) {
