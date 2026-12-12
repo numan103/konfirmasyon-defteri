@@ -98,14 +98,16 @@ test('market index history uses one shared snapshot feed and preserves the reque
   const snapshot = at => ({ timestamp: new Date(at * 1000).toISOString(), btcDominance: 50, ethDominance: 10,
     quote: [{ name: 'USD', totalMarketCap: 1000 }] });
   let requests = 0;
-  const results = await Promise.all(['TOTAL', 'TOTAL2', 'TOTAL3', 'BTC.D'].map(ticker =>
-    marketHistory(`CRYPTOCAP:${ticker}`, '1h', time * 1000, (time - 3600) * 1000, async url => {
+  const results = [];
+  for (const ticker of ['TOTAL', 'TOTAL2', 'TOTAL3', 'BTC.D']) {
+    results.push(await marketHistory(`CRYPTOCAP:${ticker}`, '1h', time * 1000, (time - 3600) * 1000, async url => {
       requests++;
       const parsed = new URL(url);
       assert.equal(parsed.origin, 'https://api.coinmarketcap.com');
       assert.equal(parsed.searchParams.get('timeEnd'), String(time));
       return response({ status: { error_code: 0 }, data: { quotes: [snapshot(time), snapshot(time + 3600)] } });
-    })));
+    }));
+  }
   assert.equal(requests, 1);
   assert.deepEqual(results, [1000, 500, 400, 50].map(value => ({ chartable: true, samples: [{ time, value }] })));
 });
