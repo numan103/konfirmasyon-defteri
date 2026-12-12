@@ -1,4 +1,4 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=21';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=22';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
@@ -142,7 +142,9 @@ export class ChartWatchlist {
       }
       for (const k of keys.lists) { const raw = localStorage.getItem(k); if (raw != null) sources.push(raw); }
       for (const k of keys.favorites) { const raw = localStorage.getItem(k); if (raw != null) favorites.push(raw); }
-      const result = migrateWatchlistDocument({ owner, current: this.rawStored, sources, favorites });
+      // A list edit can be saved while the legacy cloud read is in flight.
+      const current = readJSON(localStorage.getItem(this.key()));
+      const result = migrateWatchlistDocument({ owner, current, sources, favorites });
       if (result.changed) this.doc = result.doc;
       if (!result.shouldMark || !this.save()) return;
       localStorage.setItem(watchlistMigrationKey(owner), '1');
@@ -216,6 +218,7 @@ export class ChartWatchlist {
   }
   select(ref) { if (this.valid(ref)) { this.onSelect(ref); this.render(); } }
   add(ref) {
+    this.account();
     if (this.allSymbols().includes(ref) && this.symbols.includes(ref)) return;
     if (this.allSymbols().length >= WATCHLIST_LIMIT) { this.onStatus('İzleme listesi en fazla 200 sembol içerebilir.', 'error'); return; }
     if (!this.valid(ref)) return;
@@ -636,7 +639,7 @@ export class ChartWatchlist {
       marketType: (d.marketType || '').toUpperCase(), label: d.label, chartable: d.chartable !== false });
     // A failed catalog fetch must not leave an empty explorer. These are the
     // default Binance Spot pairs the chart itself already supports.
-    const fallbackSpots = SYMBOLS.map(ref => {
+    const fallbackSpots = [...SYMBOLS, 'ETHBTC'].map(ref => {
       const quote = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH'].find(q => ref.endsWith(q)) || 'USDT';
       return { ref, base: ref.slice(0, -quote.length), quote, venue: 'BINANCE', marketType: 'SPOT',
         label: `${ref.slice(0, -quote.length)}/${quote} · Binance Spot`, chartable: true };

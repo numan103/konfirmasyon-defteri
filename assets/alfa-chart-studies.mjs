@@ -408,10 +408,11 @@ export class ChartStudies {
     const items = this.catalog.filter(d => (this.category === 'all' || (this.category === 'fav' ? this.favorites.includes(d.id) : d.category === this.category)) && matches(d));
     list.innerHTML = '<div class="study-table-heading">GÖSTERGE ADI / AÇIKLAMA</div>' + (items.map(d => {
       const installed = this.state[d.id]?.added;
+      const hidden = installed && !this.state[d.id].visible;
       return `<article class="study-row"><button class="study-star" data-fav="${d.id}" aria-label="${esc(d.name)} favori" aria-pressed="${this.favorites.includes(d.id)}">${icon('star')}</button>
         <div class="study-row-info"><strong>${esc(d.name)}${d.pane === 'oscillator' ? '<small class="pane-tag">Alt panel</small>' : ''}</strong><small>${esc(d.description)}</small></div>
         ${installed && d.id !== 'volume' ? `<div class="study-row-actions"><button data-study-settings="${d.id}" aria-label="${esc(d.name)} ayarları" title="Ayarlar">${icon('settings')}</button></div>` : ''}
-        <button class="study-add" data-add="${d.id}" aria-label="${esc(d.name)} ${installed ? 'göster' : 'ekle'}">${icon(installed ? 'check' : 'plus')}${installed ? 'Grafikte' : 'Ekle'}</button></article>`;
+         <button class="study-add" data-add="${d.id}" ${installed && !hidden ? 'disabled' : ''} aria-label="${esc(d.name)} ${hidden ? 'göster' : installed ? 'grafikte' : 'ekle'}">${icon(installed && !hidden ? 'check' : 'plus')}${hidden ? 'Göster' : installed ? 'Grafikte' : 'Ekle'}</button></article>`;
     }).join('') || '<div class="study-empty">Sonuç bulunamadı.<br>Başka bir isim veya kategori dene.</div>');
     list.querySelectorAll('[data-add]').forEach(b => b.onclick = () => this.add(b.dataset.add));
     list.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => {
@@ -462,7 +463,9 @@ export class ChartStudies {
       html = '<p>UTC saatleri. Düzenlenen saatler UTC’ye sabitlenir; borsa saati seçeneğinde yaz/kış saati otomatik izlenir. Gece yarısını aşan aralıklar desteklenir.</p>' +
         SESSION_BOX_DEFS.map(d => {
           const win = manager.utcWindow(d);
-          return `<fieldset><legend>${d.name}</legend><label><input data-session-show="${d.id}" type="checkbox" ${cfg.enabled[d.id] !== false ? 'checked' : ''}> Seansı göster</label>
+           return `<fieldset><legend>${d.name}</legend><label><input data-session-show="${d.id}" type="checkbox" ${cfg.enabled[d.id] !== false ? 'checked' : ''}> Seansı göster</label>
+            <label class="setting-row">Grafikteki ad (boşsa gizlenir)<input type="text" maxlength="24" data-session-name="${d.id}" value="${esc(manager.sessionName(d))}"></label>
+            <label class="setting-row">Kutu rengi<input type="color" data-session-color="${d.id}" value="${esc(cfg.colors[d.id])}"></label>
             <div class="session-time-row"><label><span><input data-pin="${d.id}" type="checkbox" ${win.pinned ? 'checked' : ''}> Sabit UTC</span><small>Kapalıysa borsa saati</small></label>
             <label>Başlangıç<input type="time" data-start="${d.id}" value="${win.start}" required></label><label>Bitiş<input type="time" data-end="${d.id}" value="${win.end}" required></label></div></fieldset>`;
         }).join('') + `<label class="setting-row">Gösterilecek gün<input data-days type="number" min="1" max="30" value="${Number(cfg.days) || 5}" required></label>`;
@@ -488,10 +491,12 @@ export class ChartStudies {
           cfg.htf = [...box.querySelectorAll('[data-htf]:checked')].map(el => el.dataset.htf);
           if (!cfg.htf.length) throw new Error('En az bir üst zaman dilimi seçin.');
         }
-        if (id === 'sessions') {
-          cfg.utc = {};
-          for (const d of SESSION_BOX_DEFS) {
-            cfg.enabled[d.id] = box.querySelector(`[data-session-show="${d.id}"]`).checked;
+         if (id === 'sessions') {
+           cfg.utc = {};
+           for (const d of SESSION_BOX_DEFS) {
+             cfg.enabled[d.id] = box.querySelector(`[data-session-show="${d.id}"]`).checked;
+             cfg.names[d.id] = box.querySelector(`[data-session-name="${d.id}"]`).value.trim();
+             cfg.colors[d.id] = box.querySelector(`[data-session-color="${d.id}"]`).value;
             if (!box.querySelector(`[data-pin="${d.id}"]`).checked) continue;
             const start = box.querySelector(`[data-start="${d.id}"]`).value, end = box.querySelector(`[data-end="${d.id}"]`).value;
             if (!parseHM(start) || !parseHM(end) || start === end) throw new Error('Başlangıç ve bitiş saatleri geçerli ve farklı olmalı.');

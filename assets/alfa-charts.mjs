@@ -1,37 +1,37 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=21';
+import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=22';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=39';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=42';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=29';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=8';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=9';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=23';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=24';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=10';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=12';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=13';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=6';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=7';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
-import { ResearchPanel } from './alfa-research.mjs?v=9';
-import { packetBars,validatePacket } from './alfa-research-model.mjs?v=7';
+import { ResearchPanel } from './alfa-research.mjs?v=10';
+import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
-import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=3';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=4';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
@@ -99,7 +99,7 @@ let sharedChartSnapshot = null;
 let sharedStudiesApplied = false;
 let sharedStateApplied = false;
 let screenshotMetadata = null;
-let pendingStudies = null, studyContext = null;
+let studyContext = null;
 // Mobile-shell hooks. Desktop keeps the no-op defaults; the phone block assigns real painters.
 let syncMobileShell = () => {};
 let paintMobileMarket = () => {};
@@ -131,7 +131,7 @@ async function marketAccessToken() {
   } catch { return ''; }
 }
 setMarketTokenProvider(marketAccessToken);
-const priceFormat = { format: value => formatMarketPrice(value, watchlist?.info(symbol).precision) };
+const priceFormat = { format: value => isMarketIndexRef(symbol) ? formatIndexValue(value) : formatMarketPrice(value, watchlist?.info(symbol).precision) };
 const chart = createChart(host, {
   layout: { background: { type: ColorType.Solid, color: '#000000' }, textColor: '#d1d4dc', attributionLogo: false,
     panes: { separatorColor: '#1c1c1c', separatorHoverColor: '#2e2e2e', enableResize: true } },
@@ -1008,13 +1008,14 @@ function volumeData(bars) {
 function lineData(barsArr) { return (barsArr || []).map(c => ({ time: c.time, value: c.close })); }
 function syncSeriesData(barsArr) {
   const d = isChartableRef(symbol) ? barsArr || [] : [];
+  const candlesData = isMarketIndexRef(symbol) ? [] : d;
   clearCustomScriptSeries();
-  candles.setData(d);
-  bars.setData(d);
-  heikin.setData(heikinData(d));
+  candles.setData(candlesData);
+  bars.setData(candlesData);
+  heikin.setData(heikinData(candlesData));
   line.setData(lineData(d));
   area.setData(lineData(d));
-  volume.setData(volumeData(d));
+  volume.setData(volumeData(candlesData));
   scheduleSavedScript();
 }
 function syncSeriesUpdate(c, allBars) {
@@ -1029,6 +1030,7 @@ function syncSeriesUpdate(c, allBars) {
   volume.update(volumeData([c])[0]);
 }
 function activePriceSeries() {
+  if (isMarketIndexRef(symbol)) return line;
   if (type === 'line') return line;
   if (type === 'area') return area;
   if (type === 'bars') return bars;
@@ -1037,22 +1039,25 @@ function activePriceSeries() {
 }
 const CHART_TYPE_LABELS = Object.freeze({ candles: 'Mum', bars: 'Bar', line: 'Çizgi', area: 'Alan', heikin: 'Heikin Ashi' });
 function applyChartType(next) {
-  type = ['candles','bars','line','area','heikin'].includes(next) ? next : 'candles';
-  candles.applyOptions({ visible: type === 'candles' });
-  bars.applyOptions({ visible: type === 'bars' });
-  line.applyOptions({ visible: type === 'line' });
-  area.applyOptions({ visible: type === 'area' });
-  heikin.applyOptions({ visible: type === 'heikin' });
+  const index = isMarketIndexRef(symbol);
+  if (!index) type = ['candles','bars','line','area','heikin'].includes(next) ? next : 'candles';
+  const displayedType = index ? 'line' : type;
+  candles.applyOptions({ visible: displayedType === 'candles' });
+  bars.applyOptions({ visible: displayedType === 'bars' });
+  line.applyOptions({ visible: displayedType === 'line' });
+  area.applyOptions({ visible: displayedType === 'area' });
+  heikin.applyOptions({ visible: displayedType === 'heikin' });
   const sel = $('chart-type');
-  if (sel && sel.value !== type) sel.value = type;
+  if (sel) { sel.value = displayedType; sel.disabled = index; }
   const typeButton = $('chart-type-button'), typeIcon = $('chart-type-icon');
-  if (typeIcon) typeIcon.innerHTML = icon('type-' + type);
+  if (typeIcon) typeIcon.innerHTML = icon('type-' + displayedType);
   if (typeButton) {
-    typeButton.title = `Grafik türü: ${CHART_TYPE_LABELS[type]}`;
-    typeButton.setAttribute('aria-label', `Grafik türü: ${CHART_TYPE_LABELS[type]}`);
+    typeButton.disabled = index;
+    typeButton.title = index ? 'Endeks geçmişi çizgi olarak gösterilir' : `Grafik türü: ${CHART_TYPE_LABELS[displayedType]}`;
+    typeButton.setAttribute('aria-label', typeButton.title);
   }
   document.querySelectorAll('#chart-type-panel [data-chart-type]').forEach(b => {
-    const active = b.dataset.chartType === type;
+    const active = b.dataset.chartType === displayedType;
     b.setAttribute('aria-checked', String(active));
     b.querySelector('.chart-type-check')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
   });
@@ -1368,6 +1373,12 @@ function fmtVol(v) {
 }
 function showCandle(c) {
   if (!c) return;
+  if (isMarketIndexRef(symbol)) {
+    const ref = parseMarketRef(symbol);
+    $('ohlc').textContent = `${ref.base} · ${formatIndexValue(c.close)} · CoinMarketCap`;
+    $('ohlc').style.color = '';
+    return;
+  }
   let d = c;
   if (type === 'heikin') {
     const hd = heikinData(history);
@@ -1400,6 +1411,12 @@ function showMobileCandle(c) {
   const node = $('mobile-candle-readout');
   if (!node || !isMobile) return;
   if (!c) { node.hidden = true; hideMobileDate(); return; }
+  if (isMarketIndexRef(symbol)) {
+    node.textContent = `${formatIndexValue(c.close)} · ${chartTimeFormats.dateTime(c.time)}`;
+    node.style.color = ''; node.hidden = false;
+    showMobileDate(c);
+    return;
+  }
   let d = c;
   if (type === 'heikin') {
     const hd = heikinData(history);
@@ -1544,6 +1561,10 @@ function startQuickReplay({ tester = false } = {}) {
 }
 async function enterReplay({target,session=null,researchPacket=null,tester=false}={}) {
   if (replayMode) return;
+  if (isMarketIndexRef(session?.symbol || symbol)) {
+    connection('Piyasa endeksleri örneklenmiş değerlerdir; Replay ve backtest için işlem mumları gerekir.', 'error');
+    return;
+  }
   if(replayBusy || !drawings.ready)return;
   if(session) {
     if(!isMarketSymbol(session.symbol) || !Object.values(TIMEFRAMES).includes(session.timeframe)){
@@ -1569,7 +1590,17 @@ async function enterReplay({target,session=null,researchPacket=null,tester=false
       const packet=validatePacket(researchPacket);
       if(packet.replay.id!==session?.id)throw new Error('Research/replay ID mismatch');
       data=packetBars(packet).filter(b=>b.time>=start);
-    }else data=await replayRange({symbol,timeframe:interval,start,end,signal:replayRequest.signal});
+    } else {
+      const cached = !session && displayedMarket?.symbol === symbol && displayedMarket.interval === interval
+        ? history.filter(bar => bar.time >= start && candleCloseTime(bar.time, interval) <= Date.now() / 1000)
+        : [];
+      if (cached.length > 1 && cached.some(bar => bar.time === aligned) &&
+          cached.every((bar, index) => !index || candleCloseTime(cached[index - 1].time, interval) === bar.time)) {
+        data = cached;
+      } else {
+        data = await replayRange({symbol,timeframe:interval,start,end,signal:replayRequest.signal});
+      }
+    }
     if(capturedGeneration!==generation)return;
     if(currentUserKey()!==capturedOwner)throw new Error('Replay yüklenirken hesap değişti');
     await drawings.openMarket(symbol,true);
@@ -1736,10 +1767,15 @@ function restartReplay() {
   pauseReplay(); replayEngine.restart();
   applyReplaySlice();
 }
+const compactIndexNumber = new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 2 });
+function formatIndexValue(value) {
+  return symbol === 'CRYPTOCAP:BTC.D' ? `%${Number(value).toFixed(2).replace('.', ',')}` : `${compactIndexNumber.format(value)} $`;
+}
 function quote() {
   const c = history.at(-1);
   if (!c) return;
-  $('last-price').textContent = priceFormat.format(c.close);
+  const index = isMarketIndexRef(symbol);
+  $('last-price').textContent = index ? formatIndexValue(c.close) : priceFormat.format(c.close);
   if (isMobile) paintMobileMarket();
   let market = null;
   try { market = parseMarketRef(symbol); } catch {}
@@ -1759,12 +1795,15 @@ function quote() {
   const precision = info?.precision ?? (c.close < 1 ? Math.min(10, Math.max(4, -Math.floor(Math.log10(c.close)) + 3)) : 2);
   const precisionKey = symbol + ':' + precision;
   if (pricePrecisionKey !== precisionKey) {
-    for (const s of [candles, bars, heikin, line, area]) s.applyOptions({ priceFormat: { type: 'price', precision, minMove: 10 ** -precision } });
+    for (const s of [candles, bars, heikin, line, area]) s.applyOptions({ priceFormat: index
+      ? { type: 'custom', formatter: formatIndexValue, minMove: .01 }
+      : { type: 'price', precision, minMove: 10 ** -precision } });
     pricePrecisionKey = precisionKey;
   }
   const live = market && !market.chartable ? watchlist?.quotes.get(symbol) : null;
   const change = live && Number.isFinite(live.change) ? live.change : c.open ? (c.close - c.open) / c.open * 100 : 0;
-  $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · ${live ? 'canlı değer' : 'son mum'}`;
+  $('quote-change').textContent = index ? 'CoinMarketCap · endeks değeri'
+    : `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · ${live ? 'canlı değer' : 'son mum'}`;
   $('quote-change').style.color = change >= 0 ? '#26c89c' : '#ef6677';
   // Historical candle closes must not overwrite a fresher ticker quote.
   rightPanel?.update();
@@ -1803,14 +1842,7 @@ function setData(data, resetView) {
   }
   displayedMarket = { symbol, interval };
   quote();
-  if (pendingStudies) {
-    const bundle = sharedChartSnapshot && !sharedStudiesApplied
-      ? { indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }
-      : pendingStudies;
-    try { applyStudiesBundle(bundle, studyContext?.owner || currentUserKey(), symbol); } catch {}
-    if (sharedChartSnapshot && !sharedStudiesApplied) sharedStudiesApplied = true;
-    pendingStudies = null;
-  } else { try { indicators.updateAll(history); } catch {} }
+  try { indicators.updateAll(history); } catch {}
   studiesUI?.updateValues();
   try { sessionLevels.render(); } catch {}
   try { marketStructure.render(); } catch {}
@@ -1972,7 +2004,7 @@ function updateUI() {
   const pickerText = $('market-picker-text');
   if (pickerText) pickerText.textContent = name;
   const dataInfo = $('data-info');
-  if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
+  if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.feed === 'cmc-index' ? 'CoinMarketCap' : market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
   document.querySelectorAll('#timeframes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
   document.querySelectorAll('.watch-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.symbol === symbol)));
   syncMobileShell();
@@ -2037,6 +2069,8 @@ async function loadMarket() {
     setChartLoading(false);
   }
   updateUI();
+  applyChartType(type);
+  drawings.series = isMarketIndexRef(symbol) ? line : candles;
   try { multiChart?.notifySymbol(symbol, interval); } catch {}
   if (syncGate && syncReady && !syncApplyDepth) syncGate.send('interval', { interval });
   try { publicStudies?.setContext(symbol, interval); } catch {}
@@ -2044,10 +2078,12 @@ async function loadMarket() {
   try { mtf.setSymbol(symbol); } catch {}
   try { indicators.clear(); } catch {}
   try {
-    pendingStudies = sharedChartSnapshot && !sharedStudiesApplied
+    const bundle = sharedChartSnapshot && !sharedStudiesApplied
       ? { indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }
       : loadStudiesFor(currentUserKey(), symbol, undefined, carryStudies);
-  } catch { pendingStudies = null; }
+    applyStudiesBundle(bundle, currentUserKey(), symbol);
+    if (sharedChartSnapshot) sharedStudiesApplied = true;
+  } catch {}
   showMessage('');
   if (cached) {
     setData(cached.map(c => ({ ...c })), true);
@@ -2060,6 +2096,7 @@ async function loadMarket() {
 function connectPolling(id, resetView, ref) {
   const controller = new AbortController(); aborter = controller;
   const quoteOnly = !ref.chartable;
+  const index = ref.feed === 'cmc-index';
   let ready = false, ended = false;
   lastReceipt = Date.now();
   const requestSignal = () => AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
@@ -2096,7 +2133,8 @@ function connectPolling(id, resetView, ref) {
       attempts = 0;
       lastReceipt = Date.now();
       showMessage(quoteOnly ? 'Mum geçmişi yok · yalnızca canlı değer gösterilir.' : '');
-      connection(`${quoteOnly ? 'Kaynak fiyatı' : 'Canlı'} · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'mum geçmişi yok' : ref.venue}`, quoteOnly ? 'quote' : 'live');
+      connection(index ? `CoinMarketCap · ${['1m', '3m'].includes(interval) ? '5 dk aralıklı ' : ''}tarihsel endeks değerleri`
+        : `${quoteOnly ? 'Kaynak fiyatı' : 'Canlı'} · ${new Date(lastReceipt).toLocaleTimeString('tr-TR')} · ${quoteOnly ? 'mum geçmişi yok' : ref.venue}`, quoteOnly ? 'quote' : 'live');
       if (quoteData && Number.isFinite(quoteData.price)) {
         $('last-price').textContent = priceFormat.format(quoteData.price);
         const change = Number(quoteData.change) || 0;
@@ -2112,7 +2150,7 @@ function connectPolling(id, resetView, ref) {
     }
   }
   tick();
-  pollTimer = setInterval(tick, quoteOnly ? 15000 : 30000);
+  pollTimer = setInterval(tick, index ? 60000 : quoteOnly ? 15000 : 30000);
 }
 function connect(id, resetView = false) {
   if (id !== generation || disposed) return;
@@ -2403,9 +2441,8 @@ try {
   for (const k of PALETTE_COLORS) if (HEX.test(raw?.[k])) palette[k] = raw[k];
   if (typeof raw?.borderVisible === 'boolean') palette.borderVisible = raw.borderVisible;
   // One-time upgrade of the untouched old blue-black default to true black.
-  if (raw?.background === '#10141c' && raw?.text === '#8e9eb6' && raw?.gridVert === '#1c243022' && raw?.gridHorz === '#28334655') {
-    palette.background = DEFAULT_PALETTE.background; palette.text = DEFAULT_PALETTE.text;
-    palette.gridVert = DEFAULT_PALETTE.gridVert; palette.gridHorz = DEFAULT_PALETTE.gridHorz;
+  if (palette.background.toLowerCase() === '#10141c') {
+    palette.background = DEFAULT_PALETTE.background;
   }
   localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
 } catch {}
@@ -2535,6 +2572,8 @@ function setAutoScale(next = true, persist = true) {
 }
 $('log-scale').addEventListener('click', () => setLogScale(!logScale));
 $('auto-scale').addEventListener('click', () => setAutoScale(!autoScale));
+let chartProfile = null;
+let refreshChartProfile;
 async function buildChartScreenshotCanvas() {
   const src = chart.takeScreenshot();
   if (!src) throw new Error('no-screenshot');
@@ -2574,7 +2613,8 @@ async function buildChartScreenshotCanvas() {
   const pad = Math.max(8, Math.round(canvas.width / 240));
   const fontSize = Math.max(11, Math.round(canvas.width / 90));
   ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-  const textWidth = ctx.measureText(SHARE_BRANDING).width;
+  const credit = chartProfile?.owner === currentUserKey() ? `${SHARE_BRANDING} · @${chartProfile.nickname}` : SHARE_BRANDING;
+  const textWidth = ctx.measureText(credit).width;
   const badge = Math.round(fontSize * 1.5);
   const boxW = badge + 8 + textWidth + pad * 2;
   const boxH = fontSize + pad * 2;
@@ -2586,7 +2626,7 @@ async function buildChartScreenshotCanvas() {
   ctx.textBaseline = 'middle';
   ctx.fillText('A', pad + badge / 2 - fontSize * 0.31, canvas.height - boxH / 2 - pad);
   ctx.fillStyle = '#dce8ff';
-  ctx.fillText('alfa charts', pad + badge + 8, canvas.height - boxH / 2 - pad);
+  ctx.fillText(credit, pad + badge + 8, canvas.height - boxH / 2 - pad, Math.max(1, canvas.width - badge - pad * 3 - 8));
 
   return canvas;
 }
@@ -3557,6 +3597,7 @@ const cloudSettings = new ChartSettingsStore(msg => {
   try { $('drawing-status').textContent = msg; } catch {}
   try { syncMobileStatus(); } catch {}
 }, user => {
+  void refreshChartProfile?.();
   rememberStudies(); studyContext = null;
   applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
   watchlist.account();
@@ -3642,6 +3683,11 @@ if (new URLSearchParams(location.search).has('debug')) {
     },
     get ready() { return ['live', 'quote'].includes($('connection').dataset.state); } };
 }
+function pickReplayStart(tester = false) {
+  replayPicking = tester ? 'tester' : 'replay';
+  drawings.cancel();
+  connection('Replay: başlangıç mumuna tıklayın · Escape iptal','replay');
+}
 $('replay-toggle').addEventListener('click', () => {
   if (replayMode) { exitReplay(); return; }
   const modal=openModal(`<h3>Bar Replay</h3>
@@ -3655,8 +3701,7 @@ $('replay-toggle').addEventListener('click', () => {
   modal.box.querySelector('#replay-cancel').onclick=modal.close;
   modal.box.querySelector('#replay-quick-start').onclick=()=>{modal.close();startQuickReplay();};
   modal.box.querySelector('#replay-pick').onclick=()=>{
-    modal.close();replayPicking=true;drawings.cancel();
-    connection('Replay: başlangıç mumuna tıklayın · Escape iptal','replay');
+    modal.close();pickReplayStart();
   };
   modal.box.querySelector('#replay-date-start').onclick=()=>{
     const value=modal.box.querySelector('#replay-date').value;
@@ -3675,7 +3720,8 @@ $('replay-toggle').addEventListener('click', () => {
 });
 chart.subscribeClick(param=>{
   if(!replayPicking || !Number.isFinite(param.time))return;
-  replayPicking=false;enterReplay({target:param.time});
+  const tester = replayPicking === 'tester';
+  replayPicking=false;enterReplay({target:param.time,tester});
 });
 document.addEventListener('keydown',event=>{if(event.key==='Escape')replayPicking=false;});
 $('replay-play').addEventListener('click', playReplay);
@@ -4119,7 +4165,7 @@ $('tester-open').addEventListener('click', () => {
     <div class="settings-actions"><button id="tester-replay" class="apply">Backtest'i başlat</button><button id="tester-pick">Mumdan başlat</button></div>`);
   modal.box.querySelector('#tester-close').onclick = modal.close;
   modal.box.querySelector('#tester-replay').onclick = () => { modal.close(); startQuickReplay({ tester: true }); };
-  modal.box.querySelector('#tester-pick').onclick = () => { modal.close(); $('replay-toggle').click(); };
+  modal.box.querySelector('#tester-pick').onclick = () => { modal.close(); pickReplayStart(true); };
 });
 document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', async () => {
   if (!history.length) return;
@@ -4422,11 +4468,17 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
   const accountMenu = $('account-menu');
   const AVATAR_ICON = icon('user');
   const paintAccountIdentity = async () => {
+    const owner = currentUserKey();
     let email = '';
     try {
       const session = await cloudSettings.client?.auth.getSession();
       email = session?.data?.session?.user?.email || '';
+      if (session?.data?.session?.user?.id === owner) {
+        const { data, error } = await cloudSettings.client.from('chart_profiles').select('owner,nickname,nickname_changed,avatar').maybeSingle();
+        if (!error && owner === currentUserKey()) chartProfile = data;
+      }
     } catch {}
+    if (owner !== currentUserKey()) return;
     if (!email) {
       try {
         const raw = sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY);
@@ -4434,11 +4486,17 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
         email = user?.email || user?.user_metadata?.email || '';
       } catch {}
     }
-    const name = email ? email.split('@')[0] : 'Misafir';
+    const profile = chartProfile?.owner === owner ? chartProfile : null;
+    const name = profile?.nickname || (email ? email.split('@')[0] : 'Misafir');
     const initials = email ? email.slice(0, 2).toUpperCase() : '';
     for (const id of ['account-avatar', 'account-avatar-lg']) {
       const el = $(id);
       if (el) el.innerHTML = initials && /^[A-Z0-9]+$/.test(initials) ? escapeHTML(initials) : AVATAR_ICON;
+      if (el && profile?.avatar) {
+        const img = new Image();
+        img.alt = ''; img.className = 'chart-profile-avatar'; img.src = profile.avatar;
+        el.replaceChildren(img);
+      }
     }
     if ($('account-name')) $('account-name').textContent = name;
     if ($('account-email')) $('account-email').textContent = email || 'Yerel oturum · çizimler bu cihazda';
@@ -4453,6 +4511,55 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
     });
   };
   const closeAccountMenu = () => { if (accountMenu) accountMenu.open = false; };
+  $('account-chart-profile')?.addEventListener('click', async () => {
+    closeAccountMenu();
+    const owner = currentUserKey();
+    const modal = chartDialog(`<div class="dialog-header"><h3>Grafik profili</h3></div>
+      <form class="study-settings"><label class="setting-row">Takma ad<input name="nickname" maxlength="24" minlength="2" required></label>
+      <label class="setting-row">Profil fotoğrafı<input name="avatar" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label><input name="remove" type="checkbox"> Fotoğrafı kaldır</label>
+      <p>Takma ad PNG paylaşımlarında görünür. İlk kayıttan sonra bir kez değiştirilebilir.</p>
+      <p role="status"></p><div class="settings-actions"><button type="button" data-cancel>Kapat</button><button class="apply">Kaydet</button></div></form>`);
+    const form = modal.box.querySelector('form');
+    const status = form.querySelector('[role=status]');
+    const submit = form.querySelector('.apply');
+    form.querySelector('[data-cancel]').onclick = modal.close;
+    submit.disabled = true;
+    await paintAccountIdentity();
+    if (owner === 'guest' || owner !== currentUserKey() || !cloudSettings.client) {
+      status.textContent = 'Profilini düzenlemek için giriş yap.';
+      return;
+    }
+    const profile = chartProfile?.owner === owner ? chartProfile : null;
+    form.elements.nickname.value = profile?.nickname || '';
+    form.elements.nickname.readOnly = !!profile?.nickname_changed;
+    submit.disabled = false;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = true;
+      try {
+        let avatar = form.elements.remove.checked ? null : profile?.avatar ?? null;
+        const file = form.elements.avatar.files[0];
+        if (file && !form.elements.remove.checked) {
+          if (file.size > 8 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('En fazla 8 MB JPEG, PNG veya WebP seç.');
+          const image = await createImageBitmap(file);
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 128;
+            const size = Math.min(image.width, image.height);
+            canvas.getContext('2d').drawImage(image, (image.width - size) / 2, (image.height - size) / 2, size, size, 0, 0, 128, 128);
+            avatar = canvas.toDataURL('image/jpeg', .85);
+          } finally { image.close(); }
+        }
+        if (owner !== currentUserKey()) throw new Error('Hesap değişti; profili yeniden aç.');
+        const { data, error } = await cloudSettings.client.rpc('save_chart_profile', { p_nickname: form.elements.nickname.value, p_avatar: avatar });
+        if (error) throw error;
+        if (owner === currentUserKey()) { chartProfile = data; void paintAccountIdentity(); }
+        modal.close();
+      } catch (error) { status.textContent = error.message || 'Profil kaydedilemedi.'; }
+      finally { submit.disabled = false; }
+    };
+  });
   document.querySelectorAll('[data-account-theme]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.accountTheme === 'light') Object.assign(palette, LIGHT_THEME);
     else Object.assign(palette, {
@@ -4479,9 +4586,13 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
     modal.box.querySelector('[data-shortcut-close]')?.addEventListener('click', () => modal.close());
   });
   accountMenu?.addEventListener('toggle', () => { if (accountMenu.open) { void paintAccountIdentity(); paintAccountTheme(); } });
+  refreshChartProfile = paintAccountIdentity;
   void paintAccountIdentity();
   paintAccountTheme();
-  window.__alfaDebug.accountMenu = { refresh: paintAccountIdentity, theme: () => palette.background };
+  // The diagnostics hook exists only with ?debug=1. Writing to it unguarded
+  // aborts module evaluation right before loadMarket(), which left the chart
+  // empty on every normal (non-debug) boot.
+  if (window.__alfaDebug) window.__alfaDebug.accountMenu = { refresh: paintAccountIdentity, theme: () => palette.background };
 }
 const sharedChartId = String(search.get('share') || '').trim();
 if (sharedChartId) void restoreSharedChart(sharedChartId).finally(() => { if (!disposed) loadMarket(); });

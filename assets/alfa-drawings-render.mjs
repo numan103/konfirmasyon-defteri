@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=12';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=13';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -150,6 +150,17 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     append(el('circle', { cx: a.x, cy: a.y, r: 4, fill: color, class: 'drawing-area' }));
   }
   if (d.type === 'fibonacci') {
+    if (d.fibBackground) {
+      const rows = d.levels.map(level => ({
+        level,
+        pos: project({ time: d.points[0].time, price: fibPrice(d.points[0].price, d.points[1].price, level, d.reversed) })
+      })).filter(row => row.pos).sort((first, second) => first.pos.y - second.pos.y);
+      for (let index = 1; index < rows.length; index++) {
+        const previous = rows[index - 1], current = rows[index];
+        append(el('rect', { x: left, y: previous.pos.y, width: right - left, height: current.pos.y - previous.pos.y,
+          fill: d.fibColors?.[current.level] ?? color, 'fill-opacity': .12, 'pointer-events': 'none' }));
+      }
+    }
     for (const level of d.levels) {
       const price = fibPrice(d.points[0].price, d.points[1].price, level, d.reversed);
       const pos = project({ time: d.points[0].time, price });
@@ -158,11 +169,11 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       // numeric label format as the original retracement levels.
       const extension = isExtensionLevel(level);
       const deep = level === .886;
-      const levelColor = extension ? '#c792ea' : deep ? '#7fd1c1' : color;
+      const levelColor = d.fibColors?.[level] ?? (extension ? '#c792ea' : deep ? '#7fd1c1' : color);
       line(left, pos.y, right, pos.y, levelColor, null, extension ? '8 4' : deep ? '2 4' : undefined);
       label(left + 5, pos.y - 5, `${level}${d.showPrices ? '  (' + fmt(price) + ')' : ''}`, levelColor);
     }
-    append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color, 'stroke-dasharray': '4 4', 'pointer-events': 'none' }));
+    if (d.fibTrend !== false) append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color, 'stroke-dasharray': '4 4', 'pointer-events': 'none' }));
   }
   if (d.type === 'long' || d.type === 'short') {
     const s = stats;

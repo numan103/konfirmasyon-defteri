@@ -5,6 +5,7 @@ import { chartDialog } from './alfa-chart-ui.mjs?v=10';
 const NS = 'http://www.w3.org/2000/svg';
 const CONFIG_KEY = 'alfa-sb:v1';
 const fmtHM = ts => new Date(ts * 1000).toISOString().slice(11, 16);
+const cleanName = value => String(value ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24);
 
 // TradingView-style session range boxes (Asia / London / New York),
 // toggleable per session from the left toolbar.
@@ -35,7 +36,7 @@ export class SessionBoxesManager {
     this.tick();
   }
   defaultConfig() {
-    return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {},
+    return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {}, names: {},
       labels: true, radius: 0, colors: Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id, d.color])) };
   }
   loadConfig() {
@@ -45,11 +46,21 @@ export class SessionBoxesManager {
         const defaults = this.defaultConfig();
         const colors = Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id,
           /^#[0-9a-f]{6}$/i.test(raw.colors?.[d.id]) ? raw.colors[d.id] : d.color]));
-        return { ...defaults, ...raw, enabled: { ...defaults.enabled, ...(raw.enabled || {}) }, utc: { ...(raw.utc || {}) },
+        const names = {};
+        for (const def of SESSION_BOX_DEFS) {
+          if (raw.names && Object.prototype.hasOwnProperty.call(raw.names, def.id)) names[def.id] = cleanName(raw.names[def.id]);
+        }
+        return { ...defaults, ...raw, enabled: { ...defaults.enabled, ...(raw.enabled || {}) }, utc: { ...(raw.utc || {}) }, names,
           labels: raw.labels !== false, radius: Math.max(0, Math.min(30, Number(raw.radius) || 0)), colors };
       }
     } catch {}
     return this.defaultConfig();
+  }
+  // A missing entry uses the market name; an explicitly empty entry means the
+  // user removed that session's label.
+  sessionName(def) {
+    return this.config.names && Object.prototype.hasOwnProperty.call(this.config.names, def.id)
+      ? this.config.names[def.id] : def.name;
   }
   saveConfig() {
     try { localStorage.setItem(CONFIG_KEY, JSON.stringify(this.config)); } catch {}
@@ -167,13 +178,14 @@ export class SessionBoxesManager {
         for (const [k, v] of Object.entries({ x: left + 4, y: Math.max(12, top + 12), fill: color,
           'font-size': 10, 'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3 })) text.setAttribute(k, String(v));
         const utcTime = ts => new Date(ts * 1000).toISOString().slice(11, 16);
-        const label = `${box.name} ${utcTime(box.startTs)}–${utcTime(box.endTs)} UTC`;
+         const name = this.sessionName(box);
+         const label = `${name || box.name} ${utcTime(box.startTs)}–${utcTime(box.endTs)} UTC`;
         const phone = matchMedia('(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape)').matches;
-        text.textContent = phone ? box.name : label;
+         text.textContent = phone ? name : label;
         const title = document.createElementNS(NS, 'title');
         title.textContent = label;
         rect.append(title);
-        if (this.config.labels) fragment.append(text);
+         if (this.config.labels && name) fragment.append(text);
       }
     }
     this.svg.replaceChildren(fragment);

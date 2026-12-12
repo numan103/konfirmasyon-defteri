@@ -21,6 +21,20 @@ test('magnet tolerance is measured in screen pixels and never teleports distant 
   engine.series.priceToCoordinate = () => null;
   assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
 });
+test('magnet searches nearby candle wicks in screen space without snapping into empty chart space', () => {
+  const engine = Object.create(DrawingEngine.prototype);
+  engine.magnet = true;
+  engine.getBars = () => [
+    { time: 100, open: 80, high: 90, low: 70, close: 85 },
+    { time: 160, open: 90, high: 120, low: 85, close: 90 }
+  ];
+  engine.chart = { timeScale: () => ({ logicalToCoordinate: index => index * 16 }) };
+  engine.series = { priceToCoordinate: price => 200 - price };
+  const nearWick = { time: 125, price: 118 };
+  assert.deepEqual(engine.snapPoint(nearWick, { logical: .4, x: 6.4, y: 82 }), { time: 160, price: 120 });
+  const emptySpace = { time: 460, price: 118 };
+  assert.equal(engine.snapPoint(emptySpace, { logical: 6, x: 96, y: 82 }), emptySpace);
+});
 const a = { time: 1700000000, price: 60000 }, b = { time: 1700036000, price: 65000 };
 const docWith = (...drawings) => ({ ...emptyDocument(), drawings });
 test('Fibonacci retraces from second anchor, including exact 0.382 mathematics in both directions', () => {
