@@ -93,12 +93,21 @@ try {
   assert.ok(parseFloat(tf.gap) <= 1, `timeframe gap too wide: ${tf.gap}`);
   assert.ok(parseFloat(tf.padding) <= 5, `timeframe padding too wide: ${tf.padding}`);
 
-  // One desktop drawing rail entry opens every tool (brush included).
-  await page.click('#drawing-all-tools');
-  await page.waitForFunction(() => !!document.querySelector('.tool-flyout'), null, { timeout: 5000 });
-  const tools = await page.locator('.tool-flyout [data-tool]').evaluateAll(nodes => nodes.map(node => node.dataset.tool));
-  for (const tool of ['cursor', 'trend', 'horizontal', 'vertical', 'ray', 'arrow', 'fibonacci', 'rectangle', 'brush', 'text', 'label', 'long', 'short', 'ruler', 'delete']) {
-    assert.ok(tools.includes(tool), `full tool set must expose ${tool}`);
+  // No separate all-tools rail button: group flyouts expose the full tool set.
+  assert.equal(await page.locator('#drawing-all-tools').count(), 0, 'all-tools rail button stays removed');
+  const tools = new Set();
+  for (const group of await page.locator('#drawing-tools [data-group]').evaluateAll(nodes => nodes.map(n => n.dataset.group))) {
+    await page.click(`#drawing-tools [data-group="${group}"]`);
+    await page.waitForFunction(() => !!document.querySelector('.tool-flyout'), null, { timeout: 5000 });
+    for (const tool of await page.locator('.tool-flyout [data-tool]').evaluateAll(nodes => nodes.map(node => node.dataset.tool))) tools.add(tool);
+    await page.keyboard.press('Escape');
+  }
+  for (const tool of ['trend', 'horizontal', 'vertical', 'ray', 'arrow', 'fibonacci', 'rectangle', 'brush', 'text', 'label', 'long', 'short', 'profile']) {
+    assert.ok(tools.has(tool), `group flyouts must expose ${tool}`);
+  }
+  const directTools = await page.locator('#drawing-tools [data-tool]:not([data-group])').evaluateAll(nodes => nodes.map(node => node.dataset.tool));
+  for (const tool of ['cursor', 'ruler', 'delete']) {
+    assert.ok(directTools.includes(tool), `rail must expose ${tool} directly`);
   }
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: true, searchRemoved: true, rangeRelocated: true, gear: true, allSettings: true, watermarkRemoved: true, volumeBadge: true, tightTimeframes: true, fullBrushTools: true }));

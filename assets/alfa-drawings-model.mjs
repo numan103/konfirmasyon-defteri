@@ -11,7 +11,8 @@ export const TOOLS = Object.freeze({
   vertical: ['┃', 'Vertical Line'], trend: ['╱', 'Trend Line'], ray: ['↗', 'Ray'],
   rectangle: ['▭', 'Rectangle'], fibonacci: ['≋', 'Fibonacci Retracement'],
   long: ['L', 'Long Position'], short: ['S', 'Short Position'],
-  text: ['T', 'Text'], label: ['🏷', 'Label'], arrow: ['➤', 'Arrow'], brush: ['🖌', 'Brush / Freehand'], ruler: ['↔', 'Ruler / Price Range'], delete: ['⌫', 'Delete Drawing']
+  text: ['T', 'Text'], label: ['🏷', 'Label'], arrow: ['➤', 'Arrow'], brush: ['🖌', 'Brush / Freehand'], ruler: ['↔', 'Ruler / Price Range'], delete: ['⌫', 'Delete Drawing'],
+  profile: ['▤', 'Fixed Range Volume Profile']
 });
 const TYPES = Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t));
 export const clone = value => structuredClone(value);

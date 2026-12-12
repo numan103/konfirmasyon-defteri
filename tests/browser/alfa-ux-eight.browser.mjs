@@ -46,7 +46,7 @@ try {
       const fab = document.querySelector('#mobile-draw-fab');
       const buttons = [...(fab?.querySelectorAll('button') || [])];
       return {
-        duplicateFavs: !!document.querySelector('#drawing-favs'),
+        favsStripDisplay: document.querySelector('#drawing-favs') ? getComputedStyle(document.querySelector('#drawing-favs')).display : 'missing',
         desktopRail: getComputedStyle(document.querySelector('.drawing-space')).display,
         quick: !!document.querySelector('#mobile-draw-quick'),
         fab: fab ? getComputedStyle(fab).display : 'missing',
@@ -55,7 +55,7 @@ try {
         groups: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length
       };
     });
-    assert.equal(surface.duplicateFavs, false, 'duplicate favourites rail must stay removed');
+    assert.equal(surface.favsStripDisplay, 'none', 'desktop favorites bar stays hidden on phones');
     assert.equal(surface.desktopRail, 'none', 'desktop tool rail must not leak into the phone shell');
     assert.equal(surface.quick, false, 'the old quick bar must stay removed');
     assert.equal(surface.fab, 'flex', 'the single thumb-reachable pencil FAB must be visible');
@@ -148,15 +148,18 @@ try {
     await desktop.evaluate(() => document.body.classList.add('chart-full'));
     const full = await desktop.evaluate(() => {
       const rect = document.querySelector('#chart').getBoundingClientRect();
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
       return {
         toolbar: getComputedStyle(document.querySelector('.toolbar')).display,
         watchlist: getComputedStyle(document.querySelector('#watchlist')).display,
-        width: Math.round(rect.width), height: Math.round(rect.height), viewport: { w: innerWidth, h: innerHeight }
+        width: Math.round(rect.width), height: Math.round(rect.height), left: Math.round(rect.left),
+        railRight: Math.round(rail.right), viewport: { w: innerWidth, h: innerHeight }
       };
     });
     assert.equal(full.toolbar, 'none', 'fullscreen must hide the toolbar');
     assert.equal(full.watchlist, 'none', 'fullscreen must hide the watchlist');
-    assert.ok(full.width >= full.viewport.w - 8, `chart must fill width: ${full.width}/${full.viewport.w}`);
+    assert.ok(full.left >= full.railRight - 2, `chart must start right of the docked rail in fullscreen: ${JSON.stringify(full)}`);
+    assert.ok(full.width >= full.viewport.w - 56, `chart must fill the width beside the rail: ${full.width}/${full.viewport.w}`);
     assert.ok(full.height >= full.viewport.h - 40, `chart must fill height: ${full.height}/${full.viewport.h}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-03-web-fullscreen.png'), fullPage: false });
     await desktop.evaluate(() => document.body.classList.remove('chart-full'));
@@ -212,24 +215,217 @@ try {
     await desktop.waitForFunction(() => !document.querySelector('dialog[open]'));
   });
 
-  await run('Web araç çubuğu sürüklenebiliyor ve konumu saklanıyor', async () => {
+  await run('Web araç çubuğu solda sabit panel (TV gibi): tutamak yok, sürüklenemez', async () => {
     const readRail = () => desktop.evaluate(() => {
       const el = document.querySelector('.drawing-space'), rect = el.getBoundingClientRect();
-      return { left: parseFloat(el.style.left) || 0, top: parseFloat(el.style.top) || 0, x: Math.round(rect.x), y: Math.round(rect.y) };
+      const work = document.querySelector('.workarea').getBoundingClientRect();
+      return { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.width), h: Math.round(rect.height),
+        workX: Math.round(work.x), workH: Math.round(work.height), grip: !!document.querySelector('#drawing-rail-grip') };
     });
     const before = await readRail();
-    const grip = await desktop.locator('#drawing-rail-grip').boundingBox();
-    assert.ok(grip && grip.width >= 24 && grip.height >= 24, 'tool rail needs a visible grip');
-    const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
-    await desktop.mouse.move(gx, gy);
+    assert.equal(before.grip, false, 'docked rail must not expose a drag grip');
+    assert.ok(Math.abs(before.x - before.workX) <= 2, `rail must sit flush with the workarea left edge: ${JSON.stringify(before)}`);
+    assert.ok(before.h >= before.workH - 4, `rail must span the full workarea height: ${JSON.stringify(before)}`);
+    const cx = before.x + before.w / 2, cy = before.y + Math.min(200, before.h / 2);
+    await desktop.mouse.move(cx, cy);
     await desktop.mouse.down();
-    await desktop.mouse.move(gx + 220, gy - 160, { steps: 10 });
+    await desktop.mouse.move(cx + 220, cy + 40, { steps: 10 });
     await desktop.mouse.up();
     const after = await readRail();
-    assert.ok(after.x > before.x + 100 && after.y < before.y - 80, `rail did not follow drag: ${JSON.stringify({ before, after })}`);
-    const stored = await desktop.evaluate(() => JSON.parse(localStorage.getItem('alfa-drawing-rail-position:v1') || 'null'));
-    assert.ok(stored && Number.isFinite(stored.x) && Number.isFinite(stored.y), 'rail position must persist');
-    await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-dragged.png'), fullPage: false });
+    assert.ok(Math.abs(after.x - before.x) <= 2 && Math.abs(after.y - before.y) <= 2,
+      `rail must not move after a drag attempt: ${JSON.stringify({ before, after })}`);
+    const railScroll = await desktop.evaluate(() => {
+      const rail = document.querySelector('.drawing-space');
+      const spacer = document.createElement('div');
+      spacer.style.height = '900px';
+      rail.append(spacer);
+      rail.scrollTop = 600;
+      const top = rail.scrollTop;
+      spacer.remove();
+      rail.scrollTop = 0;
+      const cs = getComputedStyle(rail);
+      return { scrollbar: cs.scrollbarWidth, overflowY: cs.overflowY, top };
+    });
+    assert.equal(railScroll.scrollbar, 'none', 'rail must hide its scrollbar (wheel scroll only)');
+    assert.ok(railScroll.overflowY === 'auto' || railScroll.overflowY === 'scroll', `rail must be wheel-scrollable: ${JSON.stringify(railScroll)}`);
+    assert.ok(railScroll.top > 100, `rail content must move up/down: ${JSON.stringify(railScroll)}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-docked.png'), fullPage: false });
+  });
+
+  await run('Efsane: parite üst köşede, altında OHLC/hacim ve indikatörler', async () => {
+    const box = await desktop.evaluate(() => {
+      const t = document.getElementById('market-title').getBoundingClientRect();
+      const o = document.getElementById('ohlc').getBoundingClientRect();
+      const s = document.getElementById('study-legend').getBoundingClientRect();
+      return { titleTop: Math.round(t.top), titleLeft: Math.round(t.left), ohlcTop: Math.round(o.top), ohlcLeft: Math.round(o.left), studiesTop: Math.round(s.top) };
+    });
+    assert.ok(box.ohlcTop >= box.titleTop + 10, `OHLC/volume must sit under the pair: ${JSON.stringify(box)}`);
+    assert.ok(Math.abs(box.ohlcLeft - box.titleLeft) <= 4, `OHLC row must align under the pair corner: ${JSON.stringify(box)}`);
+    assert.ok(box.studiesTop >= box.ohlcTop, 'indicator chips stay below the OHLC row');
+  });
+
+  await run('Sol alt Alfa Charts logosu üstüne gelince açılır', async () => {
+    const brand = desktop.locator('#chart-brand-bl');
+    const before = await brand.boundingBox();
+    assert.ok(before && before.width < 60, `brand logo must start collapsed to the mark: ${JSON.stringify(before)}`);
+    await desktop.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+    await desktop.waitForFunction(() => document.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width > 40, null, { timeout: 3000 });
+    const after = await brand.boundingBox();
+    assert.ok(after.width > before.width + 40, `brand must expand to reveal its text on hover: ${JSON.stringify({ before, after })}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-07-brand-expand.png'), fullPage: false });
+  });
+
+  await run('Grafik sol rayın sağından başlıyor, pane etiketi ray altında kalmıyor', async () => {
+    await desktop.click('#indicators-manage');
+    await desktop.waitForSelector('[data-add="rsi"]', { state: 'visible', timeout: 5000 });
+    await desktop.click('[data-add="rsi"]');
+    await desktop.keyboard.press('Escape');
+    await desktop.waitForSelector('.pane-study-label', { state: 'visible', timeout: 5000 });
+    const geo = await desktop.evaluate(() => {
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
+      const chart = document.getElementById('chart').getBoundingClientRect();
+      const label = document.querySelector('.pane-study-label').getBoundingClientRect();
+      return { railRight: Math.round(rail.right), chartLeft: Math.round(chart.left), labelLeft: Math.round(label.left), labelText: document.querySelector('.pane-study-label').textContent };
+    });
+    assert.ok(geo.chartLeft >= geo.railRight - 2, `chart must start immediately right of the rail: ${JSON.stringify(geo)}`);
+    assert.ok(geo.labelLeft >= geo.railRight - 2 && geo.labelText.trim().length > 0,
+      `pane indicator name must start clear of the rail: ${JSON.stringify(geo)}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-08-pane-label.png'), fullPage: false });
+  });
+
+  await run('İmleç çeşitleri: haç, nokta, ok — okuma satırı noktada da ilerliyor', async () => {
+    const state = () => desktop.evaluate(() => ({
+      mode: window.__alfaDebug.cursorMode, body: document.body.dataset.cursorMode,
+      dotHidden: document.getElementById('crosshair-dot').hidden
+    }));
+    const chartBox = await desktop.locator('#chart').boundingBox();
+    const moveAndExpectReadout = async frac => {
+      const before = await desktop.evaluate(() => document.getElementById('ohlc').textContent);
+      await desktop.mouse.move(chartBox.x + chartBox.width * frac, chartBox.y + chartBox.height * 0.42, { steps: 6 });
+      await desktop.waitForFunction(prev => document.getElementById('ohlc').textContent !== prev, before, { timeout: 4000 });
+      return desktop.evaluate(() => ({
+        ohlc: document.getElementById('ohlc').textContent,
+        studyValues: [...document.querySelectorAll('[data-study-values]')].map(node => node.textContent.trim())
+      }));
+    };
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('dot'));
+    let s = await state();
+    assert.equal(s.mode, 'dot');
+    assert.equal(s.body, 'dot');
+    const dotReadout = await moveAndExpectReadout(0.32);
+    const dot = await desktop.evaluate(() => {
+      const d = document.getElementById('crosshair-dot');
+      return { hidden: d.hidden, left: parseFloat(d.style.left) || 0 };
+    });
+    assert.equal(dot.hidden, false, 'dot cursor must follow the pointer');
+    assert.ok(dot.left > 50, `dot cursor must track inside the chart: ${JSON.stringify(dot)}`);
+    assert.ok(dotReadout.studyValues.some(v => v && v !== '—'),
+      `indicator legend values must follow dot-mode hover: ${dotReadout.studyValues.join(' | ')}`);
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('arrow'));
+    s = await state();
+    assert.equal(s.body, 'arrow');
+    assert.equal(s.dotHidden, true, 'arrow mode hides the custom dot');
+    const arrowReadout = await moveAndExpectReadout(0.62);
+    assert.notEqual(arrowReadout.ohlc, dotReadout.ohlc, 'arrow-mode hover must keep updating the OHLC readout');
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('cross'));
+    s = await state();
+    assert.equal(s.body, 'cross');
+    await desktop.mouse.click(chartBox.x + chartBox.width * 0.5, chartBox.y + chartBox.height * 0.5, { button: 'right' });
+    await desktop.waitForSelector('.chart-context-menu button', { state: 'visible', timeout: 4000 });
+    const items = await desktop.locator('.chart-context-menu .context-label').allTextContents();
+    assert.ok(items.some(t => t.includes('İmleç: nokta')), `context menu must offer cursor kinds: ${items.join(' | ')}`);
+    await desktop.keyboard.press('Escape');
+  });
+
+  await run('Üst bar: profil menüsü, ikonlu grafik türü, siyah varsayılan, Alarm yazısı yok', async () => {
+    const head = await desktop.evaluate(() => ({
+      brand: !!document.querySelector('.toolbar .brand'),
+      tabs: !!document.querySelector('#chart-tabs'),
+      avatar: !!document.querySelector('#account-button .account-avatar'),
+      alarmText: document.querySelector('#alarm-toggle')?.textContent.trim(),
+      typeButtonLabel: document.querySelector('#chart-type-button')?.getAttribute('aria-label'),
+      typeButtonText: document.querySelector('#chart-type-button')?.textContent.trim(),
+      paletteBg: JSON.parse(localStorage.getItem('alfa-chart-palette:v2') || '{}').background,
+      workspaceBg: getComputedStyle(document.querySelector('.workspace')).backgroundColor
+    }));
+    assert.equal(head.brand, false, 'top-left A brand stays removed');
+    assert.equal(head.tabs, false, 'duplicate symbol tab stays removed');
+    assert.ok(head.avatar, 'top-left account avatar must exist');
+    assert.equal(head.alarmText, '', 'alarm button keeps only its bell icon');
+    assert.equal(head.typeButtonText, '', 'chart-type button shows a glyph, not the word');
+    assert.match(head.typeButtonLabel, /Mum/);
+    assert.equal(head.paletteBg, '#000000', 'default chart palette is true black');
+    assert.equal(head.workspaceBg, 'rgb(0, 0, 0)', 'workspace chrome is black, not blue');
+    await desktop.click('#account-button');
+    await desktop.waitForSelector('#account-menu[open] .account-popover', { state: 'visible', timeout: 4000 });
+    const menu = await desktop.textContent('#account-menu .account-popover');
+    assert.match(menu, /Koyu tema/);
+    assert.match(menu, /Türkçe/);
+    assert.match(menu, /Klavye kısayolları/);
+    await desktop.click('#account-shortcuts');
+    await desktop.waitForSelector('dialog.chart-dialog[open] .shortcut-list', { state: 'visible', timeout: 4000 });
+    assert.match(await desktop.textContent('.shortcut-list'), /Alt\+R/);
+    await desktop.keyboard.press('Escape');
+    await desktop.click('#chart-type-button');
+    await desktop.waitForSelector('#chart-type-panel', { state: 'visible', timeout: 4000 });
+    await desktop.click('#chart-type-panel [data-chart-type="line"]');
+    await desktop.waitForFunction(() => document.querySelector('#chart-type').value === 'line' &&
+      document.querySelector('#chart-type-panel').hidden, null, { timeout: 4000 });
+    await desktop.click('#chart-type-button');
+    await desktop.click('#chart-type-panel [data-chart-type="candles"]');
+    await desktop.waitForFunction(() => document.querySelector('#chart-type').value === 'candles', null, { timeout: 4000 });
+    // The type panel must open fully below its button (fixed placement, never
+    // clipped by the scrolling market-controls strip) and have a chevron.
+    assert.ok(await desktop.locator('#chart-type-button .chart-type-chevron').count(), 'chart-type button carries a down chevron');
+    await desktop.click('#chart-type-button');
+    await desktop.waitForSelector('#chart-type-panel', { state: 'visible', timeout: 4000 });
+    const geo = await desktop.evaluate(() => {
+      const p = document.querySelector('#chart-type-panel').getBoundingClientRect();
+      const b = document.querySelector('#chart-type-button').getBoundingClientRect();
+      return { panelTop: p.y, btnBottom: b.bottom, panelLeft: p.x, btnLeft: b.x };
+    });
+    assert.ok(geo.panelTop >= geo.btnBottom - 1 && geo.panelTop > 0, `type panel must sit below the button: ${JSON.stringify(geo)}`);
+    assert.ok(Math.abs(geo.panelLeft - geo.btnLeft) <= 2, 'type panel aligns with its button');
+    await desktop.keyboard.press('Escape');
+    assert.equal(await desktop.locator('#mobile-tools-toggle').isVisible(), false, 'no brush button in the desktop top bar');
+  });
+
+  await run('Sağ panel simge rayı, sol kenar ayırıcı ve yazarak parite arama', async () => {
+    const rail = await desktop.locator('#right-panel-modes button').evaluateAll(nodes => nodes.map(n => n.id));
+    assert.deepEqual(rail, ['right-mode-watch', 'right-mode-alarms', 'right-mode-objects', 'right-mode-data', 'right-mode-script'],
+      'right panel switches from a vertical icon rail, not text tabs');
+    await desktop.click('#right-mode-alarms');
+    assert.equal(await desktop.evaluate(() => document.querySelector('#right-panel').dataset.mode), 'alarms');
+    assert.equal(await desktop.locator('#right-alarms').isVisible(), true, 'alarms section shows in alarms mode');
+    assert.equal(await desktop.locator('#right-watchlist').isVisible(), false, 'watchlist hides outside watch mode');
+    await desktop.click('#right-mode-watch');
+    assert.equal(await desktop.locator('#right-watchlist').isVisible(), true);
+    // Panel width drags from its left edge and survives reload.
+    const handle = await desktop.locator('#watchlist-resize').boundingBox();
+    assert.ok(handle, 'resize handle must have geometry');
+    const beforeW = await desktop.evaluate(() => document.querySelector('#watchlist').getBoundingClientRect().width);
+    await desktop.mouse.move(handle.x + 2, handle.y + 200);
+    await desktop.mouse.down();
+    await desktop.mouse.move(handle.x - 90, handle.y + 200, { steps: 8 });
+    await desktop.mouse.up();
+    await desktop.waitForFunction(w => Math.abs(document.querySelector('#watchlist').getBoundingClientRect().width - w) > 40, beforeW, { timeout: 4000 });
+    const widened = await desktop.evaluate(() => document.querySelector('#watchlist').getBoundingClientRect().width);
+    await desktop.reload(); await ready(desktop);
+    await desktop.waitForFunction(w => Math.abs(document.querySelector('#watchlist').getBoundingClientRect().width - w) < 4, widened, { timeout: 5000 });
+    // Typing on the clicked chart opens the centered symbol search.
+    const chart = await desktop.locator('#chart').boundingBox();
+    await desktop.mouse.click(chart.x + chart.width * 0.5, chart.y + chart.height * 0.4);
+    await desktop.keyboard.type('xau', { delay: 50 });
+    await desktop.waitForSelector('.pair-explorer-dialog[open]', { state: 'visible', timeout: 5000 });
+    const query = await desktop.inputValue('#pair-query');
+    assert.match(query, /xau/i, 'typed letters seed the search');
+    const dlg = await desktop.evaluate(() => {
+      const r = document.querySelector('.pair-explorer-dialog').getBoundingClientRect();
+      return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, vw: innerWidth, vh: innerHeight, h: r.height };
+    });
+    assert.ok(Math.abs(dlg.cx - dlg.vw / 2) < 12 && Math.abs(dlg.cy - dlg.vh / 2) < 12, `explorer must be centered: ${JSON.stringify(dlg)}`);
+    assert.ok(dlg.h <= dlg.vh * 0.82, 'explorer stays a centered modal, not a full-height sheet');
+    await desktop.keyboard.press('Escape');
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

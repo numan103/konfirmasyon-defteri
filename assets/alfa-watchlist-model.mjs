@@ -1,4 +1,4 @@
-import { SYMBOLS, isMarketRef, isSpotSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=17';
+import { SYMBOLS, isMarketRef, isSpotSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=20';
 export const WATCHLIST_LIMIT = 200;
 export const IMPORT_LIMIT = 2000;
 export const IMPORT_BYTES = 512 * 1024;
@@ -13,9 +13,9 @@ export const LEGACY_WATCHLIST_KEY = 'alfa-watchlist';
 export const LEGACY_FAV_KEY = 'alfa-watchlist-favs';
 export const WATCHLIST_MIGRATION_PREFIX = 'alfa-watchlist:tv-migrated:v1:';
 export const FLAG_COLORS = Object.freeze(['', '#ef6677', '#e8a33d', '#68bba1', '#5d94e6', '#a98ce0']);
-export const SORT_MODES = Object.freeze(['custom', 'name', 'venue', 'type', 'change', 'price']);
+export const SORT_MODES = Object.freeze(['custom', 'name', 'venue', 'type', 'change', 'price', 'volume']);
 export const GROUP_MODES = Object.freeze(['none', 'type', 'venue', 'quote']);
-const DEFAULT_SETTINGS = Object.freeze({ sort: 'custom', direction: 'asc', groupBy: 'none', compact: false, showFlags: true, showQuotes: true, collapsedGroups: {} });
+const DEFAULT_SETTINGS = Object.freeze({ sort: 'custom', direction: 'asc', groupBy: 'none', compact: false, showFlags: true, showQuotes: true, showSparkline: true, showVolume: true, collapsedGroups: {} });
 const DEFAULT_LIST_COLOR = '#7da4ff';
 const LIST_ID = /^[a-z0-9_-]{1,40}$/i;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -88,6 +88,8 @@ function normalizeSettings(raw = {}) {
     compact: !!source.compact,
     showFlags: source.showFlags !== false,
     showQuotes: source.showQuotes !== false,
+    showSparkline: source.showSparkline !== false,
+    showVolume: source.showVolume !== false,
     collapsedGroups
   };
 }
@@ -189,10 +191,11 @@ export function sortWatchlistRefs(refs, settings = {}, quotes = new Map()) {
     if (sort === 'type') return info.marketType || 'spot';
     if (sort === 'change') return Number.isFinite(quote?.change) ? quote.change : -Infinity;
     if (sort === 'price') return Number.isFinite(quote?.price) ? quote.price : -Infinity;
+    if (sort === 'volume') return Number.isFinite(quote?.volume) ? quote.volume : -Infinity;
     return null;
   };
   if (sort !== 'custom') {
-    const numeric = sort === 'change' || sort === 'price';
+    const numeric = sort === 'change' || sort === 'price' || sort === 'volume';
     out.sort((a, b) => numeric ? (value(a) - value(b) || a.localeCompare(b, 'tr'))
       : String(value(a)).localeCompare(String(value(b)), 'tr', { numeric: true }) || a.localeCompare(b, 'tr'));
   }

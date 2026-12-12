@@ -1,10 +1,10 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=17';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=20';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
-  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=15';
+  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=8';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
@@ -14,10 +14,31 @@ export function formatMarketPrice(value, precision) {
   const digits = Number.isInteger(precision) ? Math.max(0, Math.min(10, precision)) : n > 0 && n < 1 ? Math.min(10, Math.max(4, -Math.floor(Math.log10(n)) + 3)) : 2;
   return n.toLocaleString('tr-TR', { minimumFractionDigits: Math.min(2, digits), maximumFractionDigits: digits });
 }
+export function formatCompactVolume(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return '—';
+  return new Intl.NumberFormat('tr-TR', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+}
+// Pure sparkline geometry: normalises closes into an SVG polyline point list.
+// Returns null when fewer than two finite positive values survive, so rows
+// without a series stay empty instead of drawing a misleading flat line.
+export function sparklinePoints(values, width = 64, height = 20, pad = 1.5) {
+  const series = (Array.isArray(values) ? values : []).map(Number).filter(n => Number.isFinite(n) && n > 0);
+  if (series.length < 2) return null;
+  const min = Math.min(...series), max = Math.max(...series), span = max - min;
+  const innerW = Math.max(1, width - pad * 2), innerH = Math.max(1, height - pad * 2);
+  const points = series.map((v, i) => {
+    const x = pad + (series.length === 1 ? innerW / 2 : i * innerW / (series.length - 1));
+    const y = span === 0 ? height / 2 : pad + (1 - (v - min) / span) * innerH;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return { points, up: series[series.length - 1] >= series[0] };
+}
 export class ChartWatchlist {
-  constructor({ getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer }) {
-    Object.assign(this, { getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer });
+  constructor({ getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer, onAlarm }) {
+    Object.assign(this, { getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer, onAlarm });
     this.abort = new AbortController(); this.quotes = new Map();
+    this.sparks = new Map(); this.sparkFetchedAt = new Map();
     this.markets = SYMBOLS.map(symbol => ({ symbol, base: symbol.replace('USDT', ''), quote: 'USDT', precision: 2 }));
     this.marketIndex = new Map(this.markets.map(market => [market.symbol, market]));
     this.doc = normalizeWatchlistDocument(null, SYMBOLS); this.owner = null; this.migrationGeneration = 0; this.search = '';
@@ -43,6 +64,23 @@ export class ChartWatchlist {
       const row = event.target.closest?.('[data-symbol]');
       event.preventDefault();
       this.openRowMenu(row?.dataset.symbol || this.getSelected(), event.clientX, event.clientY);
+    });
+    // TradingView-style list travel: arrows move through the visible rows and
+    // select the focused pair; Home/End jump to the ends. Buttons keep their
+    // native Enter/Space activation.
+    $('watch-rows').addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const rows = [...$('watch-rows').querySelectorAll('[data-symbol]')];
+      if (!rows.length) return;
+      const current = rows.indexOf(document.activeElement?.closest?.('[data-symbol]'));
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1
+        : Math.min(rows.length - 1, Math.max(0, (current < 0 ? 0 : current) + (event.key === 'ArrowDown' ? 1 : -1)));
+      event.preventDefault();
+      const ref = rows[next].dataset.symbol;
+      this.select(ref);
+      // select() re-renders the rows, which would drop focus to <body>;
+      // restore it on the freshly rendered row so arrow travel continues.
+      document.querySelector(`#watch-rows [data-symbol="${ref.replace(/"/g, '')}"]`)?.focus();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.refreshQuotes(); }, { signal: this.abort.signal });
     this.timer = setInterval(() => { if (!document.hidden) this.refreshQuotes(); }, 15000);
@@ -243,12 +281,11 @@ export class ChartWatchlist {
   rowHTML(ref, selected) {
     const info = this.info(ref), venue = esc(info.venue), kind = esc((info.marketType || '').toUpperCase() || 'Spot');
     const flag = this.doc.flags[ref] || {}, color = FLAG_COLORS.includes(flag.color) ? flag.color : '';
-    const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><small data-watch-change="${esc(ref)}">—</small></span>` : '';
-    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
+    const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><span class="watch-abschange" data-watch-abschange="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small></span>` : '';
+    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
       <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
       ${quote}</button>
-      <button type="button" class="watch-star${flag.starred ? ' on' : ''}" data-watch-star="${esc(ref)}" aria-pressed="${!!flag.starred}" aria-label="${esc(ref)} favorisi" title="Favori / klasik listelerde üste al">${icon('star')}</button>
-      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button></div>`;
+      <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
   render() {
     const selected = this.getSelected();
@@ -286,15 +323,17 @@ export class ChartWatchlist {
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';
     $('watch-rows').querySelectorAll('[data-symbol]').forEach(b => {
-      b.onclick = () => this.select(b.dataset.symbol);
-      b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.symbol));
+      b.onclick = () => { if (this._suppressRowClick) return; this.select(b.dataset.symbol); };
+      // Double-click opens the pair in its own pane, like TradingView.
+      b.ondblclick = () => { if (this._suppressRowClick) return; this.onSplit?.(b.dataset.symbol); };
+      b.addEventListener('pointerenter', () => { if (!this.pointerDrag) this.onHover?.(b.dataset.symbol); });
       b.addEventListener('focus', () => this.onHover?.(b.dataset.symbol));
     });
-    $('watch-rows').querySelectorAll('[data-watch-star]').forEach(b => b.onclick = () => this.toggleStar(b.dataset.watchStar));
-    $('watch-rows').querySelectorAll('[data-watch-row-menu]').forEach(b => b.onclick = event => {
+    $('watch-rows').querySelectorAll('[data-watch-remove]').forEach(b => b.onclick = event => {
       event.stopPropagation();
-      const rect = b.getBoundingClientRect();
-      this.openRowMenu(b.dataset.watchRowMenu, rect.right, rect.bottom);
+      const ref = b.dataset.watchRemove;
+      this.remove(ref);
+      this.onStatus?.(`${ref} izleme listesinden silindi`, 'ok');
     });
     $('watch-rows').querySelectorAll('[data-watch-group]').forEach(b => b.onclick = () => {
       const key = b.dataset.watchGroup;
@@ -302,38 +341,125 @@ export class ChartWatchlist {
       else this.settings.collapsedGroups[key] = true;
       this.save(); this.render();
     });
-    $('watch-rows').querySelectorAll('[data-drag-symbol]').forEach(row => {
-      row.addEventListener('dragstart', event => {
-        this.dragSymbol = row.dataset.dragSymbol;
-        event.dataTransfer?.setData('text/plain', this.dragSymbol);
-        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-        row.classList.add('dragging');
-      });
-      row.addEventListener('dragend', () => {
-        this.dragSymbol = null;
-        row.classList.remove('dragging');
-        $('watch-rows').querySelectorAll('.drag-target').forEach(node => node.classList.remove('drag-target'));
-      });
-    });
-    $('watch-rows').querySelectorAll('[data-watch-section]').forEach(section => {
-      section.addEventListener('dragover', event => {
-        event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-        section.classList.add('drag-target');
-      });
-      section.addEventListener('dragleave', () => section.classList.remove('drag-target'));
-      section.addEventListener('drop', event => {
-        event.preventDefault();
-        section.classList.remove('drag-target');
-        const symbol = event.dataTransfer?.getData('text/plain') || this.dragSymbol;
+    // Press-and-drag reorder (mouse immediately, touch after a short hold):
+    // the dragged row follows the pointer in flow, and the drop commits through
+    // moveToSection so the master order and section membership survive reloads.
+    const rowsHost = $('watch-rows');
+    if (!rowsHost.dataset.pointerDragWired) {
+      rowsHost.dataset.pointerDragWired = '1';
+      const engage = drag => {
+        if (!drag || drag.engaged) return;
+        drag.engaged = true;
+        this.pointerDrag = true;
+        this.dragSymbol = drag.ref;
+        drag.row.classList.add('dragging');
+        drag.item?.classList.add('watch-dragging');
+        if (drag.item) drag.item.style.touchAction = 'none';
+        try { drag.row.setPointerCapture(drag.pointerId); } catch {}
+      };
+      rowsHost.addEventListener('pointerdown', event => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (event.target.closest?.('[data-watch-remove]')) return;
         const row = event.target.closest?.('[data-symbol]');
-        const target = row?.dataset.symbol || '';
-        const rect = row?.getBoundingClientRect();
-        const position = rect && event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
-        if (symbol) this.moveToSection(symbol, section.dataset.watchSection, { target, position });
+        if (!row || !rowsHost.contains(row)) return;
+        const drag = {
+          pointerId: event.pointerId, ref: row.dataset.symbol, row,
+          item: row.closest('.watch-item'), startX: event.clientX, startY: event.clientY,
+          pointerType: event.pointerType || 'mouse', engaged: false, target: '', position: 'before', sectionKey: ''
+        };
+        this._rowDrag = drag;
+        if (drag.pointerType === 'touch') drag.timer = setTimeout(() => engage(drag), 350);
       });
-    });
+      rowsHost.addEventListener('pointermove', event => {
+        const drag = this._rowDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        if (!drag.engaged) {
+          if (drag.pointerType === 'touch') return;
+          if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+          engage(drag);
+        }
+        event.preventDefault();
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const targetRow = hit?.closest?.('[data-symbol]');
+        const targetItem = targetRow?.closest('.watch-item');
+        const section = hit?.closest?.('[data-watch-section]');
+        drag.sectionKey = section?.dataset.watchSection || '';
+        drag.target = targetRow && targetRow.dataset.symbol !== drag.ref ? targetRow.dataset.symbol : '';
+        if (targetItem && drag.item && targetItem !== drag.item && targetItem.parentElement) {
+          const rect = targetItem.getBoundingClientRect();
+          drag.position = event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+          if (drag.position === 'after') targetItem.parentElement.insertBefore(drag.item, targetItem.nextSibling);
+          else targetItem.parentElement.insertBefore(drag.item, targetItem);
+        }
+        rowsHost.querySelectorAll('[data-watch-section].drag-target').forEach(node => {
+          if (node !== section) node.classList.remove('drag-target');
+        });
+        if (section && targetItem !== drag.item) section.classList.add('drag-target');
+      });
+      const finishRowDrag = event => {
+        const drag = this._rowDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        this._rowDrag = null;
+        clearTimeout(drag.timer);
+        this.pointerDrag = false;
+        this.dragSymbol = null;
+        if (!drag.engaged) return;
+        drag.row.classList.remove('dragging');
+        drag.item?.classList.remove('watch-dragging');
+        if (drag.item) drag.item.style.touchAction = '';
+        try { if (drag.row.hasPointerCapture(event.pointerId)) drag.row.releasePointerCapture(event.pointerId); } catch {}
+        rowsHost.querySelectorAll('.drag-target').forEach(node => node.classList.remove('drag-target'));
+        this._suppressRowClick = true;
+        setTimeout(() => { this._suppressRowClick = false; }, 0);
+        if (drag.target) this.moveToSection(drag.ref, drag.sectionKey, { target: drag.target, position: drag.position });
+        else if (drag.sectionKey) this.moveToSection(drag.ref, drag.sectionKey, {});
+        else this.render();
+      };
+      rowsHost.addEventListener('pointerup', finishRowDrag);
+      rowsHost.addEventListener('pointercancel', finishRowDrag);
+    }
     this.paintQuotes();
+    void this.refreshSparklines();
+  }
+  paintSparkline(ref) {
+    const el = document.querySelector(`[data-watch-spark="${ref}"]`);
+    if (!el || (this.settings && !this.settings.showSparkline)) return;
+    const closes = this.sparks.get(ref);
+    const geom = sparklinePoints(closes);
+    if (!geom) { if (el.dataset.sparkKey !== '') { el.innerHTML = ''; el.dataset.sparkKey = ''; } return; }
+    const key = closes.join(',');
+    if (el.dataset.sparkKey === key) return;
+    el.dataset.sparkKey = key;
+    el.className = `watch-spark ${geom.up ? 'up' : 'down'}`;
+    el.innerHTML = `<svg viewBox="0 0 64 20" preserveAspectRatio="none" aria-hidden="true"><polyline points="${geom.points}"/></svg>`;
+  }
+  async refreshSparklines() {
+    if (typeof document !== 'undefined' && document.body?.classList.contains('embed-chart')) return;
+    if (!this.settings.showSparkline || this.abort.signal.aborted || this.sparkRefreshing) return;
+    const now = Date.now();
+    const wanted = this.symbols.filter(ref => {
+      const at = this.sparkFetchedAt.get(ref);
+      return !at || now - at > 300000;
+    }).slice(0, 40);
+    if (!wanted.length) return;
+    this.sparkController?.abort();
+    const controller = this.sparkController = new AbortController();
+    const signal = AbortSignal.any([this.abort.signal, controller.signal]);
+    this.sparkRefreshing = true;
+    try {
+      for (let i = 0; i < wanted.length; i += 6) {
+        if (signal.aborted) return;
+        const batch = wanted.slice(i, i + 6);
+        await Promise.allSettled(batch.map(async ref => {
+          try {
+            const closes = await fetchSparklineCloses(ref, AbortSignal.any([signal, AbortSignal.timeout(10000)]));
+            if (signal.aborted) return;
+            this.sparkFetchedAt.set(ref, Date.now());
+            if (closes) { this.sparks.set(ref, closes); this.paintSparkline(ref); }
+          } catch { this.sparkFetchedAt.set(ref, Date.now()); }
+        }));
+      }
+    } finally { if (controller === this.sparkController) this.sparkRefreshing = false; }
   }
   updateQuote(symbol, price, at = Date.now()) {
     if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(at) || at <= 0) return;
@@ -346,13 +472,42 @@ export class ChartWatchlist {
       const q = this.quotes.get(symbol), price = document.querySelector(`[data-watch-price="${symbol}"]`), change = document.querySelector(`[data-watch-change="${symbol}"]`);
       if (!q || !price) continue;
       const info = this.info(symbol);
+      const previousPrice = Number(price.dataset.price);
       price.textContent = formatMarketPrice(q.price, info.precision);
+      // Flash the row price toward its last move direction, TradingView-style.
+      if (Number.isFinite(previousPrice) && previousPrice > 0 && q.price !== previousPrice) {
+        price.classList.remove('flash-up', 'flash-down');
+        void price.offsetWidth;
+        price.classList.add(q.price > previousPrice ? 'flash-up' : 'flash-down');
+      }
+      price.dataset.price = q.price;
       const knownTime = Number.isFinite(q.at) && q.at > 0;
       const freshness = !knownTime ? 'Kaynak fiyat zamanı bilinmiyor' : Date.now() - q.at > 120000 ? 'Gecikmiş / piyasa kapalı olabilir' : 'Kaynak fiyatı güncel';
       price.dataset.freshness = !knownTime ? 'unknown' : Date.now() - q.at > 120000 ? 'stale' : 'current';
-      price.title = [q.source || info.label, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
+      const range = Number.isFinite(q.high) && Number.isFinite(q.low)
+        ? `24s yüksek ${formatMarketPrice(q.high, info.precision)} · düşük ${formatMarketPrice(q.low, info.precision)}` : '';
+      price.title = [q.source || info.label, range, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
       price.setAttribute('aria-label', `${price.textContent} · ${price.title}`);
-      if (change && Number.isFinite(q.change)) { change.textContent = `${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%`; change.style.color = q.change >= 0 ? '#68bba1' : '#ef6677'; change.title = 'Son 24 saat'; }
+      if (change && Number.isFinite(q.change)) {
+        change.textContent = `${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%`;
+        change.className = `watch-change ${q.change >= 0 ? 'up' : 'down'}`;
+        change.title = 'Son 24 saat';
+      }
+      const absChange = document.querySelector(`[data-watch-abschange="${symbol}"]`);
+      if (absChange) {
+        const abs = Number.isFinite(q.changeAbs) ? q.changeAbs
+          : (Number.isFinite(q.change) && q.change > -100 ? q.price * q.change / (100 + q.change) : null);
+        if (abs != null && Number.isFinite(abs)) {
+          absChange.textContent = `${abs >= 0 ? '+' : ''}${formatMarketPrice(abs, info.precision)}`;
+          absChange.className = `watch-abschange ${abs >= 0 ? 'up' : 'down'}`;
+        }
+      }
+      const volume = document.querySelector(`[data-watch-volume="${symbol}"]`);
+      if (volume && Number.isFinite(q.volume)) {
+        volume.textContent = formatCompactVolume(q.volume);
+        volume.title = `24s hacim · ${formatMarketPrice(q.volume, info.precision)}`;
+      }
+      if (this.sparks?.size) this.paintSparkline(symbol);
     }
   }
   async refreshQuotes() {
@@ -411,6 +566,7 @@ export class ChartWatchlist {
       ${sections.map(section => `<button type="button" data-watch-action="section:${esc(section.id)}" role="menuitem">${esc(section.name)} bölümüne taşı</button>`).join('')}
       ${sections.length ? '<button type="button" data-watch-action="section:none" role="menuitem">Bölümden çıkar</button>' : ''}
       <button type="button" data-watch-action="open" role="menuitem">Bu grafikte aç</button>
+      <button type="button" data-watch-action="alarm" role="menuitem">Alarm kur</button>
       <button type="button" data-watch-action="split" role="menuitem">Yeni panede böl</button>
       <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>
       <button type="button" data-watch-action="star" role="menuitem">Favoriyi aç / kapat</button>
@@ -425,6 +581,7 @@ export class ChartWatchlist {
       const action = button.dataset.watchAction;
       this.closeRowMenu();
       if (action === 'open') this.select(ref);
+      else if (action === 'alarm') { if (this.onAlarm) this.onAlarm(ref); else this.select(ref); }
       else if (action === 'section-add') this.openSectionEditor(ref);
       else if (action.startsWith('section:')) {
         const id = action.slice(8);
@@ -468,7 +625,7 @@ export class ChartWatchlist {
     };
     modal.box.querySelector('#watch-section-name').focus();
   }
-  openExplorer() {
+  openExplorer(initialQuery = '') {
     this.modal?.close();
     const toEntry = d => ({ ref: d.key || d.ref || d.symbol, base: d.base, quote: d.quote, venue: d.venue,
       marketType: (d.marketType || '').toUpperCase(), label: d.label, chartable: d.chartable !== false });
@@ -506,8 +663,9 @@ export class ChartWatchlist {
       modal.box.querySelector('#pair-suggestions').innerHTML = suggestions.map(m => `<option value="${esc(m.ref)}"></option>`).join('');
       modal.box.querySelector('#pair-suggestion-chips').innerHTML = suggestions.slice(0, 8).map(m =>
         `<button type="button" data-pair-suggestion="${esc(m.ref)}">${esc(m.ref)}</button>`).join('');
-      modal.box.querySelector('#pair-status').textContent = `${matches.length} parite · kripto ve Forex`;
-      modal.box.querySelector('#pair-results').innerHTML = matches.map(m => {
+      modal.box.querySelector('#pair-status').textContent = matches.length > 60
+        ? `${matches.length} parite · ilk 60 gösteriliyor, yazarak daraltın` : `${matches.length} parite · kripto ve Forex`;
+      modal.box.querySelector('#pair-results').innerHTML = matches.slice(0, 60).map(m => {
         const ref = esc(m.ref), added = this.allSymbols().includes(m.ref), favorite = !!this.doc.flags?.[m.ref]?.starred;
         if (simple) return `<button type="button" class="pair-explorer-row" data-pair-row="${ref}" data-open-symbol="${ref}">
           <strong>${esc(m.base)}<small>${m.quote ? '/' + esc(m.quote) : ''}</small></strong>
@@ -532,6 +690,7 @@ export class ChartWatchlist {
       });
     };
     input.oninput = render;
+    if (initialQuery) input.value = String(initialQuery).toUpperCase();
     render(); input.focus();
   }
   // Quick access is derived from data the watchlist already owns: the live
@@ -687,7 +846,7 @@ export class ChartWatchlist {
       if (this.modal === modal) this.openSettingsIfOpen = null;
     }, { once: true });
     let note = '', selectedId = null;
-    const sortLabels = { custom: 'Özel sıra', name: 'Sembol adı', venue: 'Borsa', type: 'Piyasa türü', change: '24s değişim', price: 'Fiyat' };
+    const sortLabels = { custom: 'Özel sıra', name: 'Sembol adı', venue: 'Borsa', type: 'Piyasa türü', change: '24s değişim', price: 'Fiyat', volume: '24s hacim' };
     const groupLabels = { none: 'Gruplama yok', type: 'TV sınıflandırması', venue: 'Borsa', quote: 'Karşılık' };
     const options = (labels, selected) => Object.entries(labels).map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
     const render = () => {
@@ -701,7 +860,7 @@ export class ChartWatchlist {
         <button id="ws-restore" class="watch-restore" type="button">TV listesini ekle (${LEGACY_TV_LIST.length})</button></section>
         <section class="watch-settings-section"><h4>Sınıflandırma ve görünüm</h4>
         <div class="watch-settings-row"><label>Sırala<select id="ws-sort">${options(sortLabels, this.settings.sort)}</select></label><label>Yön<select id="ws-direction">${options({ asc: 'Artan', desc: 'Azalan' }, this.settings.direction)}</select></label><label>Grupla<select id="ws-group">${options(groupLabels, this.settings.groupBy)}</select></label></div>
-        <div class="watch-settings-flags"><label><input id="ws-compact" type="checkbox"${this.settings.compact ? ' checked' : ''}> Sıkışık satırlar</label><label><input id="ws-flags" type="checkbox"${this.settings.showFlags ? ' checked' : ''}> Renk bayrakları</label><label><input id="ws-quotes" type="checkbox"${this.settings.showQuotes ? ' checked' : ''}> Fiyatlar</label></div>
+        <div class="watch-settings-flags"><label><input id="ws-compact" type="checkbox"${this.settings.compact ? ' checked' : ''}> Sıkışık satırlar</label><label><input id="ws-flags" type="checkbox"${this.settings.showFlags ? ' checked' : ''}> Renk bayrakları</label><label><input id="ws-quotes" type="checkbox"${this.settings.showQuotes ? ' checked' : ''}> Fiyatlar</label><label><input id="ws-spark" type="checkbox"${this.settings.showSparkline ? ' checked' : ''}> Sparkline (24s)</label><label><input id="ws-volume" type="checkbox"${this.settings.showVolume ? ' checked' : ''}> Hacim</label></div>
         <p class="watch-classification"><strong>${esc(ref || 'Sembol yok')}</strong> · ${esc(cls.name)} · ${esc(info.venue)} · ${esc(info.marketType || 'spot')}</p>
         <button id="ws-add-selected" type="button">Seçili sembolü bu listeye ekle</button></section>
         <p class="watch-settings-status" role="status">${esc(note)}</p>`;
@@ -753,7 +912,7 @@ export class ChartWatchlist {
       for (const [id, key] of [['ws-sort', 'sort'], ['ws-direction', 'direction'], ['ws-group', 'groupBy']]) {
         body.querySelector('#' + id).onchange = e => { this.settings[key] = e.target.value; commit('Görünüm ayarları kaydedildi.'); };
       }
-      for (const [id, key] of [['ws-compact', 'compact'], ['ws-flags', 'showFlags'], ['ws-quotes', 'showQuotes']]) {
+      for (const [id, key] of [['ws-compact', 'compact'], ['ws-flags', 'showFlags'], ['ws-quotes', 'showQuotes'], ['ws-spark', 'showSparkline'], ['ws-volume', 'showVolume']]) {
         body.querySelector('#' + id).onchange = e => { this.settings[key] = e.target.checked; commit('Görünüm ayarları kaydedildi.'); };
       }
       body.querySelector('#ws-add-selected').onclick = () => {
@@ -787,5 +946,5 @@ export class ChartWatchlist {
     try { await navigator.clipboard.writeText(this.sharedURL(refs)); this.onStatus(note, 'ok'); }
     catch { this.onStatus('Bağlantı kopyalanamadı; listeyi TXT olarak dışa aktarabilirsin.', 'error'); }
   }
-  dispose() { this.abort.abort(); this.importController?.abort(); this.quoteController?.abort(); clearInterval(this.timer); this.modal?.close(); }
+  dispose() { this.abort.abort(); this.importController?.abort(); this.quoteController?.abort(); this.sparkController?.abort(); clearInterval(this.timer); this.modal?.close(); }
 }

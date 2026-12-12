@@ -53,11 +53,33 @@ try {
   await desktop.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
   await ready(desktop);
 
-  await test('desktop rail stays single-surface and mirrors the armed category icon', async () => {
+  await test('desktop rail favorites mirror the list; floating bar starts hidden and toggles from the rail star', async () => {
     assert.equal(await desktop.locator('#drawing-tools button').count(), 8, 'desktop rail keeps one compact control set');
-    assert.equal(await desktop.locator('#drawing-favs').count(), 0, 'the removed favorites strip must stay removed');
+    assert.equal(await desktop.locator('#drawing-favs').count(), 1, 'one floating favorites bar exists');
+    assert.equal(await desktop.locator('#drawing-favs').isHidden(), true, 'favorites bar starts hidden');
+    assert.equal(await desktop.locator('#drawing-all-tools').count(), 0, 'the separate all-tools rail button was removed');
+    assert.equal(await desktop.locator('#drawing-rail-favorites>button').count(), FAVS.length, 'rail favorites mirror every favorite');
+    assert.equal(await desktop.locator('#drawing-rail-favorites').isVisible(), true, 'rail favorites stay visible on desktop');
+    await desktop.click('#drawing-favorites-edit');
+    assert.equal(await desktop.locator('#drawing-favs').isVisible(), true, 'rail star shows the favorites bar');
+    assert.equal(await desktop.locator('#drawing-favs [data-tool]').count(), FAVS.length, 'bar mirrors every favorite');
+    await desktop.click('#drawing-favs [data-tool="brush"]');
+    assert.equal(await desktop.evaluate(() => document.querySelector('#chart')?.dataset.drawingTool), 'brush', 'bar button arms its tool');
+    await desktop.click('#drawing-favorites-edit');
+    assert.equal(await desktop.locator('#drawing-favs').isHidden(), true, 'rail star hides the bar again');
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
+    const arrowIcon = await desktop.locator('.tool-flyout [data-tool="arrow"] svg').innerHTML();
+    assert.notEqual(rayIcon, arrowIcon, 'ray and arrow tools must not share the same icon');
+    const flyoutGeo = await desktop.evaluate(() => {
+      const menu = document.querySelector('.tool-flyout').getBoundingClientRect();
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
+      const anchor = document.querySelector('#drawing-tools [data-group="lines"]').getBoundingClientRect();
+      return { menuLeft: Math.round(menu.left), railRight: Math.round(rail.right), menuTop: Math.round(menu.top), anchorTop: Math.round(anchor.top),
+        expanded: document.querySelector('#drawing-tools [data-group="lines"]').getAttribute('aria-expanded') };
+    });
+    assert.ok(flyoutGeo.menuLeft >= flyoutGeo.railRight - 2 && Math.abs(flyoutGeo.menuTop - flyoutGeo.anchorTop) <= 4 && flyoutGeo.expanded === 'true',
+      `group flyout must open right of the rail at the anchor row: ${JSON.stringify(flyoutGeo)}`);
     await desktop.click('.tool-flyout [data-tool="ray"]');
     await desktop.waitForFunction(() => document.querySelector('#chart')?.dataset.drawingTool === 'ray', null, { timeout: 4000 });
     const group = desktop.locator('#drawing-tools [data-group="lines"]');
@@ -74,7 +96,7 @@ try {
   const desktopRange = await range(desktop);
 
   await test('desktop favorites menu is compact, scrollable and does not reflow the plot', async () => {
-    await desktop.click('#drawing-favorites-edit');
+    await desktop.click('#drawing-favorites-edit', { button: 'right' });
     await desktop.waitForSelector('.tool-flyout.favorites-flyout', { state: 'visible', timeout: 5000 });
     const menu = await desktop.evaluate(() => {
       const el = document.querySelector('.tool-flyout.favorites-flyout');
@@ -103,7 +125,7 @@ try {
     assert.deepEqual(await range(desktop), desktopRange, 'menu open/close must not move the chart');
     assert.deepEqual(after.favs, FAVS, 'favorites must survive the tool switch');
 
-    await desktop.click('#drawing-favorites-edit');
+    await desktop.click('#drawing-favorites-edit', { button: 'right' });
     await desktop.click('.favorites-flyout [data-action="edit-all"]');
     await desktop.waitForSelector('.tool-flyout [data-favorite]', { state: 'visible', timeout: 5000 });
     assert.ok(await desktop.locator('.tool-flyout [data-favorite]').count() >= FAVS.length,
@@ -140,8 +162,11 @@ try {
       'the desktop rail must not be appended into the phone sheet');
     assert.equal(await phone.evaluate(() => getComputedStyle(document.querySelector('.drawing-space')).display), 'none',
       'the desktop rail must stay hidden on phones');
-    assert.equal(await phone.locator('#drawing-favs,#mobile-draw-quick').count(), 0,
-      'removed favorite/quick strips must stay removed');
+    assert.equal(await phone.locator('#mobile-draw-quick').count(), 0,
+      'the old quick bar must stay removed');
+    assert.equal(await phone.locator('#drawing-favs').count(), 1, 'one favorites bar element exists');
+    assert.equal(await phone.locator('#drawing-favs').isHidden(), true,
+      'the favorites bar never shows on phones (FAB sheet only)');
     await openTools(phone);
     const order = await phone.evaluate(() => {
       return {

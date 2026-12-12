@@ -1,7 +1,7 @@
 // Free market-structure studies for Alfa Charts. All data comes from keyless
 // public Binance REST endpoints; no API key, serverless function or database
 // write is introduced. Non-Binance symbols are never silently converted.
-import { parseMarketRef } from './alfa-charts-data.mjs?v=17';
+import { parseMarketRef } from './alfa-charts-data.mjs?v=20';
 import { candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import {
   fetchOpenInterest, fetchLongShortRatio, fetchKlineFlow, fetchDepthHeatmap,
@@ -296,7 +296,7 @@ export class PublicStudiesManager {
       const histogram = line.type === 'histogram';
       const opts = {
         color: line.color, lineWidth: 1, title: '',
-        priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 3,
+        priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 0,
         priceFormat: { type: 'price', precision: line.precision, minMove: 1 / Math.pow(10, line.precision) }
       };
       if (histogram) { opts.base = 0; opts.color = line.color; }

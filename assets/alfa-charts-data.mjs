@@ -26,14 +26,17 @@ const YAHOO = {
   'TVC:DXY': ['DX-Y.NYB', 'DXY', 'USD', 'Endeks'],
   'FPMARKETS:US100': ['^NDX', 'US100', 'USD', 'Endeks'],
   'OANDA:XAGUSD': ['SI=F', 'XAG/USD', 'USD', 'Vadeli yaklaşık'],
+  // Spot gold has no matching free candle feed; GC=F (Yahoo, 10dk gecikmeli
+  // vadeli) is the proper delayed series the product owner asked for. The
+  // label stays honest: these refs never claim to be broker spot OHLC.
+  'TVC:GOLD': ['GC=F', 'Altın · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'FX:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'FOREXCOM:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
+  'OANDA:XAUUSD': ['GC=F', 'XAU/USD · GC=F vadeli (10dk gecikmeli)', 'USD', 'Vadeli'],
   'FX_IDC:XAUTRYG': ['XAU-TRY-GRAM', 'XAU/TRY gram', 'TRY', 'Türetilmiş'],
+  'FX_IDC:XAUTRY': ['XAU-TRY', 'XAU/TRY ons · türetilmiş (GC=F × USDTRY)', 'TRY', 'Türetilmiş'],
 };
 const TV_ONLY = {
-  'TVC:GOLD': 'Altın · spot',
-  'FX:XAUUSD': 'XAU/USD · spot',
-  'FOREXCOM:XAUUSD': 'XAU/USD · spot',
-  'OANDA:XAUUSD': 'XAU/USD · spot',
-  'FX_IDC:XAUTRY': 'XAU/TRY · ons',
   'CRYPTOCAP:TOTAL': 'Toplam kripto piyasası',
   'CRYPTOCAP:TOTAL2': 'Toplam kripto (BTC hariç)',
   'CRYPTOCAP:TOTAL3': 'Toplam kripto (BTC+ETH hariç)',
@@ -85,7 +88,7 @@ export function parseMarketRef(raw) {
     const [feedSymbol, label, quote, marketType] = YAHOO[ref];
     const derived = marketType === 'Türetilmiş';
     return descriptor(ref, derived ? 'derived' : 'yahoo', feedSymbol, venue, derived ? 'derived' : marketType,
-      `${label} · ${venue}`, ref, quote, !derived);
+      `${label} · ${venue}`, ref, quote, true);
   }
   if (FX_VENUES.has(venue) && /^[A-Z]{6}$/.test(symbol)) {
     return descriptor(ref, 'yahoo', symbol + '=X', venue, 'forex', `${symbol.slice(0, 3)}/${symbol.slice(3)} · ${venue}`, symbol.slice(0, 3), symbol.slice(3));
@@ -116,7 +119,7 @@ export const FREE_REF_SEEDS = [
   'OANDA:USDJPY', 'FX_IDC:GBPAUD', 'OANDA:AUDUSD', 'FOREXCOM:XAUUSD', 'FX:GBPUSD',
   'OANDA:XAGUSD', 'FX:USDCHF', 'OANDA:USDCAD', 'FX:NZDCAD', 'FX:AUDCHF', 'FX:AUDCAD',
   // Legacy 44-list venues that use the same allowlisted Yahoo/OKX adapters.
-  'FX:EURUSD', 'FX:USDJPY', 'FX:AUDUSD', 'FX:USDCAD', 'BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT',
+  'FX:EURUSD', 'FX:USDJPY', 'FX:AUDUSD', 'FX:USDCAD', 'FX:USDTRY', 'OANDA:GBPUSD', 'BYBIT:BTCUSDT', 'BYBIT:ETHUSDT', 'BYBIT:SOLUSDT',
   'OKX:HBARUSDT.P', 'OKX:UNIUSDT.P', 'OKX:TRXUSDT.P', 'OKX:WIFUSDT', 'OKX:BONKUSDT',
   'OKX:POPCATUSDT.P', 'OKX:RENDERUSDT', 'OKX:XLMUSDT.P', 'OKX:ADAUSDT.P', 'OKX:BCHUSDT.P', 'OKX:DOTUSDT.P'
 ];
@@ -270,10 +273,37 @@ function quoteFromTicker(row) {
   const price = Number(row?.lastPrice);
   if (!Number.isFinite(price) || price <= 0) return null;
   const change = Number(row?.priceChangePercent);
+  const changeAbs = Number(row?.priceChange);
   const rawAt = Number(row?.closeTime);
+  const nonNegative = value => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : null; };
   return { price, change: Number.isFinite(change) ? change : 0,
+    changeAbs: Number.isFinite(changeAbs) ? changeAbs : (Number.isFinite(change) && change > -100 ? price * change / (100 + change) : null),
+    volume: nonNegative(row?.quoteVolume), high: nonNegative(row?.highPrice), low: nonNegative(row?.lowPrice),
     at: rawAt > 0 && Number.isFinite(rawAt) ? Math.min(Date.now(), rawAt) : null,
     receivedAt: Date.now(), source: `BINANCE · ${row?.symbol || ''}` };
+}
+// Lightweight 24-point sparkline series for watchlist rows. Only Binance
+// spot/perp feeds get a direct kline call; every other venue returns null so
+// the row simply renders without a sparkline instead of guessing a source.
+export async function fetchSparklineCloses(ref, signal, fetcher = fetch) {
+  let parsed;
+  try { parsed = parseMarketRef(ref); } catch { return null; }
+  if (parsed.feed !== 'binance' && parsed.feed !== 'binance-perp') return null;
+  const base = parsed.feed === 'binance'
+    ? REST_ORIGINS.map(origin => `${origin}/api/v3/klines`)
+    : ['https://fapi.binance.com/fapi/v1/klines'];
+  const query = `symbol=${encodeURIComponent(parsed.feedSymbol)}&interval=1h&limit=24`;
+  for (const urlBase of base) {
+    try {
+      const response = await fetcher(`${urlBase}?${query}`, { signal, cache: 'no-store' });
+      if (!response.ok) continue;
+      const rows = await response.json();
+      if (!Array.isArray(rows) || !rows.length) continue;
+      const closes = rows.map(row => Number(row[4])).filter(n => Number.isFinite(n) && n > 0);
+      return closes.length >= 2 ? closes : null;
+    } catch { if (signal?.aborted) throw new Error('aborted'); }
+  }
+  return null;
 }
 // Binance's public REST endpoints are CORS-enabled, so the browser reads those
 // quotes directly. The shared /api/access proxy cannot reliably reach Binance

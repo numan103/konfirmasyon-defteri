@@ -49,7 +49,7 @@ const state = () => page.evaluate(() => {
   }));
   const d = window.__alfaDebug?.drawings?.history?.doc?.drawings?.at(-1);
   return {
-    duplicateRail: !!document.querySelector('#drawing-favs'),
+    favsStripDisplay: document.querySelector('#drawing-favs') ? getComputedStyle(document.querySelector('#drawing-favs')).display : 'missing',
     quickRail: !!document.querySelector('#mobile-draw-quick'),
     fab: box('#mobile-draw-fab'),
     fabButtons: buttons('#mobile-draw-fab'),
@@ -110,7 +110,7 @@ try {
     document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length >= 7, null, { timeout: 10000 });
 
   const initial = await state();
-  assert.equal(initial.duplicateRail, false, 'the duplicate favourites rail must stay removed');
+  assert.equal(initial.favsStripDisplay, 'none', 'the desktop favorites strip must stay hidden on phones');
   assert.equal(initial.quickRail, false, 'the old quick bar must stay removed');
   assert.equal(initial.fab.display, 'flex', 'the single pencil FAB must stay visible');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.drawing-space')).display), 'none',

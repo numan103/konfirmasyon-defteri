@@ -217,6 +217,54 @@ try {
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
   });
+  await test('Magnet snaps a real pointer-drawn anchor onto OHLC', async () => {
+    const probe = await debug(() => {
+      const e = window.__alfaDebug.drawings, r = e.host.getBoundingClientRect();
+      const ys = bar => [bar.open, bar.high, bar.low, bar.close].map(v => e.series.priceToCoordinate(v));
+      const bars = e.getBars();
+      for (let i = Math.max(1, bars.length - 60); i < bars.length - 12; i++) {
+        const bar = bars[i], [yo, yh, yl, yc] = ys(bar);
+        if (yc == null || [yo, yh, yl].some(v => v == null || Math.abs(v - yc) < 6)) continue;
+        const prevCloseY = e.series.priceToCoordinate(bars[i - 1].close), nextCloseY = e.series.priceToCoordinate(bars[i + 1].close);
+        if (prevCloseY == null || nextCloseY == null || Math.abs(prevCloseY - yc) < 10 || Math.abs(nextCloseY - yc) < 10) continue;
+        const p = e.project({ time: bar.time, price: bar.close });
+        return { x: r.x + p.x, y: r.y + p.y, close: bar.close, time: bar.time };
+      }
+      return null;
+    });
+    assert.ok(probe, 'need a candle whose close is isolated enough to probe');
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), true);
+    const before = await count();
+    await selectTool('trend');
+    await page.mouse.click(probe.x + 2, probe.y + 3);
+    const first = await debug(() => window.__alfaDebug.drawings.draft?.points?.[0] || null);
+    assert.ok(first, 'first anchor must be placed');
+    assert.equal(first.price, probe.close, 'magnet must snap the placed anchor to the candle close');
+    assert.equal(first.time, probe.time, 'magnet must snap the placed anchor to the candle time');
+    const r = await plot();
+    await page.mouse.click(r.x + r.width * .7, r.y + r.height * .3);
+    await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1, { timeout: 5000 });
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
+  });
+  await test('Fixed-range volume profile draws two anchored clicks into histogram rows with POC', async () => {
+    const before = await count();
+    await page.click('#drawing-tools [data-group="positions"]');
+    await page.waitForSelector('.tool-flyout [data-tool="profile"]', { state: 'visible', timeout: 5000 });
+    await page.click('.tool-flyout [data-tool="profile"]');
+    const r = await plot();
+    await page.mouse.click(r.x + r.width * .3, r.y + r.height * .35);
+    await page.mouse.click(r.x + r.width * .55, r.y + r.height * .65);
+    await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1, { timeout: 5000 });
+    const profile = await lastDrawing();
+    assert.equal(profile.type, 'profile');
+    assert.equal(profile.points.length, 2);
+    const rows = await page.locator(`[data-id="${profile.id}"] rect.drawing-area`).count();
+    assert.ok(rows >= 10, `profile histogram must render multiple rows, got ${rows}`);
+    const label = await page.locator(`[data-id="${profile.id}"] .drawing-label`).first().textContent();
+    assert.match(label, /POC/, 'profile label must name the point of control');
+  });
   await test('Fibonacci 0.382 renders the mathematically correct price', async () => {
     fib = await create('fibonacci', [[.22, .72], [.7, .23]]);
     const expected = fib.points[1].price + (fib.points[0].price - fib.points[1].price) * .382;
@@ -563,7 +611,8 @@ try {
     const r = await plot();
     await page.mouse.click(r.x + r.width * .5, r.y + r.height * .5, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
-    assert.match(labels[0], /Alarm/);
+    assert.match(labels[0], /Grafik görünümü sıfırla/, 'reset-view must be the first menu row');
+    assert.match(labels[1], /Alarm/);
     for (const expected of ['Grafik görünümü sıfırla', 'Görünümü sığdır', 'Son muma dön', 'Sade mod', 'Ekran görüntüsü indir']) {
       assert.ok(labels.some(text => text.includes(expected)), expected);
     }

@@ -4,25 +4,37 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 
 ## Branding and colors
 
-- TradingView-like palette: `--accent:#2962ff`, `--green:#26a69a`, `--red:#ef5350`.
+- TradingView-like palette: `--accent:#2962ff`, `--green:#26a69a`, `--red:#ef5350`. Default chrome and chart background are true black (`#000000`; revised 2026-12-12 at the product owner's direct request — the old blue-black `#10141c` default is upgraded in place when untouched). The toolbar's top-left corner carries only the account avatar menu (`#account-menu`: identity, dark/light chart theme, language indicator, keyboard shortcuts, settings links); there is no top-left "A" brand block and no duplicate symbol tab (`#chart-tabs` stays absent from the toolbar; multi-chart switching lives in the layout picker/multi tabs). The chart-type control is an icon-only button with a down chevron opening a fixed-positioned type panel placed below the button (never clipped by the scrolling `.market-controls` strip; revised 2026-12-12); the wordy select stays hidden for state/tests. `#alarm-toggle` is bell-icon-only (no "Alarm" text). The desktop top-bar brush button (`#mobile-tools-toggle`) stays hidden on desktop — drawing tools live only in the left rail (revised 2026-12-12).
 - Candle colors must match across `4h`, `1h`, and `15m`.
 - Palette persistence is global-only under `alfa-chart-palette:v2`. Do not reintroduce per-symbol or per-interval palettes.
 - Asset cache versions in `alfa-charts.html` must be bumped when CSS or JS behavior changes.
 
 ## Drawing tools
 
-- There is exactly one drawing entry surface on desktop: the draggable main rail.
-- There is exactly one drawing entry surface on mobile: `#mobile-draw-fab`.
-- `#drawing-favs`, `#mobile-draw-quick`, and the separate favorites strip must not return.
+- The only desktop drawing entry surface is the left-docked main rail (fixed flush-left full-height panel, never draggable — no grip, no persisted position; revised 2026-12-11 at the product owner's direct request; wheel-scrollable with a hidden scrollbar, no visible scroll track). User-requested reversal (2026-12-12, round 2): `#drawing-favs` returns as a floating bar over the chart, hidden by default and toggled by the rail-bottom star (`#drawing-favorites-edit`, persisted `alfa-favs-bar:v1`); the separate all-tools rail button `#drawing-all-tools` stays removed — full tool access through the rail group flyouts; `#mobile-draw-quick` remains forbidden. Favorites live in the rail list (`#drawing-rail-favorites`), the floating bar when shown, flyouts, and the phone sheet — all mirroring the one global list `alfa-draw-fav:v1`. Magnet (`#magnet-toggle`, persisted `alfa-magnet:v1`) snaps drawing anchors to the nearest bar's OHLC within tolerance on every pointer path (create, move, resize, place) and must be verified with a real pointer drag, not only engine calls.
+- Legend stack (desktop): the pair (`#market-title` + venue tag) sits at the top-left corner, the OHLC/volume readout (`#ohlc`) directly underneath it, and indicator chips below that (revised 2026-12-12).
+- In chart-first the chart panel starts immediately right of the left rail (`margin-left:48px`), so pane captions start clear of the rail and are never clipped by it (revised 2026-12-12).
+- Crosshair markers (dots on series lines) stay hidden everywhere (`crosshairMarkerRadius: 0`); cursor kind is cycleable from the chart context menu — haç / nokta / ok (`alfa-chart-cursor:v1`) — and crosshair readouts update at most once per animation frame (revised 2026-12-12).
+- Rail tool icons must stay visually distinct (ray ≠ arrow) and group buttons open TradingView-style flyouts immediately right of the rail at the anchor row, with `aria-expanded` while open (revised 2026-12-12).
+- There is exactly one drawing entry surface on mobile: `#mobile-draw-fab`; the `#drawing-favs` element exists in the DOM but never shows on phones or embeds (FAB sheet only), and `#mobile-draw-quick` stays absent on phones.
+- User-requested reversal (2026-12-12, round 2): `#drawing-favs` bar toggles from the rail star as above; the `#drawing-all-tools` button stays removed at the product owner's direct request; `#mobile-draw-quick` remains forbidden.
+- Fixed Range Volume Profile is drawing tool `profile` (24 volume rows over the two-click range, POC highlighted `#2962ff`, label `Hacim Profili · POC …`), in the rail positions flyout group and the mobile `Tahmin ve Ölçüm` category; VWAP already exists as an indicator (id `vwap`, İndikatörler → Trend) — do not duplicate it as a drawing tool (revised 2026-12-12).
 - The mobile FAB opens the full tool sheet; it does not expose only a quick subset.
 - FAB geometry: explicit `width/height`, JS-set `left/top`; never rely on `right/bottom` or it stretches and intercepts clicks.
 - Brush stays armed after finishing a stroke and after a single tap. Other tools return to cursor after completion.
 - Drawing left-click only selects the drawing and keeps the selection toolbar reachable; the drawing action menu opens from right-click.
-- Favorites are managed through right-click/star editor from the rail, flyout, or mobile menus.
+- Favorites are managed through right-click/star editor from the rail, flyout, or mobile menus. Desktop: left-clicking the rail-bottom star (`#drawing-favorites-edit`) toggles the floating favorites bar; right-clicking that star or the bar's own star button opens the favorites editor (revised 2026-12-12).
 - Mobile drawing sheet: title `Çizimler`, close button, horizontal scrollable category tabs in this order: `Favoriler`, `Araçlar`, `Trend Araçları`, `Gann ve Fibonacci`, `Tahmin ve Ölçüm`, `Geometrik Şekiller`, `Ek Açıklama`. `Desenler` and `Görseller` have no supported engine tool and must stay absent, not rendered as dead buttons.
-- Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
+- Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete, profile`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
 - Mobile tool cards use a three-column grid; long names wrap to at most two lines; category change keeps the sheet open; selecting a card closes the sheet and arms the tool; a star tap toggles the favorite without arming or closing.
-- `Grafikte favorileri göster` controls Favoriler tab visibility only. A separate favorites strip (`#drawing-favs`, `#mobile-draw-quick`) remains forbidden.
+- `Grafikte favorileri göster` controls Favoriler tab visibility only. Desktop favorites live in the rail list and the toggleable floating bar; `#mobile-draw-quick` remains forbidden.
+- Watchlist rows reorder by press-and-drag (mouse immediately, touch after a short hold) through the same master-order commit as section drops, and the drop must not switch the active chart. Hovering (or focusing) a row reveals a right-side delete button (`[data-watch-remove]`) that removes the symbol without switching the chart; on touch it stays visible with a 44px target (revised 2026-12-12).
+- Watchlist columns are TradingView-style `Sembol | Son | Değ | Değ%` (last price, absolute change, percent change; absolute change from the quote's `priceChange`, falling back to the derived value); rows carry no star button, no grip menu and no sparkline — star/section actions stay in the row right-click menu (revised 2026-12-12).
+- Watchlist panel width is `--watch-w` (default 300px) and drags from its left-edge splitter `#watchlist-resize`, clamped 220–560, persisted `alfa-watch-width:v1`, arrow-key adjustable (revised 2026-12-12).
+- The right panel switches sections from a 46px vertical icon rail (`#right-mode-watch/alarms/objects/data/script`, alarm count badge `#right-alarm-count`), not text tabs; exactly one section is visible per mode (revised 2026-12-12).
+- The Alfa Charts mark (`#chart-brand-bl`) stays pinned at the bottom-left of the workspace, clearing the 48px rail; it links to `/?page=home`. Collapsed to the "A" mark by default, it expands on hover/focus to reveal the "ALFA CHARTS" text (desktop; revised 2026-12-12).
+- Chart right-click menu: `Grafik görünümü sıfırla` is always the first row.
+- Chart/all settings dialogs use the TradingView-style left tab rail (`.settings-tabbed`); hidden panels still submit, so Apply reads every section.
 
 ## Mobile shell
 
@@ -55,7 +67,7 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Range presets are exposed in the range menu with a subheading.
 - Tests must target the visible range menu buttons (`#menu-range-1d`, `#range-menu [data-range=...]`) instead of the first hidden `[data-range]` match.
 - The pair explorer shows the full available list and supports add / favorite / open.
-- The explorer opens from the top-left `BTCUSDT` control. Desktop rows open directly without separate add/star/open buttons; phone list actions remain available.
+- The explorer opens from the top-left `BTCUSDT` control. Desktop rows open directly without separate add/star/open buttons; phone list actions remain available. The explorer is a centered modal (`max-height:min(78dvh,660px)`, results scroll internally, 60-row render cap with honest status text); typing letters after clicking the chart plot opens it seeded with that query (`openExplorer(query)`, capture-phase, chart-pointerdown-armed so F/L/S shortcuts elsewhere still work) (revised 2026-12-12).
 
 ## Copy and trust text
 
@@ -81,6 +93,6 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.
 - The phone FAB brush is its own drag handle; there is no separate grip, and the brush stays at least 44px.
-- Cache busting: CSS `?v=64` is current; bump on future CSS edits.
+- Cache busting: CSS `?v=99` is current (charts JS `?v=144`); bump on future CSS/JS edits.
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.

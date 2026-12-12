@@ -1,4 +1,4 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=5';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=8';
 import { parseHM, SESSION_BOX_DEFS } from './alfa-session-boxes-model.mjs?v=3';
 import { PUBLIC_STUDY_DETAILS } from './alfa-market-data-public.mjs?v=3';
 
@@ -86,10 +86,33 @@ export function studyLegendParams(params = {}) {
     (typeof value === 'number' && Number.isFinite(value)) || key === 'source')
     .map(([key, value]) => `${key}=${value}`).join(', ');
 }
+function seriesValueAtCursor(series, cursor) {
+  const mapped = cursor.seriesData?.get?.(series);
+  if (mapped) return mapped;
+  if (Number.isFinite(cursor.logical) && typeof series.dataByIndex === 'function') {
+    try {
+      const row = series.dataByIndex(Math.round(cursor.logical));
+      if (row) return row;
+    } catch {}
+    return undefined;
+  }
+  if (cursor.time != null && typeof series.data === 'function') {
+    try {
+      const data = series.data();
+      let lo = 0, hi = data.length - 1;
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1, time = data[mid]?.time;
+        if (time === cursor.time) return data[mid];
+        if (time < cursor.time) lo = mid + 1; else hi = mid - 1;
+      }
+    } catch {}
+  }
+  return undefined;
+}
 export function studyLegendValues(series, cursor = null) {
   return series.map(s => {
     try {
-      const row = cursor ? cursor.seriesData?.get(s) : s.data().at(-1);
+      const row = cursor ? seriesValueAtCursor(s, cursor) : s.data().at(-1);
       return typeof row?.value === 'number' && Number.isFinite(row.value)
         ? new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 8 }).format(row.value) : '—';
     } catch { return '—'; }
