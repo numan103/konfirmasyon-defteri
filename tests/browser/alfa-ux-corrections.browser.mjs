@@ -63,17 +63,19 @@ const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
 const test = async (name, fn) => { await fn(); console.log('PASS', name); };
 const ready = () => page.waitForFunction(() => window.__alfaDebug?.ready && window.__alfaDebug.drawings.ready, null, { timeout: 45000 });
-const drag = (source, target, position = 'before') => page.evaluate(({ source, target, position }) => {
-  const from = document.querySelector(`[data-drag-symbol="${source}"]`);
-  const to = document.querySelector(target);
+// Real pointer press-drag (the current reorder mechanism); HTML5 drag events
+// are no longer wired, so synthetic DragEvents would prove nothing.
+const drag = async (source, target) => {
+  const from = await page.locator(`.watch-row[data-symbol="${source}"]`).boundingBox();
+  const to = await page.locator(target).first().boundingBox();
   if (!from || !to) throw new Error(`missing drag nodes: ${source} -> ${target}`);
-  const dt = new DataTransfer();
-  from.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: dt }));
-  const r = to.getBoundingClientRect();
-  to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.top + (position === 'after' ? r.height - 2 : 2) }));
-  to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt, clientY: r.top + (position === 'after' ? r.height - 2 : 2) }));
-  from.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
-}, { source, target, position });
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 40, from.y + from.height / 2 + 14, { steps: 5 });
+  await page.mouse.move(to.x + 40, to.y + 4, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+};
 const sectionOrder = key => page.evaluate(key => [...document.querySelectorAll(`[data-watch-section="${key}"] [data-symbol]`)].map(el => el.dataset.symbol), key);
 
 try {
@@ -91,24 +93,17 @@ try {
     await page.keyboard.press('Escape');
   });
 
-  await test('top settings and brush buttons open desktop surfaces, not dead buttons or a bottom sheet', async () => {
+  await test('top settings opens the desktop all-settings dialog; no brush button in the desktop top bar', async () => {
     await page.click('#mobile-settings-toggle');
     await page.waitForFunction(() => !!document.querySelector('dialog[open] #settings-all'), null, { timeout: 5000 });
     await page.keyboard.press('Escape');
-    await page.click('#mobile-tools-toggle');
+    assert.equal(await page.locator('#mobile-tools-toggle').isVisible(), false, 'brush button stays out of the desktop top bar');
+    // Full tool access lives in the rail group flyouts.
+    await page.click('#drawing-tools [data-group="lines"]');
     await page.waitForFunction(() => !!document.querySelector('.tool-flyout'), null, { timeout: 5000 });
-    const geometry = await page.evaluate(() => {
-      const menu = document.querySelector('.tool-flyout'), anchor = document.getElementById('mobile-tools-toggle');
-      const m = menu.getBoundingClientRect(), a = anchor.getBoundingClientRect();
-      return { top: m.top, anchorBottom: a.bottom, bottom: m.bottom, viewport: innerHeight };
-    });
-    assert.ok(geometry.top < geometry.anchorBottom, `desktop brush menu must open above the button: ${JSON.stringify(geometry)}`);
-    assert.ok(geometry.bottom <= geometry.viewport, 'brush menu must stay inside the viewport');
     const tools = await page.locator('.tool-flyout [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool));
-    for (const tool of ['cursor', 'trend', 'fibonacci', 'brush', 'text', 'long', 'ruler', 'delete']) assert.ok(tools.includes(tool), tool);
+    for (const tool of ['trend', 'ray', 'horizontal', 'vertical', 'arrow']) assert.ok(tools.includes(tool), tool);
     await page.keyboard.press('Escape');
-    // The same top-bar pencil restores the draggable rail for later drawing steps.
-    await page.click('#mobile-tools-toggle');
   });
 
   await test('indicator fold arrow points up to hide and down to show; volume count is hidden while its pane is open', async () => {
@@ -175,7 +170,7 @@ try {
     assert.deepEqual(await sectionOrder('section-crypto'), ['BTCUSDT', 'ETHUSDT', 'XRPUSDT']);
     await drag('BTCUSDT', '[data-watch-section="section-crypto"] [data-symbol="XRPUSDT"]');
     assert.deepEqual(await sectionOrder('section-crypto'), ['ETHUSDT', 'BTCUSDT', 'XRPUSDT']);
-    await drag('ETHUSDT', '[data-watch-section="section-fx"]');
+    await drag('ETHUSDT', '[data-watch-section="section-fx"] [data-symbol="OKX:BNBUSDT.P"]');
     assert.deepEqual(await sectionOrder('section-crypto'), ['BTCUSDT', 'XRPUSDT']);
     assert.deepEqual(await sectionOrder('section-fx'), ['ETHUSDT', 'OKX:BNBUSDT.P', 'OKX:AVAXUSDT.P']);
     const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('alfa-watchlist:v1:guest')));

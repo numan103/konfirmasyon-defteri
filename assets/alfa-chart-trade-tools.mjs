@@ -1,5 +1,5 @@
 import { calculateChartRisk } from './alfa-chart-trade-tools-model.mjs?v=1';
-import { parseMarketRef } from './alfa-charts-data.mjs?v=19';
+import { parseMarketRef } from './alfa-charts-data.mjs?v=20';
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);

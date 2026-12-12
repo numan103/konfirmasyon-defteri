@@ -24,17 +24,17 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 98, 'alfa-charts.mjs': 142, 'alfa-charts-mobile.css': 17,
+  'alfa-charts.html': { 'alfa-charts.css': 99, 'alfa-charts.mjs': 144, 'alfa-charts-mobile.css': 17,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 3,
-    'alfa-charts-data.mjs': 19,
-    'alfa-drawings.mjs': 32,
+    'alfa-charts-data.mjs': 20,
+    'alfa-drawings.mjs': 33,
     'alfa-charts-mobile.mjs': 1,
-    'alfa-watchlist.mjs': 23,
-    'alfa-chart-ui.mjs': 7,
+    'alfa-watchlist.mjs': 24,
+    'alfa-chart-ui.mjs': 8,
     'alfa-session-boxes.mjs': 7,
-    'alfa-right-panel.mjs': 5,
+    'alfa-right-panel.mjs': 6,
     'alfa-chart-studies.mjs': 21,
     'alfa-mtf.mjs': 7,
     'alfa-replay-data.mjs': 6,
@@ -44,22 +44,22 @@ const expected = {
     'alfa-research.mjs': 8,
     'alfa-research-model.mjs': 6
   },
-  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 19 },
-  'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3, 'alfa-chart-ui.mjs': 7 },
-  'assets/alfa-chart-studies.mjs': { 'alfa-chart-ui.mjs': 7 },
-  'assets/alfa-object-tree.mjs': { 'alfa-chart-ui.mjs': 7 },
-  'assets/alfa-session-boxes.mjs': { 'alfa-chart-ui.mjs': 7 },
-  'assets/alfa-cloud-conflict.mjs': { 'alfa-chart-ui.mjs': 7 },
+  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 20 },
+  'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3, 'alfa-chart-ui.mjs': 8, 'alfa-drawings-model.mjs': 10, 'alfa-drawings-render.mjs': 11 },
+  'assets/alfa-chart-studies.mjs': { 'alfa-chart-ui.mjs': 8 },
+  'assets/alfa-object-tree.mjs': { 'alfa-chart-ui.mjs': 8 },
+  'assets/alfa-session-boxes.mjs': { 'alfa-chart-ui.mjs': 8 },
+  'assets/alfa-cloud-conflict.mjs': { 'alfa-chart-ui.mjs': 8 },
   'assets/alfa-watchlist.mjs': {
-    'alfa-charts-data.mjs': 19,
+    'alfa-charts-data.mjs': 20,
     'alfa-watchlist-model.mjs': 16,
-    'alfa-chart-ui.mjs': 7
+    'alfa-chart-ui.mjs': 8
   },
   'assets/alfa-multichart.mjs': {
-    'alfa-charts-data.mjs': 19,
+    'alfa-charts-data.mjs': 20,
     'alfa-watchlist-model.mjs': 16,
-    'alfa-chart-ui.mjs': 7
+    'alfa-chart-ui.mjs': 8
   },
   'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 6 },
   'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 7 },
@@ -70,15 +70,16 @@ const expected = {
   },
   'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 6 },
   'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 6 },
-  'assets/alfa-research-model.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 19 },
-  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 19 }
+  'assets/alfa-research-model.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 20 },
+  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 20 }
 };
 
 const stale = [
+  'alfa-charts.mjs?v=143', 'alfa-charts.mjs?v=142',
   'alfa-charts.css?v=97', 'alfa-charts.mjs?v=141', 'alfa-drawings.mjs?v=31', 'alfa-watchlist.mjs?v=22', 'alfa-chart-ui.mjs?v=6',
   'alfa-charts.css?v=96', 'alfa-charts.mjs?v=140', 'alfa-drawings.mjs?v=30',
   'alfa-charts.css?v=95', 'alfa-charts.mjs?v=139', 'alfa-drawings.mjs?v=29',

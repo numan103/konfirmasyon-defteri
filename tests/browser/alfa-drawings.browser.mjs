@@ -248,6 +248,23 @@ try {
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
   });
+  await test('Fixed-range volume profile draws two anchored clicks into histogram rows with POC', async () => {
+    const before = await count();
+    await page.click('#drawing-tools [data-group="positions"]');
+    await page.waitForSelector('.tool-flyout [data-tool="profile"]', { state: 'visible', timeout: 5000 });
+    await page.click('.tool-flyout [data-tool="profile"]');
+    const r = await plot();
+    await page.mouse.click(r.x + r.width * .3, r.y + r.height * .35);
+    await page.mouse.click(r.x + r.width * .55, r.y + r.height * .65);
+    await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1, { timeout: 5000 });
+    const profile = await lastDrawing();
+    assert.equal(profile.type, 'profile');
+    assert.equal(profile.points.length, 2);
+    const rows = await page.locator(`[data-id="${profile.id}"] rect.drawing-area`).count();
+    assert.ok(rows >= 10, `profile histogram must render multiple rows, got ${rows}`);
+    const label = await page.locator(`[data-id="${profile.id}"] .drawing-label`).first().textContent();
+    assert.match(label, /POC/, 'profile label must name the point of control');
+  });
   await test('Fibonacci 0.382 renders the mathematically correct price', async () => {
     fib = await create('fibonacci', [[.22, .72], [.7, .23]]);
     const expected = fib.points[1].price + (fib.points[0].price - fib.points[1].price) * .382;

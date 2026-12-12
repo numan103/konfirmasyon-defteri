@@ -1,7 +1,7 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=9';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=10';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=10';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=11';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
-import { icon, chartDialog } from './alfa-chart-ui.mjs?v=7';
+import { icon, chartDialog } from './alfa-chart-ui.mjs?v=8';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
@@ -15,11 +15,12 @@ export const TOOL_GROUPS = [
   { id: 'fib', name: 'Fibonacci', tools: ['fibonacci'] },
   { id: 'shapes', name: 'Şekiller ve fırça', tools: ['rectangle', 'brush'] },
   { id: 'notes', name: 'Metin ve notlar', tools: ['text', 'label'] },
-  { id: 'positions', name: 'Pozisyon ve risk', tools: ['long', 'short'] },
+  { id: 'positions', name: 'Pozisyon, risk ve hacim', tools: ['long', 'short', 'profile'] },
 ];
 const toolNames = { cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
   ray: 'Işın', arrow: 'Ok', fibonacci: 'Fibonacci düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
-  text: 'Metin', label: 'Etiket', long: 'Long pozisyon', short: 'Short pozisyon', ruler: 'Ölçüm cetveli', delete: 'Çizim sil' };
+  text: 'Metin', label: 'Etiket', long: 'Long pozisyon', short: 'Short pozisyon', ruler: 'Ölçüm cetveli', delete: 'Çizim sil',
+  profile: 'Sabit aralıklı hacim profili' };
 export class DrawingEngine {
   constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false }) {
     Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone });
@@ -162,8 +163,12 @@ export class DrawingEngine {
     this.ready = true; this.refresh();
   }
   buildUI() {
+    try { this.favsBarOpen = localStorage.getItem('alfa-favs-bar:v1') === '1'; } catch { this.favsBarOpen = false; }
     this.renderToolbars();
-    $('drawing-favorites-edit').onclick = e => this.openFavoritesMenu(e.currentTarget);
+    const favEdit = $('drawing-favorites-edit');
+    favEdit.onclick = () => this.toggleFavsBar();
+    favEdit.oncontextmenu = e => { e.preventDefault(); this.openFavoritesMenu(e.currentTarget); };
+    favEdit.title = 'Favori araç çubuğunu göster/gizle · sağ tık: favorileri düzenle';
     $('drawing-undo').onclick = () => { this.cancel(); if (this.ready && this.history.undo()) this.changed(); };
     $('drawing-redo').onclick = () => { this.cancel(); if (this.ready && this.history.redo()) this.changed(); };
     $('drawing-manage').onclick = () => { this.manager.hidden = !this.manager.hidden; this.updatePanel(); };
@@ -218,7 +223,17 @@ export class DrawingEngine {
     }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
-  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
+  toggleFavsBar() {
+    this.favsBarOpen = !this.favsBarOpen;
+    try { localStorage.setItem('alfa-favs-bar:v1', this.favsBarOpen ? '1' : '0'); } catch {}
+    this.syncFavsBar();
+  }
+  syncFavsBar() {
+    const bar = $('drawing-favs');
+    if (bar) bar.hidden = !this.favsBarOpen || !this.favs.length;
+    $('drawing-favorites-edit')?.setAttribute('aria-pressed', String(!!this.favsBarOpen));
+  }
+  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...document.querySelectorAll('#drawing-favs [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
@@ -252,9 +267,19 @@ export class DrawingEngine {
       favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
       favorites.hidden = this.favs.length === 0;
     }
-    // The horizontal favorites strip over the chart panel was removed at the
-    // product owner's request (2026-12-12): favorites live only in the rail
-    // list above and, on phones, in the FAB tool sheet.
+    // The same global favorites list also mirrors into a floating bar over
+    // the chart (TradingView-style). It starts hidden and toggles from the
+    // rail star at the bottom; phones keep the single FAB sheet surface.
+    const bar = $('drawing-favs');
+    if (bar) {
+      bar.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      const edit = document.createElement('button'); edit.type = 'button'; edit.innerHTML = icon('star');
+      edit.title = 'Favorileri düzenle'; edit.setAttribute('aria-label', 'Favorileri düzenle'); edit.dataset.favsEdit = '1';
+      edit.disabled = !this.ready;
+      edit.addEventListener('click', () => this.openFavoritesMenu(edit));
+      bar.append(edit);
+    }
+    this.syncFavsBar();
   }
   placeToolMenu(menu, anchor) {
     (document.fullscreenElement || document.body).append(menu);
@@ -711,11 +736,11 @@ export class DrawingEngine {
     const price = Number(this.getBars?.().at(-1)?.close);
     for (const d of (this.pending || this.history.doc).drawings) {
       if (d.hidden) continue;
-      const g = renderDrawing(d, p => this.project(p), width, height, this.selection.has(d.id), false, this.selection.size === 1, price, this.isPhone());
+      const g = renderDrawing(d, p => this.project(p), width, height, this.selection.has(d.id), false, this.selection.size === 1, price, this.isPhone(), this.getBars());
       if (g) fragment.append(g);
     }
     if (this.draft) {
-      const g = renderDrawing(this.draft, p => this.project(p), width, height, false, true, true, price, this.isPhone());
+      const g = renderDrawing(this.draft, p => this.project(p), width, height, false, true, true, price, this.isPhone(), this.getBars());
       if (g) fragment.append(g);
     }
     this.svg.replaceChildren(fragment);

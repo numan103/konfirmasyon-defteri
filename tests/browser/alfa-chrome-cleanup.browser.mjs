@@ -102,7 +102,7 @@ try {
     for (const tool of await page.locator('.tool-flyout [data-tool]').evaluateAll(nodes => nodes.map(node => node.dataset.tool))) tools.add(tool);
     await page.keyboard.press('Escape');
   }
-  for (const tool of ['trend', 'horizontal', 'vertical', 'ray', 'arrow', 'fibonacci', 'rectangle', 'brush', 'text', 'label', 'long', 'short']) {
+  for (const tool of ['trend', 'horizontal', 'vertical', 'ray', 'arrow', 'fibonacci', 'rectangle', 'brush', 'text', 'label', 'long', 'short', 'profile']) {
     assert.ok(tools.has(tool), `group flyouts must expose ${tool}`);
   }
   const directTools = await page.locator('#drawing-tools [data-tool]:not([data-group])').evaluateAll(nodes => nodes.map(node => node.dataset.tool));

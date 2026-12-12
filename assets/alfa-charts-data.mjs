@@ -273,9 +273,11 @@ function quoteFromTicker(row) {
   const price = Number(row?.lastPrice);
   if (!Number.isFinite(price) || price <= 0) return null;
   const change = Number(row?.priceChangePercent);
+  const changeAbs = Number(row?.priceChange);
   const rawAt = Number(row?.closeTime);
   const nonNegative = value => { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : null; };
   return { price, change: Number.isFinite(change) ? change : 0,
+    changeAbs: Number.isFinite(changeAbs) ? changeAbs : (Number.isFinite(change) && change > -100 ? price * change / (100 + change) : null),
     volume: nonNegative(row?.quoteVolume), high: nonNegative(row?.highPrice), low: nonNegative(row?.lowPrice),
     at: rawAt > 0 && Number.isFinite(rawAt) ? Math.min(Date.now(), rawAt) : null,
     receivedAt: Date.now(), source: `BINANCE · ${row?.symbol || ''}` };

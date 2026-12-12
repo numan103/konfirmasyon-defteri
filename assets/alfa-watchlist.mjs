@@ -1,10 +1,10 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=19';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=20';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
   sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=7';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=8';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
@@ -281,14 +281,10 @@ export class ChartWatchlist {
   rowHTML(ref, selected) {
     const info = this.info(ref), venue = esc(info.venue), kind = esc((info.marketType || '').toUpperCase() || 'Spot');
     const flag = this.doc.flags[ref] || {}, color = FLAG_COLORS.includes(flag.color) ? flag.color : '';
-    const volumes = this.settings.showVolume ? `<small class="watch-volume" data-watch-volume="${esc(ref)}">—</small>` : '';
-    const spark = this.settings.showQuotes && this.settings.showSparkline ? `<span class="watch-spark" data-watch-spark="${esc(ref)}" aria-hidden="true"></span>` : '';
-    const quote = this.settings.showQuotes ? `${spark}<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small>${volumes}</span>` : '';
+    const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><span class="watch-abschange" data-watch-abschange="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small></span>` : '';
     return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
       <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
       ${quote}</button>
-      <button type="button" class="watch-star${flag.starred ? ' on' : ''}" data-watch-star="${esc(ref)}" aria-pressed="${!!flag.starred}" aria-label="${esc(ref)} favorisi" title="Favori / klasik listelerde üste al">${icon('star')}</button>
-      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button>
       <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
   render() {
@@ -333,17 +329,11 @@ export class ChartWatchlist {
       b.addEventListener('pointerenter', () => { if (!this.pointerDrag) this.onHover?.(b.dataset.symbol); });
       b.addEventListener('focus', () => this.onHover?.(b.dataset.symbol));
     });
-    $('watch-rows').querySelectorAll('[data-watch-star]').forEach(b => b.onclick = () => this.toggleStar(b.dataset.watchStar));
     $('watch-rows').querySelectorAll('[data-watch-remove]').forEach(b => b.onclick = event => {
       event.stopPropagation();
       const ref = b.dataset.watchRemove;
       this.remove(ref);
       this.onStatus?.(`${ref} izleme listesinden silindi`, 'ok');
-    });
-    $('watch-rows').querySelectorAll('[data-watch-row-menu]').forEach(b => b.onclick = event => {
-      event.stopPropagation();
-      const rect = b.getBoundingClientRect();
-      this.openRowMenu(b.dataset.watchRowMenu, rect.right, rect.bottom);
     });
     $('watch-rows').querySelectorAll('[data-watch-group]').forEach(b => b.onclick = () => {
       const key = b.dataset.watchGroup;
@@ -369,7 +359,7 @@ export class ChartWatchlist {
       };
       rowsHost.addEventListener('pointerdown', event => {
         if (event.button !== undefined && event.button !== 0) return;
-        if (event.target.closest?.('[data-watch-star],[data-watch-row-menu],[data-watch-remove]')) return;
+        if (event.target.closest?.('[data-watch-remove]')) return;
         const row = event.target.closest?.('[data-symbol]');
         if (!row || !rowsHost.contains(row)) return;
         const drag = {
@@ -503,6 +493,15 @@ export class ChartWatchlist {
         change.className = `watch-change ${q.change >= 0 ? 'up' : 'down'}`;
         change.title = 'Son 24 saat';
       }
+      const absChange = document.querySelector(`[data-watch-abschange="${symbol}"]`);
+      if (absChange) {
+        const abs = Number.isFinite(q.changeAbs) ? q.changeAbs
+          : (Number.isFinite(q.change) && q.change > -100 ? q.price * q.change / (100 + q.change) : null);
+        if (abs != null && Number.isFinite(abs)) {
+          absChange.textContent = `${abs >= 0 ? '+' : ''}${formatMarketPrice(abs, info.precision)}`;
+          absChange.className = `watch-abschange ${abs >= 0 ? 'up' : 'down'}`;
+        }
+      }
       const volume = document.querySelector(`[data-watch-volume="${symbol}"]`);
       if (volume && Number.isFinite(q.volume)) {
         volume.textContent = formatCompactVolume(q.volume);
@@ -626,7 +625,7 @@ export class ChartWatchlist {
     };
     modal.box.querySelector('#watch-section-name').focus();
   }
-  openExplorer() {
+  openExplorer(initialQuery = '') {
     this.modal?.close();
     const toEntry = d => ({ ref: d.key || d.ref || d.symbol, base: d.base, quote: d.quote, venue: d.venue,
       marketType: (d.marketType || '').toUpperCase(), label: d.label, chartable: d.chartable !== false });
@@ -664,8 +663,9 @@ export class ChartWatchlist {
       modal.box.querySelector('#pair-suggestions').innerHTML = suggestions.map(m => `<option value="${esc(m.ref)}"></option>`).join('');
       modal.box.querySelector('#pair-suggestion-chips').innerHTML = suggestions.slice(0, 8).map(m =>
         `<button type="button" data-pair-suggestion="${esc(m.ref)}">${esc(m.ref)}</button>`).join('');
-      modal.box.querySelector('#pair-status').textContent = `${matches.length} parite · kripto ve Forex`;
-      modal.box.querySelector('#pair-results').innerHTML = matches.map(m => {
+      modal.box.querySelector('#pair-status').textContent = matches.length > 60
+        ? `${matches.length} parite · ilk 60 gösteriliyor, yazarak daraltın` : `${matches.length} parite · kripto ve Forex`;
+      modal.box.querySelector('#pair-results').innerHTML = matches.slice(0, 60).map(m => {
         const ref = esc(m.ref), added = this.allSymbols().includes(m.ref), favorite = !!this.doc.flags?.[m.ref]?.starred;
         if (simple) return `<button type="button" class="pair-explorer-row" data-pair-row="${ref}" data-open-symbol="${ref}">
           <strong>${esc(m.base)}<small>${m.quote ? '/' + esc(m.quote) : ''}</small></strong>
@@ -690,6 +690,7 @@ export class ChartWatchlist {
       });
     };
     input.oninput = render;
+    if (initialQuery) input.value = String(initialQuery).toUpperCase();
     render(); input.focus();
   }
   // Quick access is derived from data the watchlist already owns: the live

@@ -1,25 +1,25 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=19';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=20';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=32';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=33';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=23';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=24';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=21';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=7';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=8';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=12';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=5';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=6';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -246,7 +246,7 @@ if (isMobile) {
     cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
     ray: 'Işın', arrow: 'Ok', fibonacci: 'Fib düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
     text: 'Metin', label: 'Etiket', long: 'Uzun pozisyon', short: 'Satış pozisyonu',
-    ruler: 'Ölçüm', delete: 'Silgi'
+    ruler: 'Ölçüm', delete: 'Silgi', profile: 'Hacim profili'
   };
   const toolLabel = tool => MOBILE_TOOL_LABELS[tool] || TOOLS[tool]?.[1] || tool;
   const allTools = $('mobile-all-tools');
@@ -264,7 +264,7 @@ if (isMobile) {
     { id: 'tools', name: 'Araçlar', icon: 'settings' },
     { id: 'trend', name: 'Trend Araçları', icon: 'trend', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
     { id: 'fib', name: 'Gann ve Fibonacci', icon: 'fibonacci', tools: ['fibonacci'] },
-    { id: 'forecast', name: 'Tahmin ve Ölçüm', icon: 'long', tools: ['long', 'short', 'ruler'] },
+    { id: 'forecast', name: 'Tahmin ve Ölçüm', icon: 'long', tools: ['long', 'short', 'ruler', 'profile'] },
     { id: 'shapes', name: 'Geometrik Şekiller', icon: 'rectangle', tools: ['rectangle', 'brush', 'arrow'] },
     { id: 'notes', name: 'Ek Açıklama', icon: 'text', tools: ['text', 'label'] }
   ];
@@ -280,7 +280,7 @@ if (isMobile) {
   const FAVORITE_GROUPS = [
     { name: 'Trend Araçları', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
     { name: 'Gann ve Fibonacci', tools: ['fibonacci'] },
-    { name: 'Tahmin ve Ölçüm', tools: ['long', 'short', 'ruler'] },
+    { name: 'Tahmin ve Ölçüm', tools: ['long', 'short', 'ruler', 'profile'] },
     { name: 'Geometrik Şekiller', tools: ['rectangle', 'brush', 'arrow'] },
     { name: 'Ek Açıklama', tools: ['text', 'label'] },
     { name: 'Araçlar', tools: ['delete'] }
@@ -2289,9 +2289,16 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
     typePanel.hidden = true;
     typeButton?.setAttribute('aria-expanded', 'false');
   };
+  const placeTypePanel = () => {
+    if (!typePanel || !typeButton) return;
+    const rect = typeButton.getBoundingClientRect();
+    typePanel.style.top = `${rect.bottom + 6}px`;
+    typePanel.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 204))}px`;
+  };
   typeButton?.addEventListener('click', event => {
     event.stopPropagation();
     const open = typePanel.hidden;
+    placeTypePanel();
     typePanel.hidden = !open;
     typeButton.setAttribute('aria-expanded', String(open));
     if (open) typePanel.querySelector('[data-chart-type][aria-checked="true"]')?.focus();
@@ -2314,6 +2321,51 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
     if (typePanel?.hidden) return;
     if (!event.target.closest?.('#chart-type-menu')) closeTypePanel();
   });
+}
+// Watchlist panel width: drag its left edge (or use arrow keys on the handle).
+{
+  const handle = $('watchlist-resize');
+  const WIDTH_KEY = 'alfa-watch-width:v1';
+  const clampWidth = w => Math.round(Math.max(220, Math.min(560, w)));
+  const applyWidth = w => document.documentElement.style.setProperty('--watch-w', `${clampWidth(w)}px`);
+  const persistWidth = () => { try { localStorage.setItem(WIDTH_KEY, getComputedStyle(document.documentElement).getPropertyValue('--watch-w').trim()); } catch {} };
+  const currentWidth = () => document.querySelector('#watchlist')?.getBoundingClientRect().width || 300;
+  try { const saved = parseInt(localStorage.getItem(WIDTH_KEY), 10); if (saved >= 220) applyWidth(saved); } catch {}
+  if (handle) {
+    let drag = null;
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      drag = { x: event.clientX, w: currentWidth() };
+      handle.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+    handle.addEventListener('pointermove', event => { if (drag) applyWidth(drag.w + (drag.x - event.clientX)); });
+    const end = () => { if (!drag) return; drag = null; persistWidth(); };
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+    handle.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      applyWidth(currentWidth() + (event.key === 'ArrowLeft' ? 16 : -16));
+      persistWidth();
+    });
+  }
+}
+// TradingView-style: after clicking the chart plot, typing letters opens the
+// symbol search seeded with what was typed. Typing elsewhere keeps shortcuts.
+{
+  let chartArmed = false;
+  // Primary button only: a right-click (context menu) must never arm search,
+  // and digits stay free for the numeric timeframe shortcuts (15, 60, ...).
+  $('chart')?.addEventListener('pointerdown', event => { if (event.button === 0) chartArmed = true; }, true);
+  document.addEventListener('keydown', event => {
+    if (!chartArmed || event.ctrlKey || event.metaKey || event.altKey || !/^[a-zA-Z]$/.test(event.key)) return;
+    if (event.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    chartArmed = false;
+    watchlist?.openExplorer(event.key.toUpperCase());
+  }, { capture: true });
 }
 let logScale = false;
 let autoScale = true;

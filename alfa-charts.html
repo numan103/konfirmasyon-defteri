@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=98">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=99">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -51,7 +51,7 @@
       <button id="market-picker" class="market-picker" type="button" aria-label="Parite listesini aç" aria-expanded="false"><span id="market-picker-text">BTCUSDT</span></button>
       <nav id="timeframes" aria-label="Zaman dilimi"></nav>
       <div class="chart-type-menu" id="chart-type-menu">
-        <button id="chart-type-button" class="chart-type-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="chart-type-panel" title="Grafik türü: Mum" aria-label="Grafik türü: Mum"><span id="chart-type-icon" data-icon="type-candles"></span></button>
+        <button id="chart-type-button" class="chart-type-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="chart-type-panel" title="Grafik türü: Mum" aria-label="Grafik türü: Mum"><span id="chart-type-icon" data-icon="type-candles"></span><span class="chart-type-chevron" data-icon="down"></span></button>
         <div id="chart-type-panel" class="chart-type-panel" role="menu" aria-label="Grafik türü seç" hidden>
           <div class="menu-heading">GRAFİK TÜRÜ</div>
           <button type="button" role="menuitemradio" aria-checked="true" data-chart-type="candles" title="Mum"><span data-icon="type-candles"></span><span>Mum</span><span class="chart-type-check">✓</span></button>
@@ -173,6 +173,7 @@
         <div id="chart" tabindex="0" aria-label="Canlı fiyat grafiği. Sürükle veya tekerlekle gezin; sağ tıkla grafik menüsünü aç; artı/eksi ile yakınlaştır, ok tuşlarıyla kaydır.">
           <div id="quote-only-readout" role="status" hidden></div>
           <div id="drawing-selection" class="selection-toolbar" aria-label="Seçili çizim işlemleri" hidden></div>
+          <nav id="drawing-favs" class="drawing-favs" aria-label="Favori çizim araçları" hidden></nav>
           <div id="chart-loading" class="chart-loading" role="status" aria-live="polite" hidden>
             <span class="chart-loading-spinner" aria-hidden="true"></span>
             <strong id="chart-loading-text">Grafik verisi yükleniyor…</strong>
@@ -236,17 +237,14 @@
         </div>
         <div id="multi-grid" class="multi-grid" data-layout="1"></div>
       </section>
+      <div id="watchlist-resize" class="watchlist-resize" role="separator" aria-orientation="vertical" aria-label="İzleme paneli genişliği" tabindex="0"></div>
       <aside id="watchlist" aria-label="İzleme listesi">
         <div id="right-panel" class="right-panel" data-mode="watch">
-        <nav id="right-panel-modes" aria-label="Sağ panel görünümü">
-          <button id="right-mode-watch" type="button" aria-pressed="true">İzleme</button>
-          <button id="right-mode-objects" type="button" aria-pressed="false">Nesneler</button>
-        </nav>
         <section id="right-watchlist" class="right-panel-section right-watchlist">
         <div class="watch-head"><h2><span id="watchlist-title">İzleme listesi</span> <small id="watch-count">4</small></h2><div class="watch-head-actions"><button id="watch-mobile-close" class="icon-button" type="button" aria-label="Listeyi kapat" title="Kapat"><span data-icon="close"></span></button><button id="watch-list-add" type="button" title="Yeni liste oluştur">+ Liste</button><button id="watch-add" class="icon-button" type="button" aria-label="Listeye parite ekle" title="Parite ekle"><span data-icon="plus"></span></button><button id="watch-more" class="icon-button" type="button" aria-label="Diğer işlemler" aria-expanded="false" aria-controls="watch-overflow" title="Diğer işlemler"><span data-icon="grip"></span></button></div>
           <div id="watch-overflow" class="watch-overflow" role="menu" hidden><button id="watch-settings" type="button" role="menuitem"><span data-icon="settings"></span>Liste ayarları</button><button id="watch-import" type="button" role="menuitem"><span data-icon="upload"></span>İçe aktar</button><button id="watch-export" type="button" role="menuitem"><span data-icon="download"></span>Dışa aktar</button><button id="watch-share" type="button" role="menuitem"><span data-icon="link"></span>Bağlantı kopyala</button></div></div>
         <div class="watch-lists"><select id="watch-list" aria-label="İzleme listesi seç"></select><label class="watch-filter"><span data-icon="search"></span><input id="watch-filter" type="search" placeholder="Listede ara" aria-label="Listede ara" autocomplete="off"></label></div>
-        <div class="watch-columns"><span>Sembol</span><span>Son fiyat</span></div>
+        <div class="watch-columns"><span>Sembol</span><span>Son</span><span>Değ</span><span>Değ%</span></div>
         <div id="watch-rows"></div>
         <div class="quote"><span id="quote-symbol">BTC / USDT</span><strong id="last-price">—</strong><span id="quote-change">Son mum değişimi</span><small id="price-time">Henüz veri yok</small></div>
         </section>
@@ -270,6 +268,13 @@
           <output id="script-output" role="status">Henüz script çalıştırılmadı.</output>
         </section>
         </div>
+        <nav id="right-panel-modes" class="right-rail" aria-label="Sağ panel görünümü">
+          <button id="right-mode-watch" type="button" aria-pressed="true" title="İzleme listesi" aria-label="İzleme listesi"><span data-icon="list"></span></button>
+          <button id="right-mode-alarms" type="button" aria-pressed="false" title="Alarmlar" aria-label="Alarmlar"><span data-icon="bell"></span><span id="right-alarm-count" class="right-rail-badge" hidden>0</span></button>
+          <button id="right-mode-objects" type="button" aria-pressed="false" title="Nesneler" aria-label="Nesneler"><span data-icon="layers"></span></button>
+          <button id="right-mode-data" type="button" aria-pressed="false" title="Veri penceresi" aria-label="Veri penceresi"><span data-icon="indicators"></span></button>
+          <button id="right-mode-script" type="button" aria-pressed="false" title="Script editörü" aria-label="Script editörü"><span data-icon="code"></span></button>
+        </nav>
       </aside>
     </div>
     <aside id="drawing-manager" aria-label="Çizim yönetimi" hidden>
@@ -497,6 +502,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=142"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=144"></script>
 </body>
 </html>

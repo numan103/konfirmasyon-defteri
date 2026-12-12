@@ -62,6 +62,8 @@ const paths = {
   'type-line': '<path d="m3 17 6-6 4 3 7-8"/><circle cx="13" cy="14" r="1.6" fill="currentColor" stroke="none"/>',
   'type-area': '<path d="m3 17 6-6 4 3 7-8v9H3z" fill="currentColor" opacity=".28" stroke="none"/><path d="m3 17 6-6 4 3 7-8"/>',
   'type-heikin': '<path d="M7 4v4m0 8v4M7 8h4v8H7zM17 3v3m0 14v1M17 6h4v10h-4z" fill="currentColor" fill-opacity=".35"/>',
+  profile: '<path d="M4 5h10M4 9h16M4 13h7M4 17h13M4 21h9"/>',
+  code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
 };
 export function icon(name, cls = '') {
   return `<svg class="ui-icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.indicators}</svg>`;

@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=9';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=10';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -7,7 +7,7 @@ function el(tag, attrs, text) {
   if (text != null) node.textContent = text;
   return node;
 }
-export function renderDrawing(d, project, width, height, selected, draft = false, showHandles = true, currentPrice, phone = false) {
+export function renderDrawing(d, project, width, height, selected, draft = false, showHandles = true, currentPrice, phone = false, bars = []) {
   const p = d.points.map(project);
   if (p.some(v => !v || !Number.isFinite(v.x) || !Number.isFinite(v.y))) return null;
   const g = el('g', { 'data-id': d.id, role: 'group', 'aria-label': d.type + ' çizimi', class: 'drawing' + (selected ? ' selected' : ''), opacity: draft ? .65 : 1 });
@@ -52,6 +52,38 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     line(a.x, a.y, end.x, end.y);
   }
   if (d.type === 'rectangle') rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
+  if (d.type === 'profile') {
+    const t0 = Math.min(d.points[0].time, d.points[1].time), t1 = Math.max(d.points[0].time, d.points[1].time);
+    const rangeBars = (bars || []).filter(b => b.time >= t0 && b.time <= t1);
+    rect(left, top, right - left, bottom - top, style.fillColor, Math.min(style.fillOpacity, 0.07), 0, color);
+    if (rangeBars.length) {
+      let lo = Infinity, hi = -Infinity;
+      for (const b of rangeBars) { lo = Math.min(lo, Number(b.low)); hi = Math.max(hi, Number(b.high)); }
+      if (Number.isFinite(lo) && Number.isFinite(hi) && hi > lo) {
+        const ROWS = 24, step = (hi - lo) / ROWS, vols = new Array(ROWS).fill(0);
+        for (const b of rangeBars) {
+          const v = Number(b.volume) || 0; if (!v) continue;
+          const span = Math.max(Number(b.high) - Number(b.low), step * 0.01);
+          for (let i = 0; i < ROWS; i++) {
+            const overlap = Math.max(0, Math.min(Number(b.high), lo + (i + 1) * step) - Math.max(Number(b.low), lo + i * step));
+            if (overlap > 0) vols[i] += v * overlap / span;
+          }
+        }
+        const maxV = Math.max(...vols, 1), poc = vols.indexOf(Math.max(...vols));
+        const maxW = Math.max(40, (right - left) * 0.92);
+        vols.forEach((v, i) => {
+          if (!v) return;
+          const yTop = project({ time: d.points[0].time, price: lo + (i + 1) * step })?.y;
+          const yBot = project({ time: d.points[0].time, price: lo + i * step })?.y;
+          if (yTop == null || yBot == null) return;
+          append(el('rect', { x: left, y: Math.min(yTop, yBot), width: Math.max(1, v / maxV * maxW),
+            height: Math.max(1, Math.abs(yBot - yTop) - 1), fill: i === poc ? '#2962ff' : color,
+            'fill-opacity': i === poc ? .85 : .45, class: 'drawing-area' }));
+        });
+        label(left + 4, top - 6, `Hacim Profili · POC ${fmt(lo + (poc + 0.5) * step)}`);
+      }
+    }
+  }
   if (d.type === 'fibonacci') {
     for (const level of d.levels) {
       const price = fibPrice(d.points[0].price, d.points[1].price, level, d.reversed);

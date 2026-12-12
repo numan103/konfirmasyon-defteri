@@ -107,6 +107,34 @@ try {
     assert.deepEqual(restored.doc.lists.find(l => l.id === 'main').sections[0].symbols, ['BTCUSDT', 'ETHUSDT']);
   });
 
+  await test('TV columns: last price, absolute change and percent change; no star or grip buttons', async () => {
+    const head = (await page.locator('.watch-columns span').allTextContents()).join(' ').replace(/\s+/g, ' ').trim();
+    assert.match(head, /Sembol/);
+    assert.match(head, /Son/);
+    assert.match(head, /Değ/);
+    assert.match(head, /Değ%/);
+    assert.equal(await page.locator('[data-watch-star]').count(), 0, 'row favorite star stays removed');
+    assert.equal(await page.locator('[data-watch-row-menu]').count(), 0, 'row grip handle stays removed');
+    await page.waitForFunction(() => {
+      const cell = document.querySelector('[data-watch-abschange="BTCUSDT"]');
+      return cell && cell.textContent !== '—' && cell.textContent.length > 0;
+    }, null, { timeout: 9000 });
+    const cell = await page.locator('[data-watch-abschange="BTCUSDT"]').textContent();
+    assert.match(cell, /[0-9]/, 'absolute change must be painted from quote data');
+  });
+
+  await test('panel left-edge splitter drags the watchlist wider and persists', async () => {
+    const handle = await page.locator('#watchlist-resize').boundingBox();
+    assert.ok(handle, 'splitter must have geometry');
+    const beforeW = await page.evaluate(() => document.querySelector('#watchlist').getBoundingClientRect().width);
+    await page.mouse.move(handle.x + 2, handle.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(handle.x - 90, handle.y + 200, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForFunction(w => document.querySelector('#watchlist').getBoundingClientRect().width > w + 40, beforeW, { timeout: 4000 });
+    assert.match(await page.evaluate(() => localStorage.getItem('alfa-watch-width:v1') || ''), /^\d+px$/);
+  });
+
   await test('press-drag reorders watchlist rows and persists the new order', async () => {
     const from = await row('ETHUSDT').boundingBox();
     const to = await row('BTCUSDT').boundingBox();

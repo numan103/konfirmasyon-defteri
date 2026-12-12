@@ -44,18 +44,16 @@ try {
   }));
   assert.equal(overflow.sheets, 0, 'phone menus must never form a page below the desktop chart');
   assert.ok(overflow.h <= overflow.vh + 1, 'desktop app must not scroll below the canvas');
-  assert.equal(await page.evaluate(() => window.__alfaDebug.chart.options().layout.panes.separatorColor), '#283346',
-    'pane separators must use the dark chart palette, not white');
+  assert.equal(await page.evaluate(() => window.__alfaDebug.chart.options().layout.panes.separatorColor), '#1c1c1c',
+    'pane separators must use the black chart palette, not white');
   const width = () => page.locator('#chart').evaluate(e => e.getBoundingClientRect().width);
   const before = await width();
   await page.locator('#list-toggle').click();
   await page.waitForFunction(w => document.querySelector('#chart').getBoundingClientRect().width > w + 180, before);
   await page.locator('#list-toggle').click();
   await page.waitForFunction(w => document.querySelector('#chart').getBoundingClientRect().width <= w + 2, before);
-  await page.locator('#mobile-tools-toggle').click();
-  assert.equal(await page.locator('.drawing-space').isVisible(), false, 'pencil must toggle the actual drawing rail');
-  await page.locator('#mobile-tools-toggle').click();
-  assert.equal(await page.locator('.drawing-space').isVisible(), true);
+  assert.equal(await page.locator('#mobile-tools-toggle').isVisible(), false,
+    'desktop top bar keeps no brush button (tools live in the left rail)');
   await page.screenshot({ path: path.join(shots, '01-chart-only.png'), fullPage: true });
   await page.locator('#market-title').click();
   await page.waitForSelector('dialog[open].pair-explorer-dialog');

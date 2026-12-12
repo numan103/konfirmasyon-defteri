@@ -38,7 +38,8 @@ try {
   await page.goto(origin + '/alfa-charts.html?debug=1'); await ready();
   await test('clean entry, compact toolbar, grouped drawing rail, no unsolicited overlays', async () => {
     assert.equal(await page.locator('#drawing-tools>button').count(), 8);
-    assert.equal(await page.locator('#drawing-favs').count(), 0, 'no favorites strip over the panel');
+    assert.equal(await page.locator('#drawing-favs').count(), 1, 'one floating favorites bar exists');
+    assert.equal(await page.locator('#drawing-favs').isHidden(), true, 'favorites bar starts hidden');
     assert.equal(await page.locator('#chart-tabs').count(), 0, 'no duplicate symbol tab in the toolbar');
     assert.deepEqual(
       await page.locator('#drawing-rail-favorites [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool)),
@@ -340,9 +341,10 @@ try {
   await test('empty drawing favorites stay empty; star editor adds a persisted favorite', async () => {
     await page.evaluate(() => localStorage.setItem('alfa-draw-fav:v1', '[]'));
     await page.reload(); await ready();
-    assert.equal(await page.locator('#drawing-favs').count(), 0, 'no panel strip even while favorites are empty');
+    assert.equal(await page.locator('#drawing-favs').count(), 1, 'favorites bar exists but stays hidden');
+    assert.equal(await page.locator('#drawing-favs').isHidden(), true, 'favorites bar hidden while favorites are empty');
     assert.equal(await page.locator('#drawing-rail-favorites [data-tool]').count(), 0);
-    await page.click('#drawing-favorites-edit');
+    await page.click('#drawing-favorites-edit', { button: 'right' });
     await page.waitForSelector('.favorites-flyout .favorites-empty');
     await page.click('.favorites-flyout [data-action="edit-all"]');
     await page.click('.tool-flyout:not(.favorites-flyout) [data-favorite=trend]');
@@ -350,7 +352,7 @@ try {
     await page.keyboard.press('Escape');
     assert.deepEqual(await state(() => JSON.parse(localStorage.getItem('alfa-draw-fav:v1'))), ['trend']);
     await page.reload(); await ready();
-    await page.click('#drawing-favorites-edit');
+    await page.click('#drawing-favorites-edit', { button: 'right' });
     assert.equal(await page.locator('.favorites-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#drawing-rail-favorites [data-tool="trend"]').isVisible(), true, 'added favorite appears in the rail after reload');
     await page.keyboard.press('Escape');

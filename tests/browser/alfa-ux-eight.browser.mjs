@@ -55,7 +55,7 @@ try {
         groups: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length
       };
     });
-    assert.equal(surface.favsStripDisplay, 'missing', 'desktop favorites strip stays removed on phones');
+    assert.equal(surface.favsStripDisplay, 'none', 'desktop favorites bar stays hidden on phones');
     assert.equal(surface.desktopRail, 'none', 'desktop tool rail must not leak into the phone shell');
     assert.equal(surface.quick, false, 'the old quick bar must stay removed');
     assert.equal(surface.fab, 'flex', 'the single thumb-reachable pencil FAB must be visible');
@@ -374,6 +374,58 @@ try {
     await desktop.click('#chart-type-button');
     await desktop.click('#chart-type-panel [data-chart-type="candles"]');
     await desktop.waitForFunction(() => document.querySelector('#chart-type').value === 'candles', null, { timeout: 4000 });
+    // The type panel must open fully below its button (fixed placement, never
+    // clipped by the scrolling market-controls strip) and have a chevron.
+    assert.ok(await desktop.locator('#chart-type-button .chart-type-chevron').count(), 'chart-type button carries a down chevron');
+    await desktop.click('#chart-type-button');
+    await desktop.waitForSelector('#chart-type-panel', { state: 'visible', timeout: 4000 });
+    const geo = await desktop.evaluate(() => {
+      const p = document.querySelector('#chart-type-panel').getBoundingClientRect();
+      const b = document.querySelector('#chart-type-button').getBoundingClientRect();
+      return { panelTop: p.y, btnBottom: b.bottom, panelLeft: p.x, btnLeft: b.x };
+    });
+    assert.ok(geo.panelTop >= geo.btnBottom - 1 && geo.panelTop > 0, `type panel must sit below the button: ${JSON.stringify(geo)}`);
+    assert.ok(Math.abs(geo.panelLeft - geo.btnLeft) <= 2, 'type panel aligns with its button');
+    await desktop.keyboard.press('Escape');
+    assert.equal(await desktop.locator('#mobile-tools-toggle').isVisible(), false, 'no brush button in the desktop top bar');
+  });
+
+  await run('Sağ panel simge rayı, sol kenar ayırıcı ve yazarak parite arama', async () => {
+    const rail = await desktop.locator('#right-panel-modes button').evaluateAll(nodes => nodes.map(n => n.id));
+    assert.deepEqual(rail, ['right-mode-watch', 'right-mode-alarms', 'right-mode-objects', 'right-mode-data', 'right-mode-script'],
+      'right panel switches from a vertical icon rail, not text tabs');
+    await desktop.click('#right-mode-alarms');
+    assert.equal(await desktop.evaluate(() => document.querySelector('#right-panel').dataset.mode), 'alarms');
+    assert.equal(await desktop.locator('#right-alarms').isVisible(), true, 'alarms section shows in alarms mode');
+    assert.equal(await desktop.locator('#right-watchlist').isVisible(), false, 'watchlist hides outside watch mode');
+    await desktop.click('#right-mode-watch');
+    assert.equal(await desktop.locator('#right-watchlist').isVisible(), true);
+    // Panel width drags from its left edge and survives reload.
+    const handle = await desktop.locator('#watchlist-resize').boundingBox();
+    assert.ok(handle, 'resize handle must have geometry');
+    const beforeW = await desktop.evaluate(() => document.querySelector('#watchlist').getBoundingClientRect().width);
+    await desktop.mouse.move(handle.x + 2, handle.y + 200);
+    await desktop.mouse.down();
+    await desktop.mouse.move(handle.x - 90, handle.y + 200, { steps: 8 });
+    await desktop.mouse.up();
+    await desktop.waitForFunction(w => Math.abs(document.querySelector('#watchlist').getBoundingClientRect().width - w) > 40, beforeW, { timeout: 4000 });
+    const widened = await desktop.evaluate(() => document.querySelector('#watchlist').getBoundingClientRect().width);
+    await desktop.reload(); await ready(desktop);
+    await desktop.waitForFunction(w => Math.abs(document.querySelector('#watchlist').getBoundingClientRect().width - w) < 4, widened, { timeout: 5000 });
+    // Typing on the clicked chart opens the centered symbol search.
+    const chart = await desktop.locator('#chart').boundingBox();
+    await desktop.mouse.click(chart.x + chart.width * 0.5, chart.y + chart.height * 0.4);
+    await desktop.keyboard.type('xau', { delay: 50 });
+    await desktop.waitForSelector('.pair-explorer-dialog[open]', { state: 'visible', timeout: 5000 });
+    const query = await desktop.inputValue('#pair-query');
+    assert.match(query, /xau/i, 'typed letters seed the search');
+    const dlg = await desktop.evaluate(() => {
+      const r = document.querySelector('.pair-explorer-dialog').getBoundingClientRect();
+      return { cx: r.x + r.width / 2, cy: r.y + r.height / 2, vw: innerWidth, vh: innerHeight, h: r.height };
+    });
+    assert.ok(Math.abs(dlg.cx - dlg.vw / 2) < 12 && Math.abs(dlg.cy - dlg.vh / 2) < 12, `explorer must be centered: ${JSON.stringify(dlg)}`);
+    assert.ok(dlg.h <= dlg.vh * 0.82, 'explorer stays a centered modal, not a full-height sheet');
+    await desktop.keyboard.press('Escape');
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

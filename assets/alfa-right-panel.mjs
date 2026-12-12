@@ -12,10 +12,10 @@ export function initRightPanel({
   let currentResult = null;
   let lastRun = 0;
 
+  const MODE_BUTTONS = [['watch', 'right-mode-watch'], ['alarms', 'right-mode-alarms'], ['objects', 'right-mode-objects'], ['data', 'right-mode-data'], ['script', 'right-mode-script']];
   function setMode(mode) {
     panel.dataset.mode = mode;
-    $('right-mode-watch').setAttribute('aria-pressed', String(mode === 'watch'));
-    $('right-mode-objects').setAttribute('aria-pressed', String(mode === 'objects'));
+    for (const [name, id] of MODE_BUTTONS) $(id)?.setAttribute('aria-pressed', String(mode === name));
   }
   // Every manager exit (X, chart click, Escape, tool flow) must return the
   // right panel to its normal stacked view, not leave the objects mode behind.
@@ -41,6 +41,12 @@ export function initRightPanel({
       : 'Veri bekleniyor';
     $('right-data-volume').textContent = last ? String(Number(last.volume) || 0) : '—';
     const active = alarms.filter(alarm => alarm.symbol === symbol && alarm.enabled !== false);
+    const badge = $('right-alarm-count');
+    if (badge) {
+      const total = alarms.filter(alarm => alarm.enabled !== false).length;
+      badge.hidden = !total;
+      badge.textContent = total > 99 ? '99+' : String(total);
+    }
     $('right-alarm-summary').textContent = active.length
       ? `${active.length} aktif alarm · ${alarmLabel(active.at(-1))}`
       : 'Bu sembolde aktif alarm yok.';
@@ -74,8 +80,11 @@ export function initRightPanel({
 
   $('right-alarm-open').addEventListener('click', openAlarms);
   $('right-object-open').addEventListener('click', openObjectTree);
-  $('right-mode-objects').addEventListener('click', () => { setMode('objects'); openObjectTree(); });
-  $('right-mode-watch').addEventListener('click', () => { setMode('watch'); closeObjectTree?.(); });
+  $('right-mode-objects')?.addEventListener('click', () => { setMode('objects'); openObjectTree(); });
+  $('right-mode-watch')?.addEventListener('click', () => { setMode('watch'); closeObjectTree?.(); });
+  $('right-mode-alarms')?.addEventListener('click', () => setMode('alarms'));
+  $('right-mode-data')?.addEventListener('click', () => setMode('data'));
+  $('right-mode-script')?.addEventListener('click', () => setMode('script'));
   $('script-run').addEventListener('click', execute);
   $('script-reset').addEventListener('click', () => {
     // A run started before the reset must never repaint the chart afterwards.
