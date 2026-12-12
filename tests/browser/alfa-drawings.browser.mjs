@@ -417,7 +417,7 @@ try {
     await openAdvanced();
     await page.locator('#drawing-line-style').selectOption('dashed');
     await page.locator('#drawing-corner-radius').fill('12');
-    await page.locator('#drawing-fill-color').fill('#123456');
+    assert.equal(await page.locator('#drawing-fill-color').isHidden(), true);
     await page.locator('#drawing-fill-opacity').fill('0.5');
     await page.locator('#drawing-dynamic-colors').check();
     await page.locator('#drawing-profit-color').fill('#00ff00');
@@ -425,7 +425,7 @@ try {
     await page.locator('#drawing-settings button[type=submit]').click();
     const styled = await lastDrawing();
     assert.equal(styled.lineStyle, 'dashed'); assert.equal(styled.cornerRadius, 12);
-    assert.equal(styled.fillColor, '#123456'); assert.equal(styled.fillOpacity, .5);
+    assert.equal(styled.fillOpacity, .5);
     assert.equal(styled.dynamicColors, true); assert.equal(styled.profitColor, '#00ff00'); assert.equal(styled.lossColor, '#ff00ff');
     const rendered = await debug(id => {
       const g = document.querySelector(`[data-id="${id}"]`);
@@ -747,6 +747,45 @@ try {
     await page.click('#drawings-toggle');
     assert.equal(await page.evaluate(() => localStorage.getItem('alfa-drawings-visible:v1')), '1');
     assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.svg.style.display), '');
+  });
+  await test('Rectangle style, moved action bar and watchlist action survive normal chart use', async () => {
+    const rectangle = await create('rectangle', [[.27, .35], [.41, .52]]);
+    await page.getByRole('button', { name: 'Çizim ayarları', exact: true }).click();
+    await page.locator('#drawing-color').fill('#ff9800');
+    await page.locator('#drawing-width').fill('4');
+    await page.locator('#drawing-line-style').selectOption('dotted');
+    await page.locator('#drawing-fill-color').fill('#2962ff');
+    await page.locator('#drawing-fill-opacity').fill('0.35');
+    await page.locator('#drawing-settings button[type=submit]').click();
+    const grip = page.locator('.drawing-selection-grip');
+    const start = await grip.boundingBox();
+    await page.mouse.move(start.x + 8, start.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 110, start.y + 55, { steps: 8 });
+    await page.mouse.up();
+    const moved = await grip.boundingBox();
+    assert.ok(moved.x > start.x + 80 && moved.y > start.y + 30);
+    await page.reload();
+    await page.waitForFunction(id => window.__alfaDebug?.ready && window.__alfaDebug.drawings.history.doc.drawings.some(d => d.id === id), rectangle.id);
+    const styled = await create('rectangle', [[.62, .30], [.71, .43]]);
+    assert.deepEqual([styled.color, styled.width, styled.lineStyle, styled.fillColor, styled.fillOpacity], ['#ff9800', 4, 'dotted', '#2962ff', .35]);
+    const border = page.locator(`[data-id="${styled.id}"] rect.drawing-area`);
+    assert.equal(await border.getAttribute('stroke-width'), '4');
+    assert.equal(await border.getAttribute('stroke-dasharray'), '2 5');
+    const restored = await grip.boundingBox();
+    assert.ok(Math.abs(restored.x - moved.x) < 2 && Math.abs(restored.y - moved.y) < 2);
+    assert.equal(await page.locator('#chart-palette-open').count(), 0);
+    const point = await plot();
+    const openMenu = () => page.mouse.click(point.x + point.width * .75, point.y + point.height * .6, { button: 'right' });
+    await openMenu();
+    const add = page.getByRole('button', { name: 'İzleme listesine ekle', exact: true });
+    if (await add.isEnabled()) {
+      await add.click();
+      await openMenu();
+    }
+    assert.equal(await add.isDisabled(), true);
+    await page.getByRole('button', { name: /Grafik ayarları/ }).click();
+    assert.equal(await page.locator('#chart-settings-form [name=background]').count(), 1);
   });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ passed: results.length, tests: results, pageErrors: errors, persistence: 'Guest/local only; authenticated live database NOT verified' }, null, 2));

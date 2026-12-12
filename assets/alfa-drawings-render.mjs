@@ -19,7 +19,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   const palette = live
     ? { loss: style.lossColor, profit: style.profitColor,
         lossPhase: stats.phase === 'loss' || stats.phase === 'stop', profitPhase: stats.phase === 'profit' || stats.phase === 'target' }
-    : { loss: phone ? style.lossColor : '#ef6677', profit: phone ? style.profitColor : '#26c89c', lossPhase: false, profitPhase: false };
+    : { loss: style.lossColor, profit: style.profitColor, lossPhase: false, profitPhase: false };
   const append = node => { g.append(node); return node; };
   function line(x1, y1, x2, y2, c = color, handle, dashOverride) {
     const useDash = dashOverride === undefined ? dash : dashOverride;
@@ -36,7 +36,8 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   function rect(x, y, w, h, fill = style.fillColor, opacity = style.fillOpacity, radius = style.cornerRadius, strokeColor = fill) {
     const r = Math.max(0, Math.min(40, Number(radius) || 0));
     append(el('rect', { x, y, width: Math.max(1, w), height: Math.max(1, h), fill, 'fill-opacity': opacity,
-      stroke: strokeColor, 'stroke-width': 1, rx: r, ry: r, class: 'drawing-area' }));
+       stroke: strokeColor, 'stroke-width': stroke, ...(dash ? { 'stroke-dasharray': dash } : {}),
+       rx: r, ry: r, class: 'drawing-area' }));
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
@@ -167,21 +168,22 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const s = stats;
     const entryY = a.y, stopY = b.y, targetY = project({ time: d.points[0].time, price: d.target })?.y;
     if (targetY == null) return null;
-    const baseOpacity = live ? .12 : .2;
-    rect(left, Math.min(entryY, stopY), right - left, Math.abs(entryY - stopY), palette.loss, palette.lossPhase ? .25 : baseOpacity, style.cornerRadius, palette.loss);
-    rect(left, Math.min(entryY, targetY), right - left, Math.abs(entryY - targetY), palette.profit, palette.profitPhase ? .25 : baseOpacity, style.cornerRadius, palette.profit);
+    const baseOpacity = style.fillOpacity;
+    const activeOpacity = Math.min(1, baseOpacity * 1.7);
+    rect(left, Math.min(entryY, stopY), right - left, Math.abs(entryY - stopY), palette.loss, palette.lossPhase ? activeOpacity : baseOpacity, style.cornerRadius, palette.loss);
+    rect(left, Math.min(entryY, targetY), right - left, Math.abs(entryY - targetY), palette.profit, palette.profitPhase ? activeOpacity : baseOpacity, style.cornerRadius, palette.profit);
     const nowY = live ? project({ time: d.points[0].time, price: Math.min(Math.max(stats.current, Math.min(stats.stop, stats.target)), Math.max(stats.stop, stats.target)) })?.y : null;
     if (nowY != null && Math.abs(nowY - entryY) > 1) {
       const activeColor = palette.lossPhase ? palette.loss : palette.profitPhase ? palette.profit : color;
-      rect(left, Math.min(entryY, nowY), right - left, Math.abs(entryY - nowY), activeColor, .3, style.cornerRadius, activeColor);
+      rect(left, Math.min(entryY, nowY), right - left, Math.abs(entryY - nowY), activeColor, activeOpacity, style.cornerRadius, activeColor);
       line(left, nowY, right, nowY, activeColor);
     }
     const entryColor = palette.profitPhase ? palette.profit : palette.lossPhase ? palette.loss : color;
     line(left, entryY, right, entryY, entryColor, 'entry'); line(left, stopY, right, stopY, palette.loss, 'stop');
     line(left, targetY, right, targetY, palette.profit, 'target');
-    label(left + 4, entryY - 6, phone ? `Giriş ${fmt(s.entry)} · ${s.rr.toFixed(2)}R` : `Entry ${fmt(s.entry)} · RR 1:${s.rr.toFixed(2)}`);
-    label(left + 4, stopY + 16, phone ? `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}` : `SL ${fmt(s.stop)} · Risk %${s.riskPercent.toFixed(2)}`, palette.loss);
-    label(left + 4, targetY - 6, phone ? `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}` : `TP ${fmt(s.target)} · Kazanç %${s.gainPercent.toFixed(2)}`, palette.profit);
+    label(left + 6, entryY - 7, `Giriş ${fmt(s.entry)} · R:R 1:${s.rr.toFixed(2)}`, '#f0f3fa', 12);
+    label(left + 6, stopY + (stopY > entryY ? 16 : -7), `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`, palette.loss, 12);
+    label(left + 6, targetY + (targetY > entryY ? 16 : -7), `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`, palette.profit, 12);
     if (live) label(left + 4, entryY + 16, `Anlık ${fmt(s.current)} · ${s.pl >= 0 ? '+' : ''}${fmt(s.pl)} (${s.plPercent >= 0 ? '+' : ''}${s.plPercent.toFixed(2)}%) · ${s.phase === 'target' ? 'TP' : s.phase === 'stop' ? 'SL' : s.phase === 'profit' ? 'Kâr' : s.phase === 'loss' ? 'Zarar' : 'Entry'}`,
       palette.lossPhase ? palette.loss : palette.profit);
     label(left + 4, Math.min(entryY, targetY) + 16, 'Yalnızca analiz · emir açılmaz', '#a3b0c5');
@@ -195,7 +197,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const lines = d.text.split('\n');
     const w = Math.max(...lines.map(t => t.length)) * size * .62 + 12;
     const h = lines.length * (size + 3) + 8;
-    rect(a.x - 4, a.y - size - 2, w, h, style.fillColor, .18, style.cornerRadius, color);
+    rect(a.x - 4, a.y - size - 2, w, h, style.fillColor, style.fillOpacity, style.cornerRadius, color);
     lines.forEach((text, i) => label(a.x + 2, a.y + i * (size + 3), text, color, size));
   }
   if (d.type === 'arrow') {
@@ -212,11 +214,12 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       // Wide invisible hit path so freehand strokes can be click-selected and deleted.
       append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': Math.max(14, stroke), 'stroke-opacity': 0,
         'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'drawing-hit' }));
-      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': d.width, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': stroke, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        ...(dash ? { 'stroke-dasharray': dash } : {}), 'pointer-events': 'none' }));
     }
   }
   if (d.type === 'ruler') {
-    rect(left, top, right - left, bottom - top, style.fillColor, .08, style.cornerRadius, color);
+    rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
     line(a.x, a.y, b.x, b.y);
     const diff = d.points[1].price - d.points[0].price;
     const hours = Math.abs(d.points[1].time - d.points[0].time) / 3600;

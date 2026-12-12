@@ -180,6 +180,7 @@ try {
     await page.mouse.move(x + 100, y - 30, { steps: 12 }); await page.mouse.up();
     await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.length === 1);
     assert.equal(await page.locator('.drawing [data-handle]').count(), 2);
+    await page.mouse.click(x + 50, y - 15, { button: 'right' });
     await page.mouse.click(plot.x + plot.width * .1, plot.y + plot.height * .65);
     await page.mouse.click(x + 50, y - 15);
     await page.locator('#drawing-selection [aria-label="Seçili çizimi sil"]').click();
@@ -314,8 +315,7 @@ try {
   await test('candle palette settings and numeric timeframe shortcuts', async () => {
     const r = await page.locator('#chart').boundingBox();
     await page.mouse.click(r.x + r.width * .65, r.y + r.height * .35, { button: 'right' });
-    await page.keyboard.press('Escape');
-    await page.locator('#chart-palette-open').click();
+    await page.getByRole('button', { name: 'Mum ve zemin renkleri…' }).click();
     await page.waitForFunction(() => !!document.querySelector('#candle-settings-form'));
     await page.fill('#candle-settings-form input[name=up]', '#00ff88');
     await page.fill('#candle-settings-form input[name=down]', '#ff3366');

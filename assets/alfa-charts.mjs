@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=37';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=38';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
@@ -307,7 +307,7 @@ if (isMobile) {
     pick.type = 'button'; pick.className = 'mobile-tool-pick'; pick.dataset.tool = tool;
     pick.setAttribute('aria-pressed', 'false');
     pick.title = `${toolLabel(tool)} · favori için yıldıza dokun`;
-    pick.innerHTML = `<span class="mobile-tool-icon">${icon(tool)}</span><span class="mobile-tool-name">${escapeHTML(toolLabel(tool))}</span>`;
+    pick.innerHTML = `<span class="mobile-tool-icon">${drawingIcon(tool)}</span><span class="mobile-tool-name">${escapeHTML(toolLabel(tool))}</span>`;
     pick.addEventListener('click', () => {
       try { drawings?.setTool(tool); } catch {}
       syncMobileTools();
@@ -3017,7 +3017,8 @@ function initDrawingQuickUX() {
 const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () => seriesBars, getInterval: () => interval,
   onAlarm: (price, cond) => addQuickAlarm(price, cond), onAlarmManager: () => openAlarmManager(),
   onChartAction: action => handleChartAction(action),
-  getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode }),
+  getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode,
+    inWatchlist: watchlist?.symbols.includes(symbol) }),
   getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell') });
 initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
   isMobile: () => isMobile && !isEmbed, onAlarm: price => {
@@ -4174,9 +4175,9 @@ function openCandleSettingsModal() {
     connection('Mum renkleri uygulandı', 'ok');
   });
 }
-$('chart-palette-open')?.addEventListener('click', openCandleSettingsModal);
 function handleChartAction(action) {
   switch (action) {
+    case 'watch-add': watchlist?.add(symbol); break;
     case 'reset-view': resetChartView(); break;
     case 'candle-settings': openCandleSettingsModal(); break;
     case 'settings': openChartSettingsModal(); break;
