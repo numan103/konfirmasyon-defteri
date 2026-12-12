@@ -64,7 +64,10 @@ try {
     await navigator.serviceWorker.register('/sw.js');
     const { active } = await navigator.serviceWorker.ready;
     const channel = new MessageChannel();
-    const bound = new Promise(resolve => { channel.port1.onmessage = resolve; });
+    const bound = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(new Error('Service worker alarm binding timed out')), 5000);
+      channel.port1.onmessage = () => { clearTimeout(timeout); resolve(); };
+    });
     active.postMessage({ type: 'alfa-chart-alarm-bind', owner }, [channel.port2]);
     await bound;
   }, owner);
@@ -92,7 +95,7 @@ try {
   await session.send('ServiceWorker.enable');
   const registrationId = await registered;
   await chart.close();
-  assert.ok(context.pages().every(tab => !tab.url().includes('/alfa-charts.html')));
+  assert.ok(context.pages().every(tab => !tab.url().includes('/alfa-charts')));
   let event = { id: randomUUID(), owner, title: 'Sentetik alarm', body: 'Grafik sekmesi kapalı', url: '/alfa-charts.html?symbol=BTCUSDT' };
   const deliver = alarm => session.send('ServiceWorker.deliverPushMessage', {
     origin, registrationId, data: JSON.stringify(alarm)

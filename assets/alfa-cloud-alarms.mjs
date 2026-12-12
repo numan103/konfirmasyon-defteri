@@ -60,8 +60,10 @@ export class CloudChartAlarms {
   async unbindLocal() {
     try {
       const sw = await navigator.serviceWorker?.getRegistration('/');
-      await this.workerOwner(sw, '');
-      await (await sw?.pushManager?.getSubscription())?.unsubscribe();
+      await Promise.allSettled([
+        this.workerOwner(sw, ''),
+        sw?.pushManager?.getSubscription().then(subscription => subscription?.unsubscribe())
+      ]);
     } catch {}
   }
   async workerOwner(registration, owner) {
@@ -69,8 +71,8 @@ export class CloudChartAlarms {
     if (!worker) return;
     const channel = new MessageChannel();
     try {
-      await new Promise(resolve => {
-        const timeout = setTimeout(resolve, 1500);
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error('Bildirim hizmeti bu sekmeyle bağlantı kuramadı')), 2500);
         channel.port1.onmessage = () => { clearTimeout(timeout); resolve(); };
         worker.postMessage({ type: 'alfa-chart-alarm-bind', owner }, [channel.port2]);
       });
@@ -167,13 +169,26 @@ export class CloudChartAlarms {
       await this.rpc('chart_alarm_device', { p_device: this.device, p_subscription: null });
       return false;
     }
+    if (subscription?.options.applicationServerKey) {
+      const bytes = new Uint8Array(subscription.options.applicationServerKey);
+      const existingKey = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+      if (existingKey !== this.publicKey.replace(/=+$/, '')) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+    }
     subscription ||= await sw.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this.publicKey });
     if (owner !== this.getOwner()) { await subscription.unsubscribe(); throw new Error('Hesap değişti'); }
-    await this.rpc('chart_alarm_device', { p_device: this.device, p_subscription: subscription.toJSON() });
-    if (owner !== this.getOwner()) { await subscription.unsubscribe(); throw new Error('Hesap değişti'); }
-    await this.workerOwner(sw, owner);
-    save(this.pushOwnerKey, owner);
-    return true;
+    try {
+      await this.workerOwner(sw, owner);
+      if (owner !== this.getOwner()) throw new Error('Hesap değişti');
+      await this.rpc('chart_alarm_device', { p_device: this.device, p_subscription: subscription.toJSON() });
+      save(this.pushOwnerKey, owner);
+      return true;
+    } catch (error) {
+      await this.unbindLocal();
+      throw error;
+    }
   }
   dispose() {
     this.stopped = true;

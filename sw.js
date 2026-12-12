@@ -3,6 +3,8 @@ const BUILD_ID = 'b218-polish';
 const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
 const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
 const pushingAlarms = new Set();
+const isChartURL = url => url.origin === self.location.origin &&
+  (url.pathname === '/alfa-charts' || url.pathname === '/alfa-charts.html');
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
@@ -44,7 +46,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('message', event => {
   if (event.data?.type !== 'alfa-chart-alarm-bind' || !event.source?.url) return;
   const source = new URL(event.source.url);
-  if (source.origin !== self.location.origin || source.pathname !== '/alfa-charts.html') return;
+  if (!isChartURL(source)) return;
   const owner = event.data.owner;
   if (owner !== '' && !/^[0-9a-f-]{36}$/i.test(owner)) return;
   event.waitUntil((async () => {
@@ -67,7 +69,7 @@ self.addEventListener('push', event => {
     const key = new URL(`/__alfa_alarm_delivered__/${alarm.id}`, self.location.origin).href;
     if (await cache.match(key)) return;
     const url = new URL(alarm.url || '/alfa-charts.html', self.location.origin);
-    if (url.origin !== self.location.origin || url.pathname !== '/alfa-charts.html') return;
+    if (!isChartURL(url)) return;
     await self.registration.showNotification(alarm.title.slice(0, 80), {
       body: alarm.body.slice(0, 350), tag: `alfa-alarm-${alarm.id}`, data: { url: url.pathname + url.search }
     });
