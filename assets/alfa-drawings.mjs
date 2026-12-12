@@ -880,6 +880,7 @@ export class DrawingEngine {
     const form = $('drawing-settings'), parent = form.parentElement;
     const modal = this.settingsModal = chartDialog(`<div class="dialog-header"><h3></h3><button class="icon-button" type="button" aria-label="Kapat">${icon('close')}</button></div><p class="drawing-dialog-error" role="alert" hidden></p>`, 'drawing-settings-dialog');
     modal.overlay.setAttribute('aria-label', toolNames[drawing.type]);
+    modal.overlay.dataset.drawingType = drawing.type;
     modal.box.querySelector('h3').textContent = toolNames[drawing.type];
     modal.box.append(form);
     modal.box.querySelector('button').onclick = modal.close;

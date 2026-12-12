@@ -24,12 +24,12 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 101, 'alfa-charts.mjs': 146, 'alfa-charts-mobile.css': 17,
+  'alfa-charts.html': { 'alfa-charts.css': 102, 'alfa-charts.mjs': 147, 'alfa-charts-mobile.css': 17,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 3,
     'alfa-charts-data.mjs': 21,
-    'alfa-drawings.mjs': 35,
+    'alfa-drawings.mjs': 36,
     'alfa-charts-mobile.mjs': 1,
     'alfa-watchlist.mjs': 26,
     'alfa-chart-ui.mjs': 9,
@@ -79,6 +79,7 @@ const expected = {
 };
 
 const stale = [
+  'alfa-charts.css?v=101', 'alfa-charts.mjs?v=146', 'alfa-drawings.mjs?v=35',
   'alfa-charts.css?v=100', 'alfa-charts.mjs?v=145', 'alfa-watchlist.mjs?v=25', 'alfa-chart-studies.mjs?v=21',
   'alfa-drawings.mjs?v=34', 'alfa-drawings-render.mjs?v=12', 'alfa-drawings-model.mjs?v=10',
   'alfa-charts.css?v=99', 'alfa-charts.mjs?v=144', 'alfa-drawings.mjs?v=33', 'alfa-drawings-render.mjs?v=11', 'alfa-watchlist.mjs?v=24', 'alfa-chart-ui.mjs?v=8', 'alfa-charts-data.mjs?v=20',

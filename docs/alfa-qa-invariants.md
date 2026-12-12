@@ -96,6 +96,6 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.
 - The phone FAB brush is its own drag handle; there is no separate grip, and the brush stays at least 44px.
-- Cache busting: CSS `?v=101` is current (charts JS `?v=146`); bump on future CSS/JS edits.
+- Cache busting: CSS `?v=102` is current (charts JS `?v=147`); bump on future CSS/JS edits.
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.
