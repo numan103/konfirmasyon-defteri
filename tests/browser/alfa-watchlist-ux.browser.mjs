@@ -203,7 +203,7 @@ try {
     await desktop.waitForFunction(() => !window.__alfaDebug.multiState.open);
   });
 
-  await test('BTC to ETH to BTC preserves timeframe and isolates studies', async () => {
+  await test('BTC to ETH to BTC preserves timeframe and chart studies, with drawings scoped to each symbol', async () => {
     await desktop.selectOption('#watch-list', 'fx');
     await desktop.waitForFunction(() => document.getElementById('watchlist-title').textContent === 'FX Masası');
     await desktop.selectOption('#watch-list', 'main');
@@ -227,20 +227,29 @@ try {
     await desktop.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.length === 1, null, { timeout: 8000 });
     await desktop.click('#indicators-manage');
     await desktop.click('[data-add="ema"]');
+    await desktop.click('[data-add="rsi"]');
     await desktop.keyboard.press('Escape');
     await desktop.waitForFunction(() => window.__alfaDebug.indicators.items.some(item => item.type === 'ema'), null, { timeout: 8000 });
     const btcStudies = await desktop.evaluate(() => structuredClone({
       drawings: window.__alfaDebug.drawings.history.doc, indicators: window.__alfaDebug.indicators.items.map(i => i.type)
     }));
 
+    await desktop.evaluate(() => localStorage.setItem('alfa-studies:v1:guest:ETHUSDT', JSON.stringify({ indicators: [], overlays: {} })));
     await desktop.click('#watch-rows [data-symbol="ETHUSDT"]');
-    await desktop.waitForFunction(() => window.__alfaDebug.symbol === 'ETHUSDT', null, { timeout: 15000 });
+    const ethReady = () => desktop.waitForFunction(() => {
+      const debug = window.__alfaDebug;
+      return debug?.symbol === 'ETHUSDT' && debug.drawings.ready && debug.history.length > 0 &&
+        debug.indicators.items.some(i => i.type === 'ema') && debug.indicators.items.some(i => i.type === 'rsi') &&
+        debug.chart.panes().length > 1;
+    }, null, { timeout: 15000 });
+    await ethReady();
     assert.equal(await desktop.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.length), 0,
       'BTC drawings must not leak into ETH');
-    assert.equal(await desktop.evaluate(() => window.__alfaDebug.indicators.items.some(i => i.type === 'ema')), false,
-      'BTC indicators must not leak into ETH');
+    await desktop.reload({ waitUntil: 'domcontentloaded' });
+    await ethReady();
     await desktop.click('#watch-rows [data-symbol="BTCUSDT"]');
-    await desktop.waitForFunction(() => window.__alfaDebug.symbol === 'BTCUSDT', null, { timeout: 15000 });
+    await desktop.waitForFunction(() => window.__alfaDebug.symbol === 'BTCUSDT' && window.__alfaDebug.drawings.ready &&
+      window.__alfaDebug.indicators.items.some(i => i.type === 'rsi'), null, { timeout: 15000 });
     assert.deepEqual(await desktop.evaluate(() => structuredClone({
       drawings: window.__alfaDebug.drawings.history.doc, indicators: window.__alfaDebug.indicators.items.map(i => i.type)
     })), btcStudies);

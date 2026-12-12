@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=11';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=12';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -114,12 +114,39 @@ export function renderDrawing(d, project, width, height, selected, draft = false
           line(left, y, right, y, color);
           label(left + 4, y - 5, `POC ${fmt(price)}`, color);
         }
+        for (const [name, price] of [['VAH', low + (vaHigh + 1) * step], ['VAL', low + vaLow * step]]) {
+          const y = priceY(price);
+          if (!Number.isFinite(y)) continue;
+          line(left, y, right, y, '#8b929e', null, '4 4');
+          label(left + 4, y - 5, `${name} ${fmt(price)}`, '#c1c7d0');
+        }
       }
     }
     if (selected || draft) {
       line(left, 0, left, height, color, null, '3 5');
       line(right, 0, right, height, color, null, '3 5');
     }
+  }
+  if (d.type === 'anchoredVwap') {
+    let weighted = 0, volume = 0, path = '', last = null;
+    for (const bar of bars) {
+      if (bar.time < d.points[0].time || !(bar.volume > 0)) continue;
+      weighted += ((bar.high + bar.low + bar.close) / 3) * bar.volume;
+      volume += bar.volume;
+      const point = project({ time: bar.time, price: weighted / volume });
+      if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+      if (point.x < -20) { last = point; continue; }
+      if (!path && last) path = `M${last.x},${last.y}`;
+      path += `${path ? 'L' : 'M'}${point.x},${point.y}`;
+      last = point;
+      if (point.x > width + 20) break;
+    }
+    if (path) {
+      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': Math.max(12, stroke), 'stroke-opacity': 0, class: 'drawing-hit' }));
+      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': stroke, 'stroke-dasharray': dash || '', 'pointer-events': 'none' }));
+      label(Math.min(last.x, width - 106), last.y - 8, 'Sabitlenmiş VWAP', color);
+    }
+    append(el('circle', { cx: a.x, cy: a.y, r: 4, fill: color, class: 'drawing-area' }));
   }
   if (d.type === 'fibonacci') {
     for (const level of d.levels) {
@@ -141,15 +168,16 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const entryY = a.y, stopY = b.y, targetY = project({ time: d.points[0].time, price: d.target })?.y;
     if (targetY == null) return null;
     const baseOpacity = live ? .12 : .2;
-    rect(left, Math.min(entryY, stopY), right - left, Math.abs(entryY - stopY), palette.loss, baseOpacity, style.cornerRadius, palette.loss);
-    rect(left, Math.min(entryY, targetY), right - left, Math.abs(entryY - targetY), palette.profit, baseOpacity, style.cornerRadius, palette.profit);
+    rect(left, Math.min(entryY, stopY), right - left, Math.abs(entryY - stopY), palette.loss, palette.lossPhase ? .25 : baseOpacity, style.cornerRadius, palette.loss);
+    rect(left, Math.min(entryY, targetY), right - left, Math.abs(entryY - targetY), palette.profit, palette.profitPhase ? .25 : baseOpacity, style.cornerRadius, palette.profit);
     const nowY = live ? project({ time: d.points[0].time, price: Math.min(Math.max(stats.current, Math.min(stats.stop, stats.target)), Math.max(stats.stop, stats.target)) })?.y : null;
     if (nowY != null && Math.abs(nowY - entryY) > 1) {
       const activeColor = palette.lossPhase ? palette.loss : palette.profitPhase ? palette.profit : color;
       rect(left, Math.min(entryY, nowY), right - left, Math.abs(entryY - nowY), activeColor, .3, style.cornerRadius, activeColor);
       line(left, nowY, right, nowY, activeColor);
     }
-    line(left, entryY, right, entryY, color, 'entry'); line(left, stopY, right, stopY, palette.loss, 'stop');
+    const entryColor = palette.profitPhase ? palette.profit : palette.lossPhase ? palette.loss : color;
+    line(left, entryY, right, entryY, entryColor, 'entry'); line(left, stopY, right, stopY, palette.loss, 'stop');
     line(left, targetY, right, targetY, palette.profit, 'target');
     label(left + 4, entryY - 6, phone ? `Giriş ${fmt(s.entry)} · ${s.rr.toFixed(2)}R` : `Entry ${fmt(s.entry)} · RR 1:${s.rr.toFixed(2)}`);
     label(left + 4, stopY + 16, phone ? `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}` : `SL ${fmt(s.stop)} · Risk %${s.riskPercent.toFixed(2)}`, palette.loss);

@@ -12,7 +12,7 @@ export const TOOLS = Object.freeze({
   rectangle: ['▭', 'Rectangle'], fibonacci: ['≋', 'Fibonacci Retracement'],
   long: ['L', 'Long Position'], short: ['S', 'Short Position'],
   text: ['T', 'Text'], label: ['🏷', 'Label'], arrow: ['➤', 'Arrow'], brush: ['🖌', 'Brush / Freehand'], ruler: ['↔', 'Ruler / Price Range'], delete: ['⌫', 'Delete Drawing'],
-  profile: ['▤', 'Fixed Range Volume Profile']
+  profile: ['▤', 'Fixed Range Volume Profile'], anchoredVwap: ['∿', 'Anchored VWAP']
 });
 const TYPES = Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t));
 export const clone = value => structuredClone(value);
@@ -69,6 +69,7 @@ export function makeDrawing(type, points, template) {
   if (type === 'fibonacci') Object.assign(d, { levels: [...FIB_LEVELS], reversed: false, showPrices: true }, clone(template || {}));
   if (type === 'text' || type === 'label') { d.text = type === 'label' ? 'Etiket' : 'Metin'; d.fontSize = 14; }
   if (type === 'long' || type === 'short') {
+    d.dynamicColors = true;
     const entry = points[0].price;
     const sign = type === 'long' ? 1 : -1;
     // Keep the user's stop distance instead of silently clamping it. A tiny
@@ -82,7 +83,7 @@ export function makeDrawing(type, points, template) {
 }
 export function validDrawing(d) {
   if (!d || typeof d.id !== 'string' || d.id.length > 100 || !TYPES.includes(d.type) ||
-      !Array.isArray(d.points) || (d.type === 'brush' ? (d.points.length < 2 || d.points.length > 2000) : d.points.length !== (['horizontal', 'vertical', 'text', 'label'].includes(d.type) ? 1 : 2)) ||
+      !Array.isArray(d.points) || (d.type === 'brush' ? (d.points.length < 2 || d.points.length > 2000) : d.points.length !== (['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(d.type) ? 1 : 2)) ||
       !d.points.every(p => p && Number.isFinite(p.time) && p.time > 0 && Number.isFinite(p.price) && p.price > 0) ||
       !/^#[0-9a-f]{6}$/i.test(d.color) || !Number.isFinite(d.width) || d.width < 1 || d.width > 6 ||
       typeof d.hidden !== 'boolean' || typeof d.locked !== 'boolean') return false;

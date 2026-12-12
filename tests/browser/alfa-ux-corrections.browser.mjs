@@ -102,7 +102,8 @@ try {
     await page.click('#drawing-tools [data-group="lines"]');
     await page.waitForFunction(() => !!document.querySelector('.tool-flyout'), null, { timeout: 5000 });
     const tools = await page.locator('.tool-flyout [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool));
-    for (const tool of ['trend', 'ray', 'horizontal', 'vertical', 'arrow']) assert.ok(tools.includes(tool), tool);
+    for (const tool of ['trend', 'ray', 'horizontal', 'vertical']) assert.ok(tools.includes(tool), tool);
+    assert.ok(!tools.includes('arrow'), 'arrows live in the shapes flyout');
     await page.keyboard.press('Escape');
   });
 

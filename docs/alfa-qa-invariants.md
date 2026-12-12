@@ -24,11 +24,13 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Rectangle settings expose Stil, Metin, Koordinatlar and Görünürlük. Chart PNGs include visible session boxes and drawings at their plot coordinates, without edit handles.
 - The mobile FAB opens the full tool sheet; it does not expose only a quick subset.
 - FAB geometry: explicit `width/height`, JS-set `left/top`; never rely on `right/bottom` or it stretches and intercepts clicks.
-- Brush stays armed after finishing a stroke and after a single tap. Other tools return to cursor after completion.
+- Brush stays armed after finishing a stroke and after a single tap. Chart right-click returns the brush to cursor. Other tools return to cursor after completion.
 - Drawing left-click only selects the drawing and keeps the selection toolbar reachable; the drawing action menu opens from right-click.
 - Favorites are managed through right-click/star editor from the rail, flyout, or mobile menus. Desktop: left-clicking the rail-bottom star (`#drawing-favorites-edit`) toggles the floating favorites bar; right-clicking that star or the bar's own star button opens the favorites editor (revised 2026-12-12).
 - Mobile drawing sheet: title `Çizimler`, close button, horizontal scrollable category tabs in this order: `Favoriler`, `Araçlar`, `Trend Araçları`, `Gann ve Fibonacci`, `Tahmin ve Ölçüm`, `Geometrik Şekiller`, `Ek Açıklama`. `Desenler` and `Görseller` have no supported engine tool and must stay absent, not rendered as dead buttons.
-- Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete, profile`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
+- Supported mobile drawing tools are `cursor, horizontal, vertical, trend, ray, rectangle, fibonacci, long, short, text, label, arrow, brush, ruler, delete, profile, anchoredVwap`; utility actions `hide-drawings, magnet, clear-drawings, object-tree, zoom-in, zoom-out` live in `Araçlar`.
+- Ctrl/Cmd-click toggles a drawing in the desktop selection; Ctrl/Cmd-drag from blank plot space adds drawings within the selection area. Drag a selected drawing to move the selected unlocked objects together.
+- The fixed-range volume profile displays VAH, VAL and POC. Anchored VWAP is a separate one-click drawing under Tahmin ve Ölçüm → Hacim tabanlı; the VWAP indicator remains in İndikatörler → Trend.
 - Mobile tool cards use a three-column grid; long names wrap to at most two lines; category change keeps the sheet open; selecting a card closes the sheet and arms the tool; a star tap toggles the favorite without arming or closing.
 - `Grafikte favorileri göster` controls Favoriler tab visibility only. Desktop favorites live in the rail list and the toggleable floating bar; `#mobile-draw-quick` remains forbidden.
 - Watchlist rows reorder by press-and-drag (mouse immediately, touch after a short hold) through the same master-order commit as section drops, and the drop must not switch the active chart. Hovering (or focusing) a row reveals a right-side delete button (`[data-watch-remove]`) that removes the symbol without switching the chart; on touch it stays visible with a 44px target (revised 2026-12-12).
@@ -53,6 +55,8 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Landscape keeps the same FAB/tool sheet reachable with thumb-sized targets.
 
 ## Indicators and panes
+
+- Indicators and their lower panes belong to the active chart workspace and keep their settings on market switches and reloads. Drawing documents stay scoped to their market.
 
 - Pane indicator names and desktop actions sit at the top-left of their own pane; do not repeat pane names in the upper overlay legend.
 - Overlay indicators appear under the symbol label without a visible `İndikatörler` heading.
@@ -96,6 +100,6 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.
 - The phone FAB brush is its own drag handle; there is no separate grip, and the brush stays at least 44px.
-- Cache busting: CSS `?v=102` is current (charts JS `?v=147`); bump on future CSS/JS edits.
+- Cache busting: CSS `?v=103` is current (charts JS `?v=148`); bump on future CSS/JS edits.
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.

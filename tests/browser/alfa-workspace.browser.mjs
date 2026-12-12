@@ -314,7 +314,8 @@ try {
   await test('candle palette settings and numeric timeframe shortcuts', async () => {
     const r = await page.locator('#chart').boundingBox();
     await page.mouse.click(r.x + r.width * .65, r.y + r.height * .35, { button: 'right' });
-    await page.locator('.chart-context-menu button').filter({ hasText: 'Mum ve zemin renkleri' }).click();
+    await page.keyboard.press('Escape');
+    await page.locator('#chart-palette-open').click();
     await page.waitForFunction(() => !!document.querySelector('#candle-settings-form'));
     await page.fill('#candle-settings-form input[name=up]', '#00ff88');
     await page.fill('#candle-settings-form input[name=down]', '#ff3366');

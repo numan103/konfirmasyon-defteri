@@ -3,31 +3,31 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=36';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=37';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=26';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=8';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=22';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=9';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=23';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=10';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=12';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
-import { initMultiChart } from './alfa-multichart.mjs?v=12';
+import { initMultiChart } from './alfa-multichart.mjs?v=13';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=6';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
-import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=2';
+import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
-import { ResearchPanel } from './alfa-research.mjs?v=8';
-import { packetBars,validatePacket } from './alfa-research-model.mjs?v=6';
+import { ResearchPanel } from './alfa-research.mjs?v=9';
+import { packetBars,validatePacket } from './alfa-research-model.mjs?v=7';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
 import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=3';
@@ -246,7 +246,7 @@ if (isMobile) {
     cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
     ray: 'Işın', arrow: 'Ok', fibonacci: 'Fib düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
     text: 'Metin', label: 'Etiket', long: 'Uzun pozisyon', short: 'Satış pozisyonu',
-    ruler: 'Ölçüm', delete: 'Silgi', profile: 'Hacim profili'
+    ruler: 'Ölçüm', delete: 'Silgi', profile: 'Hacim profili', anchoredVwap: 'Sabitlenmiş VWAP'
   };
   const toolLabel = tool => MOBILE_TOOL_LABELS[tool] || TOOLS[tool]?.[1] || tool;
   const allTools = $('mobile-all-tools');
@@ -264,7 +264,7 @@ if (isMobile) {
     { id: 'tools', name: 'Araçlar', icon: 'settings' },
     { id: 'trend', name: 'Trend Araçları', icon: 'trend', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
     { id: 'fib', name: 'Gann ve Fibonacci', icon: 'fibonacci', tools: ['fibonacci'] },
-    { id: 'forecast', name: 'Tahmin ve Ölçüm', icon: 'long', tools: ['long', 'short', 'ruler', 'profile'] },
+    { id: 'forecast', name: 'Tahmin ve Ölçüm', icon: 'long', tools: ['long', 'short', 'anchoredVwap', 'profile', 'ruler'] },
     { id: 'shapes', name: 'Geometrik Şekiller', icon: 'rectangle', tools: ['rectangle', 'brush', 'arrow'] },
     { id: 'notes', name: 'Ek Açıklama', icon: 'text', tools: ['text', 'label'] }
   ];
@@ -280,7 +280,7 @@ if (isMobile) {
   const FAVORITE_GROUPS = [
     { name: 'Trend Araçları', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
     { name: 'Gann ve Fibonacci', tools: ['fibonacci'] },
-    { name: 'Tahmin ve Ölçüm', tools: ['long', 'short', 'ruler', 'profile'] },
+    { name: 'Tahmin ve Ölçüm', tools: ['long', 'short', 'anchoredVwap', 'profile', 'ruler'] },
     { name: 'Geometrik Şekiller', tools: ['rectangle', 'brush', 'arrow'] },
     { name: 'Ek Açıklama', tools: ['text', 'label'] },
     { name: 'Araçlar', tools: ['delete'] }
@@ -2008,9 +2008,8 @@ async function loadMarket() {
     document.body.classList.remove('replay-mode'); $('live').disabled=false;
     if(liveDrawingState){Object.assign(drawings,liveDrawingState);liveDrawingState=null;}
   }
-  // Indicators belong to the chart, so carry the visible studies into a market
-  // that has never saved its own bundle (TradingView behaves the same way).
-  const carryStudies = studyContext?.loaded && studiesUI
+  // Keep the chart's study configuration even when the next symbol has older settings.
+  const carryStudies = !isEmbed && studyContext?.loaded && studyContext.owner === currentUserKey() && studiesUI
     ? { indicators: indicators.toJSON(), overlays: studiesUI.toJSON() }
     : null;
   // Removing outgoing series fires indicator onChange/saveLayout callbacks.
@@ -2434,8 +2433,8 @@ function applyPalette() {
 }
 function persistPalette() { try { localStorage.setItem(PALETTE_KEY, JSON.stringify(palette)); } catch {} }
 function paletteFields() {
-  const labels = { up: 'Yükselen mum', down: 'Düşen mum', wickUp: 'Yükselen fitil', wickDown: 'Düşen fitil', border: 'Mum kenarı',
-    background: 'Grafik zemini', text: 'Eksen metni', gridVert: 'Dikey ızgara', gridHorz: 'Yatay ızgara' };
+  const labels = { background: 'Arka plan rengi', up: 'Yükselen mum', down: 'Düşen mum', wickUp: 'Yükselen fitil', wickDown: 'Düşen fitil',
+    border: 'Mum kenarı', text: 'Eksen metni', gridVert: 'Dikey ızgara', gridHorz: 'Yatay ızgara' };
   return `<div class="setting-grid palette-grid">${Object.entries(labels).map(([key, label]) => {
     // Native color inputs cannot hold an alpha channel; grid colours keep 8-digit hex.
     const alpha = key === 'gridVert' || key === 'gridHorz';
@@ -2550,7 +2549,7 @@ async function buildChartScreenshotCanvas() {
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const clone = svg.cloneNode(true);
-    clone.querySelectorAll('[data-handle]').forEach(node => node.remove());
+    clone.querySelectorAll('[data-handle],.drawing-marquee').forEach(node => node.remove());
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -3618,11 +3617,10 @@ function layoutSettings() {
   });
 }
 function allowedOverlayIds() { return new Set(Object.keys(studiesUI?.state || {})); }
-// Studies follow the market, not the candle period. Snapshot the current
-// context before switching symbol/interval/account so nothing is lost.
+const WORKSPACE_STUDIES = 'ALFA:WORKSPACE';
 function rememberStudies() {
   if (replayMode || !studyContext?.loaded || !studiesUI) return;
-  writeStudyBundle(localStorage, studyContext.owner, studyContext.symbol, {
+  writeStudyBundle(localStorage, studyContext.owner, isEmbed ? studyContext.symbol : WORKSPACE_STUDIES, {
     version: 1, indicators: indicators.toJSON(), overlays: studiesUI.toJSON()
   });
 }
@@ -3650,14 +3648,15 @@ function legacyLayoutsFor(ref, tf) {
 function loadStudiesFor(owner, ref, layouts = legacyLayoutsFor(ref, interval), fallback = null) {
   const allowed = allowedOverlayIds(), initial = defaultStudyState();
   try { initial.sessions.added = !!localStorage.getItem('alfa-sb:v1') && Object.values(sessionBoxes.config.enabled).some(Boolean); } catch {}
-  // TradingView keeps indicators on the chart, not inside one market. When a
-  // symbol has never stored a study bundle, inherit the active ones instead of
-  // wiping the chart on every pair change. An explicit empty bundle still wins.
-  const inherited = fallback && (fallback.indicators?.length || Object.values(fallback.overlays || {}).some(study => study?.added));
+  if (!isEmbed) {
+    if (fallback) return fallback;
+    const workspace = readStudyBundle(localStorage, owner, WORKSPACE_STUDIES, allowed);
+    if (workspace.found) return workspace.bundle;
+  }
   return resolveStudyBundle({
     current: readStudyBundle(localStorage, owner, ref, allowed),
     legacyLayouts: layouts,
-    defaults: inherited ? fallback : { indicators: [], overlays: initial },
+    defaults: { indicators: [], overlays: initial },
     allowedOverlays: allowed
   });
 }
@@ -4175,6 +4174,7 @@ function openCandleSettingsModal() {
     connection('Mum renkleri uygulandı', 'ok');
   });
 }
+$('chart-palette-open')?.addEventListener('click', openCandleSettingsModal);
 function handleChartAction(action) {
   switch (action) {
     case 'reset-view': resetChartView(); break;
