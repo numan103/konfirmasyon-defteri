@@ -3,16 +3,16 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=31';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=32';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=22';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=23';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=21';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=6';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=7';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
@@ -131,12 +131,12 @@ async function marketAccessToken() {
 setMarketTokenProvider(marketAccessToken);
 const priceFormat = { format: value => formatMarketPrice(value, watchlist?.info(symbol).precision) };
 const chart = createChart(host, {
-  layout: { background: { type: ColorType.Solid, color: '#10141c' }, textColor: '#8e9eb6', attributionLogo: false,
-    panes: { separatorColor: '#283346', separatorHoverColor: '#3b4a63', enableResize: true } },
-  grid: { vertLines: { color: '#1c243022' }, horzLines: { color: '#28334655' } },
+  layout: { background: { type: ColorType.Solid, color: '#000000' }, textColor: '#d1d4dc', attributionLogo: false,
+    panes: { separatorColor: '#1c1c1c', separatorHoverColor: '#2e2e2e', enableResize: true } },
+  grid: { vertLines: { color: '#ffffff14' }, horzLines: { color: '#ffffff1f' } },
   crosshair: { mode: CrosshairMode.Normal },
-  rightPriceScale: { borderColor: '#30394b', scaleMargins: { top: 0.12, bottom: 0.22 } },
-  timeScale: { borderColor: '#30394b', timeVisible: true, secondsVisible: false, rightOffset: 8 },
+  rightPriceScale: { borderColor: '#262626', scaleMargins: { top: 0.12, bottom: 0.22 } },
+  timeScale: { borderColor: '#262626', timeVisible: true, secondsVisible: false, rightOffset: 8 },
   handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: !isMobile },
   handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
   localization: { locale: 'tr-TR' }
@@ -1033,6 +1033,7 @@ function activePriceSeries() {
   if (type === 'heikin') return heikin;
   return candles;
 }
+const CHART_TYPE_LABELS = Object.freeze({ candles: 'Mum', bars: 'Bar', line: 'Çizgi', area: 'Alan', heikin: 'Heikin Ashi' });
 function applyChartType(next) {
   type = ['candles','bars','line','area','heikin'].includes(next) ? next : 'candles';
   candles.applyOptions({ visible: type === 'candles' });
@@ -1042,6 +1043,17 @@ function applyChartType(next) {
   heikin.applyOptions({ visible: type === 'heikin' });
   const sel = $('chart-type');
   if (sel && sel.value !== type) sel.value = type;
+  const typeButton = $('chart-type-button'), typeIcon = $('chart-type-icon');
+  if (typeIcon) typeIcon.innerHTML = icon('type-' + type);
+  if (typeButton) {
+    typeButton.title = `Grafik türü: ${CHART_TYPE_LABELS[type]}`;
+    typeButton.setAttribute('aria-label', `Grafik türü: ${CHART_TYPE_LABELS[type]}`);
+  }
+  document.querySelectorAll('#chart-type-panel [data-chart-type]').forEach(b => {
+    const active = b.dataset.chartType === type;
+    b.setAttribute('aria-checked', String(active));
+    b.querySelector('.chart-type-check')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
+  });
 }
 let symbol = 'BTCUSDT', interval = isMobile && !isEmbed ? '15m' : '1h', type = 'candles';
 let chartTimeZone = 'UTC', chartTimeFormats = createChartTimeFormatters('UTC');
@@ -2268,6 +2280,41 @@ $('market-title')?.addEventListener('keydown', event => {
   event.preventDefault(); watchlist?.openExplorer();
 });
 $('chart-type').addEventListener('change', e => { applyChartType(e.target.value); saveLayout(); });
+// Icon-only chart-type picker (TradingView-style): the button shows the active
+// type glyph; the panel lists every type and picks without a wide text select.
+{
+  const typeButton = $('chart-type-button'), typePanel = $('chart-type-panel');
+  const closeTypePanel = () => {
+    if (!typePanel) return;
+    typePanel.hidden = true;
+    typeButton?.setAttribute('aria-expanded', 'false');
+  };
+  typeButton?.addEventListener('click', event => {
+    event.stopPropagation();
+    const open = typePanel.hidden;
+    typePanel.hidden = !open;
+    typeButton.setAttribute('aria-expanded', String(open));
+    if (open) typePanel.querySelector('[data-chart-type][aria-checked="true"]')?.focus();
+  });
+  typePanel?.addEventListener('click', event => {
+    const option = event.target.closest?.('[data-chart-type]');
+    if (!option) return;
+    event.stopPropagation();
+    applyChartType(option.dataset.chartType);
+    saveLayout();
+    closeTypePanel();
+    typeButton?.focus();
+  });
+  typePanel?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault(); event.stopPropagation();
+    closeTypePanel(); typeButton?.focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (typePanel?.hidden) return;
+    if (!event.target.closest?.('#chart-type-menu')) closeTypePanel();
+  });
+}
 let logScale = false;
 let autoScale = true;
 const DEFAULT_VIEW_CONFIG = { grid: true, axisLabels: false, clean: false };
@@ -2279,7 +2326,7 @@ try {
 // Candle / grid / background colours are chart-level preferences, not drawings.
 const DEFAULT_PALETTE = Object.freeze({
   up: '#26a69a', down: '#ef5350', wickUp: '#26a69a', wickDown: '#ef5350', border: '#ef5350',
-  borderVisible: false, background: '#10141c', text: '#8e9eb6', gridVert: '#1c243022', gridHorz: '#28334655'
+  borderVisible: false, background: '#000000', text: '#d1d4dc', gridVert: '#ffffff14', gridHorz: '#ffffff1f'
 });
 const PALETTE_COLORS = Object.keys(DEFAULT_PALETTE).filter(k => k !== 'borderVisible');
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
@@ -2291,6 +2338,11 @@ try {
   const raw = JSON.parse(localStorage.getItem(PALETTE_KEY) || 'null');
   for (const k of PALETTE_COLORS) if (HEX.test(raw?.[k])) palette[k] = raw[k];
   if (typeof raw?.borderVisible === 'boolean') palette.borderVisible = raw.borderVisible;
+  // One-time upgrade of the untouched old blue-black default to true black.
+  if (raw?.background === '#10141c' && raw?.text === '#8e9eb6' && raw?.gridVert === '#1c243022' && raw?.gridHorz === '#28334655') {
+    palette.background = DEFAULT_PALETTE.background; palette.text = DEFAULT_PALETTE.text;
+    palette.gridVert = DEFAULT_PALETTE.gridVert; palette.gridHorz = DEFAULT_PALETTE.gridHorz;
+  }
   localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
 } catch {}
 function withAlpha(hex, alpha) {
@@ -2343,7 +2395,7 @@ window.addEventListener('storage', event => {
 
 if (isMobile) {
   const THEMES = {
-    dark: { background: '#10141c', text: '#8e9eb6', gridVert: '#1c243022', gridHorz: '#28334655',
+    dark: { background: '#000000', text: '#d1d4dc', gridVert: '#ffffff14', gridHorz: '#ffffff1f',
       up: '#26a69a', down: '#ef5350', wickUp: '#26a69a', wickDown: '#ef5350', border: '#ef5350' },
     light: { background: '#f7f9fc', text: '#334155', gridVert: '#dbe3ee88', gridHorz: '#cbd5e199',
       up: '#26a69a', down: '#ef5350', wickUp: '#26a69a', wickDown: '#ef5350', border: '#ef5350' }
@@ -2937,76 +2989,8 @@ if (!isMobile) {
   // full-height, never draggable. CSS owns its geometry in both layouts
   // (grid column normally, absolute dock in chart-first); stale persisted
   // v1/v2 drag positions are intentionally ignored.
-  // The favorites strip is the opposite: grab its left grip to move it
-  // anywhere over the chart. Offsets are transform-based (the strip keeps
-  // its flowing default spot inside the legend) and persist as px offsets.
-  const favsStrip = $('drawing-favs');
-  if (favsStrip) {
-    const FAVS_KEY = 'alfa-drawing-favs-offset:v1';
-    let offset = { x: 0, y: 0 };
-    try {
-      const p = JSON.parse(localStorage.getItem(FAVS_KEY) || 'null');
-      if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) offset = { x: p.x, y: p.y };
-    } catch {}
-    const applyFavsOffset = () => {
-      favsStrip.style.transform = (offset.x || offset.y) ? `translate(${offset.x}px, ${offset.y}px)` : '';
-    };
-    const saveFavsOffset = () => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(offset)); } catch {} };
-    const clampFavsOffset = next => {
-      const panel = $('chart-panel-single'), r = favsStrip.getBoundingClientRect();
-      if (!panel || !r.width) return next;
-      const p = panel.getBoundingClientRect(), flowX = r.left - offset.x, flowY = r.top - offset.y;
-      const clampAxis = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
-      return {
-        x: clampAxis(next.x, p.left - flowX, p.right - flowX - r.width),
-        y: clampAxis(next.y, p.top - flowY, p.bottom - flowY - r.height)
-      };
-    };
-    applyFavsOffset();
-    let favsDrag = null;
-    favsStrip.addEventListener('pointerdown', e => {
-      if (e.button !== 0 || !e.target.closest?.('[data-toolbar-grip]')) return;
-      e.stopPropagation();
-      favsDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, base: { ...offset }, moved: false };
-      // Capture only once a real drag starts: capturing on pointerdown would
-      // retarget the following click/dblclick to the strip, breaking reset.
-      favsStrip.classList.add('drawing-favs-dragging');
-    });
-    favsStrip.addEventListener('pointermove', e => {
-      if (!favsDrag || e.pointerId !== favsDrag.id) return;
-      const dx = e.clientX - favsDrag.startX, dy = e.clientY - favsDrag.startY;
-      if (!favsDrag.moved && Math.hypot(dx, dy) <= 6) return;
-      favsDrag.moved = true;
-      try { favsStrip.setPointerCapture?.(e.pointerId); } catch {}
-      e.preventDefault(); e.stopPropagation();
-      offset = clampFavsOffset({ x: favsDrag.base.x + dx, y: favsDrag.base.y + dy });
-      applyFavsOffset();
-    });
-    const finishFavsDrag = e => {
-      if (!favsDrag || e.pointerId !== favsDrag.id) return;
-      const moved = favsDrag.moved;
-      favsDrag = null;
-      favsStrip.classList.remove('drawing-favs-dragging');
-      if (favsStrip.hasPointerCapture?.(e.pointerId)) favsStrip.releasePointerCapture(e.pointerId);
-      if (moved) { saveFavsOffset(); e.preventDefault(); }
-    };
-    favsStrip.addEventListener('pointerup', finishFavsDrag);
-    favsStrip.addEventListener('pointercancel', finishFavsDrag);
-    favsStrip.addEventListener('dblclick', e => {
-      if (!e.target.closest?.('[data-toolbar-grip]')) return;
-      e.preventDefault();
-      offset = { x: 0, y: 0 }; applyFavsOffset(); saveFavsOffset();
-    });
-    favsStrip.addEventListener('keydown', e => {
-      if (!e.target.closest?.('[data-toolbar-grip]')) return;
-      const delta = e.shiftKey ? 25 : 10;
-      const keys = { ArrowLeft: [-delta, 0], ArrowRight: [delta, 0], ArrowUp: [0, -delta], ArrowDown: [0, delta] };
-      if (e.key === 'Home') { e.preventDefault(); offset = { x: 0, y: 0 }; }
-      else if (keys[e.key]) { e.preventDefault(); e.stopPropagation(); offset = clampFavsOffset({ x: offset.x + keys[e.key][0], y: offset.y + keys[e.key][1] }); }
-      else return;
-      applyFavsOffset(); saveFavsOffset();
-    });
-  }
+  // The old movable favorites strip over the panel was removed at the
+  // product owner request (2026-12-12); favorites live in the rail list.
 }
 try {
   const magOn = localStorage.getItem('alfa-magnet:v1') === '1';
@@ -4212,6 +4196,73 @@ if (!isEmbed) {
 }
 if (syncGate) syncGate.send('hello', { symbol, interval }, { force: true });
 $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
+// Top-left account menu (TradingView-style avatar): identity, theme, language,
+// shortcuts and settings shortcuts in one place.
+{
+  const accountMenu = $('account-menu');
+  const AVATAR_ICON = icon('user');
+  const paintAccountIdentity = async () => {
+    let email = '';
+    try {
+      const session = await cloudSettings.client?.auth.getSession();
+      email = session?.data?.session?.user?.email || '';
+    } catch {}
+    if (!email) {
+      try {
+        const raw = sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY);
+        const user = raw ? JSON.parse(raw)?.user : null;
+        email = user?.email || user?.user_metadata?.email || '';
+      } catch {}
+    }
+    const name = email ? email.split('@')[0] : 'Misafir';
+    const initials = email ? email.slice(0, 2).toUpperCase() : '';
+    for (const id of ['account-avatar', 'account-avatar-lg']) {
+      const el = $(id);
+      if (el) el.innerHTML = initials && /^[A-Z0-9]+$/.test(initials) ? escapeHTML(initials) : AVATAR_ICON;
+    }
+    if ($('account-name')) $('account-name').textContent = name;
+    if ($('account-email')) $('account-email').textContent = email || 'Yerel oturum · çizimler bu cihazda';
+  };
+  const LIGHT_THEME = Object.freeze({ background: '#f7f9fc', text: '#334155', gridVert: '#dbe3ee88', gridHorz: '#cbd5e199' });
+  const paintAccountTheme = () => {
+    const light = palette.background.toLowerCase() === LIGHT_THEME.background;
+    document.querySelectorAll('[data-account-theme]').forEach(b => {
+      const active = (b.dataset.accountTheme === 'light') === light;
+      b.setAttribute('aria-pressed', String(active));
+      b.querySelector('[data-theme-check]')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
+    });
+  };
+  const closeAccountMenu = () => { if (accountMenu) accountMenu.open = false; };
+  document.querySelectorAll('[data-account-theme]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.accountTheme === 'light') Object.assign(palette, LIGHT_THEME);
+    else Object.assign(palette, {
+      background: DEFAULT_PALETTE.background, text: DEFAULT_PALETTE.text,
+      gridVert: DEFAULT_PALETTE.gridVert, gridHorz: DEFAULT_PALETTE.gridHorz
+    });
+    applyPalette(); persistPalette(); saveLayout(); paintAccountTheme();
+    closeAccountMenu();
+  }));
+  $('account-chart-settings')?.addEventListener('click', () => { closeAccountMenu(); openChartSettingsModal(); });
+  $('account-all-settings')?.addEventListener('click', () => { closeAccountMenu(); $('all-settings')?.click(); });
+  $('account-shortcuts')?.addEventListener('click', () => {
+    closeAccountMenu();
+    const rows = [
+      ['Alt+R', 'Grafik görünümünü sıfırla'], ['Alt+F', 'Görünümü sığdır'],
+      ['Alt+L', 'Son muma dön'], ['Alt+S', 'Grafik ayarları'],
+      ['1…720 sayısı + D/W', 'Zaman dilimi (15, 60, 240, D, W…)'],
+      ['Ctrl+Z / Ctrl+Shift+Z', 'Çizimi geri al / yinele'],
+      ['+ / −', 'Yakınlaştır'], ['← / →', 'Zaman ekseninde kaydır'],
+      ['Esc', 'Açık menüleri kapat']
+    ];
+    const modal = chartDialog(`<div class="dialog-header"><div><h3>Klavye kısayolları</h3><p>Grafik odaklıyken geçerlidir</p></div><button class="icon-button" data-shortcut-close aria-label="Kapat">${icon('close')}</button></div>
+      <div class="shortcut-list">${rows.map(([key, label]) => `<div><kbd>${key}</kbd><span>${label}</span></div>`).join('')}</div>`, 'shortcuts-dialog');
+    modal.box.querySelector('[data-shortcut-close]')?.addEventListener('click', () => modal.close());
+  });
+  accountMenu?.addEventListener('toggle', () => { if (accountMenu.open) { void paintAccountIdentity(); paintAccountTheme(); } });
+  void paintAccountIdentity();
+  paintAccountTheme();
+  window.__alfaDebug.accountMenu = { refresh: paintAccountIdentity, theme: () => palette.background };
+}
 const sharedChartId = String(search.get('share') || '').trim();
 if (sharedChartId) void restoreSharedChart(sharedChartId).finally(() => { if (!disposed) loadMarket(); });
 else loadMarket();

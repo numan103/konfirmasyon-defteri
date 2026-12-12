@@ -107,6 +107,38 @@ try {
     assert.deepEqual(restored.doc.lists.find(l => l.id === 'main').sections[0].symbols, ['BTCUSDT', 'ETHUSDT']);
   });
 
+  await test('press-drag reorders watchlist rows and persists the new order', async () => {
+    const from = await row('ETHUSDT').boundingBox();
+    const to = await row('BTCUSDT').boundingBox();
+    assert.ok(from && to, 'both rows must have geometry');
+    await page.mouse.move(from.x + 40, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + from.height / 2 + 14, { steps: 5 });
+    await page.mouse.move(to.x + 40, to.y + 4, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.symbols[0] === 'ETHUSDT', null, { timeout: 5000 });
+    const dragged = await state();
+    assert.deepEqual(dragged.rows, ['ETHUSDT', 'BTCUSDT']);
+    assert.equal(dragged.symbol, 'BTCUSDT', 'dragging a row must not switch the chart');
+    await page.reload(); await ready();
+    assert.deepEqual((await state()).rows, ['ETHUSDT', 'BTCUSDT'], 'drag order must survive reload');
+  });
+
+  await test('hover reveals the row delete button and removing keeps the chart', async () => {
+    await debug(() => window.__alfaDebug.watchlist.add('BNBUSDT'));
+    await page.waitForFunction(() => window.__alfaDebug.watchlist.allSymbols().includes('BNBUSDT'), null, { timeout: 5000 });
+    await row('BNBUSDT').hover();
+    await page.waitForTimeout(150);
+    const del = await page.locator('[data-watch-remove="BNBUSDT"]').evaluate(b => ({
+      opacity: getComputedStyle(b).opacity, label: b.getAttribute('aria-label')
+    }));
+    assert.equal(del.opacity, '1', 'delete button must appear on row hover');
+    assert.match(del.label, /BNBUSDT/);
+    await page.click('[data-watch-remove="BNBUSDT"]');
+    await page.waitForFunction(() => !window.__alfaDebug.watchlist.allSymbols().includes('BNBUSDT'), null, { timeout: 5000 });
+    assert.equal((await state()).symbol, 'BTCUSDT', 'deleting a row must not switch the chart');
+  });
+
   await test('row context menu open switches the live chart symbol', async () => {
     assert.equal((await state()).symbol, 'BTCUSDT');
     await openRowMenu('ETHUSDT');
@@ -132,8 +164,7 @@ try {
     assert.equal(clicked.multi.open, false);
     assert.equal(clicked.multi.panes.length, 1, 'watchlist click must not append a chart tab');
     assert.equal(clicked.multi.panes[0].symbol, 'ETHUSDT');
-    assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
-    assert.equal(await page.locator('#chart-tabs #chart-tab-add').count(), 1);
+    assert.equal(await page.locator('#chart-tabs').count(), 0, 'toolbar keeps no duplicate symbol tab');
     await debug(() => window.__alfaDebug.watchlist.select('BTCUSDT'));
     await waitSymbol('BTCUSDT');
   });

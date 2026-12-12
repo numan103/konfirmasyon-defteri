@@ -1,4 +1,4 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=6';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=7';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=19';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';

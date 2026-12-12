@@ -52,6 +52,16 @@ const paths = {
   download: '<path d="M12 3v13m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   link: '<path d="m9 15 6-6m-5-3 2-2a5 5 0 0 1 7 7l-2 2m-3 5-2 2a5 5 0 0 1-7-7l2-2"/>',
   edit: '<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-3.6 4.2-5 8-5s6.8 1.4 8 5"/>',
+  home: '<path d="m3 11 9-8 9 8M5 9v11h14V9"/>',
+  moon: '<path d="M20 13.5A8 8 0 1 1 10.5 4a6.5 6.5 0 0 0 9.5 9.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9l2.2 2.2m9.8 9.8 2.2 2.2m0-14.2-2.2 2.2M7.1 16.9l-2.2 2.2"/>',
+  keyboard: '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/>',
+  'type-candles': '<path d="M7 3v5m0 8v5M7 8h4v8H7zM17 2v4m0 10v6M17 6h4v10h-4z"/>',
+  'type-bars': '<path d="m6 20 2-8M6 12l-2 2m2-2 2 2M12 20V6m0 0-2 2m2-2 2 2M18 20l2-8m0 0-2 2m2-2 2 2"/>',
+  'type-line': '<path d="m3 17 6-6 4 3 7-8"/><circle cx="13" cy="14" r="1.6" fill="currentColor" stroke="none"/>',
+  'type-area': '<path d="m3 17 6-6 4 3 7-8v9H3z" fill="currentColor" opacity=".28" stroke="none"/><path d="m3 17 6-6 4 3 7-8"/>',
+  'type-heikin': '<path d="M7 4v4m0 8v4M7 8h4v8H7zM17 3v3m0 14v1M17 6h4v10h-4z" fill="currentColor" fill-opacity=".35"/>',
 };
 export function icon(name, cls = '') {
   return `<svg class="ui-icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.indicators}</svg>`;

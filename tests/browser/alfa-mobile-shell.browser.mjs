@@ -182,7 +182,7 @@ try {
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('alfa-chart-palette:v2')).background), '#123456');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#chart')).backgroundColor), 'rgb(18, 52, 86)');
   await page.click('[data-mobile-theme="dark"]');
-  assert.equal(await page.inputValue('#mobile-palette-form [name="background"]'), '#10141c');
+  assert.equal(await page.inputValue('#mobile-palette-form [name="background"]'), '#000000');
   await page.click('[data-mobile-theme="light"]');
   await page.click('#mobile-settings-done');
   await page.waitForFunction(() => !document.body.classList.contains('settings-open'));

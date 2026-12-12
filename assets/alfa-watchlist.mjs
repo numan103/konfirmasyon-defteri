@@ -4,7 +4,7 @@ import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, trading
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
   sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=6';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=7';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
@@ -284,11 +284,12 @@ export class ChartWatchlist {
     const volumes = this.settings.showVolume ? `<small class="watch-volume" data-watch-volume="${esc(ref)}">—</small>` : '';
     const spark = this.settings.showQuotes && this.settings.showSparkline ? `<span class="watch-spark" data-watch-spark="${esc(ref)}" aria-hidden="true"></span>` : '';
     const quote = this.settings.showQuotes ? `${spark}<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small>${volumes}</span>` : '';
-    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" draggable="true" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · bölümlere sürükle" aria-pressed="${ref === selected}">
+    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
       <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
       ${quote}</button>
       <button type="button" class="watch-star${flag.starred ? ' on' : ''}" data-watch-star="${esc(ref)}" aria-pressed="${!!flag.starred}" aria-label="${esc(ref)} favorisi" title="Favori / klasik listelerde üste al">${icon('star')}</button>
-      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button></div>`;
+      <button type="button" class="watch-row-menu" data-watch-row-menu="${esc(ref)}" aria-label="${esc(ref)} işlemleri" title="Satır işlemleri · ${kind}">${icon('grip')}</button>
+      <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
   render() {
     const selected = this.getSelected();
@@ -326,13 +327,19 @@ export class ChartWatchlist {
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';
     $('watch-rows').querySelectorAll('[data-symbol]').forEach(b => {
-      b.onclick = () => this.select(b.dataset.symbol);
+      b.onclick = () => { if (this._suppressRowClick) return; this.select(b.dataset.symbol); };
       // Double-click opens the pair in its own pane, like TradingView.
-      b.ondblclick = () => this.onSplit?.(b.dataset.symbol);
-      b.addEventListener('pointerenter', () => this.onHover?.(b.dataset.symbol));
+      b.ondblclick = () => { if (this._suppressRowClick) return; this.onSplit?.(b.dataset.symbol); };
+      b.addEventListener('pointerenter', () => { if (!this.pointerDrag) this.onHover?.(b.dataset.symbol); });
       b.addEventListener('focus', () => this.onHover?.(b.dataset.symbol));
     });
     $('watch-rows').querySelectorAll('[data-watch-star]').forEach(b => b.onclick = () => this.toggleStar(b.dataset.watchStar));
+    $('watch-rows').querySelectorAll('[data-watch-remove]').forEach(b => b.onclick = event => {
+      event.stopPropagation();
+      const ref = b.dataset.watchRemove;
+      this.remove(ref);
+      this.onStatus?.(`${ref} izleme listesinden silindi`, 'ok');
+    });
     $('watch-rows').querySelectorAll('[data-watch-row-menu]').forEach(b => b.onclick = event => {
       event.stopPropagation();
       const rect = b.getBoundingClientRect();
@@ -344,37 +351,83 @@ export class ChartWatchlist {
       else this.settings.collapsedGroups[key] = true;
       this.save(); this.render();
     });
-    $('watch-rows').querySelectorAll('[data-drag-symbol]').forEach(row => {
-      row.addEventListener('dragstart', event => {
-        this.dragSymbol = row.dataset.dragSymbol;
-        event.dataTransfer?.setData('text/plain', this.dragSymbol);
-        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-        row.classList.add('dragging');
-      });
-      row.addEventListener('dragend', () => {
-        this.dragSymbol = null;
-        row.classList.remove('dragging');
-        $('watch-rows').querySelectorAll('.drag-target').forEach(node => node.classList.remove('drag-target'));
-      });
-    });
-    $('watch-rows').querySelectorAll('[data-watch-section]').forEach(section => {
-      section.addEventListener('dragover', event => {
-        event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-        section.classList.add('drag-target');
-      });
-      section.addEventListener('dragleave', () => section.classList.remove('drag-target'));
-      section.addEventListener('drop', event => {
-        event.preventDefault();
-        section.classList.remove('drag-target');
-        const symbol = event.dataTransfer?.getData('text/plain') || this.dragSymbol;
+    // Press-and-drag reorder (mouse immediately, touch after a short hold):
+    // the dragged row follows the pointer in flow, and the drop commits through
+    // moveToSection so the master order and section membership survive reloads.
+    const rowsHost = $('watch-rows');
+    if (!rowsHost.dataset.pointerDragWired) {
+      rowsHost.dataset.pointerDragWired = '1';
+      const engage = drag => {
+        if (!drag || drag.engaged) return;
+        drag.engaged = true;
+        this.pointerDrag = true;
+        this.dragSymbol = drag.ref;
+        drag.row.classList.add('dragging');
+        drag.item?.classList.add('watch-dragging');
+        if (drag.item) drag.item.style.touchAction = 'none';
+        try { drag.row.setPointerCapture(drag.pointerId); } catch {}
+      };
+      rowsHost.addEventListener('pointerdown', event => {
+        if (event.button !== undefined && event.button !== 0) return;
+        if (event.target.closest?.('[data-watch-star],[data-watch-row-menu],[data-watch-remove]')) return;
         const row = event.target.closest?.('[data-symbol]');
-        const target = row?.dataset.symbol || '';
-        const rect = row?.getBoundingClientRect();
-        const position = rect && event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
-        if (symbol) this.moveToSection(symbol, section.dataset.watchSection, { target, position });
+        if (!row || !rowsHost.contains(row)) return;
+        const drag = {
+          pointerId: event.pointerId, ref: row.dataset.symbol, row,
+          item: row.closest('.watch-item'), startX: event.clientX, startY: event.clientY,
+          pointerType: event.pointerType || 'mouse', engaged: false, target: '', position: 'before', sectionKey: ''
+        };
+        this._rowDrag = drag;
+        if (drag.pointerType === 'touch') drag.timer = setTimeout(() => engage(drag), 350);
       });
-    });
+      rowsHost.addEventListener('pointermove', event => {
+        const drag = this._rowDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        if (!drag.engaged) {
+          if (drag.pointerType === 'touch') return;
+          if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+          engage(drag);
+        }
+        event.preventDefault();
+        const hit = document.elementFromPoint(event.clientX, event.clientY);
+        const targetRow = hit?.closest?.('[data-symbol]');
+        const targetItem = targetRow?.closest('.watch-item');
+        const section = hit?.closest?.('[data-watch-section]');
+        drag.sectionKey = section?.dataset.watchSection || '';
+        drag.target = targetRow && targetRow.dataset.symbol !== drag.ref ? targetRow.dataset.symbol : '';
+        if (targetItem && drag.item && targetItem !== drag.item && targetItem.parentElement) {
+          const rect = targetItem.getBoundingClientRect();
+          drag.position = event.clientY > rect.top + rect.height / 2 ? 'after' : 'before';
+          if (drag.position === 'after') targetItem.parentElement.insertBefore(drag.item, targetItem.nextSibling);
+          else targetItem.parentElement.insertBefore(drag.item, targetItem);
+        }
+        rowsHost.querySelectorAll('[data-watch-section].drag-target').forEach(node => {
+          if (node !== section) node.classList.remove('drag-target');
+        });
+        if (section && targetItem !== drag.item) section.classList.add('drag-target');
+      });
+      const finishRowDrag = event => {
+        const drag = this._rowDrag;
+        if (!drag || event.pointerId !== drag.pointerId) return;
+        this._rowDrag = null;
+        clearTimeout(drag.timer);
+        this.pointerDrag = false;
+        this.dragSymbol = null;
+        if (!drag.engaged) return;
+        drag.row.classList.remove('dragging');
+        drag.item?.classList.remove('watch-dragging');
+        if (drag.item) drag.item.style.touchAction = '';
+        try { if (drag.row.hasPointerCapture(event.pointerId)) drag.row.releasePointerCapture(event.pointerId); } catch {}
+        rowsHost.querySelectorAll('.drag-target').forEach(node => node.classList.remove('drag-target'));
+        this._suppressRowClick = true;
+        setTimeout(() => { this._suppressRowClick = false; }, 0);
+        if (drag.target) this.moveToSection(drag.ref, drag.sectionKey, { target: drag.target, position: drag.position });
+        else if (drag.sectionKey) this.moveToSection(drag.ref, drag.sectionKey, {});
+        else this.render();
+      };
+      rowsHost.addEventListener('pointerup', finishRowDrag);
+      rowsHost.addEventListener('pointercancel', finishRowDrag);
+    }
     this.paintQuotes();
     void this.refreshSparklines();
   }

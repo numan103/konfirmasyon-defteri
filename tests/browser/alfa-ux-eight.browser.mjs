@@ -55,7 +55,7 @@ try {
         groups: document.querySelectorAll('#mobile-tools-tabs [data-tool-category]').length
       };
     });
-    assert.equal(surface.favsStripDisplay, 'none', 'desktop favorites strip must stay hidden on phones');
+    assert.equal(surface.favsStripDisplay, 'missing', 'desktop favorites strip stays removed on phones');
     assert.equal(surface.desktopRail, 'none', 'desktop tool rail must not leak into the phone shell');
     assert.equal(surface.quick, false, 'the old quick bar must stay removed');
     assert.equal(surface.fab, 'flex', 'the single thumb-reachable pencil FAB must be visible');
@@ -335,6 +335,45 @@ try {
     const items = await desktop.locator('.chart-context-menu .context-label').allTextContents();
     assert.ok(items.some(t => t.includes('İmleç: nokta')), `context menu must offer cursor kinds: ${items.join(' | ')}`);
     await desktop.keyboard.press('Escape');
+  });
+
+  await run('Üst bar: profil menüsü, ikonlu grafik türü, siyah varsayılan, Alarm yazısı yok', async () => {
+    const head = await desktop.evaluate(() => ({
+      brand: !!document.querySelector('.toolbar .brand'),
+      tabs: !!document.querySelector('#chart-tabs'),
+      avatar: !!document.querySelector('#account-button .account-avatar'),
+      alarmText: document.querySelector('#alarm-toggle')?.textContent.trim(),
+      typeButtonLabel: document.querySelector('#chart-type-button')?.getAttribute('aria-label'),
+      typeButtonText: document.querySelector('#chart-type-button')?.textContent.trim(),
+      paletteBg: JSON.parse(localStorage.getItem('alfa-chart-palette:v2') || '{}').background,
+      workspaceBg: getComputedStyle(document.querySelector('.workspace')).backgroundColor
+    }));
+    assert.equal(head.brand, false, 'top-left A brand stays removed');
+    assert.equal(head.tabs, false, 'duplicate symbol tab stays removed');
+    assert.ok(head.avatar, 'top-left account avatar must exist');
+    assert.equal(head.alarmText, '', 'alarm button keeps only its bell icon');
+    assert.equal(head.typeButtonText, '', 'chart-type button shows a glyph, not the word');
+    assert.match(head.typeButtonLabel, /Mum/);
+    assert.equal(head.paletteBg, '#000000', 'default chart palette is true black');
+    assert.equal(head.workspaceBg, 'rgb(0, 0, 0)', 'workspace chrome is black, not blue');
+    await desktop.click('#account-button');
+    await desktop.waitForSelector('#account-menu[open] .account-popover', { state: 'visible', timeout: 4000 });
+    const menu = await desktop.textContent('#account-menu .account-popover');
+    assert.match(menu, /Koyu tema/);
+    assert.match(menu, /Türkçe/);
+    assert.match(menu, /Klavye kısayolları/);
+    await desktop.click('#account-shortcuts');
+    await desktop.waitForSelector('dialog.chart-dialog[open] .shortcut-list', { state: 'visible', timeout: 4000 });
+    assert.match(await desktop.textContent('.shortcut-list'), /Alt\+R/);
+    await desktop.keyboard.press('Escape');
+    await desktop.click('#chart-type-button');
+    await desktop.waitForSelector('#chart-type-panel', { state: 'visible', timeout: 4000 });
+    await desktop.click('#chart-type-panel [data-chart-type="line"]');
+    await desktop.waitForFunction(() => document.querySelector('#chart-type').value === 'line' &&
+      document.querySelector('#chart-type-panel').hidden, null, { timeout: 4000 });
+    await desktop.click('#chart-type-button');
+    await desktop.click('#chart-type-panel [data-chart-type="candles"]');
+    await desktop.waitForFunction(() => document.querySelector('#chart-type').value === 'candles', null, { timeout: 4000 });
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

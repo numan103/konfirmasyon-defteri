@@ -38,12 +38,12 @@ try {
   await page.goto(origin + '/alfa-charts.html?debug=1'); await ready();
   await test('clean entry, compact toolbar, grouped drawing rail, no unsolicited overlays', async () => {
     assert.equal(await page.locator('#drawing-tools>button').count(), 8);
-    assert.equal(await page.locator('#drawing-favs').count(), 1, 'desktop keeps one horizontal favorites strip');
-    assert.equal(await page.locator('#drawing-favs').isVisible(), true, 'favorites strip is visible on desktop');
+    assert.equal(await page.locator('#drawing-favs').count(), 0, 'no favorites strip over the panel');
+    assert.equal(await page.locator('#chart-tabs').count(), 0, 'no duplicate symbol tab in the toolbar');
     assert.deepEqual(
-      await page.locator('#drawing-favs [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool)),
+      await page.locator('#drawing-rail-favorites [data-tool]').evaluateAll(nodes => nodes.map(n => n.dataset.tool)),
       await state(() => window.__alfaDebug.drawings.favs.slice()),
-      'strip mirrors the persisted favorites list');
+      'rail favorites mirror the persisted favorites list');
     assert.equal(await page.locator('#drawing-favorites-edit').isVisible(), true, 'favorites stay editable from the rail');
     assert.equal(await state(() => window.__alfaDebug.marketStructure.priceLines.length), 0);
     assert.equal(await state(() => window.__alfaDebug.sessionLevels.lines.length), 0);
@@ -340,9 +340,8 @@ try {
   await test('empty drawing favorites stay empty; star editor adds a persisted favorite', async () => {
     await page.evaluate(() => localStorage.setItem('alfa-draw-fav:v1', '[]'));
     await page.reload(); await ready();
-    assert.equal(await page.locator('#drawing-favs').count(), 1, 'strip element exists but stays hidden while favorites are empty');
-    assert.equal(await page.locator('#drawing-favs').isHidden(), true, 'empty favorites hide the strip');
-    assert.equal(await page.locator('#drawing-favs [data-tool]').count(), 0);
+    assert.equal(await page.locator('#drawing-favs').count(), 0, 'no panel strip even while favorites are empty');
+    assert.equal(await page.locator('#drawing-rail-favorites [data-tool]').count(), 0);
     await page.click('#drawing-favorites-edit');
     await page.waitForSelector('.favorites-flyout .favorites-empty');
     await page.click('.favorites-flyout [data-action="edit-all"]');
@@ -353,7 +352,7 @@ try {
     await page.reload(); await ready();
     await page.click('#drawing-favorites-edit');
     assert.equal(await page.locator('.favorites-flyout [data-favorite=trend]').getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('#drawing-favs [data-tool="trend"]').isVisible(), true, 'added favorite appears in the strip after reload');
+    assert.equal(await page.locator('#drawing-rail-favorites [data-tool="trend"]').isVisible(), true, 'added favorite appears in the rail after reload');
     await page.keyboard.press('Escape');
   });
   await test('searchable venue picker, bounded TXT import and scoped watchlist persistence', async () => {
@@ -449,7 +448,7 @@ try {
         'layout picker must not split before the user chooses');
       await page.click('#multi-layout-menu [data-layout="2"]');
       await page.waitForFunction(() => document.body.classList.contains('multi-open') && !document.getElementById('multi-chart').hidden);
-      assert.equal(await page.locator('#chart-tabs .chart-tab').count(), 1);
+      assert.equal(await page.locator('#chart-tabs').count(), 0, 'toolbar keeps no duplicate symbol tab');
       assert.equal(await state(() => window.__alfaDebug.multiState.open), true);
       assert.equal(await state(() => window.__alfaDebug.multiState.layout), 2);
       await page.click('#view-menu > summary'); await page.click('[data-layout="2"]'); await page.keyboard.press('Escape');

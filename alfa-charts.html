@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta id="theme-color-meta" name="theme-color" content="#10141c">
+  <meta id="theme-color-meta" name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Alfa Charts">
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=97">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=98">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -20,9 +20,29 @@
   <a id="chart-home" href="/?page=home" aria-label="Alfa Traders sitesine dön">‹ <span>Siteye dön</span></a>
   <main class="workspace">
     <header class="toolbar">
-      <a class="brand" href="/?page=home" aria-label="Alfa Traders ana sayfasına dön"><span class="brand-mark">A</span><h1>ALFA <span>CHARTS</span></h1></a>
+      <details class="workspace-menu account-menu" id="account-menu">
+        <summary id="account-button" aria-label="Hesap ve ayarlar" title="Hesap ve ayarlar"><span class="account-avatar" id="account-avatar"><span data-icon="user"></span></span></summary>
+        <div class="workspace-popover account-popover">
+          <div class="account-head">
+            <span class="account-avatar account-avatar-lg" id="account-avatar-lg"><span data-icon="user"></span></span>
+            <span><strong id="account-name">Misafir</strong><small id="account-email">Yerel oturum · çizimler bu cihazda</small></span>
+          </div>
+          <a class="account-link" href="/?page=home"><span data-icon="home"></span><span><strong>Alfa Traders sitesine dön</strong><small>Ana sayfa</small></span></a>
+          <div class="menu-heading">TEMA</div>
+          <button type="button" data-account-theme="dark" aria-pressed="true"><span data-icon="moon"></span><span><strong>Koyu tema</strong><small>Siyah zemin · TradingView tonu</small></span><span class="account-check" data-theme-check="dark">✓</span></button>
+          <button type="button" data-account-theme="light" aria-pressed="false"><span data-icon="sun"></span><span><strong>Açık tema</strong><small>Yalnızca grafik zemini açılır</small></span><span class="account-check" data-theme-check="light"></span></button>
+          <button type="button" id="account-chart-settings"><span data-icon="settings"></span><span><strong>Grafik ayarları</strong><small>Renkler ve grafik görünümü</small></span></button>
+          <div class="menu-heading">DİL</div>
+          <div class="account-lang" role="group" aria-label="Dil">
+            <span aria-pressed="true" class="account-lang-active">Türkçe ✓</span>
+            <span aria-disabled="true" title="İngilizce yakında">English</span>
+          </div>
+          <div class="menu-heading">KLAVYE</div>
+          <button type="button" id="account-shortcuts"><span data-icon="keyboard"></span><span><strong>Klavye kısayolları</strong><small>Alt+R, F, L, S · sayı ile zaman dilimi</small></span></button>
+          <button type="button" id="account-all-settings"><span data-icon="settings"></span><span><strong>Tüm ayarlar</strong><small>Grafik, renkler, araçlar ve paylaşım</small></span></button>
+        </div>
+      </details>
       <div class="market-controls">
-      <nav id="chart-tabs" role="tablist" aria-label="Açık grafik sekmeleri"></nav>
       <label class="symbol-label"><span class="sr-only">Binance Spot</span>
         <select id="symbol" aria-label="Sembol">
           <option>BTCUSDT</option><option>ETHUSDT</option><option>BNBUSDT</option><option>SOLUSDT</option>
@@ -30,6 +50,18 @@
       </label>
       <button id="market-picker" class="market-picker" type="button" aria-label="Parite listesini aç" aria-expanded="false"><span id="market-picker-text">BTCUSDT</span></button>
       <nav id="timeframes" aria-label="Zaman dilimi"></nav>
+      <div class="chart-type-menu" id="chart-type-menu">
+        <button id="chart-type-button" class="chart-type-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="chart-type-panel" title="Grafik türü: Mum" aria-label="Grafik türü: Mum"><span id="chart-type-icon" data-icon="type-candles"></span></button>
+        <div id="chart-type-panel" class="chart-type-panel" role="menu" aria-label="Grafik türü seç" hidden>
+          <div class="menu-heading">GRAFİK TÜRÜ</div>
+          <button type="button" role="menuitemradio" aria-checked="true" data-chart-type="candles" title="Mum"><span data-icon="type-candles"></span><span>Mum</span><span class="chart-type-check">✓</span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-chart-type="bars" title="Bar"><span data-icon="type-bars"></span><span>Bar</span><span class="chart-type-check"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-chart-type="line" title="Çizgi"><span data-icon="type-line"></span><span>Çizgi</span><span class="chart-type-check"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-chart-type="area" title="Alan"><span data-icon="type-area"></span><span>Alan</span><span class="chart-type-check"></span></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-chart-type="heikin" title="Heikin Ashi"><span data-icon="type-heikin"></span><span>Heikin Ashi</span><span class="chart-type-check"></span></button>
+        </div>
+      </div>
+      <label class="chart-type-label"><span class="sr-only">Grafik türü</span>
       <select id="chart-type" aria-label="Grafik türü">
         <option value="candles">Mum</option>
         <option value="bars">Bar</option>
@@ -37,12 +69,13 @@
         <option value="area">Alan</option>
         <option value="heikin">Heikin Ashi</option>
       </select>
+      </label>
       </div>
       <div class="actions">
         <button id="mobile-tools-toggle" class="icon-button mobile-tools-toggle" type="button" aria-label="Çizim araçlarını aç" aria-expanded="false" aria-controls="mobile-tools-sheet" title="Çizim araçları"><span data-icon="brush"></span></button>
         <button id="mobile-settings-toggle" class="icon-button mobile-settings-toggle" type="button" aria-label="Görünüm ve renk ayarları" aria-expanded="false" aria-controls="mobile-settings-sheet" title="Görünüm ve renkler"><span data-icon="settings"></span></button>
         <button id="indicators-manage" class="primary-tool" type="button" title="Tüm indikatörler ve analiz katmanları" aria-label="İndikatörler"><span data-icon="indicators"></span><span class="button-label">İndikatörler</span><span id="study-count" class="count-badge">1</span></button>
-        <button id="alarm-toggle" type="button" title="Fiyat alarmları" aria-label="Fiyat alarmları"><span data-icon="bell"></span><span class="button-label">Alarm</span></button>
+        <button id="alarm-toggle" type="button" title="Fiyat alarmları" aria-label="Fiyat alarmları"><span data-icon="bell"></span></button>
         <details class="workspace-menu" id="lab-menu">
           <summary title="Replay, strateji testleri ve araştırma"><span data-icon="lab"></span><span class="button-label">Testler</span><span data-icon="down"></span></summary>
           <div class="workspace-popover lab-popover">
@@ -106,7 +139,6 @@
     </header>
     <div class="workarea">
       <aside class="drawing-space" aria-label="Çizim araçları">
-        <button id="drawing-all-tools" class="drawing-all-tools" type="button" aria-label="Tüm çizim araçlarını aç" title="Tüm çizim araçları · fırça dahil"><span data-icon="grid"></span></button>
         <nav id="drawing-tools" aria-label="Çizim aracı seç"></nav>
         <div id="drawing-rail-favorites" class="rail-favorites" aria-label="Favori çizim araçları"></div>
         <div class="rail-actions">
@@ -127,7 +159,6 @@
       <section class="chart-panel" id="chart-panel-single" aria-label="Fiyat grafiği">
         <div id="share-banner" class="share-banner" role="status" hidden></div>
         <div class="legend">
-          <nav id="drawing-favs" class="drawing-favs" aria-label="Favori çizim araçları" hidden></nav>
           <div class="market-legend">
             <div class="market-symbol-row">
               <strong id="market-title" role="button" tabindex="0" aria-label="Parite listesini aç">BTCUSDT · 1H</strong>
@@ -466,6 +497,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=141"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=142"></script>
 </body>
 </html>

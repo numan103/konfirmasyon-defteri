@@ -1,7 +1,7 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=9';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=10';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
-import { icon, chartDialog } from './alfa-chart-ui.mjs?v=6';
+import { icon, chartDialog } from './alfa-chart-ui.mjs?v=7';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
@@ -163,7 +163,6 @@ export class DrawingEngine {
   }
   buildUI() {
     this.renderToolbars();
-    $('drawing-all-tools').onclick = e => this.openToolMenu(Object.keys(TOOLS), 'Tüm çizim araçları', e.currentTarget);
     $('drawing-favorites-edit').onclick = e => this.openFavoritesMenu(e.currentTarget);
     $('drawing-undo').onclick = () => { this.cancel(); if (this.ready && this.history.undo()) this.changed(); };
     $('drawing-redo').onclick = () => { this.cancel(); if (this.ready && this.history.redo()) this.changed(); };
@@ -219,7 +218,7 @@ export class DrawingEngine {
     }
     this.status.textContent = this.favs.includes(tool) ? `${TOOLS[tool][1]} favorilere eklendi` : `${TOOLS[tool][1]} favorilerden çıkarıldı`;
   }
-  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...document.querySelectorAll('#drawing-favs [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
+  toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
     const make = (tool, starred) => {
@@ -253,21 +252,9 @@ export class DrawingEngine {
       favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
       favorites.hidden = this.favs.length === 0;
     }
-    // Horizontal favorites strip across the top of the chart (desktop): the
-    // same global list mirrored as one-click buttons, TradingView-style.
-    // Phones keep the FAB tool sheet instead; CSS hides the strip there.
-    const strip = $('drawing-favs');
-    if (strip) {
-      // Left-edge grip: drags the whole strip (wired in alfa-charts.mjs).
-      // Rebuilt on every render, so it is created here next to the buttons.
-      const grip = document.createElement('button');
-      grip.type = 'button'; grip.className = 'drawing-favs-grip'; grip.dataset.toolbarGrip = '';
-      grip.innerHTML = icon('grip');
-      grip.title = 'Favori araç çubuğunu sürükle · çift tıkla sıfırla';
-      grip.setAttribute('aria-label', 'Favori araç çubuğunu sürükle');
-      strip.replaceChildren(grip, ...this.favs.map(tool => make(tool, true)));
-      strip.hidden = this.favs.length === 0;
-    }
+    // The horizontal favorites strip over the chart panel was removed at the
+    // product owner's request (2026-12-12): favorites live only in the rail
+    // list above and, on phones, in the FAB tool sheet.
   }
   placeToolMenu(menu, anchor) {
     (document.fullscreenElement || document.body).append(menu);

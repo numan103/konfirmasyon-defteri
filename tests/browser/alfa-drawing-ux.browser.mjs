@@ -53,48 +53,12 @@ try {
   await desktop.goto(origin + '/alfa-charts.html?debug=1', { waitUntil: 'domcontentloaded' });
   await ready(desktop);
 
-  await test('desktop rail plus horizontal favorites strip mirror the same list and armed category icon', async () => {
+  await test('desktop rail favorites mirror the same list; no panel strip or all-tools button', async () => {
     assert.equal(await desktop.locator('#drawing-tools button').count(), 8, 'desktop rail keeps one compact control set');
-    assert.equal(await desktop.locator('#drawing-favs').count(), 1, 'desktop gets one horizontal favorites strip');
-    assert.equal(await desktop.locator('#drawing-favs>button:not([data-toolbar-grip])').count(), FAVS.length, 'strip mirrors every favorite');
-    assert.equal(await desktop.locator('#drawing-favs').isVisible(), true, 'favorites strip must be visible on desktop');
-    const stripFit = await desktop.evaluate(() => {
-      const strip = document.getElementById('drawing-favs'), bar = strip.getBoundingClientRect();
-      const buttons = [...strip.querySelectorAll('button')];
-      const last = buttons.at(-1)?.getBoundingClientRect();
-      return { stripW: Math.round(bar.width), contentW: last ? Math.round(last.right - bar.x) : 0, count: buttons.length };
-    });
-    assert.ok(stripFit.count >= 1 && stripFit.stripW <= stripFit.contentW + 20 && stripFit.stripW < 600,
-      `favorites strip must shrink-wrap its buttons, not span the chart: ${JSON.stringify(stripFit)}`);
-    const railIcons = await desktop.evaluate(() => ({
-      allTools: document.querySelector('#drawing-all-tools svg')?.innerHTML || '',
-      brush: document.querySelector('#drawing-favs [data-tool="brush"] svg')?.innerHTML || ''
-    }));
-    assert.ok(railIcons.allTools && railIcons.brush && railIcons.allTools !== railIcons.brush,
-      `all-tools rail button must not reuse the brush tool icon: ${JSON.stringify(railIcons)}`);
-    const grip = await desktop.locator('#drawing-favs .drawing-favs-grip').boundingBox();
-    assert.ok(grip && grip.width >= 20, 'favorites strip needs a left-edge drag grip');
-    const stripBefore = await desktop.evaluate(() => {
-      const r = document.getElementById('drawing-favs').getBoundingClientRect();
-      return { x: Math.round(r.x), y: Math.round(r.y) };
-    });
-    const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
-    await desktop.mouse.move(gx, gy);
-    await desktop.mouse.down();
-    await desktop.mouse.move(gx + 170, gy + 60, { steps: 10 });
-    await desktop.mouse.up();
-    const stripMoved = await desktop.evaluate(() => {
-      const r = document.getElementById('drawing-favs').getBoundingClientRect();
-      let stored = null;
-      try { stored = JSON.parse(localStorage.getItem('alfa-drawing-favs-offset:v1') || 'null'); } catch {}
-      return { x: Math.round(r.x), y: Math.round(r.y), stored };
-    });
-    assert.ok(stripMoved.x > stripBefore.x + 100 && stripMoved.y > stripBefore.y + 30,
-      `strip must follow the grip drag: ${JSON.stringify({ stripBefore, stripMoved })}`);
-    assert.ok(stripMoved.stored && stripMoved.stored.x > 100, 'strip offset must persist across reloads');
-    const gripAgain = await desktop.locator('#drawing-favs .drawing-favs-grip').boundingBox();
-    await desktop.mouse.dblclick(gripAgain.x + gripAgain.width / 2, gripAgain.y + gripAgain.height / 2);
-    await desktop.waitForFunction(() => !document.getElementById('drawing-favs').style.transform, null, { timeout: 3000 });
+    assert.equal(await desktop.locator('#drawing-favs').count(), 0, 'the favorites strip over the panel was removed');
+    assert.equal(await desktop.locator('#drawing-all-tools').count(), 0, 'the separate all-tools rail button was removed');
+    assert.equal(await desktop.locator('#drawing-rail-favorites>button').count(), FAVS.length, 'rail favorites mirror every favorite');
+    assert.equal(await desktop.locator('#drawing-rail-favorites').isVisible(), true, 'rail favorites stay visible on desktop');
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
     const arrowIcon = await desktop.locator('.tool-flyout [data-tool="arrow"] svg').innerHTML();
@@ -192,8 +156,8 @@ try {
       'the desktop rail must stay hidden on phones');
     assert.equal(await phone.locator('#mobile-draw-quick').count(), 0,
       'the old quick bar must stay removed');
-    assert.equal(await phone.locator('#drawing-favs').isHidden(), true,
-      'the desktop favorites strip must stay hidden on phones (FAB sheet only)');
+    assert.equal(await phone.locator('#drawing-favs').count(), 0,
+      'the desktop favorites strip stays removed on phones (FAB sheet only)');
     await openTools(phone);
     const order = await phone.evaluate(() => {
       return {
