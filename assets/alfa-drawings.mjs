@@ -515,6 +515,7 @@ export class DrawingEngine {
     if (point && this.onAlarm) {
       item(`Alarm: fiyat ≥ ${fmtPrice(point.price)}`, () => this.onAlarm(point.price, 'above'), { icon: 'bell' });
       item(`Alarm: fiyat ≤ ${fmtPrice(point.price)}`, () => this.onAlarm(point.price, 'below'), { icon: 'bell' });
+      if (this.onAlarmManager) item('Bu fiyata alarm ekle…', () => this.onAlarmManager(point.price), { icon: 'bell' });
     }
     if (d) {
       heading('ÇİZİM');

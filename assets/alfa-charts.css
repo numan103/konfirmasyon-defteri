@@ -451,6 +451,8 @@ body.mobile-shell #chart-palette-open,body.embed-chart #chart-palette-open{displ
 .chart-context-menu :is(summary,.context-mark) .ui-icon{width:14px;height:14px;display:block}
 .chart-context-menu details[open] summary>.ui-icon:last-child{transform:rotate(90deg)}
 .chart-context-menu details button{padding-left:20px}
+.chart-alarm-toast{position:fixed;left:12px;bottom:42px;z-index:125;max-width:min(380px,calc(100vw - 24px));overflow-wrap:anywhere;background:var(--surface);color:inherit;border:1px solid var(--line);border-left:3px solid #d9822b;border-radius:6px;padding:12px 15px;font-size:14px;box-shadow:0 6px 22px #0006}
+body.mobile-shell .chart-alarm-toast{bottom:calc(118px + env(safe-area-inset-bottom))}
 .shot-menu button:hover{background:#263047}
 .share-banner{display:flex;align-items:center;gap:8px;min-height:26px;padding:5px 12px;background:#17233b;border-bottom:1px solid #31456d;color:#bcd0f5;font-size:10px;line-height:1.4}
 .share-banner::before{content:'A';flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#2962ff;color:#fff;font-size:10px;font-weight:700}

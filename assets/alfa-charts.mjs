@@ -2,8 +2,8 @@ import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, Hist
 import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=21';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
-  createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=38';
+  createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=39';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
@@ -107,6 +107,7 @@ let closeMobileSheets = () => {};
 let syncMobileStatus = () => {};
 let syncShareCapabilities = () => {};
 const alarmPriceTracker = createPriceTracker();
+let alarms, alarmOwner, alarmLines;
 function setActiveSymbol(next) {
   if (!next) return false;
   // A watchlist row can match the hidden main chart but differ from the active pane.
@@ -1054,6 +1055,7 @@ function applyChartType(next) {
     b.setAttribute('aria-checked', String(active));
     b.querySelector('.chart-type-check')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
   });
+  syncAlarmLines();
 }
 let symbol = 'BTCUSDT', interval = isMobile && !isEmbed ? '15m' : '1h', type = 'candles';
 let chartTimeZone = 'UTC', chartTimeFormats = createChartTimeFormatters('UTC');
@@ -1973,6 +1975,7 @@ function updateUI() {
   document.querySelectorAll('#timeframes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
   document.querySelectorAll('.watch-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.symbol === symbol)));
   syncMobileShell();
+  syncAlarmLines();
   try {
     const url = new URL(location.href);
     url.searchParams.set('symbol', symbol);
@@ -2099,7 +2102,7 @@ function connectPolling(id, resetView, ref) {
         $('quote-change').textContent = `${change >= 0 ? '+' : ''}${change.toFixed(2)}% · kaynak fiyatı`;
         $('quote-change').style.color = change >= 0 ? '#26c89c' : '#ef6677';
       }
-      try { checkAlarms(history.at(-1)?.close); } catch {}
+      try { checkAlarms(quoteOnly ? quoteData?.price : history.at(-1)?.close); } catch {}
     } catch (error) {
       if (ended || id !== generation || disposed || controller.signal.aborted) return;
       attempts++;
@@ -3015,17 +3018,13 @@ function initDrawingQuickUX() {
 }
 
 const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () => seriesBars, getInterval: () => interval,
-  onAlarm: (price, cond) => addQuickAlarm(price, cond), onAlarmManager: () => openAlarmManager(),
+  onAlarm: (price, cond) => addQuickAlarm(price, cond), onAlarmManager: price => openAlarmManager(null, { price }),
   onChartAction: action => handleChartAction(action),
   getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode,
     inWatchlist: watchlist?.symbols.includes(symbol) }),
   getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell') });
 initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
-  isMobile: () => isMobile && !isEmbed, onAlarm: price => {
-    openAlarmManager();
-    const input = document.querySelector('dialog[open] #alarm-price');
-    if (input) input.value = String(price);
-  } });
+  isMobile: () => isMobile && !isEmbed, onAlarm: price => openAlarmManager(null, { price }) });
 // Desktop tool rail: vertical, grip-draggable and position-persistent.
 if (!isMobile) {
   const rail = document.querySelector('.drawing-space'), work = document.querySelector('.workarea');
@@ -3082,7 +3081,10 @@ const ALARM_SETTINGS_KEY = () => 'alfa-alarm-settings:v1:' + currentUserKey();
 function loadAlarms() {
   try {
     const rows = JSON.parse(localStorage.getItem(ALARM_KEY()) || '[]');
-    return Array.isArray(rows) ? rows.map(r => normalizeAlarm(r, r?.symbol || symbol, r?.price)).filter(a => a.symbol) : [];
+    if (!Array.isArray(rows)) return [];
+    return rows.flatMap(row => {
+      try { return row?.symbol ? [normalizeAlarm(row, row.symbol, row.price)] : []; } catch { return []; }
+    });
   } catch { return []; }
 }
 const ALARM_SAVE_ERROR = 'Alarm kaydedilemedi: tarayıcı deposuna yazılamadı';
@@ -3102,8 +3104,36 @@ function saveAlarmSettings(settings, strict = false) {
   catch (error) { if (strict) throw error; }
   return next;
 }
-let alarms = null;
-function ensureAlarms() { if (!alarms) alarms = loadAlarms(); return alarms; }
+const alarmChecks = new Set();
+function ensureAlarms() {
+  const owner = currentUserKey();
+  if (!alarms || alarmOwner !== owner) {
+    alarms = loadAlarms();
+    alarmOwner = owner;
+  }
+  return alarms;
+}
+function alarmFinished(a) {
+  return a.repeat === 'once' && a.triggered || a.repeat === 'three' && a.count >= 3;
+}
+function syncAlarmLines() {
+  const list = isEmbed || replayMode ? [] : ensureAlarms();
+  const muted = list.length ? loadMuted() : [];
+  const series = activePriceSeries();
+  const levels = list.filter(a => a.symbol === symbol && a.enabled && !alarmFinished(a) && !isAlarmMuted(muted, a.id))
+    .map(a => [alarmLevel(a), a.name || 'Alarm']).filter(([price]) => Number.isFinite(price) && price > 0);
+  const key = JSON.stringify(levels);
+  if (alarmLines?.series === series && alarmLines.key === key) return;
+  for (const line of alarmLines?.lines || []) alarmLines.series.removePriceLine(line);
+  alarmLines = { series, key, lines: levels.map(([price, title]) => series.createPriceLine({
+    price, title, color: '#d9822b', lineStyle: 2, lineWidth: 1, axisLabelVisible: true
+  })) };
+}
+window.addEventListener('storage', event => {
+  if (event.key !== ALARM_KEY() && event.key !== ALARM_MUTED_KEY()) return;
+  alarms = null;
+  syncAlarmLines();
+});
 // Alarm mutations are all-or-nothing: a storage failure rolls back the in-memory
 // list and every touched key, and never reports a saved alarm that does not exist.
 function commitAlarms(mutate, successMessage, extraKeys = []) {
@@ -3123,6 +3153,7 @@ function commitAlarms(mutate, successMessage, extraKeys = []) {
     return false;
   }
   if (successMessage) connection(successMessage, 'ok');
+  syncAlarmLines();
   return true;
 }
 async function sendAlarmTelegram(chatId, message) {
@@ -3135,24 +3166,61 @@ async function sendAlarmTelegram(chatId, message) {
     if (!response.ok) connection('Telegram alarmı gönderilemedi', 'error');
   } catch { connection('Telegram alarmına ulaşılamadı', 'error'); }
 }
-async function fireAlarm(a, price) {
-  markAlarmFired(a, price);
-  if (!saveAlarms(alarms)) { connection(ALARM_SAVE_ERROR, 'error'); return; }
+async function notifyAlarm(a, message) {
+  if (globalThis.Notification?.permission !== 'granted') return;
+  const options = { body: message, tag: `alfa-chart-alarm-${a.id}` };
+  try {
+    const worker = await navigator.serviceWorker?.getRegistration('/');
+    if (worker?.active) {
+      await worker.showNotification(a.name || 'Alfa Charts Alarm', options);
+      return;
+    }
+    new Notification(a.name || 'Alfa Charts Alarm', options);
+  } catch {}
+}
+function fireAlarm(a, price) {
+  const updated = markAlarmFired({ ...a }, price);
+  const list = ensureAlarms().map(item => item.id === a.id ? updated : item);
+  if (!saveAlarms(list)) { connection(ALARM_SAVE_ERROR, 'error'); return; }
+  alarms = list;
+  a = updated;
+  syncAlarmLines();
   const msg = alarmMessage(a, price, priceFormat.format);
   const history = recordAlarmTrigger(loadAlarmHistory(), { id: a.id, symbol: a.symbol, price, level: alarmLevel(a), message: msg, at: new Date().toISOString() });
   saveAlarmHistory(history);
-  connection(`🔔 ${a.repeat === 'once' ? '' : `#${a.count} `}Alarm: ${msg}`, 'ok');
-  try { if (Notification.permission === 'granted') new Notification('ALFA Charts Alarm', { body: msg }); } catch {}
+  const title = a.name || 'Fiyat alarmı';
+  const toast = document.createElement('div');
+  toast.className = 'chart-alarm-toast';
+  toast.setAttribute('role', 'status');
+  toast.textContent = `${title} · ${msg}`;
+  document.querySelector('.chart-alarm-toast')?.remove();
+  (document.fullscreenElement || document.body).append(toast);
+  setTimeout(() => toast.remove(), 7000);
+  void notifyAlarm(a, msg);
   playAlarmSound(a.sound, a.volume);
   const payload = alarmPayload(a, price, msg);
   if (a.webhook) postAlarmWebhook(a.webhook, payload).catch(() => connection('Alarm webhook’u gönderilemedi', 'error'));
   if (a.telegramChat) void sendAlarmTelegram(a.telegramChat, msg);
 }
 function checkAlarms(price) {
+  if (isEmbed || replayMode) return;
   const previous = alarmPriceTracker.update(symbol, price);
   if (!Number.isFinite(price)) return;
+  const owner = currentUserKey(), market = symbol, key = ALARM_KEY();
   const muted = loadMuted();
-  for (const a of ensureAlarms()) if (a.symbol === symbol && a.enabled !== false && !isAlarmMuted(muted, a.id) && shouldFire(a, price, previous)) void fireAlarm(a, price);
+  for (const alarm of ensureAlarms()) {
+    const check = `${key}:${alarm.id}`;
+    if (alarm.symbol !== market || isAlarmMuted(muted, alarm.id) || !shouldFire(alarm, price, previous) || alarmChecks.has(check)) continue;
+    const evaluate = () => {
+      if (owner !== currentUserKey() || symbol !== market || replayMode) return;
+      alarms = loadAlarms();
+      const fresh = alarms.find(a => a.id === alarm.id && a.symbol === market);
+      if (!isAlarmMuted(loadMuted(), alarm.id) && shouldFire(fresh, price, previous)) fireAlarm(fresh, price);
+    };
+    if (!navigator.locks) { evaluate(); continue; }
+    alarmChecks.add(check);
+    void navigator.locks.request(key, evaluate).catch(() => {}).finally(() => alarmChecks.delete(check));
+  }
 }
 function addQuickAlarm(price, cond) {
   if (!Number.isFinite(price) || price <= 0) return;
@@ -3160,22 +3228,22 @@ function addQuickAlarm(price, cond) {
   const saved = commitAlarms(list => list.push(normalizeAlarm({ ...settings, symbol, price, basePrice: price, cond,
     note: 'Grafik sağ tık' }, symbol, price)),
   `Alarm eklendi: ${symbol} ${ALARM_CONDITIONS[cond] || 'Fiyat'} ${priceFormat.format(price)}`);
-  if (!saved) return;
-  try { if (Notification.permission === 'default') Notification.requestPermission(); } catch {}
+  return saved;
 }
-function openAlarmManager(editingId = null) {
+function openAlarmManager(editingId = null, defaults = {}) {
   let editingAlarmId = editingId;
+  const owner = currentUserKey(), market = symbol;
   const mine = ensureAlarms().filter(a => a.symbol === symbol);
   const settings = loadAlarmSettings();
   const opts = (map, selected) => Object.entries(map).map(([value, label]) =>
     `<option value="${escapeHTML(value)}" ${value === selected ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('');
   const muted = loadMuted();
   const rows = mine.length ? mine.map(a => `<div class="alarm-row" data-alarm-id="${escapeHTML(a.id)}">
-    <div class="alarm-row-main"><span class="alarm-row-title"><strong>${escapeHTML(alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · devre dışı' : a.triggered ? ' · tetiklendi' : a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}</span>
+    <div class="alarm-row-main"><span class="alarm-row-title"><strong>${escapeHTML(a.name ? `${a.name} · ${alarmConditionLabel(a)}` : alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · duraklatıldı' : alarmFinished(a) ? ' · tetiklendi' : ' · aktif'}${a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}</span>
       <small class="alarm-row-meta">${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></div>
     <div class="alarm-row-actions" role="group" aria-label="${escapeHTML(symbol)} alarm işlemleri">
       <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle" aria-label="Düzenle">✎</button>
-      <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled !== false ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled !== false ? '⏸' : '▶'}</button>
+       <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled && !alarmFinished(a) ? '⏸' : '▶'}</button>
       <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
       <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene" aria-label="Sesi dene">▶</button>
       <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">Sil</button>
@@ -3199,14 +3267,15 @@ function openAlarmManager(editingId = null) {
       </fieldset>
       <details id="alarm-advanced" class="alarm-advanced"><summary id="alarm-advanced-toggle"><span>Gelişmiş ayarlar</span><small>Ses, bildirim, not, yüzde ve kanallar</small></summary>
         <div class="alarm-advanced-body"><div class="setting-grid">
+          <label>Alarm adı<input id="alarm-name" maxlength="80" placeholder="Alarm adı (opsiyonel)"></label>
           <label>Yüzde (%)<input id="alarm-pct" type="number" min="0.01" max="100" step="0.01" value="1"></label>
-          <label>Not<input id="alarm-note" maxlength="120" placeholder="Not (opsiyonel)"></label>
+          <label>Mesaj<input id="alarm-note" maxlength="120" placeholder="Bildirim mesajı (opsiyonel)"></label>
           <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
           <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
           <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
           <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
           <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
-        </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir.</small>
+        </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir. iOS’ta sistem bildirimleri için uygulama Ana Ekran’a eklenmiş olmalıdır.</small>
         <button id="alarm-permission" type="button">Bildirim izni ver</button></div></details>
     </form>
     <div id="alarm-list" class="alarm-list"><div class="alarm-list-head"><strong>Kayıtlı alarmlar</strong><span>${mine.length} alarm · ${escapeHTML(symbol)}</span></div>${rows}</div>
@@ -3216,6 +3285,7 @@ function openAlarmManager(editingId = null) {
     </div>`, 'alarm-dialog');
   const box = m.box;
   m.overlay.setAttribute('aria-label', 'Fiyat alarmları');
+  if (defaults.price) box.querySelector('#alarm-price').value = String(defaults.price);
   if (editingAlarmId) {
     const a = ensureAlarms().find(x => x.id === editingAlarmId);
     if (a) {
@@ -3223,6 +3293,7 @@ function openAlarmManager(editingId = null) {
       set('#alarm-cond', a.cond);
       set('#alarm-price', a.price);
       set('#alarm-pct', a.pct);
+      set('#alarm-name', a.name);
       set('#alarm-note', a.note || '');
       set('#alarm-sound', a.sound);
       set('#alarm-repeat', a.repeat);
@@ -3254,18 +3325,23 @@ function openAlarmManager(editingId = null) {
     const error = box.querySelector('#alarm-save-error');
     if (error) { error.hidden = true; error.textContent = ''; }
     try {
+      if (owner !== currentUserKey() || market !== symbol) {
+        m.close(); return;
+      }
       const price = Number(box.querySelector('#alarm-price').value);
       const cond = box.querySelector('#alarm-cond').value;
       const pctMode = cond === 'pctUp' || cond === 'pctDown';
       if ((!pctMode && (!Number.isFinite(price) || price <= 0)) || (pctMode && !(Number(box.querySelector('#alarm-pct').value) > 0))) {
         connection('Geçerli bir fiyat veya yüzde girin', 'error'); return;
       }
-      const nextSettings = saveAlarmSettings(currentSettings(), true);
+       const nextSettings = normalizeAlarmSettings(currentSettings());
       const current = Number(history.at(-1)?.close) || price;
       const payload = { ...nextSettings, symbol, cond,
         price: pctMode ? current : price, basePrice: current, pct: Number(box.querySelector('#alarm-pct').value),
+        name: box.querySelector('#alarm-name').value,
         note: box.querySelector('#alarm-note').value.trim() };
-      const saved = commitAlarms(list => {
+       const saved = commitAlarms(list => {
+         saveAlarmSettings(nextSettings, true);
         if (editingAlarmId) {
           const idx = list.findIndex(a => a.id === editingAlarmId);
           if (idx >= 0) {
@@ -3310,7 +3386,10 @@ function openAlarmManager(editingId = null) {
   box.querySelectorAll('[data-toggle-alarm]').forEach(b => b.onclick = () => {
     const saved = commitAlarms(list => {
       const a = list.find(x => x.id === b.dataset.toggleAlarm);
-      if (a) a.enabled = a.enabled === false;
+      if (!a) return;
+      if (alarmFinished(a)) {
+        Object.assign(a, { enabled: true, triggered: false, count: 0, lastAt: 0, triggeredAt: 0, triggerPrice: 0 });
+      } else a.enabled = !a.enabled;
     });
     if (!saved) return;
     m.close(); openAlarmManager();
@@ -3319,6 +3398,7 @@ function openAlarmManager(editingId = null) {
     const id = b.dataset.muteAlarm;
     const muted = loadMuted();
     saveMuted(isAlarmMuted(muted, id) ? unmuteAlarmIds(muted, id) : muteAlarmIds(muted, id));
+    syncAlarmLines();
     m.close(); openAlarmManager();
   });
   const historyBtn = box.querySelector('#alarm-history');

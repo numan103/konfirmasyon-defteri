@@ -33,7 +33,7 @@ export function normalizeAlarm(raw, symbol, currentPrice) {
     id: String(raw?.id || crypto.randomUUID()), symbol, cond, price,
     basePrice: Number.isFinite(basePrice) && basePrice > 0 ? basePrice : price,
     pct: Number.isFinite(pct) ? Math.min(100, Math.max(0.01, pct)) : 1,
-    note: String(raw?.note || '').slice(0, 120), ...s,
+    name: String(raw?.name || '').trim().slice(0, 80), note: String(raw?.note || '').slice(0, 120), ...s,
     enabled: raw?.enabled !== false, triggered: !!raw?.triggered, count: Number(raw?.count) || 0,
     triggeredAt: Number(raw?.triggeredAt) || 0, triggerPrice: Number(raw?.triggerPrice) || 0,
     lastAt: Number(raw?.lastAt) || 0, createdAt: Number(raw?.createdAt) || Date.now()
