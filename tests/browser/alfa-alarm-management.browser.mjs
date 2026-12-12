@@ -12,7 +12,7 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 950 
 const apiWrites = [], errors = [], results = [];
 await context.addInitScript(() => {
   if (!/^https?:$/.test(location.protocol)) return;
-  if (sessionStorage.getItem('__alarmManagementSeed')) return;
+  if (localStorage.getItem('alfa-alarms:v1:guest')) return;
   localStorage.setItem('alfa-watchlist:v1:guest', JSON.stringify({
     version: 2, name: 'Spot fixture', symbols: ['BTCUSDT', 'ETHUSDT', 'BNBUSDT', 'SOLUSDT']
   }));
@@ -31,7 +31,6 @@ await context.addInitScript(() => {
     static permission = 'denied';
     static async requestPermission() { return 'denied'; }
   } });
-  sessionStorage.setItem('__alarmManagementSeed', '1');
 });
 const page = await context.newPage();
 page.on('pageerror', e => errors.push(e.message));
@@ -93,7 +92,7 @@ try {
     assert.match(await page.locator('#alarm-list').textContent(), /Fiyat ≥ 1/);
     assert.match(await page.locator('#alarm-list').textContent(), /Fiyat ≤ 1/);
     assert.match(await page.locator('#alarm-list').textContent(), /tetiklendi/);
-    assert.match(await page.locator('#alarm-list').textContent(), /devre dışı/);
+    assert.match(await page.locator('#alarm-list').textContent(), /duraklatıldı/);
     await close();
   });
 
@@ -178,13 +177,63 @@ try {
     const r = await page.locator('#chart').boundingBox();
     await page.mouse.click(r.x + 220, r.y + 190, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
-    assert.match(labels[1], /Alarm: fiyat/);
-    await page.locator('.chart-context-menu button').nth(1).click();
+    assert.match(labels[2], /Alarm: fiyat ≤/);
+    await page.getByRole('button', { name: /Alarm: fiyat ≤/ }).click();
     await page.waitForFunction(n => JSON.parse(localStorage.getItem('alfa-alarms:v1:guest') || '[]').length === n, before + 1, { timeout: 5000 });
     const added = (await storedAlarms()).at(-1);
     assert.equal(added.cond, 'below');
     assert.equal(added.note, 'Grafik sağ tık');
     assert.equal(added.symbol, 'BTCUSDT');
+  });
+
+  await test('chart price opens a configurable alarm and applies a named price line', async () => {
+    const r = await page.locator('#chart').boundingBox();
+    await page.mouse.click(r.x + 220, r.y + 190, { button: 'right' });
+    await page.getByRole('button', { name: 'Bu fiyata alarm ekle…' }).click();
+    assert.ok(Number(await page.locator('#alarm-price').inputValue()) > 0);
+    await page.locator('#alarm-cond').selectOption('crossAbove');
+    await page.locator('#alarm-price').fill('10000000');
+    await openAdvanced();
+    await page.locator('#alarm-name').fill('Sentetik hedef');
+    await page.locator('#alarm-note').fill('Kesişim bildirimi');
+    await page.evaluate(() => {
+      const series = window.__alfaDebug.candles;
+      const create = series.createPriceLine.bind(series);
+      window.alarmLineOptions = [];
+      series.createPriceLine = options => {
+        window.alarmLineOptions.push(options);
+        return create(options);
+      };
+    });
+    await page.click('#alarm-add');
+    await page.getByText('Sentetik hedef', { exact: false }).first().waitFor();
+    const named = (await storedAlarms()).find(a => a.name === 'Sentetik hedef');
+    assert.equal(named.note, 'Kesişim bildirimi');
+    assert.equal(named.cond, 'crossAbove');
+    assert.ok(await debug(() => window.alarmLineOptions.some(line => line.title === 'Sentetik hedef' && line.price === 10000000)));
+    await close();
+  });
+
+  await test('two live tabs record a one-shot alarm and show its toast only once', async () => {
+    const other = await context.newPage();
+    try {
+      await other.goto(origin + '/alfa-charts.html?debug=1&symbol=BTCUSDT');
+      await other.waitForFunction(() => window.__alfaDebug?.ready);
+      await openManager();
+      await openAdvanced();
+      await page.locator('#alarm-name').fill('Tek tetik');
+      await page.locator('#alarm-price').fill('1');
+      await page.locator('#alarm-repeat').selectOption('once');
+      await page.click('#alarm-add');
+      await close();
+      const id = (await storedAlarms()).find(a => a.name === 'Tek tetik').id;
+      await page.waitForFunction(id => JSON.parse(localStorage.getItem('alfa-alarms:history:v1:guest') || '[]').some(item => item.id === id), id);
+      assert.equal((await storedHistory()).filter(item => item.id === id).length, 1);
+      const toasts = await Promise.all([page, other].map(tab => tab.locator('.chart-alarm-toast').filter({ hasText: 'Tek tetik' }).count()));
+      assert.equal(toasts[0] + toasts[1], 1);
+    } finally {
+      await other.close();
+    }
   });
 
   assert.deepEqual(errors, []);

@@ -83,8 +83,10 @@ try {
     assert.equal(await desktop.locator('#drawing-favs').isHidden(), true, 'rail star hides the bar again');
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
+    await desktop.click('#drawing-tools [data-group="shapes"]');
     const arrowIcon = await desktop.locator('.tool-flyout [data-tool="arrow"] svg').innerHTML();
     assert.notEqual(rayIcon, arrowIcon, 'ray and arrow tools must not share the same icon');
+    await desktop.click('#drawing-tools [data-group="lines"]');
     const flyoutGeo = await desktop.evaluate(() => {
       const menu = document.querySelector('.tool-flyout').getBoundingClientRect();
       const rail = document.querySelector('.drawing-space').getBoundingClientRect();

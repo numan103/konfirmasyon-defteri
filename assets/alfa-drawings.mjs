@@ -1,7 +1,7 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=12';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=14';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=15';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=5';
-import { icon, chartDialog } from './alfa-chart-ui.mjs?v=10';
+import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(type);
@@ -10,6 +10,28 @@ const onePoint = type => ['horizontal', 'vertical', 'text', 'label', 'anchoredVw
 const MAGNET_TOLERANCE_PX = 12;
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
+const drawingGlyphs = {
+  cursor: '<path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="1.5"/>',
+  trend: '<path d="m6 18 12-12"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/>',
+  fibonacci: '<path d="M4 4h16M4 9h16M4 14h16M4 20h16m-13-2 10-12" stroke-dasharray="none"/><circle cx="5" cy="20" r="2" fill="var(--panel)"/><circle cx="19" cy="4" r="2" fill="var(--panel)"/>',
+  rectangle: '<path d="M7 5h10m2 2v10m-2 2H7m-2-2V7"/><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/>',
+  brush: '<path d="M4 20c3.8.4 6.3-1.4 5.8-4.1-.3-2-3.1-2.6-4.1-.6C4.9 17 5.7 18 4 20Zm5.8-4.1 2.3-1.2 7.2-8.9a1.5 1.5 0 0 0-2.1-2.1l-8.9 7.2-1.2 2.5m2.8-2.3 3 3"/>',
+  long: '<path d="M4 20V5h16v15zM4 14h16m-11-4 3-3 3 3m-3-3v5"/>',
+  short: '<path d="M4 20V5h16v15zM4 11h16m-11 5 3 3 3-3m-3 3v-6"/>'
+};
+export function drawingIcon(name) {
+  const glyph = drawingGlyphs[name];
+  return glyph ? `<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>` : uiIcon(name);
+}
+const icon = drawingIcon;
+const TOOL_STYLES_KEY = 'alfa-drawing-tool-styles:v1';
+const SELECTION_POSITION_KEY = 'alfa-drawing-actions-position:v1';
+function readPreference(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function writePreference(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
 export const TOOL_GROUPS = [
   { id: 'lines', name: 'Çizgiler', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
   { id: 'fib', name: 'Fibonacci', tools: ['fibonacci'] },
@@ -30,6 +52,8 @@ export class DrawingEngine {
     this.magnet = false; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
     this.propertyDrafts = new Map(); this.propertyDraftId = null;
+    this.actionBarPosition = readPreference(SELECTION_POSITION_KEY);
+    this.toolStyles = readPreference(TOOL_STYLES_KEY) || {};
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.classList.add('drawing-overlay'); this.svg.setAttribute('aria-label', 'Fiyat ve zaman koordinatlı çizimler');
     host.append(this.svg);
@@ -487,33 +511,35 @@ export class DrawingEngine {
     const fmtPrice = p => Number(p).toLocaleString('tr-TR', { maximumFractionDigits: 6 });
     // Resetting the view is the most common right-click intent, so it stays
     // the very first row of the chart menu (TradingView keeps it at top too).
-    if (this.onChartAction) chartItem('Grafik görünümü sıfırla', 'reset-view', { symbol: '⟲', shortcut: 'Alt+R' });
+    if (this.onChartAction) chartItem('Grafik görünümü sıfırla', 'reset-view', { icon: 'replay', shortcut: 'Alt+R' });
     if (point && this.onAlarm) {
       item(`Alarm: fiyat ≥ ${fmtPrice(point.price)}`, () => this.onAlarm(point.price, 'above'), { icon: 'bell' });
       item(`Alarm: fiyat ≤ ${fmtPrice(point.price)}`, () => this.onAlarm(point.price, 'below'), { icon: 'bell' });
+      if (this.onAlarmManager) item('Bu fiyata alarm ekle…', () => this.onAlarmManager(point.price), { icon: 'bell' });
     }
     if (d) {
       heading('ÇİZİM');
-      if (anyLocked) item(`${targetLabel} kilidini aç`, () => this.action('lock', targetIds), { symbol: '🔒' });
+      if (anyLocked) item(`${targetLabel} kilidini aç`, () => this.action('lock', targetIds), { icon: 'unlock' });
       else {
-        item(`${targetLabel} sil`, () => this.action('remove', targetIds), { symbol: '🗑' });
-        item(`${targetLabel} kopyala`, () => this.action('copy', targetIds), { symbol: '📋' });
+        item(`${targetLabel} sil`, () => this.action('remove', targetIds), { icon: 'delete' });
+        item(`${targetLabel} kopyala`, () => this.action('copy', targetIds), { icon: 'layers' });
       }
-      item(allHidden ? `${targetLabel} göster` : `${targetLabel} gizle`, () => this.action('hide', targetIds), { symbol: '👁' });
-      item(`${targetLabel} öne getir`, () => this.action('front', targetIds));
-      item(`${targetLabel} arkaya gönder`, () => this.action('back', targetIds));
-      if (targets.length > 1) item('Klasörde grupla…', () => this.groupSelection());
-      item('Çizim ayarları…', () => { this.selectObjects([d.id]); this.openSettingsModal(); }, { symbol: '⚙' });
+      item(allHidden ? `${targetLabel} göster` : `${targetLabel} gizle`, () => this.action('hide', targetIds), { icon: allHidden ? 'eye' : 'eyeOff' });
+      item(`${targetLabel} öne getir`, () => this.action('front', targetIds), { icon: 'front' });
+      item(`${targetLabel} arkaya gönder`, () => this.action('back', targetIds), { icon: 'back' });
+      if (targets.length > 1) item('Klasörde grupla…', () => this.groupSelection(), { icon: 'folder' });
+      item('Çizim ayarları…', () => { this.selectObjects([d.id]); this.openSettingsModal(); }, { icon: 'settings' });
     }
     if (this.onChartAction) {
       menu.append(document.createElement('hr'));
+      chartItem('İzleme listesine ekle', 'watch-add', { icon: 'plus', disabled: chartState.inWatchlist });
       chartItem('Mum ve zemin renkleri…', 'candle-settings', { icon: 'palette' });
       chartItem('Grafik ayarları…', 'settings', { icon: 'settings', shortcut: 'Alt+S' });
       if (this.onAlarmManager) item('Alarm yönetimi…', () => this.onAlarmManager(), { icon: 'bell' });
       section('Grafik görünümü', 'fit');
-      chartItem('Görünümü sığdır', 'fit', { symbol: '⊞', shortcut: 'Alt+F' });
-      chartItem('Son muma dön', 'realtime', { symbol: '▶', shortcut: 'Alt+L' });
-      chartItem('Tam ekran', 'fullscreen', { symbol: '⛶' });
+      chartItem('Görünümü sığdır', 'fit', { icon: 'fit', shortcut: 'Alt+F' });
+      chartItem('Son muma dön', 'realtime', { icon: 'live', shortcut: 'Alt+L' });
+      chartItem('Tam ekran', 'fullscreen', { icon: 'fullscreen' });
       chartItem('Izgara çizgileri', 'grid', { checked: chartState.grid });
       chartItem('Fiyat ekseni etiketleri', 'axisLabels', { checked: chartState.axisLabels });
       chartItem('Sade mod', 'clean', { checked: chartState.clean });
@@ -523,12 +549,12 @@ export class DrawingEngine {
       chartItem('Logaritmik fiyat ölçeği', 'logScale', { checked: chartState.logScale });
       chartItem('Otomatik fiyat ölçeği', 'autoScale');
       section('İndikatörler ve nesneler', 'layers');
-      chartItem('Gösterge ekle / yönet…', 'indicators', { symbol: '📊', shortcut: 'Alt+I' });
-      chartItem('Nesne ağacı…', 'drawings', { symbol: '🗂' });
+      chartItem('Gösterge ekle / yönet…', 'indicators', { icon: 'indicators', shortcut: 'Alt+I' });
+      chartItem('Nesne ağacı…', 'drawings', { icon: 'folder' });
       section('Görüntü ve paylaşım', 'camera');
-      chartItem('Ekran görüntüsü indir', 'screenshot', { symbol: '📷' });
-      chartItem('Görüntüyü kopyala', 'copy-image', { symbol: '📋' });
-      chartItem('Bağlantıyı kopyala', 'copy-link', { symbol: '🔗' });
+      chartItem('Ekran görüntüsü indir', 'screenshot', { icon: 'camera' });
+      chartItem('Görüntüyü kopyala', 'copy-image', { icon: 'layers' });
+      chartItem('Bağlantıyı kopyala', 'copy-link', { icon: 'link' });
     }
     if (!menu.querySelector('button')) return;
     (document.fullscreenElement || document.body).append(menu);
@@ -615,13 +641,13 @@ export class DrawingEngine {
     }
     if (this.tool !== 'cursor') {
       if (this.tool === 'brush') {
-        this.draft = makeDrawing('brush', [point]);
+        this.draft = this.makeStyledDrawing('brush', [point]);
         this.brushing = true;
         this.host.setPointerCapture(e.pointerId);
         this.render(); return;
       }
       if (!this.draft) {
-        this.draft = makeDrawing(this.tool, onePoint(this.tool) ? [point] : [point, point]);
+        this.draft = this.makeStyledDrawing(this.tool, onePoint(this.tool) ? [point] : [point, point]);
         if (this.isPhone() && e.pointerType === 'touch' && isPosition(this.draft)) {
           this.mobilePlacement = { id: e.pointerId, x: e.clientX, y: e.clientY };
           this.host.setPointerCapture(e.pointerId);
@@ -629,7 +655,7 @@ export class DrawingEngine {
         if (onePoint(this.tool)) this.finish();
       } else {
         const type = this.draft.type, id = this.draft.id, a = this.draft.points[0];
-        this.draft = makeDrawing(type, [a, point]); this.draft.id = id; this.finish();
+        this.draft = this.makeStyledDrawing(type, [a, point], this.draft); this.draft.id = id; this.finish();
       }
       this.render(); return;
     }
@@ -673,7 +699,7 @@ export class DrawingEngine {
     }
     if (this.draft && !onePoint(this.draft.type) && this.draft.type !== 'brush') {
       const id = this.draft.id;
-      this.draft = makeDrawing(this.draft.type, [this.draft.points[0], point]); this.draft.id = id;
+      this.draft = this.makeStyledDrawing(this.draft.type, [this.draft.points[0], point], this.draft); this.draft.id = id;
       this.render();
     }
     if (!this.drag) return;
@@ -724,7 +750,7 @@ export class DrawingEngine {
         const point = this.unproject(e, true);
         if (point && this.draft) {
           const id = this.draft.id;
-          this.draft = makeDrawing(this.draft.type, [this.draft.points[0], point]);
+          this.draft = this.makeStyledDrawing(this.draft.type, [this.draft.points[0], point], this.draft);
           this.draft.id = id; this.finish();
         }
       }
@@ -759,6 +785,26 @@ export class DrawingEngine {
     this.toolButtons().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === this.tool)));
     this.render();
   }
+  makeStyledDrawing(type, points, previousDraft) {
+    const drawing = makeDrawing(type, points);
+    if (previousDraft) return Object.assign(drawing, normalizeStyle(previousDraft));
+    const style = this.toolStyles[type];
+    if (!style) return drawing;
+    const styled = { ...drawing };
+    for (const field of STYLE_FIELDS) {
+      if (style[field] != null) styled[field] = style[field];
+    }
+    // Coincident anchors and a one-point brush are valid drafts only.
+    const sample = makeDrawing(type, [{ time: 1, price: 100 }, { time: 2, price: 98 }].slice(0, onePoint(type) ? 1 : 2));
+    return validDrawing({ ...sample, ...normalizeStyle(styled) }) ? styled : drawing;
+  }
+  rememberStyle(draw, fields = STYLE_FIELDS) {
+    const style = normalizeStyle(draw);
+    const next = { ...readPreference(TOOL_STYLES_KEY) };
+    next[draw.type] = { ...next[draw.type], ...Object.fromEntries(fields.map(key => [key, style[key]])) };
+    this.toolStyles = next;
+    writePreference(TOOL_STYLES_KEY, next);
+  }
   finish() {
     const d = this.draft; if (!d || !validDrawing(d)) return;
     if (d.type === 'brush' && d.points.length < 2) { this.clearDraft(); return; }
@@ -773,7 +819,7 @@ export class DrawingEngine {
     if (d.type === 'text' || d.type === 'label') { this.openSettingsModal(); $('drawing-text').focus(); }
   }
   commit(next) {
-    try { if (this.history.commit(next)) this.changed(); }
+    try { if (this.history.commit(next)) this.changed(); return true; }
     catch { this.status.textContent = 'Çizim kaydedilemedi · geçersiz değer veya çizim sınırı (300)'; this.refresh(); }
   }
   changed() {
@@ -888,11 +934,59 @@ export class DrawingEngine {
     if (!width || !height || !first || !last) return;
     const x = (first.x + last.x) / 2;
     const y = (first.y + last.y) / 2;
-    const left = Math.max(8, Math.min(width - bar.offsetWidth - 8, x - bar.offsetWidth / 2));
-    const above = y - bar.offsetHeight - 20;
-    const top = Math.max(8, Math.min(height - bar.offsetHeight - 8, above < 8 ? y + 20 : above));
-    bar.style.left = `${left}px`;
-    bar.style.top = `${top}px`;
+    const maxX = Math.max(8, width - bar.offsetWidth - 8), maxY = Math.max(8, height - bar.offsetHeight - 8);
+    let left = x - bar.offsetWidth / 2, top = y - bar.offsetHeight - 20;
+    if (top < 8) top = y + 20;
+    if (isPosition(drawing)) {
+      const target = this.project({ time: drawing.points[0].time, price: drawing.target });
+      const positionTop = Math.min(first.y, last.y, target?.y ?? first.y);
+      const positionBottom = Math.max(first.y, last.y, target?.y ?? first.y);
+      top = positionTop - bar.offsetHeight - 18;
+      if (top < 8) top = positionBottom + 22;
+      if (top > maxY) {
+        top = 8;
+        left = Math.max(first.x, last.x) + 12;
+        if (left > maxX) left = Math.min(first.x, last.x) - bar.offsetWidth - 12;
+      }
+    }
+    const preferred = this.actionBarPosition;
+    if (Number.isFinite(preferred?.x) && Number.isFinite(preferred?.y)) {
+      left = preferred.x; top = preferred.y;
+    }
+    bar.style.left = `${Math.max(8, Math.min(maxX, left))}px`;
+    bar.style.top = `${Math.max(8, Math.min(maxY, top))}px`;
+  }
+  actionBarGrip(bar) {
+    const grip = document.createElement('button');
+    grip.type = 'button'; grip.className = 'drawing-selection-grip'; grip.innerHTML = icon('grip');
+    grip.title = 'Araç çubuğunu taşı · çift tıklayarak sıfırla';
+    grip.setAttribute('aria-label', grip.title);
+    let drag;
+    grip.onpointerdown = event => {
+      if (event.button !== 0) return;
+      event.stopPropagation();
+      drag = { id: event.pointerId, x: event.clientX - bar.offsetLeft, y: event.clientY - bar.offsetTop };
+      grip.setPointerCapture(event.pointerId);
+    };
+    grip.onpointermove = event => {
+      if (drag?.id !== event.pointerId) return;
+      this.actionBarPosition = { x: event.clientX - drag.x, y: event.clientY - drag.y };
+      this.positionSelectionToolbar();
+    };
+    grip.onlostpointercapture = () => {
+      drag = null;
+      if (!this.actionBarPosition) return;
+      this.actionBarPosition = { x: bar.offsetLeft, y: bar.offsetTop };
+      writePreference(SELECTION_POSITION_KEY, this.actionBarPosition);
+    };
+    const reset = () => {
+      this.actionBarPosition = null;
+      writePreference(SELECTION_POSITION_KEY, null);
+      this.positionSelectionToolbar();
+    };
+    grip.ondblclick = reset;
+    grip.onkeydown = event => { if (event.key === 'Home') { event.preventDefault(); reset(); } };
+    return grip;
   }
   refresh() {
     this.toolButtons().forEach(b => { b.disabled = !this.ready; });
@@ -905,6 +999,7 @@ export class DrawingEngine {
       selection.hidden = !d || d.hidden || !this.drawingsVisible;
       selection.replaceChildren();
       if (d) {
+        if (!this.isPhone()) selection.append(this.actionBarGrip(selection));
         const name = document.createElement('small'); name.textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d.name || toolNames[d.type]; selection.append(name);
         if (!this.isPhone() && this.selection.size === 1 && !d.locked) {
           const colors = d.type === 'rectangle' ? [['color', 'edit', 'Çizgi rengi'], ['fillColor', 'grid', 'Dolgu rengi']] :
@@ -919,7 +1014,10 @@ export class DrawingEngine {
             input.onchange = () => {
               const next = clone(this.history.doc);
               const target = next.drawings.find(item => item.id === d.id && !item.locked);
-              if (target) { target[key] = input.value; this.commit(next); }
+               if (target) {
+                 target[key] = input.value;
+                 if (this.commit(next)) this.rememberStyle(target, [key]);
+               }
             };
             label.append(input); selection.append(label);
           }
@@ -977,12 +1075,16 @@ export class DrawingEngine {
     const cancel = document.createElement('button');
     cancel.type = 'button'; cancel.className = 'drawing-settings-cancel'; cancel.textContent = 'İptal'; cancel.onclick = modal.close;
     form.querySelector('[type=submit]').before(cancel);
-    const palettes = ['drawing-color', 'drawing-fill-color'].map(id => {
+    const palettes = ['drawing-color', 'drawing-fill-color', 'drawing-profit-color', 'drawing-loss-color']
+      .filter(id => !$(id).closest('[hidden]')).map(id => {
       const input = $(id);
       const palette = document.createElement('details');
       palette.className = 'drawing-swatches';
       const summary = document.createElement('summary');
-      summary.textContent = id === 'drawing-color' ? 'Çizgi paleti' : 'Dolgu paleti';
+      summary.textContent = {
+        'drawing-color': 'Çizgi paleti', 'drawing-fill-color': 'Dolgu paleti',
+        'drawing-profit-color': 'Hedef paleti', 'drawing-loss-color': 'Stop paleti'
+      }[id];
       const swatches = document.createElement('div');
       for (const color of ['#ffffff', '#b2b5be', '#787b86', '#363a45', '#131722', '#000000', '#f23645', '#ff9800',
         '#ffeb3b', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#9c27b0', '#e91e63']) {
@@ -993,7 +1095,7 @@ export class DrawingEngine {
         swatches.append(swatch);
       }
       palette.append(summary, swatches);
-      input.closest('fieldset').append(palette);
+      input.closest('label').after(palette);
       return palette;
     });
     form.before(tabs);
@@ -1095,6 +1197,13 @@ export class DrawingEngine {
       }
     }
     $('drawing-dynamic-fields').hidden = !isPosition(d);
+    const fill = ['rectangle', 'label', 'ruler'].includes(d.type);
+    $('drawing-style-fields').hidden = !fill && !isPosition(d);
+    $('drawing-fill-color').closest('label').hidden = !fill;
+    for (const id of ['drawing-width', 'drawing-line-style']) {
+      $(id).closest('label').hidden = ['text', 'label'].includes(d.type) && (d.type === 'text' || id === 'drawing-line-style');
+    }
+    $('drawing-show-labels').closest('label').hidden = ['trend', 'ray', 'arrow', 'brush'].includes(d.type);
     $('drawing-text-row').hidden = !['text', 'label', 'rectangle'].includes(d.type);
     $('drawing-font-row').hidden = $('drawing-text-row').hidden;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
@@ -1176,7 +1285,8 @@ export class DrawingEngine {
       }
       d.dynamicColors = $('drawing-dynamic-colors').checked; d.profitColor = $('drawing-profit-color').value; d.lossColor = $('drawing-loss-color').value;
     }
-    this.commit(next);
+    if (!this.commit(next)) return false;
+    this.rememberStyle(d);
     if (this.isPhone()) $('mobile-drawing-error')?.remove();
     this.propertyDrafts.delete(d.id);
     return true;
