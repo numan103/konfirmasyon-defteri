@@ -494,6 +494,17 @@ try {
     await handleDrag(ray.id, 'p1', 12, 10); assert.notDeepEqual((await lastDrawing()).points[1], ray.points[1]);
     const rect = await create('rectangle', [[.25, .25], [.7, .55]]);
     await handleDrag(rect.id, 'p1', 20, 15); assert.notDeepEqual((await lastDrawing()).points[1], rect.points[1]);
+    await page.locator('#drawing-selection [aria-label="Çizim ayarları"]').click();
+    const settings = page.locator('.drawing-settings-dialog[open]');
+    await settings.getByRole('button', { name: 'Metin', exact: true }).click();
+    await page.locator('#drawing-text').fill('Test bölgesi');
+    await settings.getByRole('button', { name: 'Tamam' }).click();
+    assert.equal(await page.locator(`[data-id="${rect.id}"] tspan`).textContent(), 'Test bölgesi');
+    await page.locator('#drawing-selection [aria-label="Çizim ayarları"]').click();
+    await settings.getByRole('button', { name: 'Metin', exact: true }).click();
+    await page.locator('#drawing-text').fill('Vazgeçilen metin');
+    await settings.getByRole('button', { name: 'İptal' }).click();
+    assert.equal((await lastDrawing()).text, 'Test bölgesi');
     const short = await create('short', [[.3, .5], [.7, .35]]);
     assert.ok(short.points[1].price > short.points[0].price && short.target < short.points[0].price);
     assert.ok(Math.abs((short.points[0].price - short.target) / (short.points[1].price - short.points[0].price) - 2.5) < 1e-8);

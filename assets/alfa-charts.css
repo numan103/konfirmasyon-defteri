@@ -601,6 +601,19 @@ body.chart-first .chart-brand-bl{display:inline-flex!important;position:absolute
 .watch-abschange{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .watch-abschange.up{color:#3ec9a7}.watch-abschange.down{color:#ff7b78}
 .watch-quote small{font-size:9px}
+.watch-symbol{display:flex;align-items:center;gap:6px;min-width:0}
+.watch-symbol[style]::before{content:"";flex:0 0 6px;height:9px;background:var(--flag-color);clip-path:polygon(0 0,100% 0,70% 50%,100% 100%,0 100%)}
+.watch-symbol-label{min-width:0}
+.watch-symbol-label :is(strong,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body:not(.mobile-shell) :is(.watch-columns,.watch-item .watch-row:has(.watch-quote)){display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1.16fr) minmax(0,.93fr) minmax(0,.75fr);gap:4px;padding-inline:8px 28px}
+body:not(.mobile-shell) .watch-item .watch-row{min-height:34px;padding-block:5px;border-color:#232323}
+body:not(.mobile-shell) .watch-quote{display:contents}
+body:not(.mobile-shell) .watch-quote>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+body:not(.mobile-shell) .watch-quote .watch-price{margin:0}
+body:not(.mobile-shell) .watch-quote .watch-change{background:none;padding-inline:0;align-self:center}
+body:not(.mobile-shell) .watch-symbol-label small{display:none}
+body:not(.mobile-shell) .watch-symbol .coin-icon{width:19px;height:19px}
+body:not(.mobile-shell) .watch-row-active{box-shadow:inset 0 0 0 1px #787b86;border-radius:4px}
 .watch-spark{width:64px;height:20px;flex:none;display:block}
 .watch-spark svg{width:100%;height:100%;display:block}
 .watch-spark polyline{fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
@@ -658,6 +671,28 @@ body.no-list .watchlist-resize,body.embed-chart .watchlist-resize{display:none}
 .drawing-settings-dialog :is(textarea,#drawing-anchors){width:100%}
 .drawing-settings-dialog form>button[type=submit]{justify-self:end;min-width:92px;background:#2962ff;border-color:#2962ff;color:#fff}
 .drawing-settings-dialog .drawing-dialog-error{color:#ef5350}
+.drawing-dialog-tabs{display:flex;gap:10px;border-bottom:1px solid #363a45;margin-top:8px}
+.drawing-dialog-tabs button{padding:8px 3px;border:0;border-radius:0;background:none;color:#b2b5be}
+.drawing-dialog-tabs button[aria-pressed=true]{border-bottom:2px solid #d1d4dc;color:#fff}
+.drawing-swatches{margin-top:7px}
+.drawing-swatches summary{cursor:pointer;color:#b2b5be;font-size:12px}
+.drawing-swatches>div{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:8px}
+.drawing-swatches button{width:100%;height:24px;border:1px solid #ffffff38;border-radius:4px}
+.drawing-settings-dialog form{grid-template-columns:1fr auto;column-gap:8px}
+.drawing-settings-dialog form>:not(button){grid-column:1/-1}
+.drawing-settings-dialog .drawing-settings-cancel{justify-self:end}
+.drawing-settings-dialog form:not([data-drawing-tab=style])>:is(.property-primary,#drawing-style-fields,#drawing-fib-fields,#drawing-position-fields,#drawing-advanced),
+.drawing-settings-dialog form:not([data-drawing-tab=text])>:is(#drawing-text-row,#drawing-font-row),
+.drawing-settings-dialog form:not([data-drawing-tab=coordinates])>#drawing-coordinate-fields,
+.drawing-settings-dialog form:not([data-drawing-tab=visibility])>.drawing-buttons{display:none}
+.drawing-settings-dialog:not([data-drawing-type=rectangle]) #drawing-style-fields,
+.drawing-settings-dialog:not([data-drawing-type=fibonacci],[data-drawing-type=long],[data-drawing-type=short]) #drawing-advanced{display:none}
+.drawing-quick-color{position:relative;display:grid;place-items:center;width:25px;height:28px;cursor:pointer}
+.drawing-quick-color .ui-icon{width:15px;height:15px}
+.drawing-quick-color input{position:absolute;left:3px;bottom:0;width:19px;height:8px;padding:0;border:0;background:transparent;cursor:pointer}
+.drawing-quick-color input::-webkit-color-swatch-wrapper{padding:0}
+.drawing-quick-color input::-webkit-color-swatch{border:0;border-radius:2px}
+body.chart-first #study-legend .study-chip[data-study-chip=sessions] [data-study-remove]{opacity:1}
 .drawing-favs[hidden]{display:none}
 .drawing-favs::-webkit-scrollbar{display:none}
 .drawing-favs>button{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:7px;border:1px solid transparent;border-radius:6px;background:transparent;color:#c9c9c9}

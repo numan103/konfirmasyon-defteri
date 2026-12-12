@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=10';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=11';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -51,7 +51,18 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     }
     line(a.x, a.y, end.x, end.y);
   }
-  if (d.type === 'rectangle') rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
+  if (d.type === 'rectangle') {
+    rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
+    if (d.text && style.showLabels) {
+      const size = d.fontSize || 14;
+      const text = el('text', { x: (left + right) / 2, y: (top + bottom) / 2, fill: color,
+        'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none' });
+      const lines = d.text.split('\n');
+      lines.forEach((line, index) => text.append(el('tspan', { x: (left + right) / 2,
+        dy: index ? size * 1.2 : -(lines.length - 1) * size * .6 }, line)));
+      append(text);
+    }
+  }
   if (d.type === 'profile') {
     append(el('title', {}, 'Hacim, grafik mumlarının fiyat aralığına dağıtılarak yaklaşık hesaplanır. Renkler yükselen ve düşen mum hacmini gösterir.'));
     const t0 = Math.min(d.points[0].time, d.points[1].time), t1 = Math.max(d.points[0].time, d.points[1].time);

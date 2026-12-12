@@ -175,6 +175,7 @@ export class ChartStudies {
     ];
   }
   add(type) {
+    if (type === 'sessions') document.getElementById('study-legend')?.classList.remove('legend-folded');
     try {
       if (this.state[type]) { this.state[type] = { added: true, visible: true, collapsed: false }; this.applyVisibility(); }
       else this.indicators.add(type);

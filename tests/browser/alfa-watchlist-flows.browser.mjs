@@ -121,6 +121,23 @@ try {
     }, null, { timeout: 9000 });
     const cell = await page.locator('[data-watch-abschange="BTCUSDT"]').textContent();
     assert.match(cell, /[0-9]/, 'absolute change must be painted from quote data');
+    const columns = await page.evaluate(() => {
+      const watch = window.__alfaDebug.watchlist;
+      watch.quotes.set('BTCUSDT', { price: 1710508956967, changeAbs: -1206090909, change: -2.31 });
+      watch.paintQuotes();
+      const price = document.querySelector('[data-watch-price="BTCUSDT"]');
+      const change = document.querySelector('[data-watch-abschange="BTCUSDT"]');
+      const percent = document.querySelector('[data-watch-change="BTCUSDT"]');
+      return {
+        fits: price.getBoundingClientRect().right <= change.getBoundingClientRect().left &&
+          change.getBoundingClientRect().right <= percent.getBoundingClientRect().left,
+        horizontalOverflow: document.getElementById('watchlist').scrollWidth - document.getElementById('watchlist').clientWidth,
+        price: price.textContent, title: price.title
+      };
+    });
+    assert.equal(columns.fits, true, 'wide prices and signed changes stay in distinct columns');
+    assert.ok(columns.horizontalOverflow <= 1, 'watchlist needs no horizontal scrollbar');
+    assert.ok(columns.price.length < columns.title.split(' · ')[0].length, 'large values are abbreviated without losing full price');
   });
 
   await test('panel left-edge splitter drags the watchlist wider and persists', async () => {
