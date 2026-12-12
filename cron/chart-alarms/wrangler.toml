@@ -10,3 +10,5 @@ crons = ["* * * * *"]
 
 [vars]
 SUPABASE_URL = "https://fssrtlpjqbavzomynwmg.supabase.co"
+CHART_ALARMS_VAPID_SUBJECT = "https://alfa-trader.com"
+CHART_ALARMS_VAPID_PUBLIC_KEY = "BIv9fgtKaER2OjntLBfp1zSWqkKMGmauW3qNWbdViQEOECPPc6CfPHFqjPhOp4vsBc2gwZ5TZn_cZxOo9I4DFDQ"

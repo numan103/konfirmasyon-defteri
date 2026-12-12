@@ -59,10 +59,45 @@ test('scheduler falls back to another free venue when the primary quote is block
       return { price: 101, at: now };
     }
   });
-  assert.deepEqual(quoted, ['BTCUSDT', 'OKX:BTCUSDT']);
+  assert.deepEqual(quoted, ['BTCUSDT', 'BYBIT:BTCUSDT']);
   assert.deepEqual(result, { markets: 1, quotes: 1, deliveries: 0 });
   assert.deepEqual(calls.find(([name]) => name === 'chart_alarm_prices')[1],
     { p_quotes: [{ market: 'BTCUSDT', at: now, price: 101 }] });
+});
+
+test('scheduler falls back to the Kraken ticker when market adapters are blocked', async () => {
+  const now = Date.now(), calls = [];
+  const rpc = async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'chart_alarm_markets_due') return ['BTCUSDT'];
+  };
+  const result = await runChartAlarms({}, {
+    now, rpc, quote: async () => { throw new Error('blocked'); },
+    fetcher: async url => String(url).includes('api.kraken.com')
+      ? Response.json({ error: [], result: { XBTUSDT: { c: ['48000.5'] } } })
+      : new Response(null, { status: 403 })
+  });
+  assert.deepEqual(result, { markets: 1, quotes: 1, deliveries: 0 });
+  const prices = calls.find(([name]) => name === 'chart_alarm_prices')[1].p_quotes;
+  assert.equal(prices.length, 1);
+  assert.equal(prices[0].price, 48000.5);
+  assert.ok(prices[0].at >= now);
+});
+
+test('scheduler never prices a perpetual alarm from a spot-only venue', async () => {
+  const now = Date.now(), quoted = [], fetched = [], calls = [];
+  const rpc = async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'chart_alarm_markets_due') return ['BINANCE:BTCUSDT.P'];
+  };
+  const result = await runChartAlarms({}, {
+    now, rpc,
+    quote: async market => { quoted.push(market); throw new Error('blocked'); },
+    fetcher: async url => { fetched.push(String(url)); return new Response(null, { status: 403 }); }
+  });
+  assert.deepEqual(quoted, ['BINANCE:BTCUSDT.P', 'BYBIT:BTCUSDT.P', 'OKX:BTCUSDT.P']);
+  assert.deepEqual(fetched, []);
+  assert.deepEqual(result, { markets: 1, quotes: 0, deliveries: 0 });
 });
 
 const pgPath = process.env.ALFA_ALARM_PGLITE;
