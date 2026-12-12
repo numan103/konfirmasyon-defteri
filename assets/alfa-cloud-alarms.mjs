@@ -89,7 +89,8 @@ export class CloudChartAlarms {
       headers: { apikey: client.supabaseKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(args)
     });
-    const data = await response.json();
+    const body = await response.text();
+    const data = body ? JSON.parse(body) : null;
     if (!response.ok) throw new Error(data?.code === '40001' ? 'Alarm başka cihazda değişti. Yeniden deneyin.' : 'Sunucu alarmı isteği tamamlanamadı');
     return data;
   }

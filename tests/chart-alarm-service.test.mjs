@@ -3,6 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { pushEndpoint, runChartAlarms } from '../lib/chart-alarm-service.mjs';
+import { CloudChartAlarms } from '../assets/alfa-cloud-alarms.mjs';
+
+test('browser accepts PostgREST no-content responses after saving alarms', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }));
+  const session = { access_token: 'synthetic', user: { id: 'owner' } };
+  const client = { supabaseUrl: 'https://example.invalid', supabaseKey: 'public', auth: { getSession: async () => ({ data: { session } }) } };
+  assert.equal(await CloudChartAlarms.prototype.rpc.call({ getClient: () => client, getOwner: () => 'owner' },
+    'chart_alarm_change', { p_changes: [] }), null);
+});
 
 test('scheduler requests each active market once and only delivers to an allowed push service', async () => {
   const now = Date.now(), quoted = [], calls = [], posted = [];
