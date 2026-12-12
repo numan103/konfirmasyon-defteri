@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=108">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=109">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -307,10 +307,12 @@
             <legend>Hızlı stil</legend>
             <div class="style-grid">
               <label>Renk <input id="drawing-color" type="color" data-edit></label>
-              <label>Çizgi kalınlığı <input id="drawing-width" type="number" min="1" max="6" step="1" data-edit></label>
+              <label>Çizgi kalınlığı <select id="drawing-width" data-edit>
+                <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option>
+              </select></label>
               <label>Çizgi tipi
                 <select id="drawing-line-style" data-edit>
-                  <option value="solid">Düz</option><option value="dashed">Kesikli</option><option value="dotted">Noktalı</option>
+                  <option value="solid">Düz çizgi</option><option value="dashed">Kesik çizgi</option><option value="dotted">Noktalı çizgi</option>
                 </select>
               </label>
               <label><input id="drawing-show-labels" type="checkbox" data-edit> Etiketleri göster</label>
@@ -506,6 +508,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=157"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=158"></script>
 </body>
 </html>

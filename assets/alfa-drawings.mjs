@@ -5,19 +5,27 @@ import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(type);
-// Magnet mode should feel like a snap, not a teleport: only OHLC values within
-// this many screen pixels of the pointer are accepted.
-const MAGNET_TOLERANCE_PX = 12;
+const MAGNET_X_PX = 18;
+const MAGNET_Y_PX = 20;
+const HORIZONTAL_WITH_SHIFT = new Set(['trend', 'ray', 'arrow']);
+const LINE_STYLES = [['solid', 'Düz çizgi'], ['dashed', 'Kesik çizgi'], ['dotted', 'Noktalı çizgi']];
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
 const drawingGlyphs = {
   cursor: '<path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="1.5"/>',
   trend: '<path d="m6 18 12-12"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/>',
-  fibonacci: '<path d="M4 4h16M4 9h16M4 14h16M4 20h16m-13-2 10-12" stroke-dasharray="none"/><circle cx="5" cy="20" r="2" fill="var(--panel)"/><circle cx="19" cy="4" r="2" fill="var(--panel)"/>',
-  rectangle: '<path d="M7 5h10m2 2v10m-2 2H7m-2-2V7"/><rect x="3" y="3" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/>',
+  fibonacci: '<path d="M3 4h15M6 9h15M3 15h15M6 20h15"/><circle cx="20" cy="4" r="2"/><circle cx="4" cy="20" r="2"/>',
+  horizontal: '<path d="M3 12h6m6 0h6"/><circle cx="12" cy="12" r="2.5"/>',
+  vertical: '<path d="M12 3v6m0 6v6"/><circle cx="12" cy="12" r="2.5"/>',
+  ray: '<path d="m6 18 14-14"/><circle cx="4.5" cy="19.5" r="2"/>',
+  arrow: '<path d="m4 20 15-15m-7 0h7v7"/>',
+  rectangle: '<path d="M7 5h10m2 2v10m-2 2H7m-2-2V7"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
   brush: '<path d="M4 20c3.8.4 6.3-1.4 5.8-4.1-.3-2-3.1-2.6-4.1-.6C4.9 17 5.7 18 4 20Zm5.8-4.1 2.3-1.2 7.2-8.9a1.5 1.5 0 0 0-2.1-2.1l-8.9 7.2-1.2 2.5m2.8-2.3 3 3"/>',
-  long: '<path d="M4 20V5h16v15zM4 14h16m-11-4 3-3 3 3m-3-3v5"/>',
-  short: '<path d="M4 20V5h16v15zM4 11h16m-11 5 3 3 3-3m-3 3v-6"/>'
+  long: '<path d="M7 5h13M7 12h13M7 19h13m-7-8V6m-2 2 2-2 2 2"/><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/>',
+  short: '<path d="M7 5h13M7 12h13M7 19h13m-7-6v5m-2-2 2 2 2-2"/><circle cx="5" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="5" cy="19" r="2"/>',
+  text: '<path d="M5 8V5h14v3M12 5v14m-4 0h8"/>',
+  label: '<path d="M3 5h18v12H9l-6 4V5Z"/>',
+  profile: '<path d="M4 3v18m0-16h12v3H4m0 2h16v3H4m0 2h9v3H4"/>'
 };
 export function drawingIcon(name) {
   const glyph = drawingGlyphs[name];
@@ -105,6 +113,8 @@ export class DrawingEngine {
     document.addEventListener('pointerdown', e => {
       if (this.menu && !this.menu.contains(e.target)) this.closeContextMenu();
       if (this.flyout && !this.flyout.contains(e.target) && !this.toolbar.contains(e.target)) this.closeToolMenu();
+      const styleMenu = $('drawing-selection')?.querySelector('details[open]');
+      if (styleMenu && !styleMenu.contains(e.target)) styleMenu.open = false;
     }, { signal: this.abort.signal, capture: true });
     document.addEventListener('keydown', e => this.keydown(e), { signal: this.abort.signal, capture: true });
     this.observer = new ResizeObserver(() => this.render());
@@ -143,36 +153,52 @@ export class DrawingEngine {
     if ($('drawing-selection')) $('drawing-selection').hidden = !on || !this.current();
     try { localStorage.setItem('alfa-drawings-visible:v1', on ? '1' : '0'); } catch {}
   }
-  snapPoint(point) {
+  snapPoint(point, pointer) {
     if (!this.magnet || !point) return point;
     const bars = this.getBars();
     if (!bars.length) return point;
-    let best = null, bestDt = Infinity;
-    for (const b of bars) {
-      const dt = Math.abs(b.time - point.time);
-      if (dt < bestDt) { bestDt = dt; best = b; }
-    }
-    if (!best) return point;
-    const y = this.series.priceToCoordinate(point.price);
+    const y = pointer?.y ?? this.series.priceToCoordinate(point.price);
     if (y == null) return point;
-    const ohlc = [best.open, best.high, best.low, best.close];
-    let price = point.price, bestDp = Infinity;
-    for (const v of ohlc) {
-      const candidateY = this.series.priceToCoordinate(v);
-      if (candidateY == null) continue;
-      const dp = Math.abs(candidateY - y);
-      if (dp < bestDp) { bestDp = dp; price = v; }
+    let result = point, bestX = Infinity, bestY = Infinity;
+    const consider = (bar, dx) => {
+      const distanceX = Math.abs(dx);
+      if (distanceX > bestX) return;
+      for (const price of [bar.high, bar.low, bar.open, bar.close]) {
+        const candidateY = this.series.priceToCoordinate(price);
+        if (candidateY == null) continue;
+        const distanceY = Math.abs(candidateY - y);
+        if (distanceY > MAGNET_Y_PX || (distanceX === bestX && distanceY >= bestY)) continue;
+        bestX = distanceX; bestY = distanceY; result = { time: bar.time, price };
+      }
+    };
+    if (!pointer) {
+      const nearest = bars.reduce((best, bar) => Math.abs(bar.time - point.time) < Math.abs(best.time - point.time) ? bar : best);
+      consider(nearest, 0);
+      return result;
     }
-    return bestDp <= MAGNET_TOLERANCE_PX ? { time: best.time, price } : point;
+    const scale = this.chart.timeScale();
+    const nearestIndex = Math.max(0, Math.min(bars.length - 1, Math.round(pointer.logical)));
+    for (const direction of [-1, 1]) {
+      for (let index = nearestIndex + (direction === 1 ? 1 : 0); index >= 0 && index < bars.length; index += direction) {
+        const x = scale.logicalToCoordinate(index);
+        if (x == null || Math.abs(x - pointer.x) > MAGNET_X_PX) break;
+        consider(bars[index], x - pointer.x);
+      }
+    }
+    return result;
   }
   unproject(e, clamp = false) {
     if (!this.getBars().length || (!clamp && !this.inPlot(e))) return null;
     const r = this.host.getBoundingClientRect();
-    const logical = pixelToLogical(e.clientX - r.left, i => this.chart.timeScale().logicalToCoordinate(i));
-    const price = this.series.coordinateToPrice(e.clientY - r.top);
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const logical = pixelToLogical(x, i => this.chart.timeScale().logicalToCoordinate(i));
+    const price = this.series.coordinateToPrice(y);
     if (logical == null || price == null || price <= 0) return null;
     const time = logicalToTime(logical, this.getBars(), this.step());
-    return time > 0 ? this.snapPoint({ time, price }) : null;
+    return time > 0 ? this.snapPoint({ time, price }, { x, y, logical }) : null;
+  }
+  constrainAnchor(type, anchor, point, event) {
+    return event.shiftKey && HORIZONTAL_WITH_SHIFT.has(type) ? { ...point, price: anchor.price } : point;
   }
   async openMarket(symbol, force = false) {
     if (this.disposed) return;
@@ -352,8 +378,10 @@ export class DrawingEngine {
     // buttons stacked under the groups instead of a separate overlay strip.
     const favorites = $('drawing-rail-favorites');
     if (favorites) {
-      favorites.replaceChildren(...this.favs.map(tool => make(tool, true)));
-      favorites.hidden = this.favs.length === 0;
+      // Fibonacci already has a dedicated group directly above the favorites.
+      const railFavorites = this.favs.filter(tool => tool !== 'fibonacci');
+      favorites.replaceChildren(...railFavorites.map(tool => make(tool, true)));
+      favorites.hidden = railFavorites.length === 0;
     }
     // The same global favorites list also mirrors into a floating bar over
     // the chart (TradingView-style). It starts hidden and toggles from the
@@ -591,7 +619,7 @@ export class DrawingEngine {
     $('drawing-help').textContent = tool === 'cursor' ? 'Çizimi seçin/sürükleyin · çift tık: ayarlar · Delete: sil'
       : tool === 'delete' ? 'Silmek için kilitli olmayan bir çizime tıklayın · Escape: iptal'
       : tool === 'brush' ? 'Fırça · basılı tutup sürükleyin · Escape: iptal'
-      : `${TOOLS[tool][1]} · ${onePoint(tool) ? 'bir' : 'iki'} nokta seçin · Escape: iptal`;
+      : `${TOOLS[tool][1]} · ${onePoint(tool) ? 'bir' : 'iki'} nokta seçin${HORIZONTAL_WITH_SHIFT.has(tool) ? ' · Shift: yatay' : ''} · Escape: iptal`;
     this.render();
   }
   cancel({ clearSelection = false } = {}) {
@@ -655,7 +683,7 @@ export class DrawingEngine {
         if (onePoint(this.tool)) this.finish();
       } else {
         const type = this.draft.type, id = this.draft.id, a = this.draft.points[0];
-        this.draft = this.makeStyledDrawing(type, [a, point], this.draft); this.draft.id = id; this.finish();
+        this.draft = this.makeStyledDrawing(type, [a, this.constrainAnchor(type, a, point, e)], this.draft); this.draft.id = id; this.finish();
       }
       this.render(); return;
     }
@@ -687,6 +715,7 @@ export class DrawingEngine {
     if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar')) return;
     const c = this.clickCandidate;
     if (c && c.pointer === e.pointerId && Math.hypot(e.clientX - c.x, e.clientY - c.y) > 4) this.clickCandidate = null;
+    if (!this.draft && !this.drag) return;
     const point = this.unproject(e, !!this.drag || !!this.brushing); if (!point) return;
     if (this.brushing && this.draft?.type === 'brush') {
       const last = this.draft.points.at(-1);
@@ -698,8 +727,8 @@ export class DrawingEngine {
       return;
     }
     if (this.draft && !onePoint(this.draft.type) && this.draft.type !== 'brush') {
-      const id = this.draft.id;
-      this.draft = this.makeStyledDrawing(this.draft.type, [this.draft.points[0], point], this.draft); this.draft.id = id;
+      const { id, type, points: [anchor] } = this.draft;
+      this.draft = this.makeStyledDrawing(type, [anchor, this.constrainAnchor(type, anchor, point, e)], this.draft); this.draft.id = id;
       this.render();
     }
     if (!this.drag) return;
@@ -719,7 +748,7 @@ export class DrawingEngine {
     else if (handle === 'stop') d.points[1].price = point.price;
     else {
       const i = Number(handle.slice(1));
-      d.points[i] = point;
+      d.points[i] = this.constrainAnchor(d.type, d.points[1 - i], point, e);
     }
     if (validDrawing(d)) {
       this.pending.drawings = this.pending.drawings.map(item => item.id === d.id ? d : item);
@@ -954,7 +983,9 @@ export class DrawingEngine {
       left = preferred.x; top = preferred.y;
     }
     bar.style.left = `${Math.max(8, Math.min(maxX, left))}px`;
-    bar.style.top = `${Math.max(8, Math.min(maxY, top))}px`;
+    const clampedTop = Math.max(8, Math.min(maxY, top));
+    bar.style.top = `${clampedTop}px`;
+    bar.classList.toggle('drawing-menu-up', height - clampedTop - bar.offsetHeight < 150 && clampedTop >= 150);
   }
   actionBarGrip(bar) {
     const grip = document.createElement('button');
@@ -1002,6 +1033,13 @@ export class DrawingEngine {
         if (!this.isPhone()) selection.append(this.actionBarGrip(selection));
         const name = document.createElement('small'); name.textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d.name || toolNames[d.type]; selection.append(name);
         if (!this.isPhone() && this.selection.size === 1 && !d.locked) {
+          const applyStyle = (key, value) => {
+            const next = clone(this.history.doc);
+            const target = next.drawings.find(item => item.id === d.id && !item.locked);
+            if (!target) return;
+            target[key] = value;
+            if (this.commit(next)) this.rememberStyle(target, [key]);
+          };
           const colors = d.type === 'rectangle' ? [['color', 'edit', 'Çizgi rengi'], ['fillColor', 'grid', 'Dolgu rengi']] :
             [['color', 'edit', 'Çizgi rengi']];
           for (const [key, glyph, title] of colors) {
@@ -1011,17 +1049,11 @@ export class DrawingEngine {
             input.type = 'color';
             input.value = normalizeStyle(d)[key];
             input.setAttribute('aria-label', title);
-            input.onchange = () => {
-              const next = clone(this.history.doc);
-              const target = next.drawings.find(item => item.id === d.id && !item.locked);
-               if (target) {
-                 target[key] = input.value;
-                 if (this.commit(next)) this.rememberStyle(target, [key]);
-               }
-            };
+            input.onchange = () => applyStyle(key, input.value);
              label.append(input);
              const palette = document.createElement('details');
              palette.className = 'drawing-quick-swatches drawing-swatches';
+             palette.name = 'drawing-toolbar-style';
              const summary = document.createElement('summary');
              summary.textContent = key === 'fillColor' ? 'Dolgu' : 'Renk';
              const swatches = document.createElement('div');
@@ -1039,6 +1071,39 @@ export class DrawingEngine {
              }
              palette.append(summary, swatches);
              selection.append(label, palette);
+          }
+          if (!['text', 'label'].includes(d.type)) {
+            const style = normalizeStyle(d);
+            const dropdowns = [
+              ['width', 'Çizgi kalınlığı', [1, 2, 3, 4].map(width => [width, `${width} px`])],
+              ['lineStyle', 'Çizgi tipi', LINE_STYLES]
+            ];
+            for (const [key, title, choices] of dropdowns) {
+              const menu = document.createElement('details');
+              menu.className = 'drawing-line-menu'; menu.name = 'drawing-toolbar-style';
+              const summary = document.createElement('summary');
+              summary.title = title; summary.setAttribute('aria-label', title);
+              const options = document.createElement('div');
+              const preview = value => {
+                const line = document.createElement('span');
+                line.className = 'drawing-line-sample';
+                line.style.borderTopStyle = key === 'lineStyle' ? value : 'solid';
+                line.style.borderTopWidth = key === 'width' ? `${value}px` : '2px';
+                line.setAttribute('aria-hidden', 'true');
+                return line;
+              };
+              summary.append(preview(style[key]));
+              if (key === 'width') summary.append(`${style.width} px`);
+              for (const [value, name] of choices) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.append(preview(value), name);
+                button.setAttribute('aria-pressed', String(style[key] === value));
+                button.onclick = () => { menu.open = false; applyStyle(key, value); };
+                options.append(button);
+              }
+              menu.append(summary, options); selection.append(menu);
+            }
           }
         }
         const actions = this.selection.size > 1 ? [['group', 'folder', 'Seçimi grupla'], ['copy', 'layers', 'Seçimi kopyala'], ['lock', 'lock', 'Seçimi kilitle/aç'], ['remove', 'delete', 'Seçili çizimleri sil']] :
@@ -1197,7 +1262,15 @@ export class DrawingEngine {
     this.renderCoordinateEditor(d);
     const style = normalizeStyle(d);
     if (!this.restorePropertyDraft(d.id)) {
-      $('drawing-color').value = style.color; $('drawing-width').value = style.width;
+      $('drawing-color').value = style.color;
+      const width = $('drawing-width');
+      width.querySelector('[data-legacy]')?.remove();
+      if (style.width > 4) {
+        const legacy = new Option(`${style.width} px`, style.width);
+        legacy.dataset.legacy = '';
+        width.add(legacy);
+      }
+      width.value = style.width;
       $('drawing-line-style').value = style.lineStyle; $('drawing-fill-color').value = style.fillColor;
       $('drawing-fill-opacity').value = style.fillOpacity; $('drawing-corner-radius').value = style.cornerRadius;
       $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;

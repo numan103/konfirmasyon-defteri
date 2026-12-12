@@ -268,10 +268,24 @@ try {
     assert.equal(first.price, probe.close, 'magnet must snap the placed anchor to the candle close');
     assert.equal(first.time, probe.time, 'magnet must snap the placed anchor to the candle time');
     const r = await plot();
+    await page.keyboard.down('Shift');
+    await page.mouse.move(r.x + r.width * .7, r.y + r.height * .3);
+    assert.equal(await debug(() => window.__alfaDebug.drawings.draft.points[1].price), first.price);
     await page.mouse.click(r.x + r.width * .7, r.y + r.height * .3);
+    await page.keyboard.up('Shift');
     await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1, { timeout: 5000 });
+    assert.equal((await lastDrawing()).points[1].price, first.price);
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
+    const menus = page.locator('#drawing-selection .drawing-line-menu');
+    await menus.nth(0).locator('summary').click();
+    assert.deepEqual(await menus.nth(0).locator('button').allTextContents(), ['1 px', '2 px', '3 px', '4 px']);
+    await menus.nth(0).getByRole('button', { name: '4 px' }).click();
+    await menus.nth(1).locator('summary').click();
+    await menus.nth(1).getByRole('button', { name: 'Noktalı çizgi' }).click();
+    const styled = await lastDrawing();
+    assert.equal(styled.width, 4);
+    assert.equal(styled.lineStyle, 'dotted');
   });
   await test('Fixed-range volume profile draws two anchored clicks into histogram rows with POC', async () => {
     const before = await count();
@@ -353,7 +367,7 @@ try {
     await openAdvanced();
     await page.locator('#fib-levels').fill('0, 0.382, 0.618, 0.705, 1, 1.618');
     await page.locator('#drawing-color').fill('#ffcc00');
-    await page.locator('#drawing-width').fill('3');
+    await page.locator('#drawing-width').selectOption('3');
     await page.locator('#fib-reverse').check();
     await page.locator('#fib-prices').uncheck();
     await page.locator('#drawing-settings button[type=submit]').click();
@@ -362,7 +376,7 @@ try {
     await page.locator('#fib-template-name').fill('Browser verified');
     await page.locator('#fib-template-save').click();
     assert.equal((await documentState()).templates.length, 1);
-    await page.locator('#drawing-width').fill('1'); await page.locator('#drawing-settings button[type=submit]').click();
+    await page.locator('#drawing-width').selectOption('1'); await page.locator('#drawing-settings button[type=submit]').click();
     await page.locator('#fib-template-load').click(); assert.equal((await lastDrawing()).width, 3);
     await page.locator('#drawing-close').click();
   });
@@ -765,7 +779,7 @@ try {
     const rectangle = await create('rectangle', [[.27, .35], [.41, .52]]);
     await page.getByRole('button', { name: 'Çizim ayarları', exact: true }).click();
     await page.locator('#drawing-color').fill('#ff9800');
-    await page.locator('#drawing-width').fill('4');
+    await page.locator('#drawing-width').selectOption('4');
     await page.locator('#drawing-line-style').selectOption('dotted');
     await page.locator('#drawing-fill-color').fill('#2962ff');
     await page.locator('#drawing-fill-opacity').fill('0.35');
