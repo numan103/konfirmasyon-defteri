@@ -139,6 +139,21 @@ test('history fetch falls back to the second origin and never invents candles', 
   await assert.rejects(() => fetchHistory('BTCUSDT', '1h', undefined, async () => { throw new Error('offline'); }));
 });
 
+test('first-open Binance history paints from the alternate origin while the primary stalls', async () => {
+  let primaryAborted = false;
+  const bars = await fetchHistory('BTCUSDT', '1h', undefined, async (url, { signal }) => {
+    if (url.startsWith(REST_ORIGINS[0])) {
+      return new Promise((resolve, reject) => signal.addEventListener('abort', () => {
+        primaryAborted = true;
+        reject(signal.reason);
+      }, { once: true }));
+    }
+    return { ok: true, json: async () => [[1794751200000, '10', '11', '9', '10.5']] };
+  }, null, null, { raceOrigins: true });
+  assert.equal(bars[0].close, 10.5);
+  assert.equal(primaryAborted, true);
+});
+
 test('imported refs use the free public data path while keeping the original ref', async () => {
   assert.equal(isFreeMarketRef('OKX:BTCUSDT.P'), true);
   assert.equal(isFreeMarketRef('CRYPTOCAP:TOTAL'), true);

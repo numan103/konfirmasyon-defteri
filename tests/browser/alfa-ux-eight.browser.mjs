@@ -195,7 +195,7 @@ try {
     assert.equal(panel.bodyText.includes('+ İndikatör ekle'), false, 'old + label must not reappear');
   });
 
-  await run('Parite arama, öneriler ve borsa sütunu', async () => {
+  await run('Parite arama sonuçları ve borsa sütunu', async () => {
     await desktop.click('#market-title');
     await desktop.waitForFunction(() => !!document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
     await desktop.fill('#pair-query', 'EURUSD');
@@ -207,7 +207,7 @@ try {
       venues: [...document.querySelectorAll('#pair-results .pair-explorer-row > small:first-of-type')].map(el => el.textContent.trim())
     }));
     assert.match(explorer.head, /Borsa/);
-    assert.ok(explorer.suggestions > 0, 'search suggestions are missing');
+    assert.equal(explorer.suggestions, 0, 'search returns results without duplicate suggestion chips');
     assert.ok(explorer.rows > 0, 'pair list is empty');
     assert.ok(explorer.venues.some(v => /OANDA|FX/.test(v)), `expected FX venues, got ${explorer.venues.join(',')}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-04-pair-explorer.png'), fullPage: false });

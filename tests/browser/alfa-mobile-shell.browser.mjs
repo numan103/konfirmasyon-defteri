@@ -223,7 +223,7 @@ try {
   }));
   assert.ok(pairs.rows > 0, 'pair explorer must list all pairs');
   assert.match(pairs.head, /Borsa/);
-  assert.ok(pairs.suggestions > 0, 'pair explorer must offer suggestions');
+  assert.equal(pairs.suggestions, 0, 'pair explorer shows matches without duplicate suggestion chips');
   await page.click('#pair-close');
   await page.waitForFunction(() => !document.querySelector('dialog[open]'));
 

@@ -1,10 +1,10 @@
-import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=20';
+import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, fetchMarketQuotes, fetchSparklineCloses, FREE_REF_SEEDS } from './alfa-charts-data.mjs?v=21';
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
   sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=8';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=9';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
@@ -643,9 +643,7 @@ export class ChartWatchlist {
     const all = [...new Map([...spots, ...foreign, ...seeds].filter(m => m?.ref).map(item => [item.ref, item])).values()];
     const simple = document.body.classList.contains('chart-first');
     const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Pariteler</h3>${simple ? '' : '<p>Tüm kripto ve Forex pariteleri · arama, ekleme ve favoriler</p>'}</div><button id="pair-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
-      <label class="study-search">${icon('search')}<input id="pair-query" list="pair-suggestions" placeholder="BTC, ETH, EURUSD, XAUUSD…" aria-label="Parite ara"></label>
-      <datalist id="pair-suggestions"></datalist>
-      <div id="pair-suggestion-chips" class="pair-suggestions"></div>
+      <label class="study-search">${icon('search')}<input id="pair-query" autocomplete="off" placeholder="BTC, ETH, EURUSD, XAUUSD…" aria-label="Parite ara"></label>
       <p id="pair-status" class="pair-explorer-status" role="status"></p>
       <div class="pair-explorer-head"><span>Parite</span><span>Borsa</span><span>Tür</span>${simple ? '' : '<span>Ekle</span><span>Favori</span><span>Aç</span>'}</div>
       <div id="pair-results"></div>`, 'pair-explorer-dialog');
@@ -659,10 +657,6 @@ export class ChartWatchlist {
       // Full catalog: search filters the list, it no longer truncates results.
       const matches = all.filter(m => !q || m.ref.includes(q) || m.label?.toUpperCase().includes(q) ||
         `${m.base}${m.quote}`.includes(q));
-      const suggestions = matches.slice(0, 12);
-      modal.box.querySelector('#pair-suggestions').innerHTML = suggestions.map(m => `<option value="${esc(m.ref)}"></option>`).join('');
-      modal.box.querySelector('#pair-suggestion-chips').innerHTML = suggestions.slice(0, 8).map(m =>
-        `<button type="button" data-pair-suggestion="${esc(m.ref)}">${esc(m.ref)}</button>`).join('');
       modal.box.querySelector('#pair-status').textContent = matches.length > 60
         ? `${matches.length} parite · ilk 60 gösteriliyor, yazarak daraltın` : `${matches.length} parite · kripto ve Forex`;
       modal.box.querySelector('#pair-results').innerHTML = matches.slice(0, 60).map(m => {
@@ -677,7 +671,6 @@ export class ChartWatchlist {
           <button class="pair-fav" type="button" data-fav-symbol="${ref}" aria-pressed="${favorite}" aria-label="${ref} favorisi">${icon('star')}</button>
           <button class="pair-open" type="button" data-open-symbol="${ref}">Aç</button></div>`;
       }).join('') || '<p class="study-empty">Eşleşen parite yok.</p>';
-      modal.box.querySelectorAll('[data-pair-suggestion]').forEach(b => b.onclick = () => { input.value = b.dataset.pairSuggestion; render(); });
       modal.box.querySelectorAll('[data-add-symbol]').forEach(b => b.onclick = () => {
         if (b.disabled) return;
         this.add(b.dataset.addSymbol); render();
@@ -693,21 +686,11 @@ export class ChartWatchlist {
     if (initialQuery) input.value = String(initialQuery).toUpperCase();
     render(); input.focus();
   }
-  // Quick access is derived from data the watchlist already owns: the live
-  // chart symbol, the current list and starred flags. No recents schema is added.
-  quickSymbols() {
-    const refs = [this.getSelected(), ...this.symbols.slice(0, 4),
-      ...Object.entries(this.doc.flags || {}).filter(([, flag]) => flag?.starred).map(([ref]) => ref)];
-    return [...new Set(refs.filter(ref => { try { parseMarketRef(ref); return true; } catch { return false; } }))].slice(0, 8);
-  }
   openPicker() {
     this.modal?.close();
     const marketTypes = ['SPOT', ...new Set(foreignMarkets().map(m => (m.marketType || '').toUpperCase()).filter(Boolean))].sort();
-    const quick = this.quickSymbols();
     const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ara</h3><p>Borsa, piyasa ve karşılık filtreleri</p></div><button id="symbols-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
-      <label class="study-search symbol-search-primary">${icon('search')}<input id="symbol-query" placeholder="BTC, ETH, XAUUSD, OKX:ETHUSDT.P…" aria-label="Sembol ara"></label>
-      <div class="symbol-quick" aria-label="Mevcut verilerden hızlı erişim"><span>Hızlı erişim</span>${quick.map(ref =>
-        `<button type="button" class="symbol-quick-chip" data-quick-symbol="${esc(ref)}">${esc(ref)}</button>`).join('')}</div>
+      <label class="study-search symbol-search-primary">${icon('search')}<input id="symbol-query" autocomplete="off" placeholder="BTC, ETH, XAUUSD, OKX:ETHUSDT.P…" aria-label="Sembol ara"></label>
       <fieldset class="symbol-filter-groups"><legend>Filtreler</legend>
         <label>Borsa <select id="symbol-venue"><option value="">Tümü</option>${['BINANCE', 'OKX', 'BYBIT', 'CME', 'COMEX', 'CBOE', 'BIST', 'TVC', 'FX', 'FX_IDC', 'OANDA', 'FOREXCOM', 'FPMARKETS', 'CRYPTOCAP'].map(v => `<option>${v}</option>`).join('')}</select></label>
         <label>Piyasa <select id="symbol-market"><option value="">Tümü</option>${marketTypes.map(v => `<option>${esc(v)}</option>`).join('')}</select></label>
@@ -763,9 +746,6 @@ export class ChartWatchlist {
     quote.onchange = () => { rememberFilters(); this.renderPicker(); };
     venue.onchange = () => { rememberFilters(); this.renderPicker(); };
     market.onchange = () => { rememberFilters(); this.renderPicker(); };
-    modal.box.querySelectorAll('[data-quick-symbol]').forEach(button => button.onclick = () => {
-      query.value = button.dataset.quickSymbol; rememberFilters(); this.renderPicker(); query.focus();
-    });
     modal.box.querySelector('#catalog-retry').onclick = async () => { this.catalogState = 'loading'; this.renderPicker(); await this.loadCatalog(true); this.renderPicker(); };
     this.renderPicker(); query.focus();
   }

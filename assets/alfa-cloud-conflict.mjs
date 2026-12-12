@@ -1,4 +1,4 @@
-import { chartDialog } from './alfa-chart-ui.mjs?v=8';
+import { chartDialog } from './alfa-chart-ui.mjs?v=9';
 
 export function sameSettings(a, b) {
   const stable = value => value && typeof value === 'object'

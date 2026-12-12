@@ -1,18 +1,18 @@
 import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
-import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=20';
+import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=21';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=33';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=34';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=24';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=25';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=21';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=8';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=9';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
@@ -2118,7 +2118,7 @@ function connect(id, resetView = false) {
   catch (error) { connection(error.message || 'Geçersiz sembol', 'error'); return; }
   if (ref.feed !== 'binance') return connectPolling(id, resetView, ref);
   const controller = new AbortController(); aborter = controller;
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), 18000);
   let buffered = [], ready = false, ended = false, opened = false, streamFailure = '';
   const url = streamURL(STREAM_ORIGINS[attempts % STREAM_ORIGINS.length], ref.feedSymbol, interval);
   const ws = new WebSocket(url); socket = ws;
@@ -2139,23 +2139,32 @@ function connect(id, resetView = false) {
     connection(ready ? 'Canlı · geçmiş eşitlendi' : 'WebSocket açık · mum geçmişi eşitleniyor', ready ? 'live' : 'waiting');
   };
   const loadInitialHistory = async () => {
-    try {
-      // Start REST immediately while WS connects. Incoming WS ticks are still
-      // buffered and merged, so removing the handshake dependency loses no data.
-      const initialFetch = (input, init) => fetch(input, { ...init,
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]) });
-      const data = await fetchHistory(symbol, interval, controller.signal, initialFetch,
-        pendingHistoricalView ? (pendingHistoricalView.to + candleCloseTime(0, interval) * 20) * 1000 : null);
-      if (id !== generation || ended) return;
-      clearTimeout(timeout);
-      setData(mergeCandles(history, [...data, ...buffered], Infinity), resetView);
-      buffered = []; ready = true;
-      showMessage('');
-      if (streamFailure) reconnect(streamFailure);
-      else connection(opened ? 'Canlı · geçmiş eşitlendi' : 'Veri hazır · canlı akış bağlanıyor', opened ? 'live' : 'waiting');
-    } catch (error) {
-      if (id === generation && !ended) reconnect('Geçmiş veri alınamadı');
+    // Start REST immediately while WS connects. Incoming WS ticks are still
+    // buffered and merged, so removing the handshake dependency loses no data.
+    // A failed or empty first response retries quickly in place: a blank
+    // chart on first open must not wait out the reconnect backoff ladder.
+    const initialFetch = (input, init) => fetch(input, { ...init,
+      signal: AbortSignal.any([init.signal, AbortSignal.timeout(5000)]) });
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (id !== generation || ended || controller.signal.aborted) break;
+      try {
+        const data = await fetchHistory(symbol, interval, controller.signal, initialFetch,
+          pendingHistoricalView ? (pendingHistoricalView.to + candleCloseTime(0, interval) * 20) * 1000 : null, null, { raceOrigins: true });
+        if (id !== generation || ended) return;
+        if (!data.length && !history.length && !buffered.length) throw new Error('Piyasa verisi boş');
+        clearTimeout(timeout);
+        setData(mergeCandles(history, [...data, ...buffered], Infinity), resetView);
+        buffered = []; ready = true;
+        showMessage('');
+        if (streamFailure) reconnect(streamFailure);
+        else connection(opened ? 'Canlı · geçmiş eşitlendi' : 'Veri hazır · canlı akış bağlanıyor', opened ? 'live' : 'waiting');
+        return;
+      } catch (error) {
+        if (id !== generation || ended) return;
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 600));
+      }
     }
+    if (id === generation && !ended) reconnect('Geçmiş veri alınamadı');
   };
   ws.onmessage = event => {
     if (replayMode) return;

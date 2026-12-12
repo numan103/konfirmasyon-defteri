@@ -24,15 +24,15 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 99, 'alfa-charts.mjs': 144, 'alfa-charts-mobile.css': 17,
+  'alfa-charts.html': { 'alfa-charts.css': 100, 'alfa-charts.mjs': 145, 'alfa-charts-mobile.css': 17,
     'alfa-chart-trade-tools.css': 2 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 3,
-    'alfa-charts-data.mjs': 20,
-    'alfa-drawings.mjs': 33,
+    'alfa-charts-data.mjs': 21,
+    'alfa-drawings.mjs': 34,
     'alfa-charts-mobile.mjs': 1,
-    'alfa-watchlist.mjs': 24,
-    'alfa-chart-ui.mjs': 8,
+    'alfa-watchlist.mjs': 25,
+    'alfa-chart-ui.mjs': 9,
     'alfa-session-boxes.mjs': 7,
     'alfa-right-panel.mjs': 6,
     'alfa-chart-studies.mjs': 21,
@@ -44,22 +44,22 @@ const expected = {
     'alfa-research.mjs': 8,
     'alfa-research-model.mjs': 6
   },
-  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 20 },
-  'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3, 'alfa-chart-ui.mjs': 8, 'alfa-drawings-model.mjs': 10, 'alfa-drawings-render.mjs': 11 },
-  'assets/alfa-chart-studies.mjs': { 'alfa-chart-ui.mjs': 8 },
-  'assets/alfa-object-tree.mjs': { 'alfa-chart-ui.mjs': 8 },
-  'assets/alfa-session-boxes.mjs': { 'alfa-chart-ui.mjs': 8 },
-  'assets/alfa-cloud-conflict.mjs': { 'alfa-chart-ui.mjs': 8 },
+  'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 21 },
+  'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 3, 'alfa-chart-ui.mjs': 9, 'alfa-drawings-model.mjs': 10, 'alfa-drawings-render.mjs': 12 },
+  'assets/alfa-chart-studies.mjs': { 'alfa-chart-ui.mjs': 9 },
+  'assets/alfa-object-tree.mjs': { 'alfa-chart-ui.mjs': 9 },
+  'assets/alfa-session-boxes.mjs': { 'alfa-chart-ui.mjs': 9 },
+  'assets/alfa-cloud-conflict.mjs': { 'alfa-chart-ui.mjs': 9 },
   'assets/alfa-watchlist.mjs': {
-    'alfa-charts-data.mjs': 20,
+    'alfa-charts-data.mjs': 21,
     'alfa-watchlist-model.mjs': 16,
-    'alfa-chart-ui.mjs': 8
+    'alfa-chart-ui.mjs': 9
   },
   'assets/alfa-multichart.mjs': {
-    'alfa-charts-data.mjs': 20,
+    'alfa-charts-data.mjs': 21,
     'alfa-watchlist-model.mjs': 16,
-    'alfa-chart-ui.mjs': 8
+    'alfa-chart-ui.mjs': 9
   },
   'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 6 },
   'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 7 },
@@ -70,15 +70,16 @@ const expected = {
   },
   'assets/alfa-research-sync.mjs': { 'alfa-research-model.mjs': 6 },
   'assets/alfa-research-transport.mjs': { 'alfa-research-model.mjs': 6 },
-  'assets/alfa-research-model.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 20 },
-  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 20 }
+  'assets/alfa-research-model.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-watchlist-model.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-excursions.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-mtf.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-public-studies.mjs': { 'alfa-charts-data.mjs': 21 },
+  'assets/alfa-replay-data.mjs': { 'alfa-charts-data.mjs': 21 }
 };
 
 const stale = [
+  'alfa-charts.css?v=99', 'alfa-charts.mjs?v=144', 'alfa-drawings.mjs?v=33', 'alfa-drawings-render.mjs?v=11', 'alfa-watchlist.mjs?v=24', 'alfa-chart-ui.mjs?v=8', 'alfa-charts-data.mjs?v=20',
   'alfa-charts.mjs?v=143', 'alfa-charts.mjs?v=142',
   'alfa-charts.css?v=97', 'alfa-charts.mjs?v=141', 'alfa-drawings.mjs?v=31', 'alfa-watchlist.mjs?v=22', 'alfa-chart-ui.mjs?v=6',
   'alfa-charts.css?v=96', 'alfa-charts.mjs?v=140', 'alfa-drawings.mjs?v=30',

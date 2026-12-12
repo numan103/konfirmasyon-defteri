@@ -406,25 +406,38 @@ export async function fetchHistory(symbol, interval, signal, fetcher = fetch, en
     // keep accepting milliseconds so both the API and legacy fixtures validate.
     return data.candles.map(c => candle(Number(c.time) > 1e12 ? c.time : Number(c.time) * 1000, c.open, c.high, c.low, c.close, c.volume));
   }
-  let lastError;
-  for (const origin of REST_ORIGINS) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    try {
-      // Venue-qualified Binance Spot refs keep their identity in storage/UI,
-      // but the Binance endpoint needs the underlying spot symbol.
-      let url = restURL(origin, ref.feedSymbol, interval);
-      if (startTime) url += '&startTime=' + startTime;
-      if (endTime) url += '&endTime=' + endTime;
-      const response = await fetcher(url, { signal, cache: 'no-store' });
-      if (!response.ok) throw new Error('Binance HTTP ' + response.status);
-      const rows = await response.json();
-      if (!Array.isArray(rows)) throw new Error('invalid kline response');
-      if (!rows.length) return [];
-      return parseHistory(rows);
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      lastError = error;
+  const load = async (origin, attemptSignal) => {
+    let url = restURL(origin, ref.feedSymbol, interval);
+    if (startTime) url += '&startTime=' + startTime;
+    if (endTime) url += '&endTime=' + endTime;
+    const response = await fetcher(url, { signal: attemptSignal, cache: 'no-store' });
+    if (!response.ok) throw new Error('Binance HTTP ' + response.status);
+    const rows = await response.json();
+    if (!Array.isArray(rows)) throw new Error('invalid kline response');
+    return rows.length ? parseHistory(rows) : [];
+  };
+  if (!options.raceOrigins) {
+    let lastError;
+    for (const origin of REST_ORIGINS) {
+      if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+      try { return await load(origin, signal); }
+      catch (error) {
+        if (signal?.aborted) throw error;
+        lastError = error;
+      }
     }
+    throw lastError;
   }
-  throw lastError || new Error('history unavailable');
+  // On first open a stalled primary must not delay a healthy alternate origin.
+  const controller = new AbortController();
+  const attemptSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
+  try {
+    return await Promise.any(REST_ORIGINS.map(async origin => {
+      const bars = await load(origin, attemptSignal);
+      if (!bars.length) throw new Error('Piyasa verisi boş');
+      return bars;
+    }));
+  } finally {
+    controller.abort();
+  }
 }
