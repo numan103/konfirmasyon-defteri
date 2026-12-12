@@ -3,15 +3,15 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=34';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=35';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=25';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=26';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=21';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=22';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=9';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -2541,20 +2541,17 @@ async function buildChartScreenshotCanvas() {
   const ctx = canvas.getContext('2d');
   ctx.drawImage(src, 0, 0);
 
-  const svg = host.querySelector('svg.drawing-overlay');
-  if (svg) {
+  const chartRect = chart.chartElement().getBoundingClientRect();
+  const scaleX = src.width / chartRect.width;
+  const scaleY = src.height / chartRect.height;
+  for (const selector of ['svg.session-boxes-overlay', 'svg.drawing-overlay']) {
+    const svg = host.querySelector(selector);
+    if (!svg || !svg.childElementCount || getComputedStyle(svg).display === 'none') continue;
     const rect = svg.getBoundingClientRect();
-    const cssW = rect.width || host.clientWidth || src.width;
-    const cssH = rect.height || host.clientHeight || src.height;
+    if (!rect.width || !rect.height) continue;
     const clone = svg.cloneNode(true);
+    clone.querySelectorAll('[data-handle]').forEach(node => node.remove());
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
-    clone.setAttribute('width', String(src.width));
-    clone.setAttribute('height', String(src.height));
-    if (!clone.getAttribute('viewBox')) {
-      clone.setAttribute('viewBox', `0 0 ${cssW} ${cssH}`);
-      clone.setAttribute('preserveAspectRatio', 'none');
-    }
     const blob = new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     try {
@@ -2564,7 +2561,8 @@ async function buildChartScreenshotCanvas() {
         i.onerror = reject;
         i.src = url;
       });
-      ctx.drawImage(img, 0, 0, src.width, src.height);
+      ctx.drawImage(img, (rect.left - chartRect.left) * scaleX, (rect.top - chartRect.top) * scaleY,
+        rect.width * scaleX, rect.height * scaleY);
     } catch {}
     finally { URL.revokeObjectURL(url); }
   }

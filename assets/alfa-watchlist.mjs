@@ -279,11 +279,12 @@ export class ChartWatchlist {
     return true;
   }
   rowHTML(ref, selected) {
-    const info = this.info(ref), venue = esc(info.venue), kind = esc((info.marketType || '').toUpperCase() || 'Spot');
-    const flag = this.doc.flags[ref] || {}, color = FLAG_COLORS.includes(flag.color) ? flag.color : '';
+    const info = this.info(ref), venue = esc(info.venue);
+    const ticker = ref.slice(ref.indexOf(':') + 1);
+    const flag = this.doc.flags[ref] || {}, color = this.settings.showFlags && FLAG_COLORS.includes(flag.color) ? flag.color : '';
     const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><span class="watch-abschange" data-watch-abschange="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small></span>` : '';
     return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
-      <span class="coin-icon"${color ? ` style="--flag-color:${color}"` : ''}>${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span><strong>${esc(info.base || ref)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span>
+      <span class="watch-symbol"${color ? ` style="--flag-color:${color}"` : ''} title="${esc(info.label)}"><span class="coin-icon">${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span class="watch-symbol-label"><strong>${esc(ticker)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span></span>
       ${quote}</button>
       <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
@@ -473,7 +474,8 @@ export class ChartWatchlist {
       if (!q || !price) continue;
       const info = this.info(symbol);
       const previousPrice = Number(price.dataset.price);
-      price.textContent = formatMarketPrice(q.price, info.precision);
+      const fullPrice = formatMarketPrice(q.price, info.precision);
+      price.textContent = q.price >= 1e8 ? formatCompactVolume(q.price) : fullPrice;
       // Flash the row price toward its last move direction, TradingView-style.
       if (Number.isFinite(previousPrice) && previousPrice > 0 && q.price !== previousPrice) {
         price.classList.remove('flash-up', 'flash-down');
@@ -487,7 +489,8 @@ export class ChartWatchlist {
       const range = Number.isFinite(q.high) && Number.isFinite(q.low)
         ? `24s yüksek ${formatMarketPrice(q.high, info.precision)} · düşük ${formatMarketPrice(q.low, info.precision)}` : '';
       price.title = [q.source || info.label, range, knownTime ? new Date(q.at).toLocaleTimeString('tr-TR') : '', freshness].filter(Boolean).join(' · ');
-      price.setAttribute('aria-label', `${price.textContent} · ${price.title}`);
+      price.title = `${fullPrice} · ${price.title}`;
+      price.setAttribute('aria-label', price.title);
       if (change && Number.isFinite(q.change)) {
         change.textContent = `${q.change >= 0 ? '+' : ''}${q.change.toFixed(2)}%`;
         change.className = `watch-change ${q.change >= 0 ? 'up' : 'down'}`;
@@ -498,7 +501,9 @@ export class ChartWatchlist {
         const abs = Number.isFinite(q.changeAbs) ? q.changeAbs
           : (Number.isFinite(q.change) && q.change > -100 ? q.price * q.change / (100 + q.change) : null);
         if (abs != null && Number.isFinite(abs)) {
-          absChange.textContent = `${abs >= 0 ? '+' : ''}${formatMarketPrice(abs, info.precision)}`;
+          const full = `${abs >= 0 ? '+' : ''}${formatMarketPrice(abs, info.precision)}`;
+          absChange.textContent = Math.abs(abs) >= 1e7 ? `${abs < 0 ? '−' : '+'}${formatCompactVolume(Math.abs(abs))}` : full;
+          absChange.title = full;
           absChange.className = `watch-abschange ${abs >= 0 ? 'up' : 'down'}`;
         }
       }

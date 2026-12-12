@@ -1,5 +1,5 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=10';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=12';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=11';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=13';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
 import { icon, chartDialog } from './alfa-chart-ui.mjs?v=9';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
@@ -839,6 +839,24 @@ export class DrawingEngine {
       selection.replaceChildren();
       if (d) {
         const name = document.createElement('small'); name.textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d.name || toolNames[d.type]; selection.append(name);
+        if (!this.isPhone() && this.selection.size === 1 && !d.locked) {
+          const colors = d.type === 'rectangle' ? [['color', 'edit', 'Çizgi rengi'], ['fillColor', 'grid', 'Dolgu rengi']] :
+            [['color', 'edit', 'Çizgi rengi']];
+          for (const [key, glyph, title] of colors) {
+            const label = document.createElement('label');
+            label.className = 'drawing-quick-color'; label.title = title; label.innerHTML = icon(glyph);
+            const input = document.createElement('input');
+            input.type = 'color';
+            input.value = normalizeStyle(d)[key];
+            input.setAttribute('aria-label', title);
+            input.onchange = () => {
+              const next = clone(this.history.doc);
+              const target = next.drawings.find(item => item.id === d.id && !item.locked);
+              if (target) { target[key] = input.value; this.commit(next); }
+            };
+            label.append(input); selection.append(label);
+          }
+        }
         const actions = this.selection.size > 1 ? [['group', 'folder', 'Seçimi grupla'], ['copy', 'layers', 'Seçimi kopyala'], ['lock', 'lock', 'Seçimi kilitle/aç'], ['remove', 'delete', 'Seçili çizimleri sil']] :
           [['settings', 'settings', 'Çizim ayarları'], ['copy', 'layers', 'Çizimi kopyala'], ['remove', 'delete', 'Seçili çizimi sil']];
         for (const [action, glyph, label] of actions) {
@@ -865,7 +883,58 @@ export class DrawingEngine {
     modal.box.querySelector('h3').textContent = toolNames[drawing.type];
     modal.box.append(form);
     modal.box.querySelector('button').onclick = modal.close;
+    const moved = [];
+    for (const id of ['drawing-style-fields', 'drawing-coordinate-fields']) {
+      const field = $(id), placeholder = document.createComment(id);
+      field.before(placeholder);
+      moved.push([field, placeholder]);
+      $('drawing-advanced').before(field);
+    }
+    const tabs = document.createElement('nav');
+    tabs.className = 'drawing-dialog-tabs';
+    tabs.setAttribute('aria-label', 'Çizim ayarı bölümleri');
+    const sections = [['style', 'Stil'], ['visibility', 'Görünürlük']];
+    if (!$('drawing-text-row').hidden) sections.splice(1, 0, ['text', 'Metin']);
+    if (!$('drawing-coordinate-fields').hidden) sections.splice(-1, 0, ['coordinates', 'Koordinatlar']);
+    const show = value => {
+      form.dataset.drawingTab = value;
+      for (const button of tabs.children) button.setAttribute('aria-pressed', String(button.dataset.tab === value));
+    };
+    for (const [key, label] of sections) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.dataset.tab = key; button.textContent = label;
+      button.onclick = () => show(key);
+      tabs.append(button);
+    }
+    const cancel = document.createElement('button');
+    cancel.type = 'button'; cancel.className = 'drawing-settings-cancel'; cancel.textContent = 'İptal'; cancel.onclick = modal.close;
+    form.querySelector('[type=submit]').before(cancel);
+    const palettes = ['drawing-color', 'drawing-fill-color'].map(id => {
+      const input = $(id);
+      const palette = document.createElement('details');
+      palette.className = 'drawing-swatches';
+      const summary = document.createElement('summary');
+      summary.textContent = id === 'drawing-color' ? 'Çizgi paleti' : 'Dolgu paleti';
+      const swatches = document.createElement('div');
+      for (const color of ['#ffffff', '#b2b5be', '#787b86', '#363a45', '#131722', '#000000', '#f23645', '#ff9800',
+        '#ffeb3b', '#4caf50', '#089981', '#00bcd4', '#2962ff', '#673ab7', '#9c27b0', '#e91e63']) {
+        const swatch = document.createElement('button');
+        swatch.type = 'button'; swatch.style.backgroundColor = color; swatch.disabled = drawing.locked;
+        swatch.setAttribute('aria-label', color);
+        swatch.onclick = () => { input.value = color; palette.open = false; input.focus(); };
+        swatches.append(swatch);
+      }
+      palette.append(summary, swatches);
+      input.closest('fieldset').append(palette);
+      return palette;
+    });
+    form.before(tabs);
+    show(drawing.type === 'text' || drawing.type === 'label' ? 'text' : 'style');
     modal.overlay.addEventListener('close', () => {
+      for (const [field, placeholder] of moved) placeholder.replaceWith(field);
+      delete form.dataset.drawingTab;
+      cancel.remove();
+      palettes.forEach(palette => palette.remove());
       parent.append(form);
       this.settingsModal = null;
       this.updatePanel();
@@ -958,7 +1027,8 @@ export class DrawingEngine {
       }
     }
     $('drawing-dynamic-fields').hidden = !isPosition(d);
-    $('drawing-text-row').hidden = !['text', 'label'].includes(d.type); $('drawing-font-row').hidden = !['text', 'label'].includes(d.type);
+    $('drawing-text-row').hidden = !['text', 'label', 'rectangle'].includes(d.type);
+    $('drawing-font-row').hidden = $('drawing-text-row').hidden;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
     $('fib-template-fields').hidden = d.type !== 'fibonacci';
     $('drawing-position-fields').hidden = !isPosition(d);
@@ -991,8 +1061,9 @@ export class DrawingEngine {
     d.lineStyle = $('drawing-line-style').value; d.fillColor = $('drawing-fill-color').value;
     d.fillOpacity = Number($('drawing-fill-opacity').value); d.cornerRadius = Number($('drawing-corner-radius').value);
     d.showLabels = $('drawing-show-labels').checked;
-    if (d.type === 'text' || d.type === 'label') {
-      d.text = $('drawing-text').value.trim() || (d.type === 'label' ? 'Etiket' : 'Metin'); d.fontSize = Number($('drawing-font-size').value);
+    if (['text', 'label', 'rectangle'].includes(d.type)) {
+      d.text = $('drawing-text').value.trim() || ({ label: 'Etiket', text: 'Metin' })[d.type] || '';
+      d.fontSize = Number($('drawing-font-size').value);
     }
     if (d.type === 'fibonacci') {
       const tokens = $('fib-levels').value.split(',').map(s => s.trim());

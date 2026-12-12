@@ -53,6 +53,62 @@ try {
   state = await svgState();
   assert.equal(state.labels, 3);
   assert.ok(state.rects.every(r => r.radius === '0' && r.fill !== '#123456'));
+  const origin = arg('url') || 'http://127.0.0.1:8787';
+  const rows = Array.from({ length: 1000 }, (_, i) =>
+    [Date.UTC(2026, 11, 1) + i * 3600000, '100', '103', '98', '102', '10']);
+  await page.route(/\/api\/v3\/klines\?/, route => route.fulfill({ json: rows }));
+  await page.routeWebSocket(/binance/, socket => socket.close());
+  await page.goto(origin + '/alfa-charts.html?debug=1');
+  await page.waitForFunction(() => window.__alfaDebug?.history.length === 1000 && window.__alfaDebug.drawings.ready);
+  await page.evaluate(() => window.__alfaDebug.studiesUI.remove('sessions'));
+  assert.equal(await page.locator('.session-boxes-overlay rect').count(), 0);
+  await page.click('#drawing-tools [data-group=shapes]');
+  await page.click('.tool-flyout [data-tool=rectangle]');
+  const plot = await page.locator('#chart').boundingBox();
+  await page.mouse.click(plot.x + plot.width * .25, plot.y + plot.height * .3);
+  await page.mouse.click(plot.x + plot.width * .60, plot.y + plot.height * .5);
+  await page.locator('#drawing-selection input[aria-label="Çizgi rengi"]').fill('#ff00ff');
+  await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1)?.color === '#ff00ff');
+  const download = async () => {
+    await page.click('#screenshot');
+    const file = page.waitForEvent('download');
+    await page.locator('[data-shot=download]').click();
+    const stream = await (await file).createReadStream();
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return Buffer.concat(chunks).toString('base64');
+  };
+  const plain = await download();
+  await page.evaluate(() => {
+    document.getElementById('study-legend').classList.add('legend-folded');
+    window.__alfaDebug.studiesUI.add('sessions');
+  });
+  await page.locator('.session-boxes-overlay rect').first().waitFor();
+  assert.ok(await page.locator('#study-legend [data-study-remove="sessions"]').isVisible());
+  const withSessions = await download();
+  const pixels = await page.evaluate(async images => {
+    const toPixels = async image => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + image;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width; canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    };
+    const [before, after] = await Promise.all(images.map(toPixels));
+    let changed = 0, drawing = 0;
+    for (let i = 0; i < before.length; i += 4) {
+      if (before[i] !== after[i] || before[i + 1] !== after[i + 1] || before[i + 2] !== after[i + 2]) changed++;
+      if (after[i] > after[i + 1] + 50 && after[i + 2] > after[i + 1] + 50) drawing++;
+    }
+    return { changed, drawing };
+  }, [plain, withSessions]);
+  assert.ok(pixels.changed > 1000, `downloaded PNG should contain session fills and outlines; changed ${pixels.changed} pixels`);
+  assert.ok(pixels.drawing > 100, 'downloaded PNG should include the magenta rectangle');
+  await page.locator('#study-legend [data-study-remove="sessions"]').click();
+  assert.equal(await page.locator('.session-boxes-overlay rect').count(), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS session labels, colors, rounded corners, persistence and reset');
+  console.log('PASS session appearance, legend controls, persistence and session pixels in PNG');
 } finally { await browser.close(); }

@@ -21,6 +21,7 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 - Fixed Range Volume Profile (`profile`) displays a left-aligned, two-color histogram over the selected candle range, highlights the 70% value area, and draws a POC line. Volume by price is estimated from the chart candles. Find it in the rail positions flyout or the mobile `Tahmin ve Ölçüm` category. VWAP remains in İndikatörler → Trend.
 - On desktop the favorites bar opens near the bottom of the plot and moves in both axes from its left grip. The position persists, stays inside the chart, and resets on double-click or Home. Arming the brush leaves the shapes group icon distinct from the brush favorite.
 - On desktop the drawing action toolbar follows the selection near its anchors. Settings opened from the chart use a centered, type-specific dialog; the object tree keeps its existing properties workflow.
+- Rectangle settings expose Stil, Metin, Koordinatlar and Görünürlük. Chart PNGs include visible session boxes and drawings at their plot coordinates, without edit handles.
 - The mobile FAB opens the full tool sheet; it does not expose only a quick subset.
 - FAB geometry: explicit `width/height`, JS-set `left/top`; never rely on `right/bottom` or it stretches and intercepts clicks.
 - Brush stays armed after finishing a stroke and after a single tap. Other tools return to cursor after completion.
@@ -95,6 +96,6 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.
 - The phone FAB brush is its own drag handle; there is no separate grip, and the brush stays at least 44px.
-- Cache busting: CSS `?v=100` is current (charts JS `?v=145`); bump on future CSS/JS edits.
+- Cache busting: CSS `?v=101` is current (charts JS `?v=146`); bump on future CSS/JS edits.
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.

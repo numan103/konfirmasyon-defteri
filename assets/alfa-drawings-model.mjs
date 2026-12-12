@@ -96,6 +96,8 @@ export function validDrawing(d) {
   if (d.group != null && (typeof d.group !== 'string' || !d.group.trim() || d.group.length > 60)) return false;
   if (['text', 'label'].includes(d.type) && (typeof d.text !== 'string' || d.text.length > 500 ||
     !Number.isFinite(d.fontSize ?? 14) || (d.fontSize ?? 14) < 8 || (d.fontSize ?? 14) > 48)) return false;
+  if (d.type === 'rectangle' && d.text != null && (typeof d.text !== 'string' || d.text.length > 500 ||
+    !Number.isFinite(d.fontSize ?? 14) || (d.fontSize ?? 14) < 8 || (d.fontSize ?? 14) > 48)) return false;
   if (d.type === 'fibonacci' && (!Array.isArray(d.levels) || !d.levels.length || d.levels.length > 30 ||
     !d.levels.every(n => Number.isFinite(n) && Math.abs(n) <= 20) || typeof d.reversed !== 'boolean' || typeof d.showPrices !== 'boolean')) return false;
   if (['long', 'short'].includes(d.type)) {
