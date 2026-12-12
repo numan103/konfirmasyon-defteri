@@ -66,6 +66,12 @@ try {
     });
     assert.ok(stripFit.count >= 1 && stripFit.stripW <= stripFit.contentW + 20 && stripFit.stripW < 600,
       `favorites strip must shrink-wrap its buttons, not span the chart: ${JSON.stringify(stripFit)}`);
+    const railIcons = await desktop.evaluate(() => ({
+      allTools: document.querySelector('#drawing-all-tools svg')?.innerHTML || '',
+      brush: document.querySelector('#drawing-favs [data-tool="brush"] svg')?.innerHTML || ''
+    }));
+    assert.ok(railIcons.allTools && railIcons.brush && railIcons.allTools !== railIcons.brush,
+      `all-tools rail button must not reuse the brush tool icon: ${JSON.stringify(railIcons)}`);
     const grip = await desktop.locator('#drawing-favs .drawing-favs-grip').boundingBox();
     assert.ok(grip && grip.width >= 20, 'favorites strip needs a left-edge drag grip');
     const stripBefore = await desktop.evaluate(() => {
@@ -91,6 +97,17 @@ try {
     await desktop.waitForFunction(() => !document.getElementById('drawing-favs').style.transform, null, { timeout: 3000 });
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
+    const arrowIcon = await desktop.locator('.tool-flyout [data-tool="arrow"] svg').innerHTML();
+    assert.notEqual(rayIcon, arrowIcon, 'ray and arrow tools must not share the same icon');
+    const flyoutGeo = await desktop.evaluate(() => {
+      const menu = document.querySelector('.tool-flyout').getBoundingClientRect();
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
+      const anchor = document.querySelector('#drawing-tools [data-group="lines"]').getBoundingClientRect();
+      return { menuLeft: Math.round(menu.left), railRight: Math.round(rail.right), menuTop: Math.round(menu.top), anchorTop: Math.round(anchor.top),
+        expanded: document.querySelector('#drawing-tools [data-group="lines"]').getAttribute('aria-expanded') };
+    });
+    assert.ok(flyoutGeo.menuLeft >= flyoutGeo.railRight - 2 && Math.abs(flyoutGeo.menuTop - flyoutGeo.anchorTop) <= 4 && flyoutGeo.expanded === 'true',
+      `group flyout must open right of the rail at the anchor row: ${JSON.stringify(flyoutGeo)}`);
     await desktop.click('.tool-flyout [data-tool="ray"]');
     await desktop.waitForFunction(() => document.querySelector('#chart')?.dataset.drawingTool === 'ray', null, { timeout: 4000 });
     const group = desktop.locator('#drawing-tools [data-group="lines"]');

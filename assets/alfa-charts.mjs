@@ -3,21 +3,21 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=30';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=31';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=22';
-import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
+import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=7';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=20';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=5';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=21';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=6';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=8';
-import { PublicStudiesManager } from './alfa-public-studies.mjs?v=13';
+import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=12';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=5';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
@@ -141,6 +141,33 @@ const chart = createChart(host, {
   handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
   localization: { locale: 'tr-TR' }
 });
+
+// TradingView-style cursor kinds: crosshair lines, a lone dot following the
+// pointer, or the plain OS arrow. Dot/arrow hide the crosshair lines while
+// hover readouts keep tracking the pointer. Persisted globally.
+const CURSOR_MODES = ['cross', 'dot', 'arrow'];
+const CURSOR_KEY = 'alfa-chart-cursor:v1';
+let cursorMode = 'cross';
+try { const savedCursor = localStorage.getItem(CURSOR_KEY); if (CURSOR_MODES.includes(savedCursor)) cursorMode = savedCursor; } catch {}
+const crosshairDot = document.createElement('div');
+crosshairDot.id = 'crosshair-dot'; crosshairDot.hidden = true;
+host.append(crosshairDot);
+function applyCursorMode(mode) {
+  cursorMode = CURSOR_MODES.includes(mode) ? mode : 'cross';
+  try { localStorage.setItem(CURSOR_KEY, cursorMode); } catch {}
+  document.body.dataset.cursorMode = cursorMode;
+  try { chart.applyOptions({ crosshair: { mode: cursorMode === 'cross' ? CrosshairMode.Normal : CrosshairMode.Hidden } }); } catch {}
+  crosshairDot.hidden = cursorMode !== 'dot';
+}
+host.addEventListener('pointermove', e => {
+  if (cursorMode !== 'dot') return;
+  crosshairDot.hidden = false;
+  const r = host.getBoundingClientRect();
+  crosshairDot.style.left = (e.clientX - r.left) + 'px';
+  crosshairDot.style.top = (e.clientY - r.top) + 'px';
+});
+host.addEventListener('pointerleave', () => { crosshairDot.hidden = true; });
+applyCursorMode(cursorMode);
 
 if (isMobile) {
   const backdrop = $('mobile-sheet-backdrop');
@@ -920,9 +947,9 @@ if (isMobile) {
 const candles = chart.addSeries(CandlestickSeries, {
   upColor: '#26c89c', downColor: '#ef6677', borderVisible: false, wickUpColor: '#26c89c', wickDownColor: '#ef6677'
 });
-const line = chart.addSeries(LineSeries, { color: '#8ea7ff', lineWidth: 2, visible: false });
+const line = chart.addSeries(LineSeries, { color: '#8ea7ff', lineWidth: 2, visible: false, crosshairMarkerRadius: 0 });
 const area = chart.addSeries(AreaSeries, {
-  lineColor: '#8ea7ff', topColor: 'rgba(142,167,255,0.28)', bottomColor: 'rgba(142,167,255,0.02)', lineWidth: 2, visible: false
+  lineColor: '#8ea7ff', topColor: 'rgba(142,167,255,0.28)', bottomColor: 'rgba(142,167,255,0.02)', lineWidth: 2, visible: false, crosshairMarkerRadius: 0
 });
 const bars = chart.addSeries(BarSeries, {
   upColor: '#26c89c', downColor: '#ef6677', thinBars: false, visible: false
@@ -948,6 +975,7 @@ const volume = chart.addSeries(HistogramSeries, {
   priceScaleId: 'vol',
   priceLineVisible: false,
   lastValueVisible: false,
+  crosshairMarkerRadius: 0,
 });
 chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 function clearCustomScriptSeries() {
@@ -959,7 +987,7 @@ function paintCustomScript(result, bars) {
   if (!result?.plots?.length) return;
   for (const plot of result.plots) {
     const series = chart.addSeries(LineSeries, { color: plot.color, lineWidth: 2, priceLineVisible: false,
-      lastValueVisible: false, crosshairMarkerRadius: 3, title: plot.name });
+      lastValueVisible: false, crosshairMarkerRadius: 0, title: plot.name });
     const data = [];
     plot.values.forEach((value, i) => {
       if (Number.isFinite(value) && bars[i]) data.push({ time: bars[i].time, value });
@@ -1776,19 +1804,58 @@ function setData(data, resetView) {
   setChartLoading(false);
   setChartDataState('ready', history.length ? 'VERİ HAZIR · canlı akış' : 'VERİ HAZIR');
 }
+// Readout DOM writes are coalesced to one per animation frame: LW paints
+// the crosshair itself instantly, but per-pointermove study-legend and OHLC
+// rewrites made hover feel laggy next to the lines.
+let crosshairFrame = 0, pendingMainBar = null, pendingMobileBar = null, pendingCursorParam = null;
+const flushCrosshairDom = () => {
+  crosshairFrame = 0;
+  studiesUI?.updateValues(pendingCursorParam);
+  showCandle(pendingMainBar);
+  showMobileCandle(pendingMobileBar);
+};
+function barIndexAtTime(bars, time) {
+  let lo = 0, hi = (bars?.length || 0) - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1, t = bars[mid]?.time;
+    if (t === time) return mid;
+    if (t < time) lo = mid + 1; else hi = mid - 1;
+  }
+  return -lo - 1;
+}
+function barAtTime(bars, time) {
+  const index = barIndexAtTime(bars, time);
+  return index >= 0 ? bars[index] : null;
+}
+function nearestBarAtTime(bars, time) {
+  if (!bars?.length || time == null) return null;
+  const encoded = barIndexAtTime(bars, time);
+  if (encoded >= 0) return bars[encoded];
+  const insertion = -encoded - 1;
+  const before = bars[insertion - 1], after = bars[insertion];
+  if (!before) return after || null;
+  if (!after) return before;
+  return Math.abs(before.time - time) <= Math.abs(after.time - time) ? before : after;
+}
 chart.subscribeCrosshairMove(param => {
-  studiesUI?.updateValues(param.time != null ? param : null);
+  // Hidden (dot/arrow) modes get no usable bar from LW; the pointermove
+  // handler below supplies the same readout from the pointer position.
+  if (cursorMode !== 'cross') return;
   const bar = param.seriesData.get(activePriceSeries());
   if (!bar || !param.time) {
-    showCandle(history.at(-1));
-    showMobileCandle(null);
+    pendingMainBar = history.at(-1);
+    pendingMobileBar = null;
+    pendingCursorParam = null;
+    if (!crosshairFrame) crosshairFrame = requestAnimationFrame(flushCrosshairDom);
     queueSync('crosshair', { visible: false });
     notifyMainSync('crosshair', { visible: false });
     return;
   }
-  const crosshairCandle = history.find(c => c.time === param.time);
-  showCandle(crosshairCandle);
-  showMobileCandle(crosshairCandle);
+  const crosshairCandle = barAtTime(history, param.time);
+  pendingMainBar = crosshairCandle;
+  pendingMobileBar = crosshairCandle;
+  pendingCursorParam = param;
+  if (!crosshairFrame) crosshairFrame = requestAnimationFrame(flushCrosshairDom);
   const time = Number(param.time);
   if (!Number.isFinite(time)) return;
   const payload = {
@@ -1798,6 +1865,45 @@ chart.subscribeCrosshairMove(param => {
   };
   queueSync('crosshair', payload, 24);
   notifyMainSync('crosshair', payload);
+});
+host.addEventListener('pointermove', event => {
+  if (cursorMode === 'cross' || event.pointerType === 'touch') return;
+  const rect = host.getBoundingClientRect();
+  const x = event.clientX - rect.left, y = event.clientY - rect.top;
+  const ts = chart.timeScale();
+  let time = null, logical = null;
+  try { time = ts.coordinateToTime(x); } catch {}
+  try { logical = ts.coordinateToLogical(x); } catch {}
+  if (time == null && logical == null) return;
+  const bars = seriesBars?.length ? seriesBars : history;
+  let candle = time != null ? barAtTime(bars, time) : null;
+  if (!candle && Number.isFinite(logical)) candle = bars[Math.round(logical)] || null;
+  if (!candle) candle = nearestBarAtTime(bars, time);
+  pendingMainBar = candle || history.at(-1);
+  pendingMobileBar = candle;
+  pendingCursorParam = candle ? {
+    time: candle.time,
+    logical: Number.isFinite(logical) ? logical : null,
+    point: { x: Math.round(x), y: Math.round(y) }
+  } : null;
+  if (!crosshairFrame) crosshairFrame = requestAnimationFrame(flushCrosshairDom);
+  if (!candle) return;
+  const payload = {
+    visible: true, time: candle.time,
+    logical: Number.isFinite(logical) ? quantize(logical) : null,
+    point: { x: Math.round(x), y: Math.round(y) }
+  };
+  queueSync('crosshair', payload, 24);
+  notifyMainSync('crosshair', payload);
+});
+host.addEventListener('pointerleave', () => {
+  if (cursorMode === 'cross') return;
+  pendingMainBar = history.at(-1);
+  pendingMobileBar = null;
+  pendingCursorParam = null;
+  if (!crosshairFrame) crosshairFrame = requestAnimationFrame(flushCrosshairDom);
+  queueSync('crosshair', { visible: false });
+  notifyMainSync('crosshair', { visible: false });
 });
 host.addEventListener('keydown', event => {
   const range = chart.timeScale().getVisibleLogicalRange();
@@ -2801,7 +2907,7 @@ function initDrawingQuickUX() {
 const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () => seriesBars, getInterval: () => interval,
   onAlarm: (price, cond) => addQuickAlarm(price, cond), onAlarmManager: () => openAlarmManager(),
   onChartAction: action => handleChartAction(action),
-  getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement }),
+  getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode }),
   getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell') });
 initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
   isMobile: () => isMobile && !isEmbed, onAlarm: price => {
@@ -3317,7 +3423,7 @@ if (new URLSearchParams(location.search).has('debug')) {
     get replayIndex() { return replayIndex; },
     get loadingOlder() { return loadingOlder; }, get history() { return history; },
     get interval() { return interval; }, get symbol() { return symbol; },
-    get viewConfig() { return { ...viewConfig }; }, get historyCache() { return marketHistoryCache; },
+    get viewConfig() { return { ...viewConfig }; }, get cursorMode() { return cursorMode; }, setCursorMode(mode) { applyCursorMode(mode); }, get historyCache() { return marketHistoryCache; },
     get studyContext() { return studyContext ? { ...studyContext } : null; }, rememberStudies, loadStudiesFor,
     resetChartView, openChartSettingsModal, handleChartAction,
     share: {
@@ -4042,6 +4148,9 @@ function handleChartAction(action) {
     case 'grid': setViewOption('grid', !viewConfig.grid); break;
     case 'axisLabels': setViewOption('axisLabels', !viewConfig.axisLabels); break;
     case 'clean': setViewOption('clean', !viewConfig.clean); break;
+    case 'cursor-cross': applyCursorMode('cross'); break;
+    case 'cursor-dot': applyCursorMode('dot'); break;
+    case 'cursor-arrow': applyCursorMode('arrow'); break;
     case 'logScale': setLogScale(!logScale); break;
     case 'autoScale':
       setAutoScale(!autoScale);

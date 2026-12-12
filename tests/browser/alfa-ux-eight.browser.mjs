@@ -148,15 +148,18 @@ try {
     await desktop.evaluate(() => document.body.classList.add('chart-full'));
     const full = await desktop.evaluate(() => {
       const rect = document.querySelector('#chart').getBoundingClientRect();
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
       return {
         toolbar: getComputedStyle(document.querySelector('.toolbar')).display,
         watchlist: getComputedStyle(document.querySelector('#watchlist')).display,
-        width: Math.round(rect.width), height: Math.round(rect.height), viewport: { w: innerWidth, h: innerHeight }
+        width: Math.round(rect.width), height: Math.round(rect.height), left: Math.round(rect.left),
+        railRight: Math.round(rail.right), viewport: { w: innerWidth, h: innerHeight }
       };
     });
     assert.equal(full.toolbar, 'none', 'fullscreen must hide the toolbar');
     assert.equal(full.watchlist, 'none', 'fullscreen must hide the watchlist');
-    assert.ok(full.width >= full.viewport.w - 8, `chart must fill width: ${full.width}/${full.viewport.w}`);
+    assert.ok(full.left >= full.railRight - 2, `chart must start right of the docked rail in fullscreen: ${JSON.stringify(full)}`);
+    assert.ok(full.width >= full.viewport.w - 56, `chart must fill the width beside the rail: ${full.width}/${full.viewport.w}`);
     assert.ok(full.height >= full.viewport.h - 40, `chart must fill height: ${full.height}/${full.viewport.h}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-03-web-fullscreen.png'), fullPage: false });
     await desktop.evaluate(() => document.body.classList.remove('chart-full'));
@@ -270,6 +273,68 @@ try {
     const after = await brand.boundingBox();
     assert.ok(after.width > before.width + 40, `brand must expand to reveal its text on hover: ${JSON.stringify({ before, after })}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-07-brand-expand.png'), fullPage: false });
+  });
+
+  await run('Grafik sol rayın sağından başlıyor, pane etiketi ray altında kalmıyor', async () => {
+    await desktop.click('#indicators-manage');
+    await desktop.waitForSelector('[data-add="rsi"]', { state: 'visible', timeout: 5000 });
+    await desktop.click('[data-add="rsi"]');
+    await desktop.keyboard.press('Escape');
+    await desktop.waitForSelector('.pane-study-label', { state: 'visible', timeout: 5000 });
+    const geo = await desktop.evaluate(() => {
+      const rail = document.querySelector('.drawing-space').getBoundingClientRect();
+      const chart = document.getElementById('chart').getBoundingClientRect();
+      const label = document.querySelector('.pane-study-label').getBoundingClientRect();
+      return { railRight: Math.round(rail.right), chartLeft: Math.round(chart.left), labelLeft: Math.round(label.left), labelText: document.querySelector('.pane-study-label').textContent };
+    });
+    assert.ok(geo.chartLeft >= geo.railRight - 2, `chart must start immediately right of the rail: ${JSON.stringify(geo)}`);
+    assert.ok(geo.labelLeft >= geo.railRight - 2 && geo.labelText.trim().length > 0,
+      `pane indicator name must start clear of the rail: ${JSON.stringify(geo)}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-08-pane-label.png'), fullPage: false });
+  });
+
+  await run('İmleç çeşitleri: haç, nokta, ok — okuma satırı noktada da ilerliyor', async () => {
+    const state = () => desktop.evaluate(() => ({
+      mode: window.__alfaDebug.cursorMode, body: document.body.dataset.cursorMode,
+      dotHidden: document.getElementById('crosshair-dot').hidden
+    }));
+    const chartBox = await desktop.locator('#chart').boundingBox();
+    const moveAndExpectReadout = async frac => {
+      const before = await desktop.evaluate(() => document.getElementById('ohlc').textContent);
+      await desktop.mouse.move(chartBox.x + chartBox.width * frac, chartBox.y + chartBox.height * 0.42, { steps: 6 });
+      await desktop.waitForFunction(prev => document.getElementById('ohlc').textContent !== prev, before, { timeout: 4000 });
+      return desktop.evaluate(() => ({
+        ohlc: document.getElementById('ohlc').textContent,
+        studyValues: [...document.querySelectorAll('[data-study-values]')].map(node => node.textContent.trim())
+      }));
+    };
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('dot'));
+    let s = await state();
+    assert.equal(s.mode, 'dot');
+    assert.equal(s.body, 'dot');
+    const dotReadout = await moveAndExpectReadout(0.32);
+    const dot = await desktop.evaluate(() => {
+      const d = document.getElementById('crosshair-dot');
+      return { hidden: d.hidden, left: parseFloat(d.style.left) || 0 };
+    });
+    assert.equal(dot.hidden, false, 'dot cursor must follow the pointer');
+    assert.ok(dot.left > 50, `dot cursor must track inside the chart: ${JSON.stringify(dot)}`);
+    assert.ok(dotReadout.studyValues.some(v => v && v !== '—'),
+      `indicator legend values must follow dot-mode hover: ${dotReadout.studyValues.join(' | ')}`);
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('arrow'));
+    s = await state();
+    assert.equal(s.body, 'arrow');
+    assert.equal(s.dotHidden, true, 'arrow mode hides the custom dot');
+    const arrowReadout = await moveAndExpectReadout(0.62);
+    assert.notEqual(arrowReadout.ohlc, dotReadout.ohlc, 'arrow-mode hover must keep updating the OHLC readout');
+    await desktop.evaluate(() => window.__alfaDebug.setCursorMode('cross'));
+    s = await state();
+    assert.equal(s.body, 'cross');
+    await desktop.mouse.click(chartBox.x + chartBox.width * 0.5, chartBox.y + chartBox.height * 0.5, { button: 'right' });
+    await desktop.waitForSelector('.chart-context-menu button', { state: 'visible', timeout: 4000 });
+    const items = await desktop.locator('.chart-context-menu .context-label').allTextContents();
+    assert.ok(items.some(t => t.includes('İmleç: nokta')), `context menu must offer cursor kinds: ${items.join(' | ')}`);
+    await desktop.keyboard.press('Escape');
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

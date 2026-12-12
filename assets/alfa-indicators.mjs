@@ -176,7 +176,7 @@ export class IndicatorManager {
       const histogram = line.key === 'hist';
       const opts = { color: idx === 0 ? item.params.color : colors[idx % colors.length], lineWidth: 1,
         title: item.def.name, priceLineVisible: false, lastValueVisible: this.axisLabels,
-        crosshairMarkerRadius: 3 };
+        crosshairMarkerRadius: 0 };
       if (isOsc) opts.priceFormat = { type: 'price', precision: 2, minMove: .01 };
       const series = this.chart.addSeries(histogram ? LWC.HistogramSeries : LWC.LineSeries, opts, paneIndex);
       const clean = line.data.filter(Boolean).map(p => histogram ? { ...p, color: p.value >= 0 ? '#26c89c88' : '#ef667788' } : p);

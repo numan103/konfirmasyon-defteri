@@ -1,7 +1,7 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=9';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=10';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
-import { icon, chartDialog } from './alfa-chart-ui.mjs?v=5';
+import { icon, chartDialog } from './alfa-chart-ui.mjs?v=6';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
@@ -274,6 +274,8 @@ export class DrawingEngine {
     const r = anchor.getBoundingClientRect();
     menu.style.top = Math.max(8, Math.min(r.top, innerHeight - menu.offsetHeight - 10)) + 'px';
     this.flyout = menu;
+    this.flyoutAnchor = anchor;
+    anchor.setAttribute('aria-expanded', 'true');
     menu.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         e.preventDefault(); e.stopPropagation(); this.closeToolMenu(); anchor.focus();
@@ -341,6 +343,7 @@ export class DrawingEngine {
   }
   closeToolMenu() {
     this.flyout?.remove(); this.flyout = null;
+    this.flyoutAnchor?.removeAttribute('aria-expanded'); this.flyoutAnchor = null;
   }
   contextMenu(e) {
     if (!this.ready || !this.inPlot(e)) return;
@@ -419,6 +422,9 @@ export class DrawingEngine {
       chartItem('Izgara çizgileri', 'grid', { checked: chartState.grid });
       chartItem('Fiyat ekseni etiketleri', 'axisLabels', { checked: chartState.axisLabels });
       chartItem('Sade mod', 'clean', { checked: chartState.clean });
+      chartItem('İmleç: haç', 'cursor-cross', { checked: chartState.cursorMode === 'cross' });
+      chartItem('İmleç: nokta', 'cursor-dot', { checked: chartState.cursorMode === 'dot' });
+      chartItem('İmleç: ok', 'cursor-arrow', { checked: chartState.cursorMode === 'arrow' });
       chartItem('Logaritmik fiyat ölçeği', 'logScale', { checked: chartState.logScale });
       chartItem('Otomatik fiyat ölçeği', 'autoScale');
       heading('GÖSTERGELER · PAYLAŞIM');

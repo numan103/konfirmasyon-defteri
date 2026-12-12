@@ -296,7 +296,7 @@ export class PublicStudiesManager {
       const histogram = line.type === 'histogram';
       const opts = {
         color: line.color, lineWidth: 1, title: '',
-        priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 3,
+        priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 0,
         priceFormat: { type: 'price', precision: line.precision, minMove: 1 / Math.pow(10, line.precision) }
       };
       if (histogram) { opts.base = 0; opts.color = line.color; }
