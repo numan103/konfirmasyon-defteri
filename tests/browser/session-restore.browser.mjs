@@ -20,7 +20,7 @@ const session = {
 const PORTFOLIO = { v: 2, positions: [], sells: [], ideas: [], history: [], cash: 1000, startBalance: 1000, lastUpdate: new Date().toISOString() };
 
 async function openSeeded(browser, seed) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: seed.mobile ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: !!seed.mobile, hasTouch: !!seed.mobile, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message.slice(0, 160)));
@@ -30,11 +30,17 @@ async function openSeeded(browser, seed) {
     if (u.includes('/api/access')) return r.fulfill({ json: { ok: true, admin: true, tier: 'admin', user_id: 'seeded-user-1', features: {}, status: 'active' } });
     return r.fulfill({ json: { ok: true, admin: true, tier: 'admin', data: null, applications: [], entries: [], records: [], rows: [], prices: {}, items: [], positions: [], versions: [] } });
   });
-  await page.route('**://*.supabase.co/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('**://*.supabase.co/**', r => {
+    if (r.request().url().includes('/auth/v1/token') && seed.expired) {
+      return r.fulfill({ status: 400, json: { code: 'refresh_token_not_found', msg: 'Invalid Refresh Token' } });
+    }
+    return r.fulfill({ json: {} });
+  });
   await page.addInitScript(({ KEY, LEGACY_KEY, session, seed }) => {
     try {
-      if (seed.where === 'session') sessionStorage.setItem(KEY, JSON.stringify(session));
-      if (seed.where === 'local') localStorage.setItem(KEY, JSON.stringify(session));
+      const cached = seed.expired ? { ...session, expires_at: 1 } : session;
+      if (seed.where === 'session') sessionStorage.setItem(KEY, JSON.stringify(cached));
+      if (seed.where === 'local') localStorage.setItem(KEY, JSON.stringify(cached));
       if (seed.legacy) localStorage.setItem(LEGACY_KEY, JSON.stringify({ access_token: 'stale-old-project-token' }));
     } catch (e) {}
   }, { KEY, LEGACY_KEY, session, seed });
@@ -47,6 +53,38 @@ async function waitAuthed(page) {
 
 const browser = await chromium.launch({ executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', headless: true });
 try {
+  for (const mobile of [false, true]) {
+    const { ctx, page } = await openSeeded(browser, { where: mobile ? 'session' : 'local', mobile });
+    let releaseJournal;
+    const journalBlocked = new Promise(resolve => { releaseJournal = resolve; });
+    await page.route('**/rest/v1/journals?*', async route => {
+      await journalBlocked;
+      await route.fulfill({ json: {} });
+    });
+    try {
+      await page.goto(origin + '/alfa-charts.html', { waitUntil: 'domcontentloaded' });
+      const journal = page.waitForRequest('**/rest/v1/journals?*');
+      await page.locator('#chart-brand-bl').evaluate(link => link.click());
+      await journal;
+      assert.equal(await page.locator('#nav-login-app').evaluate(el => getComputedStyle(el).display), 'none');
+      assert.equal(await page.locator('#hero-login').isVisible(), false);
+      releaseJournal();
+      if (mobile) await page.locator('#nav-mobile-btn').click();
+      await page.locator('#user-badge').waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#user-name').textContent(), 'Fixture');
+      assert.equal(await page.locator('#nav-login-app').isVisible(), false);
+    } finally {
+      releaseJournal();
+      await ctx.close();
+    }
+  }
+  for (const expired of [false, true]) {
+    const { ctx, page } = await openSeeded(browser, { where: expired ? 'local' : null, expired, mobile: expired });
+    await page.goto(origin + '/?page=home');
+    await page.locator('#hero-login').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#user-badge').isVisible(), false);
+    await ctx.close();
+  }
   // 1) "Beni hatırla" kapalı: oturum sessionStorage'da; yenileme girişte kalmalı.
   {
     const { ctx, page, errors } = await openSeeded(browser, { where: 'session' });

@@ -6260,7 +6260,7 @@
     </span>
     <div class="nav-account" id="nav-account-slot">
       <button class="nav-lang" id="lang-btn-app" type="button" title="Dil / Language">EN</button>
-      <button class="nav-login" id="nav-login-app" type="button" data-i18n="nav.login">Giriş yap</button>
+      <button class="nav-login hidden" id="nav-login-app" type="button" data-i18n="nav.login">Giriş yap</button>
       <div class="user-badge hidden" id="user-badge">
         <span class="uname" id="user-name"></span>
         <button class="logout" id="btn-password" type="button" title="Şifreni değiştir" aria-label="Şifreni değiştir">Şifre</button>
@@ -30971,6 +30971,7 @@ async function openSharedPage(name, load, render) {
 }
 function hideGate() { document.getElementById('auth-gate').classList.remove('open'); }
 function showLanding() {
+  if (!AUTH.user) document.getElementById('nav-login-app').classList.remove('hidden');
   if (new URLSearchParams(location.search).get('page') === 'eduplans') { hideLanding(); showPage('eduplans', true); return; }
   document.body.classList.add('landed');
   document.getElementById('landing').classList.add('open');
@@ -31018,8 +31019,7 @@ async function onAuthed(user) {
   const nm = (user.user_metadata && user.user_metadata.name) || (user.email || '').split('@')[0];
   document.getElementById('user-name').textContent = nm;
   document.getElementById('user-badge').classList.remove('hidden');
-  const nlAppBtn = document.getElementById('nav-login-app');
-  if (nlAppBtn) nlAppBtn.style.display = 'none';
+  document.getElementById('nav-login-app').classList.add('hidden');
   // Admin kontrolü: sadece admin görebilir
   const isAdmin = [ADMIN_EMAIL, 'fjortrades@gmail.com', 'fjortrading@gmail.com'].indexOf((user.email || '').toLowerCase()) >= 0;
   const adminTab = document.getElementById('tab-chat-admin');
@@ -32828,8 +32828,6 @@ if (AUTH_ENABLED) {
 } else {
   // Yerel mod (anahtar yok): eski davranış — kimse giriş yapmadan çalışır.
   document.body.classList.remove('landed');
-  const nlAppBtn3 = document.getElementById('nav-login-app');
-  if (nlAppBtn3) nlAppBtn3.style.display = 'none';
   seedIfEmpty().then(loadConfig).then(loadData).then(loadReviews).then(loadEgitim).then(loadNews).then(loadMentor).then(init)
     .then(() => showPage(currentPage)).catch(() => showPage(currentPage));
   // OAuth olmayan modda da hash kontrolü
