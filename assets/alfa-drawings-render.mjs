@@ -53,35 +53,61 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   if (d.type === 'rectangle') rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
   if (d.type === 'profile') {
+    append(el('title', {}, 'Hacim, grafik mumlarının fiyat aralığına dağıtılarak yaklaşık hesaplanır. Renkler yükselen ve düşen mum hacmini gösterir.'));
     const t0 = Math.min(d.points[0].time, d.points[1].time), t1 = Math.max(d.points[0].time, d.points[1].time);
-    const rangeBars = (bars || []).filter(b => b.time >= t0 && b.time <= t1);
-    rect(left, top, right - left, bottom - top, style.fillColor, Math.min(style.fillOpacity, 0.07), 0, color);
-    if (rangeBars.length) {
-      let lo = Infinity, hi = -Infinity;
-      for (const b of rangeBars) { lo = Math.min(lo, Number(b.low)); hi = Math.max(hi, Number(b.high)); }
-      if (Number.isFinite(lo) && Number.isFinite(hi) && hi > lo) {
-        const ROWS = 24, step = (hi - lo) / ROWS, vols = new Array(ROWS).fill(0);
-        for (const b of rangeBars) {
-          const v = Number(b.volume) || 0; if (!v) continue;
-          const span = Math.max(Number(b.high) - Number(b.low), step * 0.01);
-          for (let i = 0; i < ROWS; i++) {
-            const overlap = Math.max(0, Math.min(Number(b.high), lo + (i + 1) * step) - Math.max(Number(b.low), lo + i * step));
-            if (overlap > 0) vols[i] += v * overlap / span;
-          }
+    const rangeBars = bars.filter(bar => bar.time >= t0 && bar.time <= t1);
+    let low = Infinity, high = -Infinity;
+    for (const bar of rangeBars) { low = Math.min(low, bar.low); high = Math.max(high, bar.high); }
+    const rangeWidth = right - left;
+    const priceY = price => project({ time: t0, price })?.y;
+    if (high > low) {
+      const rows = Array.from({ length: 30 }, () => ({ up: 0, down: 0 }));
+      const step = (high - low) / rows.length;
+      for (const bar of rangeBars) {
+        if (!(bar.volume > 0)) continue;
+        const side = bar.close >= bar.open ? 'up' : 'down';
+        const span = bar.high - bar.low;
+        if (!span) {
+          rows[Math.min(rows.length - 1, Math.floor((bar.low - low) / step))][side] += bar.volume;
+          continue;
         }
-        const maxV = Math.max(...vols, 1), poc = vols.indexOf(Math.max(...vols));
-        const maxW = Math.max(40, (right - left) * 0.92);
-        vols.forEach((v, i) => {
-          if (!v) return;
-          const yTop = project({ time: d.points[0].time, price: lo + (i + 1) * step })?.y;
-          const yBot = project({ time: d.points[0].time, price: lo + i * step })?.y;
-          if (yTop == null || yBot == null) return;
-          append(el('rect', { x: left, y: Math.min(yTop, yBot), width: Math.max(1, v / maxV * maxW),
-            height: Math.max(1, Math.abs(yBot - yTop) - 1), fill: i === poc ? '#2962ff' : color,
-            'fill-opacity': i === poc ? .85 : .45, class: 'drawing-area' }));
+        rows.forEach((row, index) => {
+          const rowLow = low + index * step;
+          const overlap = Math.max(0, Math.min(bar.high, rowLow + step) - Math.max(bar.low, rowLow));
+          row[side] += bar.volume * overlap / span;
         });
-        label(left + 4, top - 6, `Hacim Profili · POC ${fmt(lo + (poc + 0.5) * step)}`);
       }
+      const totals = rows.map(row => row.up + row.down);
+      const peak = Math.max(...totals);
+      const poc = totals.indexOf(peak);
+      let vaLow = poc, vaHigh = poc, covered = peak;
+      const target = totals.reduce((sum, volume) => sum + volume, 0) * .7;
+      while (covered < target && (vaLow > 0 || vaHigh < rows.length - 1)) {
+        if ((totals[vaHigh + 1] ?? -1) >= (totals[vaLow - 1] ?? -1)) covered += totals[++vaHigh];
+        else covered += totals[--vaLow];
+      }
+      rows.forEach((row, index) => {
+        if (!totals[index]) return;
+        const y1 = priceY(low + (index + 1) * step), y2 = priceY(low + index * step);
+        if (!Number.isFinite(y1) || !Number.isFinite(y2)) return;
+        const scale = rangeWidth * .38 / peak;
+        const opacity = index >= vaLow && index <= vaHigh ? .86 : .36;
+        const attrs = { y: Math.min(y1, y2), height: Math.max(.5, Math.abs(y2 - y1) - .5),
+          'fill-opacity': opacity, class: 'drawing-area profile-row' };
+        if (row.up) append(el('rect', { ...attrs, x: left, width: row.up * scale, fill: '#26a69a' }));
+        if (row.down) append(el('rect', { ...attrs, x: left + row.up * scale, width: row.down * scale, fill: '#ef5350' }));
+      });
+      if (peak > 0) {
+        const price = low + (poc + .5) * step, y = priceY(price);
+        if (Number.isFinite(y)) {
+          line(left, y, right, y, color);
+          label(left + 4, y - 5, `POC ${fmt(price)}`, color);
+        }
+      }
+    }
+    if (selected || draft) {
+      line(left, 0, left, height, color, null, '3 5');
+      line(right, 0, right, height, color, null, '3 5');
     }
   }
   if (d.type === 'fibonacci') {

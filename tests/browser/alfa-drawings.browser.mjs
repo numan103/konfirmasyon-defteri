@@ -501,6 +501,10 @@ try {
     const ruler = await create('ruler', [[.3, .4], [.6, .7]]);
     await handleDrag(ruler.id, 'p1', 15, -10); assert.notDeepEqual((await lastDrawing()).points[1], ruler.points[1]);
     const text = await create('text', [[.4, .4]]);
+    const dialog = await page.locator('.drawing-settings-dialog[open]').boundingBox();
+    const viewport = page.viewportSize();
+    assert.ok(dialog && Math.abs(dialog.x + dialog.width / 2 - viewport.width / 2) < 3);
+    assert.ok(Math.abs(dialog.y + dialog.height / 2 - viewport.height / 2) < 3);
     await page.locator('#drawing-text').fill('<script>not executable</script> Alfa');
     await page.locator('#drawing-font-size').fill('18');
     await page.locator('#drawing-settings button[type=submit]').click();
@@ -510,6 +514,7 @@ try {
   });
   await test('Hide/show, lock/unlock, copy, delete, undo/redo and Escape cancellation', async () => {
     const before = await count(), original = await lastDrawing();
+    await page.locator('#drawing-manage').click();
     await page.locator('#drawing-hide').click();
     assert.equal(await page.locator(`[data-id="${original.id}"]`).count(), 0);
     await page.locator('#drawing-hide').click(); assert.equal(await page.locator(`[data-id="${original.id}"]`).count(), 1);

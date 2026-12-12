@@ -121,11 +121,7 @@ try {
     assert.equal(groups.grouped, true, 'venue and quote controls must live inside the filter group');
     for (const label of ['Filtreler', 'Borsa', 'Karşılık']) assert.ok(groups.text.includes(label), `missing filter label: ${label}`);
 
-    const quick = await desktop.locator('.symbol-quick [data-quick-symbol]').evaluateAll(nodes => nodes.map(n => n.dataset.quickSymbol));
-    assert.ok(quick.includes('BTCUSDT'), 'active symbol must be offered as quick access');
-    assert.ok(quick.includes('ETHUSDT'), 'favorited watchlist symbol must be offered as quick access');
-    assert.equal(await desktop.evaluate(() => Object.keys(localStorage).some(k => /recen/i.test(k))), false,
-      'quick access must not introduce a new persisted recents schema');
+    assert.equal(await desktop.locator('.symbol-quick').count(), 0, 'search does not show a saved-symbol section');
 
     const columns = await desktop.evaluate(() => {
       const row = document.querySelector('#symbol-results .symbol-result');
@@ -158,7 +154,7 @@ try {
   await test('desktop watchlist has hierarchy, separated row actions and secondary menu', async () => {
     const widths = await desktop.evaluate(() => ({ chart: Math.round(document.getElementById('chart').getBoundingClientRect().width),
       watch: Math.round(document.getElementById('watchlist').getBoundingClientRect().width) }));
-    assert.ok(widths.chart >= 1210 && widths.watch <= 220, `right panel still narrows the chart: ${JSON.stringify(widths)}`);
+    assert.ok(widths.chart >= 1000 && widths.watch === 300, `desktop chart and watchlist widths: ${JSON.stringify(widths)}`);
     const typography = await desktop.evaluate(() => ({
       title: parseFloat(getComputedStyle(document.getElementById('watchlist-title')).fontSize),
       list: parseFloat(getComputedStyle(document.getElementById('watch-list')).fontSize),
@@ -179,9 +175,8 @@ try {
 
     const buttons = await desktop.locator('#watch-rows .watch-item').first().evaluate(item =>
       [...item.querySelectorAll('button')].map(button => button.className));
-    assert.ok(buttons.includes('watch-row-menu'), `row menu missing: ${buttons.join(',')}`);
-    assert.ok(!buttons.includes('watch-flag') && !buttons.includes('watch-remove'),
-      `row still repeats flag/remove icons: ${buttons.join(',')}`);
+    assert.deepEqual(buttons.map(name => name.split(' ')[0]), ['watch-row', 'watch-remove'],
+      'the row menu uses right click; only delete gets a separate button');
     const activeClass = await desktop.locator('#watch-rows [data-symbol="BTCUSDT"]').getAttribute('class');
     assert.equal(await desktop.locator('#watch-rows [data-symbol="BTCUSDT"]').getAttribute('aria-pressed'), 'true');
     assert.ok(activeClass.includes('watch-row-active'), 'active row needs an explicit visual state');
@@ -318,14 +313,9 @@ try {
 
     const rowButtons = await phone.locator('#watch-rows .watch-item').first().evaluate(item =>
       [...item.querySelectorAll('button')].map(button => button.className));
-    assert.ok(rowButtons.includes('watch-row-menu'), `phone row menu missing: ${rowButtons.join(',')}`);
-    assert.ok(!rowButtons.includes('watch-flag') && !rowButtons.includes('watch-remove'),
-      `phone row still repeats icons: ${rowButtons.join(',')}`);
-    await phone.locator('#watch-rows .watch-row-menu').first().click();
-    await phone.waitForSelector('#watch-context-menu [data-watch-action="flag"]');
-    assert.equal(await phone.locator('#watch-context-menu [data-watch-action="remove"]').count(), 1);
-    await phone.keyboard.press('Escape');
-    await phone.waitForFunction(() => !document.getElementById('watch-context-menu'));
+    assert.deepEqual(rowButtons.map(name => name.split(' ')[0]), ['watch-row', 'watch-remove']);
+    const remove = await phone.locator('#watch-rows [data-watch-remove]').first().boundingBox();
+    assert.ok(remove && remove.width >= 44 && remove.height >= 44, 'phone delete target is directly reachable');
   });
 
   await test('phone search closes cleanly and symbol switch preserves timeframe', async () => {

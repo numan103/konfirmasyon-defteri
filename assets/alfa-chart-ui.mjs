@@ -2,12 +2,12 @@
 const paths = {
   cursor: '<path d="m5 3 14 10-7 1-3 7z"/>',
   trend: '<path d="m4 19 16-14"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/>',
-  horizontal: '<path d="M3 9v6M21 9v6M3 12h18"/><circle cx="9" cy="12" r="2"/>',
-  vertical: '<path d="M9 3h6M9 21h6M12 3v18"/><circle cx="12" cy="9" r="2"/>',
-  ray: '<circle cx="4" cy="20" r="2"/><path d="M6.2 17.8 17 7"/><path d="m12 7h5v5"/>',
-  rectangle: '<rect x="4" y="5" width="16" height="14" rx="1"/>',
-  fibonacci: '<path d="M4 4h16M4 10h12M4 14h16M4 20h10"/><path d="m5 20 14-16" opacity=".4"/>',
-  brush: '<path d="m14 5 5-2 2 2-8 9-3-3zM10 12c-7-1-3 7-7 8 8 2 11-3 7-8z"/>',
+  horizontal: '<path d="M3 12h7m4 0h7"/><circle cx="12" cy="12" r="2"/>',
+  vertical: '<path d="M12 3v7m0 4v7"/><circle cx="12" cy="12" r="2"/>',
+  ray: '<circle cx="5" cy="19" r="2"/><path d="M6.5 17.5 21 3"/>',
+  rectangle: '<path d="M7 5h10M19 7v10M17 19H7M5 17V7"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
+  fibonacci: '<path d="M4 5h16M4 10h16M4 15h16M4 20h16M6 18 18 7" stroke-dasharray="0"/><circle cx="5" cy="20" r="2"/><circle cx="19" cy="5" r="2"/>',
+  brush: '<path d="M3 17c4 0 4-9 8-9 3 0 1 7 4 7 2 0 3-3 6-3"/><circle cx="3" cy="17" r="1"/><circle cx="21" cy="12" r="1"/>',
   text: '<path d="M4 5h16M12 5v15M8 20h8M4 5v3m16-3v3"/>',
   label: '<path d="M20 4H4v12h5l3 5 3-5h5z"/><path d="M8 8h8m-8 4h5"/>',
   arrow: '<path d="M4 20 15 9"/><path d="M11 5h8v8z" fill="currentColor" stroke="none"/>',
@@ -62,7 +62,7 @@ const paths = {
   'type-line': '<path d="m3 17 6-6 4 3 7-8"/><circle cx="13" cy="14" r="1.6" fill="currentColor" stroke="none"/>',
   'type-area': '<path d="m3 17 6-6 4 3 7-8v9H3z" fill="currentColor" opacity=".28" stroke="none"/><path d="m3 17 6-6 4 3 7-8"/>',
   'type-heikin': '<path d="M7 4v4m0 8v4M7 8h4v8H7zM17 3v3m0 14v1M17 6h4v10h-4z" fill="currentColor" fill-opacity=".35"/>',
-  profile: '<path d="M4 5h10M4 9h16M4 13h7M4 17h13M4 21h9"/>',
+  profile: '<path d="M3 3v18M21 3v18M6 5h5M6 9h9M6 13h12M6 17h7"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
 };
 export function icon(name, cls = '') {

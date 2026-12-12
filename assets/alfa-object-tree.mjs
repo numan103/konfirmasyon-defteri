@@ -1,4 +1,4 @@
-import { icon } from './alfa-chart-ui.mjs?v=8';
+import { icon } from './alfa-chart-ui.mjs?v=9';
 const $ = id => document.getElementById(id);
 const shortTypes = { horizontal: 'Yatay', vertical: 'Dikey', trend: 'Trend', ray: 'Işın', arrow: 'Ok',
   rectangle: 'Dikdörtgen', brush: 'Fırça', fibonacci: 'Fibonacci', text: 'Metin', label: 'Etiket',

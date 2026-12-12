@@ -1,7 +1,7 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=10';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=11';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=12';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=4';
-import { icon, chartDialog } from './alfa-chart-ui.mjs?v=8';
+import { icon, chartDialog } from './alfa-chart-ui.mjs?v=9';
 import { ObjectTree } from './alfa-object-tree.mjs?v=3';
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label'].includes(type);
@@ -33,13 +33,13 @@ export class DrawingEngine {
     host.append(this.svg);
     this.toolbar = $('drawing-tools'); this.manager = $('drawing-manager'); this.status = $('drawing-status');
     this.favs = this.loadFavs();
+    this.abort = new AbortController();
     this.buildUI();
     this.tree = new ObjectTree(this, toolNames);
     this.store = new DrawingStore(() => this.openMarket(this.market, true), (ctx, text) => {
       if (!ctx || (ctx.symbol === this.market && ctx.owner === (this.store.user?.id || 'guest'))) this.status.textContent = text;
     });
     this.store.start();
-    this.abort = new AbortController();
     const options = { signal: this.abort.signal, capture: true };
     // A chart click commits the open settings panel (the X and Tamam do too).
     // Stop the same click from starting a new stroke or panning the chart.
@@ -58,11 +58,11 @@ export class DrawingEngine {
     host.addEventListener('pointercancel', () => this.cancel(), options);
     // Suppress only chart dragging initiated on a drawing, not wheel zoom/pan.
     host.addEventListener('mousedown', e => {
-      if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar')) return;
+      if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar,.drawing-favs')) return;
       if (this.drag || (this.tool !== 'cursor' && this.inPlot(e))) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, options);
     host.addEventListener('touchstart', e => {
-      if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar')) return;
+      if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar,.drawing-favs')) return;
       if (this.drag || this.tool !== 'cursor') { e.preventDefault(); e.stopImmediatePropagation(); }
     }, { ...options, passive: false });
     this.svg.addEventListener('wheel', e => {
@@ -73,7 +73,7 @@ export class DrawingEngine {
         deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey }));
     }, { signal: this.abort.signal, passive: false });
     host.addEventListener('dblclick', e => {
-      if (e.target.closest?.('[data-id]')) { e.stopImmediatePropagation(); this.manager.hidden = false; this.updatePanel(); }
+      if (e.target.closest?.('[data-id]')) { e.stopImmediatePropagation(); this.openSettingsModal(); }
     }, options);
     host.addEventListener('contextmenu', e => this.contextMenu(e), options);
     document.addEventListener('pointerdown', e => {
@@ -164,6 +164,7 @@ export class DrawingEngine {
   }
   buildUI() {
     try { this.favsBarOpen = localStorage.getItem('alfa-favs-bar:v1') === '1'; } catch { this.favsBarOpen = false; }
+    this.wireFavoritesGrip();
     this.renderToolbars();
     const favEdit = $('drawing-favorites-edit');
     favEdit.onclick = () => this.toggleFavsBar();
@@ -176,7 +177,16 @@ export class DrawingEngine {
       const saved = this.applySettings();
       if (!this.isPhone() || saved || !this.current() || this.current().locked) this.manager.hidden = true;
     };
-    $('drawing-settings').addEventListener('submit', e => { e.preventDefault(); this.applySettings(); });
+    $('drawing-settings').addEventListener('submit', e => {
+      e.preventDefault();
+      const saved = this.applySettings();
+      if (this.settingsModal && saved) this.settingsModal.close();
+      else if (this.settingsModal) {
+        const error = this.settingsModal.box.querySelector('.drawing-dialog-error');
+        error.textContent = this.status.textContent;
+        error.hidden = false;
+      }
+    });
     for (const [id, other] of [['position-risk-amount', 'position-size'], ['position-size', 'position-risk-amount']]) {
       $(id).addEventListener('input', () => { if (this.isPhone() && $(id).value !== '') $(other).value = ''; });
     }
@@ -233,6 +243,57 @@ export class DrawingEngine {
     if (bar) bar.hidden = !this.favsBarOpen || !this.favs.length;
     $('drawing-favorites-edit')?.setAttribute('aria-pressed', String(!!this.favsBarOpen));
   }
+  wireFavoritesGrip() {
+    const bar = $('drawing-favs');
+    if (!bar) return;
+    const key = 'alfa-drawing-favs-position:v1';
+    let x = 0, y = 0, drag;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y)) ({ x, y } = saved);
+    } catch {}
+    const place = (nextX, nextY) => {
+      if (!bar.offsetWidth) return;
+      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = bar;
+      x = Math.max(-offsetLeft, Math.min(this.host.clientWidth - offsetLeft - offsetWidth, nextX));
+      y = Math.max(-offsetTop, Math.min(this.host.clientHeight - offsetTop - offsetHeight, nextY));
+      bar.style.transform = `translate(${x}px, ${y}px)`;
+    };
+    const save = () => { try { localStorage.setItem(key, JSON.stringify({ x, y })); } catch {} };
+    const observer = new ResizeObserver(() => place(x, y));
+    observer.observe(bar);
+    observer.observe(this.host);
+    this.abort.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+    const options = { signal: this.abort.signal };
+    bar.addEventListener('pointerdown', event => {
+      const grip = event.target.closest('[data-toolbar-grip]');
+      if (event.button !== 0 || !grip) return;
+      drag = { id: event.pointerId, x: event.clientX - x, y: event.clientY - y };
+      grip.setPointerCapture(event.pointerId);
+    }, options);
+    bar.addEventListener('pointermove', event => {
+      if (drag?.id === event.pointerId) place(event.clientX - drag.x, event.clientY - drag.y);
+    }, options);
+    bar.addEventListener('lostpointercapture', () => {
+      drag = null;
+      save();
+    }, options);
+    bar.addEventListener('dblclick', event => {
+      event.stopPropagation();
+      if (event.target.closest('[data-toolbar-grip]')) { place(0, 0); save(); }
+    }, options);
+    bar.addEventListener('keydown', event => {
+      if (!event.target.closest('[data-toolbar-grip]')) return;
+      const moves = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+      const move = moves[event.key];
+      if (!move && event.key !== 'Home') return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (move) place(x + move[0], y + move[1]);
+      else place(0, 0);
+      save();
+    }, options);
+  }
   toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...document.querySelectorAll('#drawing-favs [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
   renderToolbars() {
@@ -252,7 +313,8 @@ export class DrawingEngine {
     for (const group of TOOL_GROUPS) {
       const tool = group.tools.includes(this.tool) ? this.tool : group.tools[0];
       const groupButton = document.createElement('button'); groupButton.type = 'button'; groupButton.className = 'tool-group';
-      groupButton.innerHTML = icon(tool); groupButton.dataset.tool = tool; groupButton.dataset.group = group.id;
+      // Keep the shapes group distinct from the one-click brush favorite.
+      groupButton.innerHTML = icon(tool === 'brush' ? 'rectangle' : tool); groupButton.dataset.tool = tool; groupButton.dataset.group = group.id;
       groupButton.disabled = !this.ready; groupButton.title = group.name;
       groupButton.setAttribute('aria-label', group.name); groupButton.setAttribute('aria-haspopup', 'dialog');
       groupButton.setAttribute('aria-pressed', String(group.tools.includes(this.tool)));
@@ -272,7 +334,12 @@ export class DrawingEngine {
     // rail star at the bottom; phones keep the single FAB sheet surface.
     const bar = $('drawing-favs');
     if (bar) {
-      bar.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      // The bar owns the pointer listeners so they survive rebuilding its buttons.
+      const grip = document.createElement('button'); grip.type = 'button'; grip.className = 'drawing-favs-grip';
+      grip.dataset.toolbarGrip = ''; grip.innerHTML = icon('grip');
+      grip.title = 'Favori araç çubuğunu sürükle · çift tıkla sıfırla';
+      grip.setAttribute('aria-label', 'Favori araç çubuğunu sürükle');
+      bar.replaceChildren(grip, ...this.favs.map(tool => make(tool, true)));
       const edit = document.createElement('button'); edit.type = 'button'; edit.innerHTML = icon('star');
       edit.title = 'Favorileri düzenle'; edit.setAttribute('aria-label', 'Favorileri düzenle'); edit.dataset.favsEdit = '1';
       edit.disabled = !this.ready;
@@ -421,7 +488,7 @@ export class DrawingEngine {
       item(`${targetLabel} öne getir`, () => this.action('front', targetIds));
       item(`${targetLabel} arkaya gönder`, () => this.action('back', targetIds));
       if (targets.length > 1) item('Klasörde grupla…', () => this.groupSelection());
-      item('Çizim ayarları…', () => { this.selectObjects([d.id]); this.manager.hidden = false; this.updatePanel(); }, { symbol: '⚙' });
+      item('Çizim ayarları…', () => { this.selectObjects([d.id]); this.openSettingsModal(); }, { symbol: '⚙' });
     }
     if (this.onChartAction) {
       heading('GRAFİK');
@@ -503,7 +570,7 @@ export class DrawingEngine {
   }
   selectAll() { this.cancel(); this.selectObjects(this.history.doc.drawings.map(d => d.id)); }
   down(e) {
-    if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar')) return;
+    if (e.target.closest?.('#chart-watermark,.pane-study-label,#mobile-swipe-overlay,.selection-toolbar,.drawing-favs')) return;
     if (!this.ready || e.button !== 0 || !this.inPlot(e)) return;
     const point = this.unproject(e); if (!point) return;
     const hit = e.target.closest?.('[data-id]'), id = hit?.getAttribute('data-id');
@@ -642,7 +709,7 @@ export class DrawingEngine {
     // finished line can be resized or moved immediately.
     if (d.type === 'brush') this.clearDraft(); else this.cancel();
     this.commit(next);
-    if (d.type === 'text' || d.type === 'label') { this.manager.hidden = false; this.updatePanel(); $('drawing-text').focus(); }
+    if (d.type === 'text' || d.type === 'label') { this.openSettingsModal(); $('drawing-text').focus(); }
   }
   commit(next) {
     try { if (this.history.commit(next)) this.changed(); }
@@ -707,7 +774,7 @@ export class DrawingEngine {
     modal.box.querySelector('input').select();
   }
   keydown(e) {
-    if (document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]') || e.target.closest?.('[data-toolbar-grip]')) return;
     if (e.key === 'Escape') { this.cancel({ clearSelection: true }); e.preventDefault(); return; }
     if (e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
     const chartFocus = this.host.contains(e.target) || e.target.closest?.('#drawing-objects') || e.target === document.body;
@@ -744,6 +811,21 @@ export class DrawingEngine {
       if (g) fragment.append(g);
     }
     this.svg.replaceChildren(fragment);
+    this.positionSelectionToolbar();
+  }
+  positionSelectionToolbar() {
+    const bar = $('drawing-selection'), drawing = this.current();
+    if (!bar || bar.hidden || !drawing || this.isPhone()) return;
+    const { width, height } = this.dimensions();
+    const points = drawing.points.map(point => this.project(point)).filter(Boolean);
+    if (!width || !height || !points.length) return;
+    const x = (points[0].x + points.at(-1).x) / 2;
+    const y = (points[0].y + points.at(-1).y) / 2;
+    const left = Math.max(8, Math.min(width - bar.offsetWidth - 8, x - bar.offsetWidth / 2));
+    const above = y - bar.offsetHeight - 20;
+    const top = Math.max(8, Math.min(height - bar.offsetHeight - 8, above < 8 ? y + 20 : above));
+    bar.style.left = `${left}px`;
+    bar.style.top = `${top}px`;
   }
   refresh() {
     this.toolButtons().forEach(b => { b.disabled = !this.ready; });
@@ -762,11 +844,32 @@ export class DrawingEngine {
         for (const [action, glyph, label] of actions) {
           const b = document.createElement('button'); b.type = 'button'; b.innerHTML = icon(glyph); b.title = label; b.setAttribute('aria-label', label);
           b.disabled = action === 'remove' && this.history.doc.drawings.filter(d => this.selection.has(d.id)).every(d => d.locked);
-          b.onclick = () => { if (action === 'settings') { this.manager.hidden = false; this.updatePanel(); } else if (action === 'group') this.groupSelection(); else this.action(action); };
+          b.onclick = () => { if (action === 'settings') this.openSettingsModal(); else if (action === 'group') this.groupSelection(); else this.action(action); };
           selection.append(b);
         }
+        this.positionSelectionToolbar();
       }
     }
+  }
+  openSettingsModal() {
+    const drawing = this.current();
+    if (!drawing || this.selection.size !== 1 || this.settingsModal) return;
+    this.updatePanel();
+    if (this.isPhone()) {
+      this.manager.hidden = false;
+      return;
+    }
+    const form = $('drawing-settings'), parent = form.parentElement;
+    const modal = this.settingsModal = chartDialog(`<div class="dialog-header"><h3></h3><button class="icon-button" type="button" aria-label="Kapat">${icon('close')}</button></div><p class="drawing-dialog-error" role="alert" hidden></p>`, 'drawing-settings-dialog');
+    modal.overlay.setAttribute('aria-label', toolNames[drawing.type]);
+    modal.box.querySelector('h3').textContent = toolNames[drawing.type];
+    modal.box.append(form);
+    modal.box.querySelector('button').onclick = modal.close;
+    modal.overlay.addEventListener('close', () => {
+      parent.append(form);
+      this.settingsModal = null;
+      this.updatePanel();
+    }, { once: true });
   }
   renderCoordinateEditor(d) {
     const fieldset = $('drawing-coordinate-fields'), host = $('drawing-anchors');
@@ -828,7 +931,11 @@ export class DrawingEngine {
     $('drawing-selected-name').textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d ? d.name || toolNames[d.type] : '';
     $('drawing-property-type').textContent = single ? toolNames[d.type] : this.selection.size > 1 ? `${this.selection.size} nesne` : '—';
     $('drawing-property-hint').hidden = single;
-    if (!single) { this.renderCoordinateEditor(null); return; }
+    if (!single) {
+      this.renderCoordinateEditor(null);
+      this.settingsModal?.close();
+      return;
+    }
     this.renderCoordinateEditor(d);
     const style = normalizeStyle(d);
     if (!this.restorePropertyDraft(d.id)) {
