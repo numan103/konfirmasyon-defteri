@@ -3,16 +3,16 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=39';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=40';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
+import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=28';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=8';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=9';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=23';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=24';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=10';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
@@ -99,7 +99,7 @@ let sharedChartSnapshot = null;
 let sharedStudiesApplied = false;
 let sharedStateApplied = false;
 let screenshotMetadata = null;
-let pendingStudies = null, studyContext = null;
+let studyContext = null;
 // Mobile-shell hooks. Desktop keeps the no-op defaults; the phone block assigns real painters.
 let syncMobileShell = () => {};
 let paintMobileMarket = () => {};
@@ -1803,14 +1803,7 @@ function setData(data, resetView) {
   }
   displayedMarket = { symbol, interval };
   quote();
-  if (pendingStudies) {
-    const bundle = sharedChartSnapshot && !sharedStudiesApplied
-      ? { indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }
-      : pendingStudies;
-    try { applyStudiesBundle(bundle, studyContext?.owner || currentUserKey(), symbol); } catch {}
-    if (sharedChartSnapshot && !sharedStudiesApplied) sharedStudiesApplied = true;
-    pendingStudies = null;
-  } else { try { indicators.updateAll(history); } catch {} }
+  try { indicators.updateAll(history); } catch {}
   studiesUI?.updateValues();
   try { sessionLevels.render(); } catch {}
   try { marketStructure.render(); } catch {}
@@ -2044,10 +2037,12 @@ async function loadMarket() {
   try { mtf.setSymbol(symbol); } catch {}
   try { indicators.clear(); } catch {}
   try {
-    pendingStudies = sharedChartSnapshot && !sharedStudiesApplied
+    const bundle = sharedChartSnapshot && !sharedStudiesApplied
       ? { indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }
       : loadStudiesFor(currentUserKey(), symbol, undefined, carryStudies);
-  } catch { pendingStudies = null; }
+    applyStudiesBundle(bundle, currentUserKey(), symbol);
+    if (sharedChartSnapshot) sharedStudiesApplied = true;
+  } catch {}
   showMessage('');
   if (cached) {
     setData(cached.map(c => ({ ...c })), true);
@@ -2403,9 +2398,8 @@ try {
   for (const k of PALETTE_COLORS) if (HEX.test(raw?.[k])) palette[k] = raw[k];
   if (typeof raw?.borderVisible === 'boolean') palette.borderVisible = raw.borderVisible;
   // One-time upgrade of the untouched old blue-black default to true black.
-  if (raw?.background === '#10141c' && raw?.text === '#8e9eb6' && raw?.gridVert === '#1c243022' && raw?.gridHorz === '#28334655') {
-    palette.background = DEFAULT_PALETTE.background; palette.text = DEFAULT_PALETTE.text;
-    palette.gridVert = DEFAULT_PALETTE.gridVert; palette.gridHorz = DEFAULT_PALETTE.gridHorz;
+  if (palette.background.toLowerCase() === '#10141c') {
+    palette.background = DEFAULT_PALETTE.background;
   }
   localStorage.setItem(PALETTE_KEY, JSON.stringify(palette));
 } catch {}
@@ -4481,7 +4475,10 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
   accountMenu?.addEventListener('toggle', () => { if (accountMenu.open) { void paintAccountIdentity(); paintAccountTheme(); } });
   void paintAccountIdentity();
   paintAccountTheme();
-  window.__alfaDebug.accountMenu = { refresh: paintAccountIdentity, theme: () => palette.background };
+  // The diagnostics hook exists only with ?debug=1. Writing to it unguarded
+  // aborts module evaluation right before loadMarket(), which left the chart
+  // empty on every normal (non-debug) boot.
+  if (window.__alfaDebug) window.__alfaDebug.accountMenu = { refresh: paintAccountIdentity, theme: () => palette.background };
 }
 const sharedChartId = String(search.get('share') || '').trim();
 if (sharedChartId) void restoreSharedChart(sharedChartId).finally(() => { if (!disposed) loadMarket(); });

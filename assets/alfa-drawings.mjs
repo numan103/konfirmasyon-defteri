@@ -1019,7 +1019,26 @@ export class DrawingEngine {
                  if (this.commit(next)) this.rememberStyle(target, [key]);
                }
             };
-            label.append(input); selection.append(label);
+             label.append(input);
+             const palette = document.createElement('details');
+             palette.className = 'drawing-quick-swatches drawing-swatches';
+             const summary = document.createElement('summary');
+             summary.textContent = key === 'fillColor' ? 'Dolgu' : 'Renk';
+             const swatches = document.createElement('div');
+             for (const color of ['#ffffff', '#f23645', '#ff9800', '#ffeb3b', '#089981', '#00bcd4', '#2962ff', '#9c27b0']) {
+               const button = document.createElement('button');
+               button.type = 'button';
+               button.style.setProperty('--swatch', color);
+               button.setAttribute('aria-label', `${title}: ${color}`);
+               button.setAttribute('aria-pressed', String(input.value === color));
+               button.onclick = () => {
+                 input.value = color;
+                 input.dispatchEvent(new Event('change'));
+               };
+               swatches.append(button);
+             }
+             palette.append(summary, swatches);
+             selection.append(label, palette);
           }
         }
         const actions = this.selection.size > 1 ? [['group', 'folder', 'Seçimi grupla'], ['copy', 'layers', 'Seçimi kopyala'], ['lock', 'lock', 'Seçimi kilitle/aç'], ['remove', 'delete', 'Seçili çizimleri sil']] :
