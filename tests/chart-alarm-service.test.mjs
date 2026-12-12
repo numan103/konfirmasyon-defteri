@@ -45,6 +45,26 @@ test('scheduler requests each active market once and only delivers to an allowed
   assert.equal(pushEndpoint('https://web.push.apple.com.evil.invalid/push'), null);
 });
 
+test('scheduler falls back to another free venue when the primary quote is blocked', async () => {
+  const now = Date.now(), quoted = [], calls = [];
+  const rpc = async (name, args) => {
+    calls.push([name, args]);
+    if (name === 'chart_alarm_markets_due') return ['BTCUSDT'];
+  };
+  const result = await runChartAlarms({}, {
+    now, rpc,
+    quote: async market => {
+      quoted.push(market);
+      if (market === 'BTCUSDT') throw new Error('upstream_http_403');
+      return { price: 101, at: now };
+    }
+  });
+  assert.deepEqual(quoted, ['BTCUSDT', 'OKX:BTCUSDT']);
+  assert.deepEqual(result, { markets: 1, quotes: 1, deliveries: 0 });
+  assert.deepEqual(calls.find(([name]) => name === 'chart_alarm_prices')[1],
+    { p_quotes: [{ market: 'BTCUSDT', at: now, price: 101 }] });
+});
+
 const pgPath = process.env.ALFA_ALARM_PGLITE;
 test('Postgres migration isolates accounts and claims foreground vs background delivery atomically', { skip: !pgPath }, async () => {
   const { PGlite } = await import(pathToFileURL(pgPath));
