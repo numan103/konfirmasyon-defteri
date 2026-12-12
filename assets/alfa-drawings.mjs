@@ -258,7 +258,14 @@ export class DrawingEngine {
     // Phones keep the FAB tool sheet instead; CSS hides the strip there.
     const strip = $('drawing-favs');
     if (strip) {
-      strip.replaceChildren(...this.favs.map(tool => make(tool, true)));
+      // Left-edge grip: drags the whole strip (wired in alfa-charts.mjs).
+      // Rebuilt on every render, so it is created here next to the buttons.
+      const grip = document.createElement('button');
+      grip.type = 'button'; grip.className = 'drawing-favs-grip'; grip.dataset.toolbarGrip = '';
+      grip.innerHTML = icon('grip');
+      grip.title = 'Favori araç çubuğunu sürükle · çift tıkla sıfırla';
+      grip.setAttribute('aria-label', 'Favori araç çubuğunu sürükle');
+      strip.replaceChildren(grip, ...this.favs.map(tool => make(tool, true)));
       strip.hidden = this.favs.length === 0;
     }
   }

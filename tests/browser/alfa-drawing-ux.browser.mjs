@@ -56,7 +56,7 @@ try {
   await test('desktop rail plus horizontal favorites strip mirror the same list and armed category icon', async () => {
     assert.equal(await desktop.locator('#drawing-tools button').count(), 8, 'desktop rail keeps one compact control set');
     assert.equal(await desktop.locator('#drawing-favs').count(), 1, 'desktop gets one horizontal favorites strip');
-    assert.equal(await desktop.locator('#drawing-favs>button').count(), FAVS.length, 'strip mirrors every favorite');
+    assert.equal(await desktop.locator('#drawing-favs>button:not([data-toolbar-grip])').count(), FAVS.length, 'strip mirrors every favorite');
     assert.equal(await desktop.locator('#drawing-favs').isVisible(), true, 'favorites strip must be visible on desktop');
     const stripFit = await desktop.evaluate(() => {
       const strip = document.getElementById('drawing-favs'), bar = strip.getBoundingClientRect();
@@ -66,6 +66,29 @@ try {
     });
     assert.ok(stripFit.count >= 1 && stripFit.stripW <= stripFit.contentW + 20 && stripFit.stripW < 600,
       `favorites strip must shrink-wrap its buttons, not span the chart: ${JSON.stringify(stripFit)}`);
+    const grip = await desktop.locator('#drawing-favs .drawing-favs-grip').boundingBox();
+    assert.ok(grip && grip.width >= 20, 'favorites strip needs a left-edge drag grip');
+    const stripBefore = await desktop.evaluate(() => {
+      const r = document.getElementById('drawing-favs').getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y) };
+    });
+    const gx = grip.x + grip.width / 2, gy = grip.y + grip.height / 2;
+    await desktop.mouse.move(gx, gy);
+    await desktop.mouse.down();
+    await desktop.mouse.move(gx + 170, gy + 60, { steps: 10 });
+    await desktop.mouse.up();
+    const stripMoved = await desktop.evaluate(() => {
+      const r = document.getElementById('drawing-favs').getBoundingClientRect();
+      let stored = null;
+      try { stored = JSON.parse(localStorage.getItem('alfa-drawing-favs-offset:v1') || 'null'); } catch {}
+      return { x: Math.round(r.x), y: Math.round(r.y), stored };
+    });
+    assert.ok(stripMoved.x > stripBefore.x + 100 && stripMoved.y > stripBefore.y + 30,
+      `strip must follow the grip drag: ${JSON.stringify({ stripBefore, stripMoved })}`);
+    assert.ok(stripMoved.stored && stripMoved.stored.x > 100, 'strip offset must persist across reloads');
+    const gripAgain = await desktop.locator('#drawing-favs .drawing-favs-grip').boundingBox();
+    await desktop.mouse.dblclick(gripAgain.x + gripAgain.width / 2, gripAgain.y + gripAgain.height / 2);
+    await desktop.waitForFunction(() => !document.getElementById('drawing-favs').style.transform, null, { timeout: 3000 });
     await desktop.click('#drawing-tools [data-group="lines"]');
     const rayIcon = await desktop.locator('.tool-flyout [data-tool="ray"] svg').innerHTML();
     await desktop.click('.tool-flyout [data-tool="ray"]');

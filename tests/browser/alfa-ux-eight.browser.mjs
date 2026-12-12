@@ -231,7 +231,45 @@ try {
     const after = await readRail();
     assert.ok(Math.abs(after.x - before.x) <= 2 && Math.abs(after.y - before.y) <= 2,
       `rail must not move after a drag attempt: ${JSON.stringify({ before, after })}`);
+    const railScroll = await desktop.evaluate(() => {
+      const rail = document.querySelector('.drawing-space');
+      const spacer = document.createElement('div');
+      spacer.style.height = '900px';
+      rail.append(spacer);
+      rail.scrollTop = 600;
+      const top = rail.scrollTop;
+      spacer.remove();
+      rail.scrollTop = 0;
+      const cs = getComputedStyle(rail);
+      return { scrollbar: cs.scrollbarWidth, overflowY: cs.overflowY, top };
+    });
+    assert.equal(railScroll.scrollbar, 'none', 'rail must hide its scrollbar (wheel scroll only)');
+    assert.ok(railScroll.overflowY === 'auto' || railScroll.overflowY === 'scroll', `rail must be wheel-scrollable: ${JSON.stringify(railScroll)}`);
+    assert.ok(railScroll.top > 100, `rail content must move up/down: ${JSON.stringify(railScroll)}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-05-tool-rail-docked.png'), fullPage: false });
+  });
+
+  await run('Efsane: parite üst köşede, altında OHLC/hacim ve indikatörler', async () => {
+    const box = await desktop.evaluate(() => {
+      const t = document.getElementById('market-title').getBoundingClientRect();
+      const o = document.getElementById('ohlc').getBoundingClientRect();
+      const s = document.getElementById('study-legend').getBoundingClientRect();
+      return { titleTop: Math.round(t.top), titleLeft: Math.round(t.left), ohlcTop: Math.round(o.top), ohlcLeft: Math.round(o.left), studiesTop: Math.round(s.top) };
+    });
+    assert.ok(box.ohlcTop >= box.titleTop + 10, `OHLC/volume must sit under the pair: ${JSON.stringify(box)}`);
+    assert.ok(Math.abs(box.ohlcLeft - box.titleLeft) <= 4, `OHLC row must align under the pair corner: ${JSON.stringify(box)}`);
+    assert.ok(box.studiesTop >= box.ohlcTop, 'indicator chips stay below the OHLC row');
+  });
+
+  await run('Sol alt Alfa Charts logosu üstüne gelince açılır', async () => {
+    const brand = desktop.locator('#chart-brand-bl');
+    const before = await brand.boundingBox();
+    assert.ok(before && before.width < 60, `brand logo must start collapsed to the mark: ${JSON.stringify(before)}`);
+    await desktop.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+    await desktop.waitForFunction(() => document.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width > 40, null, { timeout: 3000 });
+    const after = await brand.boundingBox();
+    assert.ok(after.width > before.width + 40, `brand must expand to reveal its text on hover: ${JSON.stringify({ before, after })}`);
+    await desktop.screenshot({ path: path.join(shotDir, 'ux-07-brand-expand.png'), fullPage: false });
   });
 
   await run('İzleme listesi sağ tık ile bölme/aktarma', async () => {

@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, STREAM_ORIGINS, fetchHistory, streamURL, pa
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=3';
-import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=29';
+import { DrawingEngine, TOOL_GROUPS } from './alfa-drawings.mjs?v=30';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=22';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=12';
@@ -2831,7 +2831,76 @@ if (!isMobile) {
   // full-height, never draggable. CSS owns its geometry in both layouts
   // (grid column normally, absolute dock in chart-first); stale persisted
   // v1/v2 drag positions are intentionally ignored.
-  void rail; void work;
+  // The favorites strip is the opposite: grab its left grip to move it
+  // anywhere over the chart. Offsets are transform-based (the strip keeps
+  // its flowing default spot inside the legend) and persist as px offsets.
+  const favsStrip = $('drawing-favs');
+  if (favsStrip) {
+    const FAVS_KEY = 'alfa-drawing-favs-offset:v1';
+    let offset = { x: 0, y: 0 };
+    try {
+      const p = JSON.parse(localStorage.getItem(FAVS_KEY) || 'null');
+      if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) offset = { x: p.x, y: p.y };
+    } catch {}
+    const applyFavsOffset = () => {
+      favsStrip.style.transform = (offset.x || offset.y) ? `translate(${offset.x}px, ${offset.y}px)` : '';
+    };
+    const saveFavsOffset = () => { try { localStorage.setItem(FAVS_KEY, JSON.stringify(offset)); } catch {} };
+    const clampFavsOffset = next => {
+      const panel = $('chart-panel-single'), r = favsStrip.getBoundingClientRect();
+      if (!panel || !r.width) return next;
+      const p = panel.getBoundingClientRect(), flowX = r.left - offset.x, flowY = r.top - offset.y;
+      const clampAxis = (v, lo, hi) => Math.max(lo, Math.min(v, Math.max(lo, hi)));
+      return {
+        x: clampAxis(next.x, p.left - flowX, p.right - flowX - r.width),
+        y: clampAxis(next.y, p.top - flowY, p.bottom - flowY - r.height)
+      };
+    };
+    applyFavsOffset();
+    let favsDrag = null;
+    favsStrip.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || !e.target.closest?.('[data-toolbar-grip]')) return;
+      e.stopPropagation();
+      favsDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, base: { ...offset }, moved: false };
+      // Capture only once a real drag starts: capturing on pointerdown would
+      // retarget the following click/dblclick to the strip, breaking reset.
+      favsStrip.classList.add('drawing-favs-dragging');
+    });
+    favsStrip.addEventListener('pointermove', e => {
+      if (!favsDrag || e.pointerId !== favsDrag.id) return;
+      const dx = e.clientX - favsDrag.startX, dy = e.clientY - favsDrag.startY;
+      if (!favsDrag.moved && Math.hypot(dx, dy) <= 6) return;
+      favsDrag.moved = true;
+      try { favsStrip.setPointerCapture?.(e.pointerId); } catch {}
+      e.preventDefault(); e.stopPropagation();
+      offset = clampFavsOffset({ x: favsDrag.base.x + dx, y: favsDrag.base.y + dy });
+      applyFavsOffset();
+    });
+    const finishFavsDrag = e => {
+      if (!favsDrag || e.pointerId !== favsDrag.id) return;
+      const moved = favsDrag.moved;
+      favsDrag = null;
+      favsStrip.classList.remove('drawing-favs-dragging');
+      if (favsStrip.hasPointerCapture?.(e.pointerId)) favsStrip.releasePointerCapture(e.pointerId);
+      if (moved) { saveFavsOffset(); e.preventDefault(); }
+    };
+    favsStrip.addEventListener('pointerup', finishFavsDrag);
+    favsStrip.addEventListener('pointercancel', finishFavsDrag);
+    favsStrip.addEventListener('dblclick', e => {
+      if (!e.target.closest?.('[data-toolbar-grip]')) return;
+      e.preventDefault();
+      offset = { x: 0, y: 0 }; applyFavsOffset(); saveFavsOffset();
+    });
+    favsStrip.addEventListener('keydown', e => {
+      if (!e.target.closest?.('[data-toolbar-grip]')) return;
+      const delta = e.shiftKey ? 25 : 10;
+      const keys = { ArrowLeft: [-delta, 0], ArrowRight: [delta, 0], ArrowUp: [0, -delta], ArrowDown: [0, delta] };
+      if (e.key === 'Home') { e.preventDefault(); offset = { x: 0, y: 0 }; }
+      else if (keys[e.key]) { e.preventDefault(); e.stopPropagation(); offset = clampFavsOffset({ x: offset.x + keys[e.key][0], y: offset.y + keys[e.key][1] }); }
+      else return;
+      applyFavsOffset(); saveFavsOffset();
+    });
+  }
 }
 try {
   const magOn = localStorage.getItem('alfa-magnet:v1') === '1';
