@@ -220,6 +220,10 @@ h1 span{display:block;font-size:8px;letter-spacing:2.6px;color:#99a7c2;margin-to
 .tool-row>[data-favorite] .ui-icon{width:15px;height:15px}
 /* Compact one-click favorites overlay: scrolls in place, never reflows the plot. */
 .tool-flyout.favorites-flyout{width:208px;max-height:min(280px,calc(100dvh - 20px));padding:6px;scrollbar-width:thin;scrollbar-color:#374157 transparent}
+.tool-flyout:not(.favorites-flyout){width:300px;background:#141414;padding:6px}
+.tool-flyout .tool-row+.menu-heading{border-top:1px solid #343434;margin-top:6px;padding-top:10px}
+.tool-flyout .tool-row>[data-favorite][aria-pressed=true]{color:#f0f0f0}
+.tool-flyout .tool-row>[data-favorite][aria-pressed=true] .ui-icon{fill:currentColor}
 .favorites-flyout .menu-heading{padding:5px 6px 6px;font-size:8px;letter-spacing:1px}
 .favorites-flyout .tool-row{gap:2px}
 .favorites-flyout .tool-row>[data-tool]{gap:8px;min-height:28px;padding:5px 6px;font-size:11px}
@@ -311,6 +315,7 @@ body.embed-chart .chart-panel{height:100dvh}
 body.mobile-light .pane-study-label{background:#f7f9fce0;border-color:#cbd5e1;color:#475569}
 .selection-toolbar{position:absolute;right:90px;top:10px;z-index:10;display:flex;align-items:center;gap:4px;border:1px solid #363a45;border-radius:7px;background:#1e222d;padding:4px;box-shadow:0 4px 20px #0006}
 body:not(.mobile-shell) .selection-toolbar{right:auto;left:45%}
+body:not(.mobile-shell) #chart[data-drawing-tool]:not([data-drawing-tool=cursor])>.selection-toolbar{display:none}
 .selection-toolbar button{width:28px;height:28px;border:0;background:transparent;padding:5px}
 .selection-toolbar small{padding:0 6px;color:#97a8c4}
 .chart-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;border-top:1px solid var(--line);background:#121720;min-width:0}
@@ -391,6 +396,8 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
 #replay-bar{grid-row:3;min-width:0}
 .drawing-overlay,.session-boxes-overlay{position:absolute;left:0;top:0;overflow:hidden;pointer-events:none}
 .drawing-overlay{z-index:3;touch-action:none}
+.drawing-marquee{fill:#2962ff28;stroke:#6f97ff;stroke-width:1;pointer-events:none}
+body.mobile-shell #chart-palette-open,body.embed-chart #chart-palette-open{display:none}
 .session-boxes-overlay{z-index:1}
 .drawing-hit{pointer-events:stroke;cursor:move}
 .drawing-label,.drawing-area{pointer-events:all;cursor:move;user-select:none}
@@ -435,6 +442,12 @@ footer a{margin-left:auto;font-size:8px;color:#667998;flex-shrink:0}
 .chart-context-menu .context-mark{width:14px;flex:none;text-align:center;color:#8da9ff;font-size:12px}
 .chart-context-menu .context-shortcut{color:#7184a4;font-size:9px;letter-spacing:.2px;flex:none}
 .chart-context-menu hr{margin:5px 4px}
+.chart-context-menu summary{display:flex;align-items:center;gap:8px;min-height:32px;padding:7px 9px;border-radius:5px;font-size:11px;color:#c6d1e3;cursor:pointer;list-style:none}
+.chart-context-menu summary::-webkit-details-marker{display:none}
+.chart-context-menu summary:is(:hover,:focus-visible){background:#272727}
+.chart-context-menu :is(summary,.context-mark) .ui-icon{width:14px;height:14px;display:block}
+.chart-context-menu details[open] summary>.ui-icon:last-child{transform:rotate(90deg)}
+.chart-context-menu details button{padding-left:20px}
 .shot-menu button:hover{background:#263047}
 .share-banner{display:flex;align-items:center;gap:8px;min-height:26px;padding:5px 12px;background:#17233b;border-bottom:1px solid #31456d;color:#bcd0f5;font-size:10px;line-height:1.4}
 .share-banner::before{content:'A';flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:4px;background:#2962ff;color:#fff;font-size:10px;font-weight:700}

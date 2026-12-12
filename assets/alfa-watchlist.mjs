@@ -4,7 +4,7 @@ import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, trading
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
   sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=9';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=10';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };

@@ -1,4 +1,4 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=9';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=10';
 import { parseHM, SESSION_BOX_DEFS } from './alfa-session-boxes-model.mjs?v=3';
 import { PUBLIC_STUDY_DETAILS } from './alfa-market-data-public.mjs?v=3';
 

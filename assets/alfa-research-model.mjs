@@ -1,6 +1,6 @@
 import { PaperTradingEngine } from './alfa-paper-model.mjs?v=1';
 import { ReplayEngine,candleCloseTime } from './alfa-replay-model.mjs?v=3';
-import { validateDocument } from './alfa-drawings-model.mjs?v=6';
+import { validateDocument } from './alfa-drawings-model.mjs?v=12';
 import { validateAnalytics,mergeAnalytics } from './alfa-strategy-model.mjs?v=1';
 import { validateLab,mergeLab } from './alfa-lab-model.mjs?v=1';
 import { isMarketSymbol,TIMEFRAMES } from './alfa-charts-data.mjs?v=21';

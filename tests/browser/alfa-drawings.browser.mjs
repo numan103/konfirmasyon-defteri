@@ -54,7 +54,7 @@ const clickAt = async (fx, fy) => {
 async function selectTool(type, target = page, touch = false) {
   const categories = { trend: 'trend', horizontal: 'trend', vertical: 'trend', ray: 'trend', arrow: 'shapes',
     fibonacci: 'fib', rectangle: 'shapes', brush: 'shapes', text: 'notes', label: 'notes', long: 'forecast', short: 'forecast', ruler: 'forecast', delete: 'tools' };
-  const groups = { trend: 'lines', horizontal: 'lines', vertical: 'lines', ray: 'lines', arrow: 'lines', fibonacci: 'fib',
+  const groups = { trend: 'lines', horizontal: 'lines', vertical: 'lines', ray: 'lines', arrow: 'shapes', fibonacci: 'fib',
     rectangle: 'shapes', brush: 'shapes', text: 'notes', label: 'notes', long: 'positions', short: 'positions' };
   const click = loc => touch ? loc.tap() : loc.click();
   if (touch) {
@@ -173,6 +173,31 @@ try {
     assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'cursor');
   });
   let horizontal, trend, fib, long;
+  await test('Ctrl-drag selects an area; its drawings move and delete together', async () => {
+    const before = await count();
+    const a = await create('rectangle', [[.29, .38], [.37, .48]]);
+    const b = await create('rectangle', [[.52, .39], [.61, .5]]);
+    const r = await plot();
+    const move = (x, y, steps) => page.mouse.move(r.x + r.width * x, r.y + r.height * y, { steps });
+    await page.keyboard.press('Escape');
+    await page.keyboard.down('Control');
+    await move(.23, .32);
+    await page.mouse.down();
+    await move(.65, .55, 10);
+    assert.equal(await page.locator('.drawing-marquee').count(), 1);
+    await page.mouse.up();
+    await page.keyboard.up('Control');
+    assert.deepEqual(await debug(() => [...window.__alfaDebug.drawings.selection]), [a.id, b.id]);
+    await move(.33, .43);
+    await page.mouse.down();
+    await move(.36, .48, 8);
+    await page.mouse.up();
+    const moved = await debug(ids => window.__alfaDebug.drawings.history.doc.drawings.filter(d => ids.includes(d.id)), [a.id, b.id]);
+    assert.notDeepEqual(moved[0].points, a.points);
+    assert.notDeepEqual(moved[1].points, b.points);
+    await page.keyboard.press('Delete');
+    assert.equal(await count(), before);
+  });
   await test('Horizontal Line draws and moves with a real pointer drag', async () => {
     horizontal = await create('horizontal', [[.3, .52]]);
     const r = await plot();
@@ -264,6 +289,21 @@ try {
     assert.ok(rows >= 10, `profile histogram must render multiple rows, got ${rows}`);
     const label = await page.locator(`[data-id="${profile.id}"] .drawing-label`).first().textContent();
     assert.match(label, /POC/, 'profile label must name the point of control');
+    const levels = await page.locator(`[data-id="${profile.id}"] .drawing-label`).allTextContents();
+    assert.ok(levels.some(text => /^VAH /.test(text)) && levels.some(text => /^VAL /.test(text)));
+  });
+  await test('Anchored VWAP is available from volume tools and uses a single chart anchor', async () => {
+    const before = await count();
+    await page.click('#drawing-tools [data-group="positions"]');
+    await page.click('.tool-flyout [data-tool="anchoredVwap"]');
+    await clickAt(.4, .45);
+    await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1);
+    const drawing = await lastDrawing();
+    assert.equal(drawing.type, 'anchoredVwap');
+    assert.equal(drawing.points.length, 1);
+    const path = await page.locator(`[data-id="${drawing.id}"] path.drawing-hit`).getAttribute('d');
+    assert.match(path, /^M.*L/);
+    assert.equal(await page.locator('#chart').getAttribute('data-drawing-tool'), 'cursor');
   });
   await test('Fibonacci 0.382 renders the mathematically correct price', async () => {
     fib = await create('fibonacci', [[.22, .72], [.7, .23]]);
@@ -371,6 +411,7 @@ try {
   });
   await test('TradingView-style drawing settings and live position colors', async () => {
     const d = await lastDrawing();
+    assert.equal(d.dynamicColors, true, 'new positions follow live price without extra setup');
     await page.locator('#drawing-manage').click();
     await page.locator(`#drawing-objects [data-object-id="${d.id}"]`).click();
     await openAdvanced();
@@ -582,7 +623,13 @@ try {
     const a = await create('horizontal', [[.3, .34]]);
     const b = await create('horizontal', [[.3, .66]]);
     const ids = [a.id, b.id];
-    await debug(targets => window.__alfaDebug.drawings.selectObjects(targets), ids);
+    await page.keyboard.press('Escape');
+    await page.keyboard.down('Control');
+    for (const id of ids) {
+      const hit = await svgPoint({ id, selector: 'line.drawing-hit' });
+      await page.mouse.click(hit.x, hit.y);
+    }
+    await page.keyboard.up('Control');
     const selected = await debug(() => [...window.__alfaDebug.drawings.selection]);
     assert.equal(selected.length, 2, JSON.stringify(selected));
     // b is rendered last, so it is the topmost [data-id] at its own midpoint.
@@ -676,7 +723,9 @@ try {
     await page.waitForTimeout(150);
     assert.equal(await count(), before + 1, 'a single brush tap must not add a drawing');
     assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'brush', 'brush must stay armed after a single tap');
-    await page.locator('#drawing-tools [data-tool=cursor]').click();
+    await page.mouse.click(r.x + r.width * .55, r.y + r.height * .44, { button: 'right' });
+    assert.equal(await debug(() => window.__alfaDebug.drawings.tool), 'cursor', 'right-click exits the brush');
+    await page.keyboard.press('Escape');
   });
   await test('Drawings visibility toggle persists across reload', async () => {
     const reloadReady = async () => {

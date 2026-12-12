@@ -60,7 +60,7 @@ test('Fibonacci extensions extend the swing without changing saved retracement l
 });
 test('all drawing types create valid timestamp/price data without pixels', () => {
   for (const type of Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t))) {
-    const d = makeDrawing(type, ['text', 'label', 'horizontal', 'vertical'].includes(type) ? [a] : [a, b]);
+    const d = makeDrawing(type, ['text', 'label', 'horizontal', 'vertical', 'anchoredVwap'].includes(type) ? [a] : [a, b]);
     assert.equal(validDrawing(d), true, type);
     assert.deepEqual(Object.keys(d.points[0]).sort(), ['price', 'time']);
     assert.equal(validateDocument(docWith(d)).drawings.length, 1);
@@ -90,7 +90,7 @@ test('optional drawing styles and live position phases work without breaking leg
   assert.equal(longPos.lineStyle, 'solid');
   assert.equal(longPos.fillColor, '#8ea7ff');
   assert.equal(longPos.cornerRadius, 0);
-  assert.equal(longPos.dynamicColors, false);
+  assert.equal(longPos.dynamicColors, true);
   assert.equal(positionStats(longPos, 62000).phase, 'profit');
   assert.equal(positionStats(longPos, 59500).phase, 'loss');
   assert.equal(positionStats(longPos, 59000).phase, 'stop');
