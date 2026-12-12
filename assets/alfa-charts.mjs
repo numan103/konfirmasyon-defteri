@@ -3310,7 +3310,8 @@ function openAlarmManager(editingId = null, defaults = {}) {
           <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
           <label ${server ? 'hidden' : ''}>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
           <label ${server ? 'hidden' : ''}>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
-        </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir. iOS’ta sistem bildirimleri için uygulama Ana Ekran’a eklenmiş olmalıdır.</small>
+        </div><small id="alarm-permission-hint">${server ? 'Web Push iznini bu cihazda verin.' : 'Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir.'}</small>
+        <small id="alarm-ios-setup">iOS/iPadOS 16.4+: Safari’de Paylaş → Ana Ekrana Ekle. Alfa Charts’ı ana ekrandaki simgeden açın, alarm ayarlarında Web Push’u açın ve bildirim iznine dokunun.</small>
         <button id="alarm-permission" type="button">${server ? 'Bu cihazda Web Push’u aç' : 'Bildirim izni ver'}</button>
         ${server ? '<button id="alarm-push-off" type="button">Bu cihazda Web Push’u kapat</button>' : ''}</div></details>
     </form>
