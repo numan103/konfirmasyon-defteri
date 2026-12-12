@@ -7,3 +7,6 @@ preview_urls = false
 
 [triggers]
 crons = ["* * * * *"]
+
+[vars]
+SUPABASE_URL = "https://fssrtlpjqbavzomynwmg.supabase.co"
