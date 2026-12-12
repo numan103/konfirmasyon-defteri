@@ -31240,6 +31240,15 @@ function bootAuth() {
   });
   $('btn-logout').addEventListener('click', async () => {
     const to = (p, ms) => Promise.race([Promise.resolve(p).then(v => ({ v })), new Promise(r => setTimeout(() => r({ t: true }), ms))]);
+    try {
+      if (await window.caches?.has('alfa-chart-alarm-push:v1')) {
+        const cache = await caches.open('alfa-chart-alarm-push:v1');
+        await cache.delete('/__alfa_alarm_owner__');
+        const reg = await navigator.serviceWorker?.getRegistration('/');
+        const subscription = await reg?.pushManager?.getSubscription();
+        if (subscription) await to(subscription.unsubscribe(), 1500);
+      }
+    } catch {}
     await to(pushCloud(), 1500);
     try { await to(AUTH.client.auth.signOut(), 2000); } catch (e) {}
     location.reload();

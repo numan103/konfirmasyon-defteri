@@ -4,6 +4,7 @@ import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, 
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
 import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=39';
+import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=1';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=27';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
@@ -107,7 +108,7 @@ let closeMobileSheets = () => {};
 let syncMobileStatus = () => {};
 let syncShareCapabilities = () => {};
 const alarmPriceTracker = createPriceTracker();
-let alarms, alarmOwner, alarmLines;
+let alarms, alarmOwner, alarmLines, cloudAlarms;
 function setActiveSymbol(next) {
   if (!next) return false;
   // A watchlist row can match the hidden main chart but differ from the active pane.
@@ -3107,6 +3108,15 @@ function saveAlarmSettings(settings, strict = false) {
 const alarmChecks = new Set();
 function ensureAlarms() {
   const owner = currentUserKey();
+  if (cloudAlarms?.remote) {
+    if (cloudAlarms.owner !== owner) return [];
+    return cloudAlarms.rows.map(row => {
+      const lastAt = Date.parse(row.last_at) || 0;
+      return { ...normalizeAlarm({ ...row.config, id: row.id, enabled: row.enabled, count: row.count,
+        lastAt, triggered: row.count > 0 && row.config.repeat !== 'always', triggeredAt: lastAt,
+        triggerPrice: row.last_price }, row.config.symbol, row.config.price), revision: row.revision };
+    });
+  }
   if (!alarms || alarmOwner !== owner) {
     alarms = loadAlarms();
     alarmOwner = owner;
@@ -3118,7 +3128,7 @@ function alarmFinished(a) {
 }
 function syncAlarmLines() {
   const list = isEmbed || replayMode ? [] : ensureAlarms();
-  const muted = list.length ? loadMuted() : [];
+  const muted = list.length && !cloudAlarms?.remote ? loadMuted() : [];
   const series = activePriceSeries();
   const levels = list.filter(a => a.symbol === symbol && a.enabled && !alarmFinished(a) && !isAlarmMuted(muted, a.id))
     .map(a => [alarmLevel(a), a.name || 'Alarm']).filter(([price]) => Number.isFinite(price) && price > 0);
@@ -3131,27 +3141,40 @@ function syncAlarmLines() {
 }
 window.addEventListener('storage', event => {
   if (event.key !== ALARM_KEY() && event.key !== ALARM_MUTED_KEY()) return;
+  if (cloudAlarms?.remote) return;
   alarms = null;
   syncAlarmLines();
 });
 // Alarm mutations are all-or-nothing: a storage failure rolls back the in-memory
 // list and every touched key, and never reports a saved alarm that does not exist.
-function commitAlarms(mutate, successMessage, extraKeys = []) {
+async function commitAlarms(mutate, successMessage, extraKeys = []) {
+  if (cloudAlarms?.pending) { connection('Alarm bağlantısı hazırlanıyor', 'waiting'); return false; }
   const previous = ensureAlarms().map(a => ({ ...a }));
   const snapshots = [ALARM_KEY(), ...extraKeys].map(key => {
     try { return [key, localStorage.getItem(key)]; } catch { return [key, null]; }
   });
+  const owner = currentUserKey();
   try {
-    mutate(ensureAlarms());
-    writeAlarmList(alarms);
-  } catch {
-    alarms = previous;
+    const next = previous.map(a => ({ ...a }));
+    mutate(next);
+    if (cloudAlarms?.remote) {
+      const existing = new Set(previous.map(a => a.id));
+      if (next.some(a => !existing.has(a.id) && !serverAlarmFeed(a.symbol))) {
+        throw new Error('Bu piyasanın fiyat kaynağı sunucu alarmı için zaman damgası sağlamıyor');
+      }
+      await cloudAlarms.change(previous, next);
+    }
+    else { writeAlarmList(next); alarms = next; }
+  } catch (error) {
+    if (owner !== currentUserKey()) return false;
     for (const [key, value] of snapshots) {
+      if (cloudAlarms?.remote && key === ALARM_KEY()) continue;
       try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value); } catch {}
     }
-    connection(ALARM_SAVE_ERROR, 'error');
+    connection(cloudAlarms?.remote ? error.message : ALARM_SAVE_ERROR, 'error');
     return false;
   }
+  if (owner !== currentUserKey()) return false;
   if (successMessage) connection(successMessage, 'ok');
   syncAlarmLines();
   return true;
@@ -3178,6 +3201,15 @@ async function notifyAlarm(a, message) {
     new Notification(a.name || 'Alfa Charts Alarm', options);
   } catch {}
 }
+function showAlarmToast(title, message) {
+  const toast = document.createElement('div');
+  toast.className = 'chart-alarm-toast';
+  toast.setAttribute('role', 'status');
+  toast.textContent = `${title} · ${message}`;
+  document.querySelector('.chart-alarm-toast')?.remove();
+  (document.fullscreenElement || document.body).append(toast);
+  setTimeout(() => toast.remove(), 7000);
+}
 function fireAlarm(a, price) {
   const updated = markAlarmFired({ ...a }, price);
   const list = ensureAlarms().map(item => item.id === a.id ? updated : item);
@@ -3188,14 +3220,7 @@ function fireAlarm(a, price) {
   const msg = alarmMessage(a, price, priceFormat.format);
   const history = recordAlarmTrigger(loadAlarmHistory(), { id: a.id, symbol: a.symbol, price, level: alarmLevel(a), message: msg, at: new Date().toISOString() });
   saveAlarmHistory(history);
-  const title = a.name || 'Fiyat alarmı';
-  const toast = document.createElement('div');
-  toast.className = 'chart-alarm-toast';
-  toast.setAttribute('role', 'status');
-  toast.textContent = `${title} · ${msg}`;
-  document.querySelector('.chart-alarm-toast')?.remove();
-  (document.fullscreenElement || document.body).append(toast);
-  setTimeout(() => toast.remove(), 7000);
+  showAlarmToast(a.name || 'Fiyat alarmı', msg);
   void notifyAlarm(a, msg);
   playAlarmSound(a.sound, a.volume);
   const payload = alarmPayload(a, price, msg);
@@ -3203,7 +3228,7 @@ function fireAlarm(a, price) {
   if (a.telegramChat) void sendAlarmTelegram(a.telegramChat, msg);
 }
 function checkAlarms(price) {
-  if (isEmbed || replayMode) return;
+  if (isEmbed || replayMode || cloudAlarms?.remote || cloudAlarms?.pending) return;
   const previous = alarmPriceTracker.update(symbol, price);
   if (!Number.isFinite(price)) return;
   const owner = currentUserKey(), market = symbol, key = ALARM_KEY();
@@ -3212,7 +3237,7 @@ function checkAlarms(price) {
     const check = `${key}:${alarm.id}`;
     if (alarm.symbol !== market || isAlarmMuted(muted, alarm.id) || !shouldFire(alarm, price, previous) || alarmChecks.has(check)) continue;
     const evaluate = () => {
-      if (owner !== currentUserKey() || symbol !== market || replayMode) return;
+      if (owner !== currentUserKey() || symbol !== market || replayMode || cloudAlarms?.remote || cloudAlarms?.pending) return;
       alarms = loadAlarms();
       const fresh = alarms.find(a => a.id === alarm.id && a.symbol === market);
       if (!isAlarmMuted(loadMuted(), alarm.id) && shouldFire(fresh, price, previous)) fireAlarm(fresh, price);
@@ -3225,43 +3250,53 @@ function checkAlarms(price) {
 function addQuickAlarm(price, cond) {
   if (!Number.isFinite(price) || price <= 0) return;
   const settings = loadAlarmSettings();
-  const saved = commitAlarms(list => list.push(normalizeAlarm({ ...settings, symbol, price, basePrice: price, cond,
+  return commitAlarms(list => list.push(normalizeAlarm({ ...settings, symbol, price, basePrice: price, cond,
     note: 'Grafik sağ tık' }, symbol, price)),
   `Alarm eklendi: ${symbol} ${ALARM_CONDITIONS[cond] || 'Fiyat'} ${priceFormat.format(price)}`);
-  return saved;
+}
+function serverAlarmFeed(market) {
+  try { return ['binance', 'binance-perp', 'okx', 'bybit', 'yahoo'].includes(parseMarketRef(market).feed); }
+  catch { return false; }
 }
 function openAlarmManager(editingId = null, defaults = {}) {
   let editingAlarmId = editingId;
   const owner = currentUserKey(), market = symbol;
+  const server = !!cloudAlarms?.remote;
   const mine = ensureAlarms().filter(a => a.symbol === symbol);
+  const displayedRevision = id => mine.find(a => a.id === id)?.revision;
   const settings = loadAlarmSettings();
   const opts = (map, selected) => Object.entries(map).map(([value, label]) =>
     `<option value="${escapeHTML(value)}" ${value === selected ? 'selected' : ''}>${escapeHTML(label)}</option>`).join('');
-  const muted = loadMuted();
+  const muted = server ? [] : loadMuted();
   const rows = mine.length ? mine.map(a => `<div class="alarm-row" data-alarm-id="${escapeHTML(a.id)}">
     <div class="alarm-row-main"><span class="alarm-row-title"><strong>${escapeHTML(a.name ? `${a.name} · ${alarmConditionLabel(a)}` : alarmConditionLabel(a))}</strong>${a.enabled === false ? ' · duraklatıldı' : alarmFinished(a) ? ' · tetiklendi' : ' · aktif'}${a.count ? ` · ${a.count} kez` : ''}${isAlarmMuted(muted, a.id) ? ' · sessiz' : ''}${a.note ? ' · ' + escapeHTML(a.note) : ''}</span>
       <small class="alarm-row-meta">${escapeHTML(ALARM_SOUNDS[a.sound] || 'bip')} · ${escapeHTML(ALARM_REPEATS[a.repeat] || 'Bir kez')}${a.telegramChat ? ' · Telegram' : ''}${a.webhook ? ' · Webhook' : ''}</small></div>
     <div class="alarm-row-actions" role="group" aria-label="${escapeHTML(symbol)} alarm işlemleri">
       <button data-edit-alarm="${escapeHTML(a.id)}" title="Düzenle" aria-label="Düzenle">✎</button>
        <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled && !alarmFinished(a) ? '⏸' : '▶'}</button>
-      <button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>
+       ${server ? '' : `<button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>`}
       <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene" aria-label="Sesi dene">▶</button>
       <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">Sil</button>
     </div></div>`).join('')
     : '<p class="alarm-empty">Bu sembolde alarm yok. Koşulu ve fiyatı seçerek ilk alarmı oluşturabilirsin.</p>';
-  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat alarmı · ${escapeHTML(symbol)}</h3><p>Hızlı koşul kurulumu · yerel kayıt</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+  const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat alarmı · ${escapeHTML(symbol)}</h3><p>Hızlı koşul kurulumu · ${server ? 'hesap kaydı' : 'yerel kayıt'}</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+    ${server ? `<aside id="alarm-scope" class="chart-scope-note alarm-scope" role="note">
+      <p>Sunucu, aktif alarmı grafik kapalıyken de fiyat örnekleriyle kontrol eder. Arka plan bildirimi için bu cihazda Web Push’u etkinleştirin.</p>
+      <p>Kontroller anlık akış değildir; örnekler arasındaki kısa kesişimler kaçabilir.</p>
+      ${serverAlarmFeed(symbol) ? '' : '<p>Bu piyasa zaman damgalı fiyat sağlamadığı için yeni sunucu alarmı oluşturulamaz.</p>'}
+    </aside>` : `
     <aside id="alarm-scope" class="chart-scope-note alarm-scope" role="note" aria-label="Alarmın çalışma kapsamı"><p class="alarm-scope-quick"><strong>Yalnızca bu sekme açıkken çalışır · 7/24 sunucu alarmı değildir.</strong></p>
       <details id="alarm-scope-details"><summary>Çalışma sınırlarını oku</summary><strong>Bu grafiğe bağlı yerel alarm · ${escapeHTML(symbol)}</strong>
       <p>Bu grafik açık ve canlı veri alırken yalnızca seçili sembolün alarmları kontrol edilir. Sembolü değiştirince önceki sembol bu grafikte izlenmez.</p>
       <p>Sekme/cihaz kapalıyken, bağlantı yokken veya Replay sırasında çalışmaz. Tarayıcı arka plandaki sekmeyi duraklatabilir. <strong>7/24 sunucu alarmı değildir.</strong></p>
-      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></details></aside>
+      <p>Telegram ve webhook yalnızca bu sayfanın tetiklediği alarmı iletir; kendi başına sürekli izleme yapmaz. Alarm kayıtları bu cihazda hesabınıza özel saklanır.</p></details></aside>`}
     <form id="alarm-form" class="chart-settings-form alarm-form" aria-describedby="alarm-scope">
       <fieldset class="alarm-primary"><legend>HIZLI KURULUM</legend><div class="alarm-primary-grid">
         <label>Sembol<input id="alarm-symbol" type="text" value="${escapeHTML(symbol)}" readonly aria-readonly="true"></label>
         <label>Koşul<select id="alarm-cond">${opts(ALARM_CONDITIONS, 'above')}</select></label>
         <label>Fiyat<input id="alarm-price" type="number" step="any" placeholder="Fiyat"></label>
         <label>Tekrar<select id="alarm-repeat">${opts(ALARM_REPEATS, settings.repeat)}</select></label>
-      </div><div class="alarm-primary-actions"><span class="alarm-primary-hint">Sembol: açık grafik · kayıt: bu cihaz</span>
+      </div><div class="alarm-primary-actions"><span class="alarm-primary-hint">Sembol: açık grafik · kayıt: ${server ? 'hesabınız' : 'bu cihaz'}</span>
         <button id="alarm-add" class="apply" type="submit">Alarm oluştur</button></div>
         <p id="alarm-save-error" class="form-error" role="alert" hidden></p>
       </fieldset>
@@ -3273,10 +3308,11 @@ function openAlarmManager(editingId = null, defaults = {}) {
           <label>Ses<select id="alarm-sound">${opts(ALARM_SOUNDS, settings.sound)}</select></label>
           <label>Ses düzeyi<input id="alarm-volume" type="range" min="0" max="1" step="0.05" value="${settings.volume}"></label>
           <label><button id="alarm-test-sound" type="button">Sesi dene ▶</button></label>
-          <label>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
-          <label>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
+          <label ${server ? 'hidden' : ''}>Telegram sohbet ID<input id="alarm-telegram" inputmode="numeric" maxlength="15" placeholder="Örn. 123456789" value="${escapeHTML(settings.telegramChat)}"></label>
+          <label ${server ? 'hidden' : ''}>Webhook (https)<input id="alarm-webhook" type="url" placeholder="https://…" value="${escapeHTML(settings.webhook)}"></label>
         </div><small id="alarm-permission-hint">Bildirim izni tarayıcıdan; Telegram oturum, webhook HTTPS gerektirir. iOS’ta sistem bildirimleri için uygulama Ana Ekran’a eklenmiş olmalıdır.</small>
-        <button id="alarm-permission" type="button">Bildirim izni ver</button></div></details>
+        <button id="alarm-permission" type="button">${server ? 'Bu cihazda Web Push’u aç' : 'Bildirim izni ver'}</button>
+        ${server ? '<button id="alarm-push-off" type="button">Bu cihazda Web Push’u kapat</button>' : ''}</div></details>
     </form>
     <div id="alarm-list" class="alarm-list"><div class="alarm-list-head"><strong>Kayıtlı alarmlar</strong><span>${mine.length} alarm · ${escapeHTML(symbol)}</span></div>${rows}</div>
     <div class="alarm-footer">
@@ -3284,6 +3320,7 @@ function openAlarmManager(editingId = null, defaults = {}) {
       <button id="alarm-close" type="button">Kapat</button>
     </div>`, 'alarm-dialog');
   const box = m.box;
+  const ownershipChanged = () => owner !== currentUserKey() || market !== symbol;
   m.overlay.setAttribute('aria-label', 'Fiyat alarmları');
   if (defaults.price) box.querySelector('#alarm-price').value = String(defaults.price);
   if (editingAlarmId) {
@@ -3310,9 +3347,18 @@ function openAlarmManager(editingId = null, defaults = {}) {
   box.querySelector('#alarm-close').onclick = m.close;
   box.querySelector('#alarm-close-x').onclick = m.close;
   box.querySelector('#alarm-test-sound').onclick = () => { const s = currentSettings(); playAlarmSound(s.sound, s.volume); };
+  const setCloudPush = async enabled => {
+    const hint = box.querySelector('#alarm-permission-hint');
+    try {
+      await cloudAlarms.setPush(enabled);
+      hint.textContent = enabled ? 'Bu cihazda Web Push etkin.' : 'Bu cihazda Web Push kapatıldı.';
+    } catch (error) { hint.textContent = error.message; }
+  };
+  if (server) box.querySelector('#alarm-push-off').onclick = () => void setCloudPush(false);
   box.querySelector('#alarm-permission').onclick = async () => {
     const advanced = box.querySelector('#alarm-advanced');
     if (advanced) advanced.open = true;
+    if (server) { await setCloudPush(true); return; }
     try {
       const permission = await Notification.requestPermission();
       box.querySelector('#alarm-permission-hint').textContent = permission === 'granted' ? 'Bildirim izni verildi; alarmın çalışma kapsamı değişmez.' : 'Bildirim izni verilmedi. Diğer kanallar yalnızca kendi izinleri ve bağlantı koşulları uygunsa gönderim yapabilir.';
@@ -3320,12 +3366,12 @@ function openAlarmManager(editingId = null, defaults = {}) {
   };
   const submitBtn = box.querySelector('#alarm-add');
   if (editingAlarmId) { submitBtn.textContent = 'Alarmı güncelle'; }
-  box.querySelector('#alarm-form').addEventListener('submit', event => {
+  box.querySelector('#alarm-form').addEventListener('submit', async event => {
     event.preventDefault();
     const error = box.querySelector('#alarm-save-error');
     if (error) { error.hidden = true; error.textContent = ''; }
     try {
-      if (owner !== currentUserKey() || market !== symbol) {
+      if (ownershipChanged()) {
         m.close(); return;
       }
       const price = Number(box.querySelector('#alarm-price').value);
@@ -3340,20 +3386,23 @@ function openAlarmManager(editingId = null, defaults = {}) {
         price: pctMode ? current : price, basePrice: current, pct: Number(box.querySelector('#alarm-pct').value),
         name: box.querySelector('#alarm-name').value,
         note: box.querySelector('#alarm-note').value.trim() };
-       const saved = commitAlarms(list => {
+      submitBtn.disabled = true;
+      const saved = await commitAlarms(list => {
          saveAlarmSettings(nextSettings, true);
         if (editingAlarmId) {
           const idx = list.findIndex(a => a.id === editingAlarmId);
           if (idx >= 0) {
             const prev = list[idx];
+            if (server && prev.revision !== displayedRevision(editingAlarmId)) throw new Error('Alarm başka cihazda değişti');
             list[idx] = normalizeAlarm({ ...payload, id: prev.id, enabled: prev.enabled, triggered: prev.triggered,
               count: prev.count, triggeredAt: prev.triggeredAt, triggerPrice: prev.triggerPrice, createdAt: prev.createdAt,
-              lastAt: prev.lastAt }, symbol, current);
+               lastAt: prev.lastAt }, symbol, current);
+            list[idx].revision = prev.revision;
           }
         } else list.push(normalizeAlarm(payload, symbol, current));
       }, editingAlarmId ? 'Alarm güncellendi' : 'Alarm eklendi', [ALARM_SETTINGS_KEY()]);
       if (!saved) {
-        if (error) { error.textContent = ALARM_SAVE_ERROR; error.hidden = false; }
+        if (error) { error.textContent = server ? 'Sunucuya kaydedilemedi. Listeyi kapatıp yeniden deneyin.' : ALARM_SAVE_ERROR; error.hidden = false; }
         return;
       }
       m.close(); openAlarmManager();
@@ -3362,18 +3411,23 @@ function openAlarmManager(editingId = null, defaults = {}) {
       const message = 'Alarm kaydedilemedi: ' + (e && e.message);
       if (error) { error.textContent = message; error.hidden = false; }
       connection(message, 'error');
+    } finally {
+      submitBtn.disabled = false;
     }
   });
   box.querySelectorAll('[data-test-alarm]').forEach(b => b.onclick = () => {
     const a = ensureAlarms().find(x => x.id === b.dataset.testAlarm);
     if (a) playAlarmSound(a.sound, a.volume);
   });
-  box.querySelectorAll('[data-del-alarm]').forEach(b => b.onclick = () => {
-    const saved = commitAlarms(list => {
+  box.querySelectorAll('[data-del-alarm]').forEach(b => b.onclick = async () => {
+    if (ownershipChanged() || b.disabled) return;
+    b.disabled = true;
+    const saved = await commitAlarms(list => {
       const index = list.findIndex(a => a.id === b.dataset.delAlarm);
+      if (server && list[index]?.revision !== displayedRevision(b.dataset.delAlarm)) throw new Error('Alarm başka cihazda değişti');
       if (index >= 0) list.splice(index, 1);
     });
-    if (!saved) return;
+    if (!saved) { b.disabled = false; return; }
     saveMuted(unmuteAlarmIds(loadMuted(), b.dataset.delAlarm));
     m.close(); openAlarmManager();
   });
@@ -3383,15 +3437,18 @@ function openAlarmManager(editingId = null, defaults = {}) {
     m.close();
     openAlarmManager(a.id);
   });
-  box.querySelectorAll('[data-toggle-alarm]').forEach(b => b.onclick = () => {
-    const saved = commitAlarms(list => {
+  box.querySelectorAll('[data-toggle-alarm]').forEach(b => b.onclick = async () => {
+    if (ownershipChanged() || b.disabled) return;
+    b.disabled = true;
+    const saved = await commitAlarms(list => {
       const a = list.find(x => x.id === b.dataset.toggleAlarm);
+      if (server && a?.revision !== displayedRevision(b.dataset.toggleAlarm)) throw new Error('Alarm başka cihazda değişti');
       if (!a) return;
       if (alarmFinished(a)) {
         Object.assign(a, { enabled: true, triggered: false, count: 0, lastAt: 0, triggeredAt: 0, triggerPrice: 0 });
       } else a.enabled = !a.enabled;
     });
-    if (!saved) return;
+    if (!saved) { b.disabled = false; return; }
     m.close(); openAlarmManager();
   });
   box.querySelectorAll('[data-mute-alarm]').forEach(b => b.onclick = () => {
@@ -3504,6 +3561,7 @@ const cloudSettings = new ChartSettingsStore(msg => {
   watchlist.account();
   multiChart?.account();
   research.account(user,cloudSettings.client);
+  void cloudAlarms?.refresh();
   if(paper.engine&&paper.owner()!==paper.ownerId){pauseReplay();paper.stop();}
   try { loadLayout(); } catch {}
   try { indicators.updateAll(seriesBars); } catch {}
@@ -3513,10 +3571,31 @@ const cloudSettings = new ChartSettingsStore(msg => {
   try { mtf.render(); } catch {}
 });
 cloudSettings.start();
+if (!isEmbed) {
+  cloudAlarms = new CloudChartAlarms({
+    getClient: () => cloudSettings.client,
+    getOwner: currentUserKey,
+    readLegacy: () => {
+      const muted = loadMuted();
+      return loadAlarms().map(a => ({ ...a, enabled: a.enabled && !isAlarmMuted(muted, a.id) }));
+    },
+    onSnapshot: () => { syncAlarmLines(); rightPanel?.update(); },
+    onEvent: event => {
+      const history = recordAlarmTrigger(loadAlarmHistory(), {
+        id: event.id, message: event.message, symbol: event.market, at: event.created_at
+      });
+      saveAlarmHistory(history);
+      showAlarmToast(event.title, event.message);
+      playAlarmSound(event.sound, event.volume);
+    },
+    onError: message => connection(message, 'error')
+  });
+}
 function dispose() {
   clearTimeout(publicStudyRangeTimer);
   pauseReplay(); research.dispose(); paper.stop(); disposed = true; ++generation;
   closeTransport(); clearTimeout(cloudSaveTimer); cloudSettings.dispose();
+  cloudAlarms?.dispose();
   try { publicStudies?.dispose(); } catch {}
   clearSyncTimers(); window.removeEventListener('message', onSyncMessage);
   window.removeEventListener('storage', onChartTimeZoneStorage);

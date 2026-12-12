@@ -1,6 +1,11 @@
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
+  if (request.method === 'GET' && url.searchParams.get('op') === 'chart-alarm-config') {
+    const enabled = env.CHART_ALARMS_ENABLED === '1';
+    return Response.json({ enabled, vapidPublicKey: enabled ? env.CHART_ALARMS_VAPID_PUBLIC_KEY || '' : '' },
+      { headers: { 'Cache-Control': 'private, no-store' } });
+  }
 
   for (const [k, v] of Object.entries(env || {})) {
     process.env[k] = v;

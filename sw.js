@@ -1,11 +1,14 @@
 ﻿const CACHE = 'alfa-v165-hint-top';
 const BUILD_ID = 'b218-polish';
+const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
+const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
+const pushingAlarms = new Set();
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(
     Promise.all([
       self.clients.claim(),
-      caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== ALARM_CACHE).map(k => caches.delete(k))))
     ])
   );
 });
@@ -37,6 +40,41 @@ self.addEventListener('fetch', e => {
       return cached || fresh;
     })
   );
+});
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'alfa-chart-alarm-bind' || !event.source?.url) return;
+  const source = new URL(event.source.url);
+  if (source.origin !== self.location.origin || source.pathname !== '/alfa-charts.html') return;
+  const owner = event.data.owner;
+  if (owner !== '' && !/^[0-9a-f-]{36}$/i.test(owner)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(ALARM_CACHE);
+    if (owner) await cache.put(alarmOwnerKey, new Response(owner));
+    else await cache.delete(alarmOwnerKey);
+    event.ports[0]?.postMessage(true);
+  })());
+});
+self.addEventListener('push', event => {
+  let alarm;
+  try { alarm = event.data?.json(); } catch { return; }
+  if (!/^[0-9a-f-]{36}$/i.test(alarm?.id || '') || typeof alarm.title !== 'string' || typeof alarm.body !== 'string') return;
+  if (pushingAlarms.has(alarm.id)) return;
+  pushingAlarms.add(alarm.id);
+  event.waitUntil((async () => {
+    const cache = await caches.open(ALARM_CACHE);
+    const owner = await (await cache.match(alarmOwnerKey))?.text();
+    if (!owner || owner !== alarm.owner) return;
+    const key = new URL(`/__alfa_alarm_delivered__/${alarm.id}`, self.location.origin).href;
+    if (await cache.match(key)) return;
+    const url = new URL(alarm.url || '/alfa-charts.html', self.location.origin);
+    if (url.origin !== self.location.origin || url.pathname !== '/alfa-charts.html') return;
+    await self.registration.showNotification(alarm.title.slice(0, 80), {
+      body: alarm.body.slice(0, 350), tag: `alfa-alarm-${alarm.id}`, data: { url: url.pathname + url.search }
+    });
+    await cache.put(key, new Response('1'));
+    const delivered = (await cache.keys()).filter(request => request.url.includes('/__alfa_alarm_delivered__/'));
+    await Promise.all(delivered.slice(0, -250).map(request => cache.delete(request)));
+  })().finally(() => pushingAlarms.delete(alarm.id)));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

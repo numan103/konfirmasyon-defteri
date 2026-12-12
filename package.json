@@ -9,6 +9,7 @@
     "qa:smoke": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alfa-qa-smoke.ps1"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0",
     "@resvg/resvg-js": "^2.6.2",
     "@resvg/resvg-wasm": "^2.6.2",
     "@vercel/blob": "^2.6.0",
