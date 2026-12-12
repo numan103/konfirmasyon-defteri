@@ -135,7 +135,7 @@ export function initChartTradeTools({ getContext, embedded = false }) {
     mobile.dataset.tradeTool = tab;
     document.querySelector('#mobile-menu-sheet .menu-grid')?.prepend(mobile);
   }
-  document.querySelector('.chart-navigation')?.prepend(shortcuts);
+  document.getElementById('view-menu')?.before(shortcuts);
   const phoneEntry = button('Checklist · Hesaplayıcı', event => open('calculator', event.currentTarget));
   phoneEntry.id = 'chart-trade-tools-entry';
   phoneEntry.setAttribute('aria-label', 'Checklist ve hesaplayıcıyı aç');

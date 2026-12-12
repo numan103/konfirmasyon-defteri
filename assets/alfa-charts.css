@@ -326,6 +326,14 @@ body:not(.mobile-shell) #chart[data-drawing-tool]:not([data-drawing-tool=cursor]
 .chart-navigation button{border:0;background:transparent;padding:4px 7px;color:#91a2bf;font-size:10px}
 .chart-navigation button[aria-pressed=true]{color:#aac2ff;background:#1f2e48}
 .scale-controls>span{color:#78869e;font-size:9px;margin-right:8px}
+.scale-controls[hidden]{display:none}
+.chart-profile-avatar{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+.fib-level-grid{display:none}
+.drawing-settings-dialog .fib-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-block:8px}
+.fib-level-grid>div{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;align-items:center;gap:6px}
+.fib-level-grid input[type=number]{min-width:0;width:100%}
+.fib-level-grid input[type=color]{width:34px;height:30px;padding:3px}
+.drawing-settings-dialog :is(#fib-level-text,#fib-advanced-toggle){display:none}
 #chart-timezone{max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #drawing-help{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;color:#697a94}
 #message{position:absolute;right:12px;bottom:44px;max-width:min(360px,calc(100% - 24px));padding:8px 12px;background:#172033f2;border:1px solid #35435e;border-radius:8px;color:#b8c5db;text-align:left;z-index:12;line-height:1.5;font-size:10px;box-shadow:0 8px 24px #0006;pointer-events:none}

@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=107">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=108">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -40,6 +40,7 @@
           <div class="menu-heading">KLAVYE</div>
           <button type="button" id="account-shortcuts"><span data-icon="keyboard"></span><span><strong>Klavye kısayolları</strong><small>Alt+R, F, L, S · sayı ile zaman dilimi</small></span></button>
           <button type="button" id="account-all-settings"><span data-icon="settings"></span><span><strong>Tüm ayarlar</strong><small>Grafik, renkler, araçlar ve paylaşım</small></span></button>
+          <button type="button" id="account-chart-profile"><span data-icon="user"></span><span><strong>Grafik profili</strong><small>Fotoğraf ve paylaşım takma adı</small></span></button>
         </div>
       </details>
       <div class="market-controls">
@@ -202,7 +203,7 @@
         <div id="mobile-draw-actions" class="mobile-draw-actions" aria-label="Seçili çizim işlemleri" hidden></div>
         <div class="chart-navigation">
           <small id="drawing-help">Çizim motoru hazırlanıyor…</small>
-          <div class="scale-controls"><button id="chart-timezone" type="button" aria-label="Grafik saat dilimi: UTC" title="Grafik saat dilimini değiştir">UTC</button><button id="log-scale" type="button" aria-pressed="false" title="Logaritmik/Lineer fiyat ölçeği">Log</button><button id="auto-scale" type="button" aria-pressed="true" title="Otomatik fiyat ölçeği">Oto</button></div>
+          <div class="scale-controls" hidden><button id="chart-timezone" type="button" aria-label="Grafik saat dilimi: UTC" title="Grafik saat dilimini değiştir">UTC</button><button id="log-scale" type="button" aria-pressed="false" title="Logaritmik/Lineer fiyat ölçeği">Log</button><button id="auto-scale" type="button" aria-pressed="true" title="Otomatik fiyat ölçeği">Oto</button></div>
         </div>
         <div class="mobile-market-strip" id="mobile-market-strip" aria-label="Parite ve zaman dilimi">
           <button id="mobile-menu-open" class="mobile-strip-menu" type="button" aria-label="Menüyü aç" title="Menü" aria-expanded="false" aria-controls="mobile-menu-sheet"><span data-icon="grip"></span></button>
@@ -319,11 +320,14 @@
           <label id="drawing-font-row" hidden>Metin boyutu <input id="drawing-font-size" type="number" min="8" max="48" step="1" data-edit></label>
           <fieldset id="drawing-fib-fields" hidden data-property-group="fibonacci">
             <legend>Fibonacci</legend>
-            <label>Seviyeler (virgülle ayırın; ondalık: nokta)
+            <div id="fib-level-grid" class="fib-level-grid"></div>
+            <label id="fib-level-text">Seviyeler (virgülle ayırın; ondalık: nokta)
               <textarea id="fib-levels" rows="3" data-edit></textarea>
             </label>
             <small>0 = ikinci uç, 1 = ilk uç. 0.886 derin düzeltme; 1.272 / 1.618 / 2.618 extension seviyeleridir.</small>
             <button id="fib-advanced-toggle" type="button" data-edit>Gelişmiş seviyeleri ekle</button>
+            <label><input id="fib-trend" type="checkbox" data-edit> Trend çizgisi</label>
+            <label><input id="fib-background" type="checkbox" data-edit> Seviyeler arası arka plan</label>
             <label><input id="fib-reverse" type="checkbox" data-edit> Ters çevir</label>
             <label><input id="fib-prices" type="checkbox" data-edit> Fiyatları göster</label>
           </fieldset>
@@ -502,6 +506,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=156"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=157"></script>
 </body>
 </html>

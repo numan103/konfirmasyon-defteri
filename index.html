@@ -6142,6 +6142,8 @@
         <div class="auth-field hidden" id="f-name">
           <label for="au-name" data-i18n="auth.name">İsim</label>
           <input type="text" id="au-name" placeholder="Adın" data-i18n-ph="auth.namePh" autocomplete="name" maxlength="40">
+          <label for="au-chart-nickname">Grafik takma adı</label>
+          <input type="text" id="au-chart-nickname" autocomplete="nickname" maxlength="24" placeholder="Paylaşılan grafikte görünür">
         </div>
         <div class="auth-field" id="f-email">
           <label for="au-email" data-i18n="auth.email">E-posta</label>
@@ -31319,7 +31321,9 @@ function bootAuth() {
       } else if (mode === 'register') {
         if (!email || pass.length < 6) { msg('E-posta ve en az 6 karakterli şifre gerekli.', 'err'); return; }
         if (!name) { msg('Lütfen isminizi yazın.', 'err'); return; }
-        const { data, error } = await AUTH.client.auth.signUp({ email, password: pass, options: { data: { name }, emailRedirectTo: verificationRedirect } });
+        const chart_nickname = $('au-chart-nickname').value.trim();
+        if (chart_nickname.length < 2 || /[\x00-\x1f\x7f]/.test(chart_nickname)) { msg('Grafik takma adın 2–24 karakter olmalı.', 'err'); return; }
+        const { data, error } = await AUTH.client.auth.signUp({ email, password: pass, options: { data: { name, chart_nickname }, emailRedirectTo: verificationRedirect } });
         if (error) throw error;
         if (data && data.session && data.user) { saveRemember(email, true); await onAuthed(data.user); return; }
         setMode('verify');

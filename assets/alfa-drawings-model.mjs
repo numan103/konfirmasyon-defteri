@@ -100,7 +100,11 @@ export function validDrawing(d) {
   if (d.type === 'rectangle' && d.text != null && (typeof d.text !== 'string' || d.text.length > 500 ||
     !Number.isFinite(d.fontSize ?? 14) || (d.fontSize ?? 14) < 8 || (d.fontSize ?? 14) > 48)) return false;
   if (d.type === 'fibonacci' && (!Array.isArray(d.levels) || !d.levels.length || d.levels.length > 30 ||
-    !d.levels.every(n => Number.isFinite(n) && Math.abs(n) <= 20) || typeof d.reversed !== 'boolean' || typeof d.showPrices !== 'boolean')) return false;
+    !d.levels.every(n => Number.isFinite(n) && Math.abs(n) <= 20) || typeof d.reversed !== 'boolean' || typeof d.showPrices !== 'boolean' ||
+    (d.fibTrend != null && typeof d.fibTrend !== 'boolean') ||
+    (d.fibBackground != null && typeof d.fibBackground !== 'boolean') ||
+    (d.fibColors != null && (typeof d.fibColors !== 'object' || Array.isArray(d.fibColors) ||
+      Object.entries(d.fibColors).some(([level, color]) => !d.levels.includes(Number(level)) || !/^#[0-9a-f]{6}$/i.test(color)))))) return false;
   if (['long', 'short'].includes(d.type)) {
     if (!positionStats(d).valid) return false;
     const sign = d.type === 'long' ? 1 : -1;
@@ -120,7 +124,7 @@ export function validateDocument(doc) {
     !Array.isArray(doc.templates) || doc.templates.length > 30) throw new Error('Çizim belgesi doğrulanamadı');
   for (const t of doc.templates) {
     if (!t || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60 || !t.style || typeof t.style !== 'object' ||
-      Object.keys(t.style).some(k => ![...STYLE_FIELDS, 'levels', 'reversed', 'showPrices'].includes(k)) ||
+      Object.keys(t.style).some(k => ![...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].includes(k)) ||
       !validDrawing({ ...makeDrawing('fibonacci', [{ time: 1, price: 1 }, { time: 2, price: 2 }]), ...t.style })) {
       throw new Error('Geçersiz Fibonacci şablonu');
     }

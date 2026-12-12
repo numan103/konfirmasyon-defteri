@@ -366,6 +366,19 @@ try {
     await page.locator('#fib-template-load').click(); assert.equal((await lastDrawing()).width, 3);
     await page.locator('#drawing-close').click();
   });
+  await test('Fibonacci style dialog applies a level color and background', async () => {
+    await page.locator('#drawing-selection button[aria-label="Çizim ayarları"]').click();
+    const row = page.locator('#fib-level-grid > div').first();
+    const level = Number(await row.locator('input[type=number]').inputValue());
+    await row.locator('input[type=color]').fill('#ff0000');
+    await page.locator('#fib-background').check();
+    await page.locator('#fib-trend').uncheck();
+    await page.locator('#drawing-settings button[type=submit]').click();
+    const drawing = await lastDrawing();
+    assert.equal(drawing.fibColors[level], '#ff0000');
+    assert.equal(drawing.fibBackground, true);
+    assert.equal(drawing.fibTrend, false);
+  });
   await test('Long Position starts at 2.5R; stop and entry/TP handles recalculate live', async () => {
     long = await create('long', [[.3, .52], [.72, .64]]);
     const risk = long.points[0].price - long.points[1].price;

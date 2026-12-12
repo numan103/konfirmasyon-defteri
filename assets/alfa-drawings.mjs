@@ -1,6 +1,6 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=12';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=15';
-import { DrawingStore } from './alfa-drawings-store.mjs?v=5';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=13';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=16';
+import { DrawingStore } from './alfa-drawings-store.mjs?v=6';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 const $ = id => document.getElementById(id);
@@ -1057,7 +1057,7 @@ export class DrawingEngine {
     const drawing = this.current();
     if (!drawing || this.selection.size !== 1 || this.settingsModal) return;
     this.updatePanel();
-    if (this.isPhone()) {
+    if (this.isPhone() && drawing.type !== 'fibonacci') {
       this.manager.hidden = false;
       return;
     }
@@ -1205,6 +1205,27 @@ export class DrawingEngine {
       $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
       if (d.type === 'fibonacci') {
         $('fib-levels').value = d.levels.join(', ');
+        $('fib-trend').checked = d.fibTrend !== false;
+        $('fib-background').checked = d.fibBackground === true;
+        const grid = $('fib-level-grid');
+        grid.replaceChildren();
+        const levels = [...new Set([...d.levels, 0, .236, .382, .5, .618, .786, .805, .886, 1, 1.272, 1.618, 2.618, 4.236, -.236, -.5, -1])].slice(0, 30);
+        for (const level of levels) {
+          const row = document.createElement('div');
+          const enabled = document.createElement('input');
+          enabled.type = 'checkbox'; enabled.checked = d.levels.includes(level);
+          enabled.setAttribute('aria-label', `${level} seviyesini göster`);
+          const value = document.createElement('input');
+          value.type = 'number'; value.step = 'any'; value.min = '-20'; value.max = '20'; value.value = level;
+          value.setAttribute('aria-label', `${level} seviye değeri`);
+          const color = document.createElement('input');
+          color.type = 'color'; color.value = d.fibColors?.[level] ?? d.color;
+          color.setAttribute('aria-label', `${level} seviye rengi`);
+          if (d.fibColors?.[level]) color.dataset.custom = '1';
+          color.oninput = () => { color.dataset.custom = '1'; };
+          for (const field of [enabled, value, color]) field.dataset.edit = '';
+          row.append(enabled, value, color); grid.append(row);
+        }
         $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
         $('fib-template-name').value = '';
       }
@@ -1262,9 +1283,18 @@ export class DrawingEngine {
       d.fontSize = Number($('drawing-font-size').value);
     }
     if (d.type === 'fibonacci') {
-      const tokens = $('fib-levels').value.split(',').map(s => s.trim());
+      const inDialog = !!this.settingsModal;
+      const rows = [...$('fib-level-grid').children].map(row => [...row.children]);
+      const tokens = inDialog ? rows.filter(([enabled]) => enabled.checked).map(([, value]) => value.value)
+        : $('fib-levels').value.split(',').map(s => s.trim());
       if (tokens.some(s => !s)) { this.status.textContent = 'Seviyeleri noktalı ondalık ve virgül ile ayırın'; return false; }
       d.levels = [...new Set(tokens.map(Number))]; d.reversed = $('fib-reverse').checked; d.showPrices = $('fib-prices').checked;
+      d.fibTrend = $('fib-trend').checked;
+      d.fibBackground = $('fib-background').checked;
+      if (inDialog) d.fibColors = Object.fromEntries(rows
+        .filter(([enabled, , color]) => enabled.checked && color.dataset.custom)
+        .map(([, value, color]) => [Number(value.value), color.value]));
+      else if (d.fibColors) d.fibColors = Object.fromEntries(Object.entries(d.fibColors).filter(([level]) => d.levels.includes(Number(level))));
     }
     if (!$('drawing-coordinate-fields').hidden) {
       const rows = [...$('drawing-anchors').querySelectorAll('[data-anchor]')];
@@ -1327,7 +1357,7 @@ export class DrawingEngine {
     const d = this.current(); if (d?.type !== 'fibonacci' || d.locked) return;
     const name = $('fib-template-name').value.trim();
     if (!name) { this.status.textContent = 'Şablon adı girin'; return; }
-    const style = Object.fromEntries([...STYLE_FIELDS, 'levels', 'reversed', 'showPrices'].filter(key => d[key] != null).map(key => [key, clone(d[key])]));
+    const style = Object.fromEntries([...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].filter(key => d[key] != null).map(key => [key, clone(d[key])]));
     const next = clone(this.history.doc), existing = next.templates.find(t => t.name === name);
     if (existing) existing.style = style; else next.templates.push({ name, style });
     this.commit(next);
