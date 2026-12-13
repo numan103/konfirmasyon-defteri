@@ -1,5 +1,5 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=14';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=17';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=18';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -18,6 +18,16 @@ const MAGNET_X_PX = 18;
 const MAGNET_Y_PX = 20;
 const HORIZONTAL_WITH_SHIFT = new Set(['trend', 'ray', 'arrow']);
 const LINE_STYLES = [['solid', 'Düz çizgi'], ['dashed', 'Kesik çizgi'], ['dotted', 'Noktalı çizgi']];
+const TOOL_DESCRIPTIONS = {
+  trend: 'İki nokta arasına çizgi', ray: 'İkinci noktadan ileriye uzanır',
+  horizontal: 'Fiyat seviyesini işaretle', vertical: 'Bir mumu veya tarihi işaretle',
+  rectangle: 'Fiyat ve zaman bölgesini kutula', brush: 'Basılı tutup serbestçe çiz',
+  arrow: 'Grafikte bir yönü işaretle', fibonacci: 'İki nokta arasında geri çekilme seviyeleri',
+  long: 'Yükseliş için risk ve hedef', short: 'Düşüş için risk ve hedef',
+  ruler: 'Fiyat ve süre farkını ölç', profile: 'Seçili aralıkta fiyata göre hacim',
+  anchoredVwap: 'Seçili mumdan başlayan hacim ağırlıklı ortalama',
+  text: 'Grafiğe metin yaz', label: 'Grafiğe kutulu not ekle'
+};
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
 const drawingGlyphs = {
@@ -284,7 +294,7 @@ export class DrawingEngine {
     if (this.favs.includes(tool)) this.favs = this.favs.filter(t => t !== tool);
     else this.favs.push(tool);
     this.favs = Object.keys(TOOLS).filter(t => this.favs.includes(t));
-    this.saveFavs(); this.renderToolbars();
+    this.saveFavs(); this.renderToolbars({ refreshRail: false });
     this.flyout?.querySelectorAll('[data-favorite]').forEach(b => b.setAttribute('aria-pressed', String(this.favs.includes(b.dataset.favorite))));
     // The phone sheet and the compact favorites menu both mirror this single
     // global list; neither keeps a second persisted copy.
@@ -378,7 +388,7 @@ export class DrawingEngine {
   }
   toolButtons() { return [...this.toolbar.querySelectorAll('[data-tool]'), ...document.querySelectorAll('#drawing-rail-favorites [data-tool]'), ...document.querySelectorAll('#drawing-favs [data-tool]'), ...(this.flyout?.querySelectorAll('[data-tool]') || []),
     ...document.querySelectorAll('#mobile-all-tools [data-tool]'), ...document.querySelectorAll('#mobile-frequent-tools [data-tool]')]; }
-  renderToolbars() {
+  renderToolbars({ refreshRail = true } = {}) {
     const make = (tool, starred) => {
       const label = toolNames[tool] || TOOLS[tool][1];
       const b = document.createElement('button'); b.type = 'button'; b.innerHTML = icon(tool);
@@ -390,20 +400,24 @@ export class DrawingEngine {
       b.addEventListener('contextmenu', e => { e.preventDefault(); this.toggleFav(tool); });
       return b;
     };
-    this.toolbar.replaceChildren();
-    this.toolbar.append(make('cursor', false));
-    for (const group of TOOL_GROUPS) {
-      const tool = group.tools.includes(this.tool) ? this.tool : group.defaultTool || group.tools[0];
-      const groupButton = document.createElement('button'); groupButton.type = 'button'; groupButton.className = 'tool-group';
-      // Keep the shapes group distinct from the one-click brush favorite.
-      groupButton.innerHTML = icon(group.id === 'shapes' && tool === 'brush' ? 'rectangle' : tool); groupButton.dataset.tool = tool; groupButton.dataset.group = group.id;
-      groupButton.disabled = !this.ready; groupButton.title = group.name;
-      groupButton.setAttribute('aria-label', group.name); groupButton.setAttribute('aria-haspopup', 'dialog');
-      groupButton.setAttribute('aria-pressed', String(group.tools.includes(this.tool)));
-      groupButton.addEventListener('click', () => this.openToolMenu(group.tools, group.name, groupButton, group.sections));
-      this.toolbar.append(groupButton);
+    if (refreshRail) {
+      this.toolbar.replaceChildren(make('cursor', false));
+      for (const group of TOOL_GROUPS) {
+        const tool = group.tools.includes(this.tool) ? this.tool : group.defaultTool || group.tools[0];
+        const groupButton = document.createElement('button'); groupButton.type = 'button'; groupButton.className = 'tool-group';
+        // Keep the shapes group distinct from the one-click brush favorite.
+        groupButton.innerHTML = icon(group.id === 'shapes' && tool === 'brush' ? 'rectangle' : tool); groupButton.dataset.tool = tool; groupButton.dataset.group = group.id;
+        groupButton.disabled = !this.ready; groupButton.title = group.name;
+        groupButton.setAttribute('aria-label', group.name); groupButton.setAttribute('aria-haspopup', 'dialog');
+        groupButton.setAttribute('aria-pressed', String(group.tools.includes(this.tool)));
+        groupButton.addEventListener('click', () => {
+          if (this.flyoutAnchor === groupButton) this.closeToolMenu();
+          else this.openToolMenu(group.tools, group.name, groupButton, group.sections);
+        });
+        this.toolbar.append(groupButton);
+      }
+      this.toolbar.append(make('ruler', false), make('delete', false));
     }
-    this.toolbar.append(make('ruler', false), make('delete', false));
     // TradingView-like rail: the same global favorites list, but as one-click
     // buttons stacked under the groups instead of a separate overlay strip.
     const favorites = $('drawing-rail-favorites');
@@ -423,12 +437,12 @@ export class DrawingEngine {
       grip.dataset.toolbarGrip = ''; grip.innerHTML = icon('grip');
       grip.title = 'Favori araç çubuğunu sürükle · çift tıkla sıfırla';
       grip.setAttribute('aria-label', 'Favori araç çubuğunu sürükle');
-      bar.replaceChildren(grip, ...this.favs.map(tool => make(tool, true)));
-      const edit = document.createElement('button'); edit.type = 'button'; edit.innerHTML = icon('star');
+      const edit = bar.querySelector('[data-favs-edit]') || document.createElement('button');
+      edit.type = 'button'; edit.innerHTML = icon('star');
       edit.title = 'Favorileri düzenle'; edit.setAttribute('aria-label', 'Favorileri düzenle'); edit.dataset.favsEdit = '1';
       edit.disabled = !this.ready;
-      edit.addEventListener('click', () => this.openFavoritesMenu(edit));
-      bar.append(edit);
+      edit.onclick = () => this.openFavoritesMenu(edit);
+      bar.replaceChildren(grip, ...this.favs.map(tool => make(tool, true)), edit);
     }
     this.syncFavsBar();
   }
@@ -493,12 +507,18 @@ export class DrawingEngine {
       const heading = document.createElement('div'); heading.className = 'menu-heading'; heading.textContent = text;
       menu.append(heading);
     };
-    if (!sections) appendHeading(title);
+    const header = document.createElement('header');
+    header.className = 'tool-flyout-header';
+    const heading = document.createElement('strong'); heading.textContent = title;
+    const tip = document.createElement('small'); tip.textContent = 'Yıldız ile favorilere ekle';
+    header.append(heading, tip);
+    menu.append(header);
     for (const tool of tools) {
       if (sections?.[tool]) appendHeading(sections[tool]);
       const row = document.createElement('div'); row.className = 'tool-row';
       const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = tool;
-      b.innerHTML = icon(tool) + `<span>${toolNames[tool]}</span>`;
+      b.innerHTML = icon(tool) + `<span class="tool-row-label">${toolNames[tool]}${TOOL_DESCRIPTIONS[tool] ? `<small>${TOOL_DESCRIPTIONS[tool]}</small>` : ''}</span>`;
+      b.setAttribute('aria-label', toolNames[tool]);
       b.setAttribute('aria-pressed', String(tool === this.tool));
       b.addEventListener('click', () => this.setTool(tool));
       const star = document.createElement('button'); star.type = 'button'; star.dataset.favorite = tool;
@@ -646,10 +666,6 @@ export class DrawingEngine {
     this.host.focus({ preventScroll: true });
     this.host.dataset.drawingTool = tool;
     this.toolButtons().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
-    $('drawing-help').textContent = tool === 'cursor' ? 'Çizimi seçin/sürükleyin · çift tık: ayarlar · Delete: sil'
-      : tool === 'delete' ? 'Silmek için kilitli olmayan bir çizime tıklayın · Escape: iptal'
-      : tool === 'brush' ? 'Fırça · basılı tutup sürükleyin · Escape: iptal'
-      : `${TOOLS[tool][1]} · ${onePoint(tool) ? 'bir' : 'iki'} nokta seçin${HORIZONTAL_WITH_SHIFT.has(tool) ? ' · Shift: yatay' : ''} · Escape: iptal`;
     this.render();
   }
   cancel({ clearSelection = false } = {}) {
@@ -660,7 +676,6 @@ export class DrawingEngine {
     this.marquee = null; this.draft = null; this.drag = null; this.pending = null; this.brushing = false; this.clickCandidate = null; this.mobilePlacement = null; this.tool = 'cursor';
     this.host.dataset.drawingTool = 'cursor';
     this.toolButtons().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === 'cursor')));
-    if ($('drawing-help')) $('drawing-help').textContent = 'Çizimi seçin/sürükleyin · çift tık: ayarlar';
     if (clearSelection) this.refresh(); else this.render();
   }
   get selected() { return this.primary || null; }
@@ -773,7 +788,7 @@ export class DrawingEngine {
       d.points = d.points.map(p => ({ time: p.time + dt, price: p.price + dp }));
       if (isPosition(d)) d.target += dp;
     } else if (handle === 'target') d.target = point.price;
-    else if (this.isPhone() && handle === 'width') d.points[1].time = point.time;
+    else if (isPosition(d) && handle === 'width') d.points[1].time = point.time;
     else if (handle === 'entry') d.points[0].price = point.price;
     else if (handle === 'stop') d.points[1].price = point.price;
     else if (d.type === 'rectangle' && handle.startsWith('r')) {
@@ -968,6 +983,22 @@ export class DrawingEngine {
   }
   render() {
     if (!this.svg) return;
+    const hint = $('mobile-draw-hint');
+    if (hint) {
+      const active = this.tool;
+      const selected = this.isPhone() && this.drawingsVisible ? this.current() : null;
+      let text = selected ? `${selected.name || toolNames[selected.type]} seçildi` : '';
+      if (active !== 'cursor') {
+        const step = active === 'brush' ? 'basılı tutup sürükleyin'
+          : active === 'delete' ? 'silinecek çizimi seçin'
+          : onePoint(active) ? 'yerleştirmek için bir nokta seçin'
+          : this.draft ? 'ikinci noktayı seçin' : 'başlangıç noktasını seçin';
+        text = `${toolNames[active]} · ${step}`;
+        if (!this.isPhone()) text += HORIZONTAL_WITH_SHIFT.has(active) && this.draft ? ' · Shift: yatay · Esc: iptal' : ' · Esc: iptal';
+      }
+      if (hint.textContent !== text) hint.textContent = text;
+      hint.hidden = !text;
+    }
     const { width, height } = this.dimensions();
     this.svg.setAttribute('width', Math.max(0, width)); this.svg.setAttribute('height', Math.max(0, height));
     const fragment = document.createDocumentFragment();

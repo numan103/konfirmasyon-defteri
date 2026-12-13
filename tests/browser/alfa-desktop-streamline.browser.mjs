@@ -48,9 +48,9 @@ try {
     'pane separators must use the black chart palette, not white');
   const width = () => page.locator('#chart').evaluate(e => e.getBoundingClientRect().width);
   const before = await width();
-  await page.locator('#list-toggle').click();
+  await page.locator('#right-mode-watch').click();
   await page.waitForFunction(w => document.querySelector('#chart').getBoundingClientRect().width > w + 180, before);
-  await page.locator('#list-toggle').click();
+  await page.locator('#right-mode-watch').click();
   await page.waitForFunction(w => document.querySelector('#chart').getBoundingClientRect().width <= w + 2, before);
   assert.equal(await page.locator('#mobile-tools-toggle').isVisible(), false,
     'desktop top bar keeps no brush button (tools live in the left rail)');

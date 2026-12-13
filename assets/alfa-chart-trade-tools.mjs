@@ -1,5 +1,6 @@
 import { calculateChartRisk } from './alfa-chart-trade-tools-model.mjs?v=1';
 import { parseMarketRef } from './alfa-charts-data.mjs?v=21';
+import { icon } from './alfa-chart-ui.mjs?v=10';
 
 const el = (tag, text, cls) => {
   const node = document.createElement(tag);
@@ -128,20 +129,25 @@ export function initChartTradeTools({ getContext, embedded = false }) {
   });
   const shortcuts = el('nav', null, 'chart-trade-shortcuts'); shortcuts.id = 'trade-tools-shortcuts';
   shortcuts.setAttribute('aria-label', 'İşlem araçları');
-  for (const [tab, label] of [['checklist', 'Checklist'], ['calculator', 'Hesaplayıcı']]) {
+  for (const [tab, label, glyph] of [['checklist', 'Checklist', 'list'], ['calculator', 'Hesaplayıcı', 'grid']]) {
     const desktop = button(label, event => open(tab, event.currentTarget));
+    desktop.innerHTML = `${icon(glyph)}<span class="button-label">${label}</span>`;
+    desktop.setAttribute('aria-label', label);
+    desktop.title = label;
     desktop.dataset.tradeTool = tab; shortcuts.append(desktop);
     const mobile = button(label, event => open(tab, event.currentTarget));
+    mobile.innerHTML = `${icon(glyph)}<span>${label}</span>`;
     mobile.dataset.tradeTool = tab;
     document.querySelector('#mobile-menu-sheet .menu-grid')?.prepend(mobile);
   }
   document.getElementById('view-menu')?.before(shortcuts);
-  const phoneEntry = button('Checklist · Hesaplayıcı', event => open('calculator', event.currentTarget));
+  const phoneEntry = button('İşlem araçları', event => open('calculator', event.currentTarget));
+  phoneEntry.innerHTML = `${icon('grid')}<span>İşlem araçları</span>`;
   phoneEntry.id = 'chart-trade-tools-entry';
   phoneEntry.setAttribute('aria-label', 'Checklist ve hesaplayıcıyı aç');
   phoneEntry.setAttribute('aria-controls', dialog.id);
   phoneEntry.setAttribute('aria-haspopup', 'dialog');
-  document.body.append(phoneEntry);
+  document.getElementById('mobile-chart-header')?.append(phoneEntry);
   // Observe the existing symbol readout; no writes to chart/replay state.
   const readout = document.getElementById('market-picker-text');
   if (readout) new MutationObserver(sync).observe(readout, { childList: true, characterData: true, subtree: true });

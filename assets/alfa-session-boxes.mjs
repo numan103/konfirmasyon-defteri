@@ -10,8 +10,8 @@ const cleanName = value => String(value ?? '').replace(/[\u0000-\u001f]/g, '').t
 // TradingView-style session range boxes (Asia / London / New York),
 // toggleable per session from the left toolbar.
 export class SessionBoxesManager {
-  constructor({ chart, series, host, getBars, getInterval, onChange }) {
-    Object.assign(this, { chart, series, host, getBars, getInterval, onChange });
+  constructor({ chart, series, getSeries = () => series, host, getBars, getInterval, onChange }) {
+    Object.assign(this, { chart, getSeries, host, getBars, getInterval, onChange });
     this.config = this.loadConfig();
     this.enabled = false;
     this.svg = document.createElementNS(NS, 'svg');
@@ -25,11 +25,13 @@ export class SessionBoxesManager {
     this.tick = () => {
       // Transient errors during data/scale swaps must never kill the loop.
       try {
-        const ts = chart.timeScale(), bars = getBars();
+        const ts = chart.timeScale(), bars = getBars(), series = getSeries();
         const signature = [ts.logicalToCoordinate(0), ts.logicalToCoordinate(1), series.priceToCoordinate(1),
-          series.priceToCoordinate(100), ts.width(), this.series.getPane().getHeight(), bars.length, bars.at(-1)?.time, bars.at(-1)?.high, bars.at(-1)?.low, this.enabled,
+          series.priceToCoordinate(100), ts.width(), series.getPane().getHeight(), bars.length, bars.at(-1)?.time, bars.at(-1)?.high, bars.at(-1)?.low, this.enabled,
           JSON.stringify(this.config)].join(':');
-        if (signature !== this.signature) { this.render(); this.signature = signature; }
+        if (series !== this.renderedSeries || signature !== this.signature) {
+          this.render(); this.signature = signature; this.renderedSeries = series;
+        }
       } catch {}
       this.frame = requestAnimationFrame(this.tick);
     };
@@ -150,9 +152,9 @@ export class SessionBoxesManager {
   setEnabled(value) { this.enabled = !!value; this.buildUI(); this.render(); }
   render() {
     if (!this.svg) return;
-    const bars = this.getBars();
+    const bars = this.getBars(), series = this.getSeries();
     const width = this.chart.timeScale().width();
-    const height = this.series.getPane().getHeight();
+    const height = series.getPane().getHeight();
     this.svg.setAttribute('width', Math.max(0, width)); this.svg.setAttribute('height', Math.max(0, height));
     const fragment = document.createDocumentFragment();
     if (this.enabled && bars.length && Object.values(this.config.enabled).some(Boolean)) {
@@ -163,14 +165,14 @@ export class SessionBoxesManager {
       };
       for (const box of computeSessionBoxes(bars, this.config.enabled, this.config.days, this.config.utc)) {
         const x1 = xOf(box.startTs), x2 = xOf(box.endTs);
-        const yHigh = this.series.priceToCoordinate(box.high), yLow = this.series.priceToCoordinate(box.low);
+        const yHigh = series.priceToCoordinate(box.high), yLow = series.priceToCoordinate(box.low);
         if (x1 == null || x2 == null || yHigh == null || yLow == null) continue;
         const left = Math.max(0, Math.min(x1, x2)), right = Math.min(width, Math.max(x1, x2));
         if (right - left < 1) continue;
         const top = Math.min(yHigh, yLow), h = Math.max(1, Math.abs(yLow - yHigh));
         const rect = document.createElementNS(NS, 'rect');
         const color = this.config.colors[box.id] || box.color;
-        for (const [k, v] of Object.entries({ x: left, y: top, width: right - left, height: h,
+        for (const [k, v] of Object.entries({ 'data-session-box': box.id, x: left, y: top, width: right - left, height: h,
           rx: this.config.radius, ry: this.config.radius,
           fill: color, 'fill-opacity': .09, stroke: color, 'stroke-opacity': .45, 'stroke-width': 1 })) rect.setAttribute(k, String(v));
         fragment.append(rect);

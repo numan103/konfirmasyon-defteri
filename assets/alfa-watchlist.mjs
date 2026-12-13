@@ -8,6 +8,24 @@ import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=10';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
+const marketMarks = {
+  btc: '₿',
+  eth: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1 3.8 8 8 10.5 12.2 8 8 1Zm0 10.5L3.8 9 8 15l4.2-6-4.2 2.5Z"/></svg>',
+  sol: '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 3h10l-2 2H2l2-2ZM2 7h10l2 2H4L2 7Zm2 4h10l-2 2H2l2-2Z"/></svg>',
+  metal: 'Au',
+  index: icon('indicators')
+};
+export function marketBadge(ref, market) {
+  const ticker = String(ref || '').split(':').at(-1);
+  const base = String(market?.base || ticker);
+  const marketType = String(market?.marketType || '').toLowerCase();
+  const kind = base === 'BTC' || /^BTC(?:[.1]|$)/.test(ticker) ? 'btc'
+    : base === 'ETH' ? 'eth' : base === 'SOL' ? 'sol'
+    : /^(XAU|GOLD|GC1!)/.test(ticker) ? 'metal'
+    : marketType === 'forex' ? 'fx'
+    : ['index', 'derived'].includes(marketType) ? 'index' : 'asset';
+  return `<span class="market-badge market-badge-${kind}" aria-hidden="true">${marketMarks[kind] || esc(base.slice(0, 2))}</span>`;
+}
 export function formatMarketPrice(value, precision) {
   const n = Number(value);
   if (!Number.isFinite(n)) return '—';
@@ -286,8 +304,8 @@ export class ChartWatchlist {
     const ticker = ref.slice(ref.indexOf(':') + 1);
     const flag = this.doc.flags[ref] || {}, color = this.settings.showFlags && FLAG_COLORS.includes(flag.color) ? flag.color : '';
     const quote = this.settings.showQuotes ? `<span class="watch-quote"><span class="watch-price" data-watch-price="${esc(ref)}">—</span><span class="watch-abschange" data-watch-abschange="${esc(ref)}">—</span><small class="watch-change" data-watch-change="${esc(ref)}">—</small></span>` : '';
-    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
-      <span class="watch-symbol"${color ? ` style="--flag-color:${color}"` : ''} title="${esc(info.label)}"><span class="coin-icon">${info.base === 'BTC' ? '₿' : esc(String(info.base || ref).slice(0, 1))}</span><span class="watch-symbol-label"><strong>${esc(ticker)}</strong><small>${esc(info.quote || info.marketType || '')} · ${venue}</small></span></span>
+    return `<div class="watch-item${this.settings.compact ? ' watch-compact' : ''}"><button type="button" class="watch-row${ref === selected ? ' watch-row-active' : ''}${ref.includes(':') ? ' watch-row-qualified' : ''}" data-drag-symbol="${esc(ref)}" data-symbol="${esc(ref)}" aria-label="${esc(info.label)} · basıp sürükleyerek sırala" aria-pressed="${ref === selected}">
+      <span class="watch-symbol"${color ? ` style="--flag-color:${color}"` : ''} title="${esc(info.label)}">${marketBadge(ref, info)}<span class="watch-symbol-label"><strong>${esc(ticker)}</strong><small>${venue}</small></span></span>
       ${quote}</button>
       <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
@@ -301,6 +319,7 @@ export class ChartWatchlist {
     select.value = selected;
     const active = activeList(this.doc);
     $('watchlist-title').textContent = active?.name || this.name;
+    $('watchlist-title').title = $('watchlist-title').textContent;
     $('watch-count').textContent = this.symbols.length;
     const listSelect = $('watch-list');
     if (listSelect) {
@@ -316,13 +335,14 @@ export class ChartWatchlist {
     const sections = activeList(this.doc)?.sections || [];
     const groupedRefs = new Set(sections.flatMap(section => section.symbols));
     const groups = sections.length ? [
-      ...sections.map(section => ({ id: `section-${section.id}`, name: section.name, refs: visible.filter(ref => section.symbols.includes(ref)) })),
+      ...sections.map(section => ({ id: `section-${section.id}`, sectionId: section.id, name: section.name, refs: visible.filter(ref => section.symbols.includes(ref)) })),
       { id: 'unassigned', name: 'Diğer', refs: visible.filter(ref => !groupedRefs.has(ref)) }
     ].filter(group => group.refs.length || group.id !== 'unassigned') :
       this.settings.groupBy === 'none' ? [{ id: 'all', name: '', refs: visible }] : groupWatchlistRefs(visible, this.settings.groupBy);
     $('watch-rows').innerHTML = groups.map(group => {
       const key = watchlistGroupKey(group.id), collapsed = !!this.settings.collapsedGroups[key];
-      const head = key === 'all' ? '' : `<button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong><small>${group.refs.length}</small></button>`;
+      const remove = group.sectionId ? `<button type="button" class="watch-group-remove" data-watch-remove-section="${esc(group.sectionId)}" aria-label="${esc(group.name)} bölümünü sil" title="Bölümü sil">${icon('delete')}</button>` : '';
+      const head = key === 'all' ? '' : `<div class="watch-group-toolbar"><button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong><small>${group.refs.length}</small></button>${remove}</div>`;
       const rows = collapsed ? '' : group.refs.map(ref => this.rowHTML(ref, selected)).join('');
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';
@@ -344,6 +364,22 @@ export class ChartWatchlist {
       if (this.settings.collapsedGroups[key]) delete this.settings.collapsedGroups[key];
       else this.settings.collapsedGroups[key] = true;
       this.save(); this.render();
+    });
+    $('watch-rows').querySelectorAll('[data-watch-remove-section]').forEach(button => button.onclick = () => {
+      const list = activeList(this.doc);
+      const section = list?.sections?.find(item => item.id === button.dataset.watchRemoveSection);
+      if (!section || !confirm(`“${section.name}” bölümü silinsin mi? Pariteler izleme listesinde kalacak.`)) return;
+      const sections = list.sections, collapsedGroups = this.settings.collapsedGroups;
+      const key = watchlistGroupKey(`section-${section.id}`), wasCollapsed = collapsedGroups[key];
+      list.sections = sections.filter(item => item !== section);
+      delete collapsedGroups[key];
+      if (this.save()) this.onStatus?.(`${section.name} bölümü silindi`, 'ok');
+      else {
+        list.sections = sections;
+        if (wasCollapsed) collapsedGroups[key] = wasCollapsed;
+      }
+      this.render();
+      $('watch-list')?.focus({ preventScroll: true });
     });
     // Press-and-drag reorder (mouse immediately, touch after a short hold):
     // the dragged row follows the pointer in flow, and the drop commits through
@@ -650,10 +686,10 @@ export class ChartWatchlist {
     const seeds = FREE_REF_SEEDS.map(ref => { try { return toEntry(parseMarketRef(ref)); } catch { return null; } }).filter(Boolean);
     const all = [...new Map([...spots, ...foreign, ...seeds].filter(m => m?.ref).map(item => [item.ref, item])).values()];
     const simple = document.body.classList.contains('chart-first');
-    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Pariteler</h3>${simple ? '' : '<p>Tüm kripto ve Forex pariteleri · arama, ekleme ve favoriler</p>'}</div><button id="pair-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ara</h3></div><button id="pair-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
       <label class="study-search">${icon('search')}<input id="pair-query" autocomplete="off" placeholder="BTC, ETH, EURUSD, XAUUSD…" aria-label="Parite ara"></label>
       <p id="pair-status" class="pair-explorer-status" role="status"></p>
-      <div class="pair-explorer-head"><span>Parite</span><span>Borsa</span><span>Tür</span>${simple ? '' : '<span>Ekle</span><span>Favori</span><span>Aç</span>'}</div>
+      <div class="pair-explorer-head"><span>Sembol</span><span class="pair-source">Borsa</span><span class="pair-source">Tür</span>${simple ? '' : '<span>Ekle</span><span>Favori</span><span>Aç</span>'}</div>
       <div id="pair-results"></div>`, 'pair-explorer-dialog');
     modal.overlay.setAttribute('aria-label', 'Parite ara ve aç');
     modal.overlay.classList.toggle('direct-picker', simple);
@@ -669,12 +705,14 @@ export class ChartWatchlist {
         ? `${matches.length} parite · ilk 60 gösteriliyor, yazarak daraltın` : `${matches.length} parite · kripto ve Forex`;
       modal.box.querySelector('#pair-results').innerHTML = matches.slice(0, 60).map(m => {
         const ref = esc(m.ref), added = this.allSymbols().includes(m.ref), favorite = !!this.doc.flags?.[m.ref]?.starred;
+        const ticker = esc(m.ref.slice(m.ref.indexOf(':') + 1));
+        const marketType = esc(m.marketType || 'Spot');
+        const identity = `<span class="pair-identity">${marketBadge(m.ref, m)}<span><strong>${ticker}</strong><small class="pair-market-meta">${esc(m.venue)} · ${marketType}</small></span></span>
+          <small class="pair-source">${esc(m.venue)}</small><small class="pair-source">${marketType}</small>`;
         if (simple) return `<button type="button" class="pair-explorer-row" data-pair-row="${ref}" data-open-symbol="${ref}">
-          <strong>${esc(m.base)}<small>${m.quote ? '/' + esc(m.quote) : ''}</small></strong>
-          <small>${esc(m.venue)}</small><small>${esc(m.marketType || 'SPOT')}</small></button>`;
+          ${identity}</button>`;
         return `<div class="pair-explorer-row" data-pair-row="${ref}">
-          <strong>${esc(m.base)}<small>${m.quote ? '/' + esc(m.quote) : ''}</small></strong>
-          <small>${esc(m.venue)}</small><small>${esc(m.marketType || 'SPOT')}</small>
+          ${identity}
           <button class="pair-add" type="button" data-add-symbol="${ref}" ${added ? 'disabled' : ''} aria-label="${ref} listeye ekle">${added ? '✓' : '+'}</button>
           <button class="pair-fav" type="button" data-fav-symbol="${ref}" aria-pressed="${favorite}" aria-label="${ref} favorisi">${icon('star')}</button>
           <button class="pair-open" type="button" data-open-symbol="${ref}">Aç</button></div>`;

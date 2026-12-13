@@ -16,10 +16,6 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   const dash = style.lineStyle === 'dashed' ? '9 6' : style.lineStyle === 'dotted' ? '2 5' : null;
   const stats = ['long', 'short'].includes(d.type) ? positionStats(d, currentPrice) : null;
   const live = style.dynamicColors && stats?.current != null && stats.valid;
-  const palette = live
-    ? { loss: style.lossColor, profit: style.profitColor,
-        lossPhase: stats.phase === 'loss' || stats.phase === 'stop', profitPhase: stats.phase === 'profit' || stats.phase === 'target' }
-    : { loss: style.lossColor, profit: style.profitColor, lossPhase: false, profitPhase: false };
   const append = node => { g.append(node); return node; };
   function line(x1, y1, x2, y2, c = color, handle, dashOverride) {
     const useDash = dashOverride === undefined ? dash : dashOverride;
@@ -33,11 +29,11 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     append(el('text', { x: Math.max(4, Math.min(width - 12, x)), y: Math.max(14, Math.min(height - 4, y)), fill: c,
       'font-size': size, 'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' }, text));
   }
-  function rect(x, y, w, h, fill = style.fillColor, opacity = style.fillOpacity, radius = style.cornerRadius, strokeColor = fill) {
+  function rect(x, y, w, h, fill = style.fillColor, opacity = style.fillOpacity, radius = style.cornerRadius, strokeColor = fill, attrs = {}) {
     const r = Math.max(0, Math.min(40, Number(radius) || 0));
     append(el('rect', { x, y, width: Math.max(1, w), height: Math.max(1, h), fill, 'fill-opacity': opacity,
         stroke: strokeColor, 'stroke-width': stroke, 'stroke-opacity': style.strokeOpacity, ...(dash ? { 'stroke-dasharray': dash } : {}),
-       rx: r, ry: r, class: 'drawing-area' }));
+        rx: r, ry: r, class: 'drawing-area', ...attrs }));
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
@@ -177,27 +173,47 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   if (d.type === 'long' || d.type === 'short') {
     const s = stats;
+    const { lossColor, profitColor } = style;
     const entryY = a.y, stopY = b.y, targetY = project({ time: d.points[0].time, price: d.target })?.y;
     if (targetY == null) return null;
+    const tag = (y, text, tint) => {
+      if (!style.showLabels || y < -10 || y > height + 10) return;
+      const w = Math.min(width, text.length * 6.4 + 14);
+      const x = Math.max(w / 2, Math.min(width - w / 2, (left + right) / 2));
+      const top = Math.max(0, Math.min(height - 18, y - 9));
+      append(el('rect', { x: x - w / 2, y: top, width: w, height: 18, rx: 4, fill: '#151820',
+        stroke: tint, 'stroke-opacity': .65, 'pointer-events': 'none' }));
+      append(el('text', { x, y: top + 12, fill: '#f0f3fa', 'text-anchor': 'middle',
+        'font-size': 10, 'pointer-events': 'none' }, text));
+    };
+    const inside = live && s.current > Math.min(s.stop, s.target) && s.current < Math.max(s.stop, s.target);
+    const activeZone = inside && s.phase !== 'entry' ? (s.phase === 'profit' ? 'reward' : 'risk') : '';
     const baseOpacity = style.fillOpacity;
-    const activeOpacity = Math.min(1, baseOpacity * 1.7);
-    rect(left, Math.min(entryY, stopY), right - left, Math.abs(entryY - stopY), palette.loss, palette.lossPhase ? activeOpacity : baseOpacity, style.cornerRadius, palette.loss);
-    rect(left, Math.min(entryY, targetY), right - left, Math.abs(entryY - targetY), palette.profit, palette.profitPhase ? activeOpacity : baseOpacity, style.cornerRadius, palette.profit);
-    const nowY = live ? project({ time: d.points[0].time, price: Math.min(Math.max(stats.current, Math.min(stats.stop, stats.target)), Math.max(stats.stop, stats.target)) })?.y : null;
-    if (nowY != null && Math.abs(nowY - entryY) > 1) {
-      const activeColor = palette.lossPhase ? palette.loss : palette.profitPhase ? palette.profit : color;
-      rect(left, Math.min(entryY, nowY), right - left, Math.abs(entryY - nowY), activeColor, activeOpacity, style.cornerRadius, activeColor);
-      line(left, nowY, right, nowY, activeColor);
+    const activeOpacity = Math.min(1, baseOpacity * 1.25);
+    for (const [zone, y, color] of [['risk', stopY, lossColor], ['reward', targetY, profitColor]]) {
+      const active = zone === activeZone;
+      rect(left, Math.min(entryY, y), right - left, Math.abs(entryY - y), color, active ? activeOpacity : baseOpacity,
+        style.cornerRadius, color, { 'data-position-zone': zone, 'data-active': String(active), 'stroke-opacity': active ? .6 : .32 });
     }
-    const entryColor = palette.profitPhase ? palette.profit : palette.lossPhase ? palette.loss : color;
-    line(left, entryY, right, entryY, entryColor, 'entry'); line(left, stopY, right, stopY, palette.loss, 'stop');
-    line(left, targetY, right, targetY, palette.profit, 'target');
-    label(left + 6, entryY - 7, `Giriş ${fmt(s.entry)} · R:R 1:${s.rr.toFixed(2)}`, '#f0f3fa', 12);
-    label(left + 6, stopY + (stopY > entryY ? 16 : -7), `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`, palette.loss, 12);
-    label(left + 6, targetY + (targetY > entryY ? 16 : -7), `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`, palette.profit, 12);
-    if (live) label(left + 4, entryY + 16, `Anlık ${fmt(s.current)} · ${s.pl >= 0 ? '+' : ''}${fmt(s.pl)} (${s.plPercent >= 0 ? '+' : ''}${s.plPercent.toFixed(2)}%) · ${s.phase === 'target' ? 'TP' : s.phase === 'stop' ? 'SL' : s.phase === 'profit' ? 'Kâr' : s.phase === 'loss' ? 'Zarar' : 'Entry'}`,
-      palette.lossPhase ? palette.loss : palette.profit);
-    label(left + 4, Math.min(entryY, targetY) + 16, 'Yalnızca analiz · emir açılmaz', '#a3b0c5');
+    line(left, entryY, right, entryY, color, 'entry'); line(left, stopY, right, stopY, lossColor, 'stop');
+    line(left, targetY, right, targetY, profitColor, 'target');
+    const nowY = activeZone ? project({ time: d.points[0].time, price: s.current })?.y : null;
+    if (nowY != null && Math.abs(nowY - entryY) > 1) {
+      const activeColor = activeZone === 'risk' ? lossColor : profitColor;
+      append(el('rect', { x: left, y: Math.min(entryY, nowY), width: right - left, height: Math.abs(entryY - nowY),
+        fill: activeColor, 'fill-opacity': Math.min(.16, baseOpacity * .5), 'pointer-events': 'none' }));
+      append(el('line', { x1: left, y1: nowY, x2: right, y2: nowY, stroke: activeColor,
+        'stroke-width': 1, 'stroke-dasharray': '4 3', 'pointer-events': 'none', 'data-position-price': '' }));
+    }
+    const boundary = live && s.phase === 'target' ? ' · TP' : live && s.phase === 'stop' ? ' · SL' : '';
+    tag(entryY - 14, `${d.type === 'long' ? 'Long' : 'Short'} ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}${boundary}`, color);
+    tag(stopY + Math.sign(entryY - stopY) * 14, `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`, lossColor);
+    tag(targetY + Math.sign(entryY - targetY) * 14, `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`, profitColor);
+    if (live && selected && nowY != null && Math.abs(nowY - entryY) > 20) {
+      tag(nowY, `Anlık ${fmt(s.current)} · ${s.pl >= 0 ? '+' : ''}${s.plPercent.toFixed(2)}%`,
+        s.pl < 0 ? lossColor : profitColor);
+    }
+    append(el('title', {}, 'Yalnızca analiz · emir açılmaz'));
   }
   if (d.type === 'text') {
     const size = d.fontSize || 14;
@@ -253,7 +269,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       const x = (a.x + b.x) / 2;
       handle(x, a.y, 'entry'); handle(x, b.y, 'stop');
       handle(x, project({ time: d.points[0].time, price: d.target }).y, 'target');
-      if (phone) handle(b.x, a.y, 'width');
+      handle(b.x, a.y, 'width');
     }
   }
   if (d.locked && selected) label(a.x + 8, a.y - 16, '🔒 Kilitli');

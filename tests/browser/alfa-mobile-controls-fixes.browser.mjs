@@ -300,6 +300,15 @@ try {
     await switchTo('ETHUSDT');
     await toggleAsia();
     assert.equal(await asia.getAttribute('aria-pressed'), 'true');
+    const asiaBox = page.locator('.session-boxes-overlay rect[data-session-box=asia]');
+    await asiaBox.first().waitFor({ state: 'attached' });
+    await page.evaluate(() => {
+      window.qaOriginalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'alfa-studies:v1:guest:ALFA:WORKSPACE') throw new Error('Synthetic storage quota');
+        return window.qaOriginalSetItem.call(this, key, value);
+      };
+    });
     await toggleAsia();
     assert.equal(await asia.getAttribute('aria-pressed'), 'false');
     await page.evaluate(() => localStorage.setItem('alfa-chart-layout:v1:guest:BTCUSDT:1h', JSON.stringify({
@@ -309,7 +318,11 @@ try {
     await switchTo('BTCUSDT');
     await page.waitForFunction(() => document.querySelector('#chart-type').value === 'line');
     assert.equal(await asia.getAttribute('aria-pressed'), 'false', 'stale BTC layout must not turn Asia back on');
+    assert.equal(await asiaBox.count(), 0);
     await toggleAsia();
+    await page.evaluate(() => { window.__alfaDebug.candles.priceToCoordinate = () => null; });
+    await asiaBox.first().waitFor({ state: 'attached' });
+    await page.evaluate(() => { Storage.prototype.setItem = window.qaOriginalSetItem; });
     await switchTo('ETHUSDT');
     assert.equal(await asia.getAttribute('aria-pressed'), 'true');
     await sessionEye.hover();
@@ -335,6 +348,20 @@ try {
       const d = await page.evaluate(() => window.__alfaDebug.drawings.current());
       assert.ok(Math.abs(d.points[1].time - d.points[0].time) > 0);
       assert.ok(tool === 'long' ? d.points[1].price < d.points[0].price && d.target > d.points[0].price : d.points[1].price > d.points[0].price && d.target < d.points[0].price);
+      const zones = await page.evaluate(() => {
+        const engine = window.__alfaDebug.drawings, drawing = engine.current();
+        const latest = engine.getBars().at(-1), original = latest.close;
+        const entry = drawing.points[0].price, stop = drawing.points[1].price;
+        const sample = price => {
+          latest.close = price; engine.render();
+          const rect = engine.svg.querySelector(`[data-id="${drawing.id}"] rect[data-active=true]`);
+          return rect?.getAttribute('data-position-zone') ?? null;
+        };
+        try {
+          return [sample((entry + drawing.target) / 2), sample((entry + stop) / 2), sample(stop + (stop - entry))];
+        } finally { latest.close = original; engine.render(); }
+      });
+      assert.deepEqual(zones, ['reward', 'risk', null], `${tool}: shade only the zone containing the last price`);
     }
     const widthHandle = page.locator('.drawing.selected [data-handle="width"]');
     assert.equal(await widthHandle.count(), 1, 'phone position needs a separate width handle');
@@ -362,6 +389,149 @@ try {
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);
+  await check('typed timeframe shortcuts do not open symbol search', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    await page.mouse.click(chart.x + chart.width * .6, chart.y + chart.height * .4);
+    for (const [keys, value] of [['3', '3m'], ['4', '4h'], ['1d', '1d'], ['4h', '4h'], ['15m', '15m']]) {
+      await page.keyboard.type(keys, { delay: 150 });
+      await page.waitForFunction(value => window.__alfaDebug.interval === value && new URL(location.href).searchParams.get('interval') === value, value);
+      assert.equal(await page.locator('dialog[open].pair-explorer-dialog').count(), 0);
+    }
+    await page.keyboard.type('e');
+    assert.equal(await page.locator('#pair-query').inputValue(), 'E');
+    await page.locator('#pair-query').fill('4h');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.interval), '15m');
+  }, 1440, 900);
+  await check('single watchlist rail collapses and section removal keeps pairs', async page => {
+    assert.equal(await page.locator('#list-toggle').count(), 0);
+    const toggle = page.locator('#right-mode-watch');
+    const chart = page.locator('#chart');
+    const initial = (await chart.boundingBox()).width;
+    await toggle.click();
+    await page.waitForFunction(initial => document.querySelector('#chart').clientWidth > initial + 180, initial);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    await page.locator('#right-mode-data').click();
+    assert.equal(await page.locator('#right-data').isVisible(), true);
+    await toggle.click();
+    assert.equal(await page.locator('#right-watchlist').isVisible(), true);
+    await page.evaluate(() => {
+      const watch = window.__alfaDebug.watchlist;
+      const list = watch.doc.lists.find(list => list.id === watch.doc.activeListId);
+      list.sections = [{ id: 'genel', name: 'Genel', symbols: ['BTCUSDT'] }, { id: 'ana', name: 'Ana Pairler', symbols: ['ETHUSDT'] }];
+      watch.save(); watch.render();
+    });
+    const remove = page.getByRole('button', { name: 'Genel bölümünü sil' });
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    assert.equal(await remove.isVisible(), true);
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    assert.equal(await remove.count(), 0);
+    assert.equal(await page.locator('[data-watch-section=unassigned] [data-symbol=BTCUSDT]').isVisible(), true);
+    assert.equal(await page.locator('[data-watch-section=section-ana] [data-symbol=ETHUSDT]').isVisible(), true);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.symbol), 'BTCUSDT');
+  }, 1440, 900);
+  await check('drawing tools can be searched and guide the next touch', async page => {
+    const sheet = page.locator('#mobile-tools-sheet'), search = page.locator('#mobile-tool-query');
+    await page.locator('#mobile-draw-fab-button').tap();
+    await search.fill('miknatis');
+    assert.equal(await page.locator('#mobile-all-tools [data-mobile-action=magnet]').isVisible(), true);
+    await search.fill('kutu');
+    const box = page.locator('#mobile-all-tools [data-tool=rectangle]');
+    assert.equal(await box.isVisible(), true);
+    await page.locator('#mobile-all-tools [data-fav-tool=rectangle]').tap();
+    assert.equal(await sheet.isVisible(), true);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.tool), 'cursor');
+    await box.tap();
+    const hint = page.locator('#mobile-draw-hint');
+    assert.match(await hint.textContent(), /başlangıç noktasını seçin/);
+    const chart = await page.locator('#chart').boundingBox();
+    await page.touchscreen.tap(chart.x + chart.width * .25, chart.y + chart.height * .42);
+    assert.match(await hint.textContent(), /ikinci noktayı seçin/);
+    await page.touchscreen.tap(chart.x + chart.width * .45, chart.y + chart.height * .55);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current().type), 'rectangle');
+  });
+  await check('desktop drawing flyout keeps its anchor after favoriting', async page => {
+    const group = page.locator('#drawing-tools [data-group=shapes]');
+    await group.click();
+    const menu = page.locator('.tool-flyout');
+    assert.match(await menu.textContent(), /Fiyat ve zaman bölgesini kutula/);
+    await menu.locator('[data-favorite=rectangle]').click();
+    assert.equal(await group.getAttribute('aria-expanded'), 'true');
+    assert.equal(await menu.locator('[data-favorite=rectangle]').getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.count(), 0);
+    assert.equal(await group.evaluate(button => document.activeElement === button), true);
+  }, 1440, 900);
+  for (const [width, height] of [[1440, 900], [390, 844]]) await check(`chart navigation returns to the newest candle at ${width}x${height}`, async page => {
+    const desktop = width === 1440;
+    await page.waitForFunction(() => window.__alfaDebug.ready);
+    const span = () => page.evaluate(() => {
+      const { from, to } = window.__alfaDebug.chart.timeScale().getVisibleLogicalRange();
+      return to - from;
+    });
+    if (!desktop) await page.locator('#mobile-menu-open').tap();
+    await page.evaluate(() => {
+      const { chart, history } = window.__alfaDebug;
+      chart.timeScale().setVisibleLogicalRange({ from: history.length - 120, to: history.length + 6 });
+    });
+    const start = await span();
+    await page.locator(`${desktop ? '.chart-navigation' : '#mobile-menu-sheet'} [data-chart-navigation=zoom-in]`).click();
+    const zoomed = await span();
+    assert.ok(zoomed < start, `zoom must reduce the visible bar span (${start} → ${zoomed})`);
+    if (desktop) {
+      await page.locator('.chart-navigation [data-range="86400"]').click();
+      await page.waitForFunction(() => document.querySelector('#menu-range-1d').getAttribute('aria-pressed') === 'true');
+      assert.equal(await page.locator('#chart-timezone').isVisible(), true);
+    }
+    const back = page.locator('#chart-return-latest');
+    await page.evaluate(() => window.__alfaDebug.chart.timeScale().setVisibleLogicalRange({ from: 120, to: 220 }));
+    await back.waitFor({ state: 'visible' });
+    await back.click();
+    await back.waitFor({ state: 'hidden' });
+    assert.ok(await page.evaluate(() => {
+      const { chart, history } = window.__alfaDebug;
+      return chart.timeScale().getVisibleLogicalRange().to >= history.length - 1;
+    }));
+  }, width, height);
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    await check(`terminal chrome fits and opens a symbol at ${width}x${height}`, async page => {
+      const phone = width < 1000;
+      const title = page.locator('#market-title');
+      assert.equal(await title.isVisible(), true);
+      assert.equal(await page.locator('#market-legend-badge .market-badge-btc').isVisible(), true);
+      if (phone) {
+        const header = await page.locator('#mobile-chart-header').boundingBox();
+        const chart = await page.locator('#chart').boundingBox();
+        assert.ok(chart.y >= header.y + header.height - 1, 'mobile chrome must not cover the plot');
+        for (const selector of ['#chart-home', '#chart-trade-tools-entry', '#mobile-menu-open', '#mobile-timeframe',
+          '#mobile-watchlist-open', '#mobile-draw-fab-button', '[data-mobile-quick-tf="5m"]', '[data-mobile-quick-tf="4h"]']) {
+          const { height, hit } = await page.locator(selector).evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return { height: r.height, hit: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+          });
+          assert.ok(height >= 44 && hit, `${selector} must be visible and tappable`);
+        }
+      } else {
+        assert.equal(await page.locator('#mobile-chart-header').isVisible(), false);
+        assert.equal(await page.locator('#watch-rows [data-symbol=ETHUSDT] .market-badge-eth').isVisible(), true);
+        await page.locator('#chart-type-button').click();
+        assert.equal(await page.locator('#chart-type-panel').isVisible(), true);
+        await page.keyboard.press('Escape');
+      }
+      await page.locator(phone ? '#mobile-market-pick' : '#market-picker').click();
+      await page.locator('#pair-query').fill('ETHUSDT');
+      const row = page.locator('.pair-explorer-row[data-pair-row=ETHUSDT]');
+      assert.equal(await row.locator('.market-badge-eth').isVisible(), true);
+      if (phone) {
+        assert.equal(await row.locator('.pair-market-meta').isVisible(), true);
+        assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'symbol actions must fit inside the mobile row');
+        await row.locator('.pair-open').tap();
+      } else await row.click();
+      await page.waitForFunction(() => document.querySelector('#market-title').textContent.startsWith('ETHUSDT'));
+      assert.equal(await page.locator('#market-legend-badge .market-badge-eth').isVisible(), true);
+    }, width, height);
+  }
   await check('gold uses selected provider and watchlist exposes stale source time', async page => {
     await page.route('**/api/access', async route => {
       const body = route.request().postDataJSON();
