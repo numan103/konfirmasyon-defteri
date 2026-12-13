@@ -2,9 +2,10 @@ import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-s
 import { isMarketIndexRef } from './alfa-charts-data.mjs?v=22';
 
 const $ = id => document.getElementById(id);
+const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function initRightPanel({
-  getSymbol, getInterval, getBars, getAlarms, alarmLabel,
+  getSymbol, getInterval, getBars, getAlarms, alarmLabel, deleteAlarm,
   openAlarms, openObjectTree, closeObjectTree, getDrawings, runScript, storageKey, onReset,
   isOpen = () => true, onSelectMode
 }) {
@@ -56,6 +57,16 @@ export function initRightPanel({
     $('right-alarm-summary').textContent = active.length
       ? `${active.length} aktif alarm · ${alarmLabel(active.at(-1))}`
       : 'Bu sembolde aktif alarm yok.';
+    const alarmList = $('right-alarm-list');
+    if (alarmList) {
+      const mine = alarms.filter(alarm => alarm.symbol === symbol);
+      alarmList.innerHTML = mine.map(alarm => {
+        const price = Number(alarm.price);
+        const label = alarm.name ? `${alarm.name} · ${alarmLabel(alarm)}` : alarmLabel(alarm);
+        const meta = `${alarm.enabled === false ? 'Duraklatıldı' : 'Aktif'}${Number.isFinite(price) && price > 0 ? ` · ${price.toLocaleString('tr-TR', { maximumFractionDigits: 2 })}` : ''}`;
+        return `<div class="right-alarm-row" data-alarm-id="${esc(alarm.id)}"><span class="right-alarm-row-label"><strong>${esc(label)}</strong><small>${esc(meta)}</small></span><button type="button" class="right-alarm-remove" data-remove-alarm="${esc(alarm.id)}" title="Alarmı sil" aria-label="Alarmı sil">×</button></div>`;
+      }).join('');
+    }
     $('right-object-summary').textContent = drawings.length
       ? `${drawings.length} nesne · ağaçta seçim ve stiller düzenlenebilir`
       : 'Bu sembolde çizim yok.';
@@ -85,6 +96,10 @@ export function initRightPanel({
   }
 
   $('right-alarm-open').addEventListener('click', openAlarms);
+  $('right-alarm-list')?.addEventListener('click', event => {
+    const btn = event.target.closest('[data-remove-alarm]');
+    if (btn && !btn.disabled) deleteAlarm?.(btn.dataset.removeAlarm);
+  });
   $('right-object-open').addEventListener('click', openObjectTree);
   for (const [mode, id] of MODE_BUTTONS) $(id)?.addEventListener('click', () => {
     onSelectMode?.(mode, panel.dataset.mode);

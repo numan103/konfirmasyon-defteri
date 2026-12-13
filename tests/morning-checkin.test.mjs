@@ -34,13 +34,14 @@ function makeEl(id = '') {
   };
 }
 
-function load(store, page = 'home') {
+function load(store, page = 'home', surface = '') {
   const ids = [
     'morning-checkin', 'mc-card', 'mc-chip', 'mc-chip-label', 'mc-form', 'mc-groups',
     'mc-close', 'mc-later', 'mc-reset', 'mc-edit', 'mc-editor', 'mc-editor-list',
     'mc-editor-hint', 'mc-add-item', 'mc-editor-done', 'mc-config-reset',
   ];
   const els = Object.fromEntries(ids.map(id => [id, makeEl(id)]));
+  if (surface) els['morning-checkin'].dataset.surface = surface;
   const events = [];
   let observerCb = null;
   const checkboxes = [];
@@ -77,7 +78,7 @@ test('morning check-in markup is local-only and editable by the trader', () => {
   }
   assert.ok(section.includes('class="mc-edit"') && section.includes('Düzenle'));
   assert.ok(html.includes('/assets/morning-checkin.css?v=4'));
-  assert.ok(html.includes('/assets/morning-checkin.mjs?v=5'));
+  assert.ok(html.includes('/assets/morning-checkin.mjs?v=6'));
   assert.ok(css.includes('.mc-edit-row'));
   assert.ok(css.includes('max-width: calc(100vw - 32px)'));
   assert.ok(/@media \(max-width: 640px\)/.test(css));
@@ -202,6 +203,33 @@ test('shown once per day; close or reload keeps it hidden for the rest of the da
   second.document.body.dataset.page = 'defter'; second.observerCb();
   second.document.body.dataset.page = 'home'; second.observerCb();
   assert.equal(second.els['morning-checkin'].classes.has('hidden'), true);
+});
+
+test('charts surface asks once per day and shares the same local record', () => {
+  const store = {};
+  const first = load(store, 'charts', 'charts');
+  assert.equal(first.els['morning-checkin'].classes.has('hidden'), false);
+  assert.equal(first.els['mc-card'].classes.has('hidden'), false);
+  first.els['mc-close'].fire('click');
+  assert.equal(JSON.parse(store[KEY]).dismissed, true);
+  assert.equal(first.els['morning-checkin'].classes.has('hidden'), true);
+  // Same day reload stays hidden in Charts and on the homepage.
+  assert.equal(load(store, 'charts', 'charts').els['morning-checkin'].classes.has('hidden'), true);
+  assert.equal(load(store).els['morning-checkin'].classes.has('hidden'), true);
+});
+
+test('alfa-charts page carries the check-in card and the right-panel alarm list', () => {
+  const chartsHtml = fs.readFileSync(new URL('../alfa-charts.html', import.meta.url), 'utf8');
+  assert.ok(chartsHtml.includes('id="morning-checkin" class="hidden" data-surface="charts"'));
+  assert.ok(chartsHtml.includes('Bugün nasıl hissediyorsun?'));
+  assert.ok(chartsHtml.includes('/assets/morning-checkin.mjs?v=6'));
+  assert.ok(chartsHtml.includes('id="right-alarm-list"'));
+  const panelJs = fs.readFileSync(new URL('../assets/alfa-right-panel.mjs', import.meta.url), 'utf8');
+  assert.ok(panelJs.includes('data-remove-alarm'));
+  assert.ok(panelJs.includes('right-alarm-remove'));
+  const chartsJs = fs.readFileSync(new URL('../assets/alfa-charts.mjs', import.meta.url), 'utf8');
+  assert.ok(chartsJs.includes('deleteAlarm:'));
+  assert.ok(chartsJs.includes('chart-alarm-toast-close'));
 });
 
 test('card stays closed outside home and follows data-page changes', () => {

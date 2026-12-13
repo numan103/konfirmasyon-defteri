@@ -78,7 +78,9 @@ if (root) {
   const compactQuery = typeof window.matchMedia === 'function'
     ? window.matchMedia('(max-width:680px)')
     : { matches: false, addEventListener() {} };
+  const isChartsSurface = root.dataset?.surface === 'charts';
   const syncCompact = () => {
+    if (isChartsSurface) { root.classList.remove('mc-collapsed'); return; }
     if (!compactToggle) return;
     const collapsed = compactQuery.matches && root.dataset.userExpanded !== 'true';
     root.classList.toggle('mc-collapsed', collapsed);
@@ -142,7 +144,7 @@ if (root) {
   };
 
   function maybeShow() {
-    if (document.body.dataset.page !== 'home') {
+    if (!isChartsSurface && document.body.dataset.page !== 'home') {
       root.classList.add('hidden');
       hideAll();
       return;

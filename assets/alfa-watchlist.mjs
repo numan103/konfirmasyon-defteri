@@ -726,6 +726,60 @@ export class ChartWatchlist {
       });
     };
     input.oninput = render;
+    // Keyboard flow (TradingView-style, desktop first): focus lands in search
+    // on open, Arrow keys move through the rendered rows, Enter opens the
+    // focused (or first) row from search, Esc closes and returns focus to the
+    // top-left symbol trigger. Touch/click paths are unchanged.
+    let escClose = false;
+    const explorerRows = () => [...modal.box.querySelectorAll('.pair-explorer-row')];
+    const rowOpenTarget = row => row?.querySelector?.('[data-open-symbol]') || row;
+    const markKeyboardRow = row => explorerRows().forEach(r => r.classList.toggle('kb-active', r === row));
+    const focusExplorerRow = row => {
+      const target = rowOpenTarget(row);
+      if (!target) return;
+      markKeyboardRow(row);
+      target.focus();
+      row.scrollIntoView({ block: 'nearest' });
+    };
+    // Registered after chartDialog's own close-restore, so the trigger focus
+    // below wins on the Esc path regardless of which entry opened the dialog.
+    modal.overlay.addEventListener('close', () => {
+      if (!escClose) return;
+      const trigger = ['#market-picker', '#mobile-market-pick', '#market-title']
+        .map(sel => document.querySelector(sel)).find(el => el?.getClientRects().length);
+      trigger?.focus({ preventScroll: true });
+    }, { once: true });
+    modal.box.addEventListener('keydown', event => {
+      if (!modal.overlay.open) return;
+      if (event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation();
+        escClose = true; modal.close(); return;
+      }
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Enter') return;
+      const rows = explorerRows();
+      if (!rows.length) return;
+      const active = document.activeElement;
+      const activeRow = active?.closest?.('.pair-explorer-row');
+      if (event.key === 'Enter') {
+        // Add/favorite/close buttons keep their native Enter activation.
+        if (active?.matches?.('[data-add-symbol],[data-fav-symbol],#pair-close')) return;
+        const row = activeRow || rows[0];
+        const target = rowOpenTarget(row);
+        if (!target) return;
+        event.preventDefault();
+        markKeyboardRow(row);
+        target.click();
+        return;
+      }
+      event.preventDefault();
+      const down = event.key === 'ArrowDown';
+      if (active === input || !activeRow) { focusExplorerRow(down ? rows[0] : rows[rows.length - 1]); return; }
+      const index = rows.indexOf(activeRow);
+      if (index < 0) { focusExplorerRow(down ? rows[0] : rows[rows.length - 1]); return; }
+      if (down) focusExplorerRow(rows[Math.min(index + 1, rows.length - 1)]);
+      else if (index === 0) { markKeyboardRow(null); input.focus(); }
+      else focusExplorerRow(rows[index - 1]);
+    });
     if (initialQuery) input.value = String(initialQuery).toUpperCase();
     render(); input.focus();
   }
