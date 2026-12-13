@@ -224,7 +224,70 @@ try {
     assert.ok(Math.abs(actual.first.x - (x - b.x)) < 4 && Math.abs(actual.first.y - (y - b.y)) < 4, JSON.stringify(actual));
     assert.ok(Math.abs(actual.last.x - (x + 80 - b.x)) < 4 && Math.abs(actual.last.y - (y + 55 - b.y)) < 4);
     assert.equal(actual.tool, 'brush');
+    await page.tap('#mobile-draw-actions [data-quick="settings"]');
+    const palette = page.locator('#drawing-settings .drawing-swatches').filter({ hasText: 'Çizgi paleti' });
+    await palette.locator('summary').tap();
+    assert.equal(await palette.locator('button').count(), 48);
+    await palette.getByRole('button', { name: 'Çizgi paleti: #82b1ff' }).tap();
+    await page.locator('#drawing-stroke-opacity').fill('0.35');
+    await page.locator('#drawing-settings button[type=submit]').tap();
+    assert.equal(await page.locator('.drawing.selected path[pointer-events=none]').getAttribute('stroke-opacity'), '0.35');
+    assert.equal(await page.locator('.drawing.selected path[pointer-events=none]').getAttribute('stroke'), '#82b1ff');
   });
+  for (const mobile of [false, true]) await check(`rectangle ${mobile ? 'touch' : 'mouse'} resizing and opacity`, async (page, context) => {
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('rectangle'));
+    const b = await page.locator('#chart').boundingBox();
+    const click = mobile ? page.touchscreen.tap.bind(page.touchscreen) : page.mouse.click.bind(page.mouse);
+    await click(b.x + b.width * .28, b.y + b.height * .42);
+    await click(b.x + b.width * .54, b.y + b.height * .57);
+    const points = () => page.evaluate(() => window.__alfaDebug.drawings.current().points);
+    const original = await points();
+    const drag = async (box, dx, dy, fraction = .5) => {
+      const x = box.x + box.width * fraction, y = box.y + box.height * fraction;
+      if (mobile) await touch(context, page, x, y, dx, dy);
+      else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + dx, y + dy, { steps: 8 });
+        await page.mouse.up();
+      }
+    };
+    const resize = async (handle, dx, dy) => drag(await page.locator(`.drawing.selected [data-handle="${handle}"]`).boundingBox(), dx, dy);
+    assert.equal(await page.locator('.drawing.selected circle[data-handle]').count(), 8);
+    await resize('r0-', -30, 18);
+    const left = await points();
+    assert.ok(left[0].time < original[0].time);
+    assert.equal(left[0].price, original[0].price);
+    assert.deepEqual(left[1], original[1]);
+    await resize('r1-', 32, -18);
+    const right = await points();
+    assert.ok(right[1].time > original[1].time);
+    assert.equal(right[1].price, original[1].price);
+    assert.deepEqual(right[0], left[0]);
+    await resize('r01', -19, 22);
+    const corner = await points();
+    assert.ok(corner[0].time < right[0].time && corner[1].price < right[1].price);
+    const rect = page.locator('.drawing.selected rect.drawing-area');
+    await drag(await rect.boundingBox(), 18, 10, .65);
+    const moved = await points();
+    assert.ok(moved[0].time > corner[0].time && moved[1].time > corner[1].time);
+    if (mobile) {
+      await page.tap('#mobile-draw-actions [data-quick="settings"]');
+      await page.locator('#drawing-advanced > summary').tap();
+      await page.locator('#drawing-fill-opacity').fill('0.62');
+      await page.locator('#drawing-settings button[type=submit]').tap();
+    } else {
+      const palette = page.locator('.drawing-quick-swatches').filter({ hasText: 'Dolgu' });
+      await palette.locator('summary').click();
+      assert.equal(await palette.locator('button').count(), 48);
+      await palette.getByRole('slider').fill('0.62');
+      const stroke = page.locator('.drawing-quick-swatches').filter({ hasText: 'Renk' });
+      await stroke.locator('summary').click();
+      await stroke.getByRole('slider').fill('0.4');
+      assert.equal(await rect.getAttribute('stroke-opacity'), '0.4');
+    }
+    assert.equal(await rect.getAttribute('fill-opacity'), '0.62');
+  }, mobile ? 390 : 1440, mobile ? 844 : 950);
   await check('position touch drag creates useful box and editable settings', async (page, context) => {
     for (const tool of ['long', 'short']) {
       await page.evaluate(tool => window.__alfaDebug.drawings.setTool(tool), tool);

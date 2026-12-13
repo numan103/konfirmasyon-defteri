@@ -23,9 +23,9 @@ export function fibPrice(a, b, level, reversed = false) {
 }
 // Optional style fields stay optional on disk so documents saved before this
 // release keep loading. normalizeStyle() supplies the visual defaults.
-export const STYLE_FIELDS = Object.freeze(['color', 'width', 'lineStyle', 'fillColor', 'fillOpacity', 'cornerRadius', 'dynamicColors', 'profitColor', 'lossColor', 'showLabels']);
+export const STYLE_FIELDS = Object.freeze(['color', 'width', 'lineStyle', 'strokeOpacity', 'fillColor', 'fillOpacity', 'cornerRadius', 'dynamicColors', 'profitColor', 'lossColor', 'showLabels']);
 export const STYLE_DEFAULTS = Object.freeze({
-  color: '#8ea7ff', width: 2, lineStyle: 'solid', fillColor: '#8ea7ff', fillOpacity: 0.14,
+  color: '#8ea7ff', width: 2, lineStyle: 'solid', strokeOpacity: 1, fillColor: '#8ea7ff', fillOpacity: 0.14,
   cornerRadius: 0, dynamicColors: false, profitColor: '#26c89c', lossColor: '#ef6677', showLabels: true
 });
 export function normalizeStyle(d = {}) {
@@ -91,6 +91,7 @@ export function validDrawing(d) {
   if (!['solid', 'dashed', 'dotted'].includes(style.lineStyle) ||
       !/^#[0-9a-f]{6}$/i.test(style.fillColor) || !/^#[0-9a-f]{6}$/i.test(style.profitColor) || !/^#[0-9a-f]{6}$/i.test(style.lossColor) ||
       !Number.isFinite(style.fillOpacity) || style.fillOpacity < 0 || style.fillOpacity > 1 ||
+      !Number.isFinite(style.strokeOpacity) || style.strokeOpacity < 0 || style.strokeOpacity > 1 ||
       !Number.isFinite(style.cornerRadius) || style.cornerRadius < 0 || style.cornerRadius > 40 ||
       typeof style.dynamicColors !== 'boolean' || typeof style.showLabels !== 'boolean') return false;
   if (d.name != null && (typeof d.name !== 'string' || d.name.length > 80)) return false;

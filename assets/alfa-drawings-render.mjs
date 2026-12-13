@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=13';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=14';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -36,7 +36,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   function rect(x, y, w, h, fill = style.fillColor, opacity = style.fillOpacity, radius = style.cornerRadius, strokeColor = fill) {
     const r = Math.max(0, Math.min(40, Number(radius) || 0));
     append(el('rect', { x, y, width: Math.max(1, w), height: Math.max(1, h), fill, 'fill-opacity': opacity,
-       stroke: strokeColor, 'stroke-width': stroke, ...(dash ? { 'stroke-dasharray': dash } : {}),
+        stroke: strokeColor, 'stroke-width': stroke, 'stroke-opacity': style.strokeOpacity, ...(dash ? { 'stroke-dasharray': dash } : {}),
        rx: r, ry: r, class: 'drawing-area' }));
   }
   const a = p[0], b = p[1] || a;
@@ -225,7 +225,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       // Wide invisible hit path so freehand strokes can be click-selected and deleted.
       append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': Math.max(14, stroke), 'stroke-opacity': 0,
         'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'drawing-hit' }));
-      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': stroke, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+      append(el('path', { d: path, fill: 'none', stroke: color, 'stroke-width': stroke, 'stroke-opacity': style.strokeOpacity, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
         ...(dash ? { 'stroke-dasharray': dash } : {}), 'pointer-events': 'none' }));
     }
   }
@@ -243,6 +243,12 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     }
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
     else if (!phone || !['long', 'short'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
+    if (d.type === 'rectangle') {
+      const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+      handle(a.x, b.y, 'r01'); handle(b.x, a.y, 'r10');
+      handle(a.x, midY, 'r0-'); handle(b.x, midY, 'r1-');
+      handle(midX, a.y, 'r-0'); handle(midX, b.y, 'r-1');
+    }
     if (['long', 'short'].includes(d.type)) {
       const x = (a.x + b.x) / 2;
       handle(x, a.y, 'entry'); handle(x, b.y, 'stop');

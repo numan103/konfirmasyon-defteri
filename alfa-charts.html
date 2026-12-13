@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=109">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=110">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=17">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=2">
 </head>
@@ -307,6 +307,7 @@
             <legend>Hızlı stil</legend>
             <div class="style-grid">
               <label>Renk <input id="drawing-color" type="color" data-edit></label>
+              <label class="drawing-palette-opacity" hidden>Çizgi opaklığı <input id="drawing-stroke-opacity" type="range" min="0" max="1" step="0.01" data-edit></label>
               <label>Çizgi kalınlığı <select id="drawing-width" data-edit>
                 <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option><option value="4">4 px</option>
               </select></label>
@@ -348,7 +349,7 @@
               <div class="style-grid">
                 <label>Köşe yuvarlaklığı <input id="drawing-corner-radius" type="number" min="0" max="40" step="1" data-edit></label>
                 <label>Dolgu rengi <input id="drawing-fill-color" type="color" data-edit></label>
-                <label>Dolgu opaklığı <input id="drawing-fill-opacity" type="range" min="0" max="1" step="0.01" data-edit></label>
+                <label class="drawing-palette-opacity">Dolgu opaklığı <input id="drawing-fill-opacity" type="range" min="0" max="1" step="0.01" data-edit></label>
               </div>
             </fieldset>
             <fieldset id="fib-template-fields" hidden data-property-group="fibonacci-templates">
@@ -508,6 +509,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=159"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=160"></script>
 </body>
 </html>
