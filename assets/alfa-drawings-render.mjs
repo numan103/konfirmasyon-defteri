@@ -37,7 +37,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(8, a.y - 6, fmt(d.points[0].price)); }
+  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(20, a.y - 7, fmt(d.points[0].price)); }
   if (d.type === 'vertical') { line(a.x, 0, a.x, height); label(a.x + 6, 16, new Date(d.points[0].time * 1000).toISOString().slice(0, 16).replace('T', ' ')); }
   if (d.type === 'trend' || d.type === 'ray') {
     let end = b;
@@ -176,42 +176,37 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const { lossColor, profitColor } = style;
     const entryY = a.y, stopY = b.y, targetY = project({ time: d.points[0].time, price: d.target })?.y;
     if (targetY == null) return null;
-    const tag = (y, text, tint) => {
-      if (!style.showLabels || y < -10 || y > height + 10) return;
-      const w = Math.min(width, text.length * 6.4 + 14);
-      const x = Math.max(w / 2, Math.min(width - w / 2, (left + right) / 2));
-      const top = Math.max(0, Math.min(height - 18, y - 9));
-      append(el('rect', { x: x - w / 2, y: top, width: w, height: 18, rx: 4, fill: '#151820',
-        stroke: tint, 'stroke-opacity': .65, 'pointer-events': 'none' }));
-      append(el('text', { x, y: top + 12, fill: '#f0f3fa', 'text-anchor': 'middle',
-        'font-size': 10, 'pointer-events': 'none' }, text));
-    };
+    // TradingView layout: two flat zones, one thin outer border, and small
+    // labels inside the zones (right for TP/SL, left for the entry side) —
+    // no centred pills competing with the handles.
     const inside = live && s.current > Math.min(s.stop, s.target) && s.current < Math.max(s.stop, s.target);
     const activeZone = inside && s.phase !== 'entry' ? (s.phase === 'profit' ? 'reward' : 'risk') : '';
     const baseOpacity = style.fillOpacity;
     const activeOpacity = Math.min(1, baseOpacity * 1.25);
-    for (const [zone, y, color] of [['risk', stopY, lossColor], ['reward', targetY, profitColor]]) {
+    for (const [zone, y, zoneColor] of [['risk', stopY, lossColor], ['reward', targetY, profitColor]]) {
       const active = zone === activeZone;
-      rect(left, Math.min(entryY, y), right - left, Math.abs(entryY - y), color, active ? activeOpacity : baseOpacity,
-        style.cornerRadius, color, { 'data-position-zone': zone, 'data-active': String(active), 'stroke-opacity': active ? .6 : .32 });
+      append(el('rect', { x: left, y: Math.min(entryY, y), width: Math.max(1, right - left), height: Math.max(1, Math.abs(entryY - y)),
+        fill: zoneColor, 'fill-opacity': active ? activeOpacity : baseOpacity, class: 'drawing-area',
+        'data-position-zone': zone, 'data-active': String(active) }));
     }
+    append(el('rect', { x: left, y: Math.min(stopY, targetY), width: Math.max(1, right - left), height: Math.max(1, Math.abs(stopY - targetY)),
+      fill: 'none', stroke: color, 'stroke-width': 1, 'stroke-opacity': .55,
+      rx: Math.max(0, Math.min(40, Number(style.cornerRadius) || 0)), 'pointer-events': 'none' }));
     line(left, entryY, right, entryY, color, 'entry'); line(left, stopY, right, stopY, lossColor, 'stop');
     line(left, targetY, right, targetY, profitColor, 'target');
-    const nowY = activeZone ? project({ time: d.points[0].time, price: s.current })?.y : null;
-    if (nowY != null && Math.abs(nowY - entryY) > 1) {
-      const activeColor = activeZone === 'risk' ? lossColor : profitColor;
-      append(el('rect', { x: left, y: Math.min(entryY, nowY), width: right - left, height: Math.abs(entryY - nowY),
-        fill: activeColor, 'fill-opacity': Math.min(.16, baseOpacity * .5), 'pointer-events': 'none' }));
-      append(el('line', { x1: left, y1: nowY, x2: right, y2: nowY, stroke: activeColor,
-        'stroke-width': 1, 'stroke-dasharray': '4 3', 'pointer-events': 'none', 'data-position-price': '' }));
-    }
-    const boundary = live && s.phase === 'target' ? ' · TP' : live && s.phase === 'stop' ? ' · SL' : '';
-    tag(entryY - 14, `${d.type === 'long' ? 'Long' : 'Short'} ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}${boundary}`, color);
-    tag(stopY + Math.sign(entryY - stopY) * 14, `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`, lossColor);
-    tag(targetY + Math.sign(entryY - targetY) * 14, `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`, profitColor);
-    if (live && selected && nowY != null && Math.abs(nowY - entryY) > 20) {
-      tag(nowY, `Anlık ${fmt(s.current)} · ${s.pl >= 0 ? '+' : ''}${s.plPercent.toFixed(2)}%`,
-        s.pl < 0 ? lossColor : profitColor);
+    const zoneText = (edgeY, text) => {
+      if (!style.showLabels || Math.abs(edgeY - entryY) < 26) return;
+      const y = edgeY + Math.sign(entryY - edgeY) * 15;
+      append(el('text', { x: right - 8, y, 'text-anchor': 'end', fill: '#f0f3fa', 'font-size': 11,
+        'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' }, text));
+    };
+    zoneText(targetY, `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`);
+    zoneText(stopY, `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`);
+    if (style.showLabels && right - left >= 200 && Math.abs(targetY - entryY) >= 20) {
+      const dir = Math.sign(targetY - entryY) || -1;
+      append(el('text', { x: left + 8, y: entryY + dir * 15, fill: '#f0f3fa', 'font-size': 11,
+        'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' },
+        `${d.type === 'long' ? 'Long' : 'Short'} · ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}`));
     }
     append(el('title', {}, 'Yalnızca analiz · emir açılmaz'));
   }
@@ -258,7 +253,8 @@ export function renderDrawing(d, project, width, height, selected, draft = false
         role: 'img', 'aria-label': 'Çizim tutamacı ' + name, class: 'drawing-handle' }));
     }
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
-    else if (!phone || !['long', 'short'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
+    else if (!['long', 'short', 'horizontal'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
+    if (d.type === 'horizontal') handle(7, a.y, 'p0');
     if (d.type === 'rectangle') {
       const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
       handle(a.x, b.y, 'r01'); handle(b.x, a.y, 'r10');
@@ -266,10 +262,9 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       handle(midX, a.y, 'r-0'); handle(midX, b.y, 'r-1');
     }
     if (['long', 'short'].includes(d.type)) {
-      const x = (a.x + b.x) / 2;
-      handle(x, a.y, 'entry'); handle(x, b.y, 'stop');
-      handle(x, project({ time: d.points[0].time, price: d.target }).y, 'target');
-      handle(b.x, a.y, 'width');
+      handle(left, a.y, 'entry'); handle(left, b.y, 'stop');
+      handle(left, project({ time: d.points[0].time, price: d.target }).y, 'target');
+      handle(right, a.y, 'width');
     }
   }
   if (d.locked && selected) label(a.x + 8, a.y - 16, '🔒 Kilitli');

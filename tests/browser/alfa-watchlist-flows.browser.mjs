@@ -34,7 +34,7 @@ const state = () => debug(() => {
     active: w.doc.activeListId, symbol: window.__alfaDebug.symbol,
     multi: window.__alfaDebug.multiState,
     title: document.getElementById('watchlist-title')?.textContent,
-    count: document.getElementById('watch-count')?.textContent,
+    count: String(w.symbols.length),
     rows: [...document.querySelectorAll('#watch-rows [data-symbol]')].map(n => n.dataset.symbol)
   };
 });
@@ -85,14 +85,11 @@ try {
     await page.waitForFunction(() => window.__alfaDebug.watchlist.doc.activeListId === 'main', null, { timeout: 5000 });
   });
 
-  await test('watchlist filter narrows visible rows without mutating stored symbols', async () => {
-    await page.fill('#watch-filter', 'eth');
-    await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].map(n => n.dataset.symbol).join() === 'ETHUSDT', null, { timeout: 5000 });
+  await test('watchlist panel stays clean: no in-list search field, rows unfiltered', async () => {
+    assert.equal(await page.locator('#watch-filter').count(), 0, 'symbol search lives in the explorer, not the panel');
     const filtered = await state();
-    assert.deepEqual(filtered.rows, ['ETHUSDT']);
+    assert.deepEqual(filtered.rows, ['BTCUSDT', 'ETHUSDT']);
     assert.deepEqual(filtered.symbols, ['BTCUSDT', 'ETHUSDT']);
-    await page.fill('#watch-filter', '');
-    await page.waitForFunction(() => document.querySelectorAll('#watch-rows [data-symbol]').length === 2, null, { timeout: 5000 });
   });
 
   await test('row context menu assigns a symbol to a section', async () => {

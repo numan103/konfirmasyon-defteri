@@ -277,11 +277,12 @@ try {
       await page.locator('#drawing-fill-opacity').fill('0.62');
       await page.locator('#drawing-settings button[type=submit]').tap();
     } else {
-      const palette = page.locator('.drawing-quick-swatches').filter({ hasText: 'Dolgu' });
+      const palette = page.locator('.drawing-quick-swatches[data-color-key="fillColor"]');
       await palette.locator('summary').click();
-      assert.equal(await palette.locator('button').count(), 48);
+      assert.equal(await palette.locator('.drawing-preset-grid button').count(), 48);
+      assert.equal(await palette.locator('.drawing-custom-color input[type=color]').count(), 1);
       await palette.getByRole('slider').fill('0.62');
-      const stroke = page.locator('.drawing-quick-swatches').filter({ hasText: 'Renk' });
+      const stroke = page.locator('.drawing-quick-swatches[data-color-key="color"]');
       await stroke.locator('summary').click();
       await stroke.getByRole('slider').fill('0.4');
       assert.equal(await rect.getAttribute('stroke-opacity'), '0.4');
@@ -362,6 +363,18 @@ try {
         } finally { latest.close = original; engine.render(); }
       });
       assert.deepEqual(zones, ['reward', 'risk', null], `${tool}: shade only the zone containing the last price`);
+      const layout = await page.evaluate(() => {
+        const engine = window.__alfaDebug.drawings, drawing = engine.current();
+        const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+        return {
+          entryCx: Number(group.querySelector('circle[data-handle="entry"]')?.getAttribute('cx')),
+          zoneX: Number(group.querySelector('[data-position-zone="reward"]')?.getAttribute('x')),
+          labels: [...group.querySelectorAll('text.drawing-label')].map(t => `${t.getAttribute('text-anchor') || 'start'}:${t.textContent}`)
+        };
+      });
+      assert.equal(layout.entryCx, layout.zoneX, `${tool}: entry handle sits on the left edge, not the middle`);
+      assert.ok(layout.labels.some(label => label.startsWith('end:TP')), `${tool}: TP label inside the profit zone`);
+      assert.ok(layout.labels.some(label => label.startsWith('end:SL')), `${tool}: SL label inside the loss zone`);
     }
     const widthHandle = page.locator('.drawing.selected [data-handle="width"]');
     assert.equal(await widthHandle.count(), 1, 'phone position needs a separate width handle');
@@ -386,6 +399,27 @@ try {
     await page.tap('#drawing-close');
     assert.equal(await page.locator('#drawing-manager').evaluate(el => el.hidden), true, 'read-only locked settings must still close');
   });
+  await check('horizontal line handle sits on the left edge', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
+    await page.mouse.click(chart.x + chart.width * .55, chart.y + chart.height * .4);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'horizontal');
+    const geometry = await page.evaluate(() => {
+      const engine = window.__alfaDebug.drawings, drawing = engine.current();
+      const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+      return { handleCx: Number(group.querySelector('[data-handle="p0"]')?.getAttribute('cx')), time: drawing.points[0].time, price: drawing.points[0].price };
+    });
+    assert.equal(geometry.handleCx, 7, 'horizontal handle is the left-edge circle, not the click point');
+    const handle = page.locator('.drawing.selected [data-handle="p0"]');
+    const box = await handle.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 - 30);
+    await page.mouse.up();
+    const after = await page.evaluate(() => window.__alfaDebug.drawings.current());
+    assert.equal(after.points[0].time, geometry.time, 'dragging the left handle keeps the stored time');
+    assert.ok(after.points[0].price !== geometry.price, 'dragging the left handle moves the price');
+  }, 1440, 900);
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);

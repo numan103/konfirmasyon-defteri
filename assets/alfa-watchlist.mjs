@@ -70,9 +70,7 @@ export class ChartWatchlist {
     $('watch-export').onclick = () => { this.closeWatchOverflow(); this.export(); };
     $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
     $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
-    $('watch-list-add').onclick = () => this.openSettings();
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
-    $('watch-filter').oninput = e => { this.search = e.target.value; this.render(); };
     $('symbol').onchange = e => this.select(e.target.value);
     document.addEventListener('pointerdown', event => {
       if (!$('watch-overflow')?.hidden && !event.target.closest?.('#watch-overflow, #watch-more')) this.closeWatchOverflow();
@@ -320,17 +318,14 @@ export class ChartWatchlist {
     const active = activeList(this.doc);
     $('watchlist-title').textContent = active?.name || this.name;
     $('watchlist-title').title = $('watchlist-title').textContent;
-    $('watch-count').textContent = this.symbols.length;
     const listSelect = $('watch-list');
     if (listSelect) {
       listSelect.replaceChildren();
       for (const list of this.doc.lists) {
-        const o = document.createElement('option'); o.value = list.id; o.textContent = `${list.name} · ${list.symbols.length}`; listSelect.append(o);
+        const o = document.createElement('option'); o.value = list.id; o.textContent = list.name; listSelect.append(o);
       }
       listSelect.value = this.doc.activeListId;
     }
-    const filter = $('watch-filter');
-    if (filter && document.activeElement !== filter) filter.value = this.search;
     const visible = sortWatchlistRefs(filteredWatchlistRefs(this.symbols, this.search), this.settings, this.quotes);
     const sections = activeList(this.doc)?.sections || [];
     const groupedRefs = new Set(sections.flatMap(section => section.symbols));
@@ -342,7 +337,7 @@ export class ChartWatchlist {
     $('watch-rows').innerHTML = groups.map(group => {
       const key = watchlistGroupKey(group.id), collapsed = !!this.settings.collapsedGroups[key];
       const remove = group.sectionId ? `<button type="button" class="watch-group-remove" data-watch-remove-section="${esc(group.sectionId)}" aria-label="${esc(group.name)} bölümünü sil" title="Bölümü sil">${icon('delete')}</button>` : '';
-      const head = key === 'all' ? '' : `<div class="watch-group-toolbar"><button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong><small>${group.refs.length}</small></button>${remove}</div>`;
+      const head = key === 'all' ? '' : `<div class="watch-group-toolbar"><button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong></button>${remove}</div>`;
       const rows = collapsed ? '' : group.refs.map(ref => this.rowHTML(ref, selected)).join('');
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';

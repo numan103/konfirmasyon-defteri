@@ -3,10 +3,10 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=45';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=46';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=31';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=32';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=10';
@@ -3999,6 +3999,10 @@ async function loadLayout(reuseWorkspace = false) {
   const requestGeneration = generation;
   const requestOwner = currentUserKey();
   cloudRevision = 0;
+  // Scale and view options are workspace choices, not per-pair memory: when
+  // switching pairs mid-session, a stale layout saved for the incoming pair
+  // must not silently flip log/auto scale or the grid/clean view back.
+  const carriedView = reuseWorkspace && !isEmbed ? { logScale, autoScale, view: structuredClone(viewConfig) } : null;
   let localLayout = null, cloudLayout = null;
   try {
     localLayout = JSON.parse(localStorage.getItem(layoutKey()) || 'null');
@@ -4046,6 +4050,11 @@ async function loadLayout(reuseWorkspace = false) {
     applyChartType(sharedChartSnapshot.chartType);
     applyViewSettings(sharedChartSnapshot.view || {});
     sharedStateApplied = true;
+  }
+  if (carriedView) {
+    setLogScale(carriedView.logScale, false);
+    setAutoScale(carriedView.autoScale, false);
+    applyViewSettings(carriedView.view);
   }
   if (cloudConflicts.has(conflictContext(requestOwner, symbol, interval))) {
     $('drawing-status').textContent = 'Bulut çakışması · yerel kayıt korundu; bulut yazımı durduruldu';
