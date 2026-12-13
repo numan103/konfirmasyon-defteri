@@ -69,6 +69,8 @@ try {
   await page.goto(base + '/alfa-charts.html?debug=1');
   await page.waitForFunction(() => window.__alfaDebug?.history.length >= 900 && window.__alfaDebug.drawings.ready, null, { timeout: 30000 });
   const code = `study({ name: 'Paylaşılan ortalama', overlay: true });\nfunction onBar(ctx) { ctx.plot('Ortalama', ctx.close); }`;
+  await page.click('#right-mode-script');
+  await page.waitForFunction(() => document.querySelector('#right-panel')?.dataset.mode === 'script' && document.querySelector('#script-code')?.offsetParent !== null, null, { timeout: 5000 });
   await page.fill('#script-code', code);
   await page.click('#script-run');
   await page.waitForFunction(() => window.__alfaDebug.scripts.lastResult?.ok === true, null, { timeout: 10000 });
@@ -97,7 +99,7 @@ try {
     branding: window.__alfaDebug.share.branding
   }));
   assert.match(metadata.date, /^\d{4}-\d{2}-\d{2}$/);
-  assert.equal(metadata.branding, 'A · alfa charts');
+  assert.equal(metadata.branding, 'ALFA CHARTS');
   await page.click('#share-create-link');
   await page.waitForFunction(() => !!window.__alfaDebug.share.lastCreated?.id, null, { timeout: 10000 });
   const created = await page.evaluate(() => window.__alfaDebug.share.lastCreated);

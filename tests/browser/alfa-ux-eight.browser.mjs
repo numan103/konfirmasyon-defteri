@@ -264,14 +264,14 @@ try {
     assert.ok(box.studiesTop >= box.ohlcTop, 'indicator chips stay below the OHLC row');
   });
 
-  await run('Sol alt Alfa Charts logosu üstüne gelince açılır', async () => {
+  await run('Sol alt Alfa Charts logosu belirgin şekilde görünür', async () => {
+    // Superseded 2026-12-13 at the product owner's direct request: the badge
+    // is a permanently expanded pill, never collapsed to the bare mark.
     const brand = desktop.locator('#chart-brand-bl');
     const before = await brand.boundingBox();
-    assert.ok(before && before.width < 60, `brand logo must start collapsed to the mark: ${JSON.stringify(before)}`);
-    await desktop.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
-    await desktop.waitForFunction(() => document.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width > 40, null, { timeout: 3000 });
-    const after = await brand.boundingBox();
-    assert.ok(after.width > before.width + 40, `brand must expand to reveal its text on hover: ${JSON.stringify({ before, after })}`);
+    assert.ok(before && before.width > 110, `brand logo must start fully expanded: ${JSON.stringify(before)}`);
+    const textWidth = await desktop.evaluate(() => document.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width || 0);
+    assert.ok(textWidth > 60, `brand text must be visible without hover: ${textWidth}`);
     await desktop.screenshot({ path: path.join(shotDir, 'ux-07-brand-expand.png'), fullPage: false });
   });
 

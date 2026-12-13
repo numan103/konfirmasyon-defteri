@@ -681,7 +681,7 @@ export class ChartWatchlist {
     const seeds = FREE_REF_SEEDS.map(ref => { try { return toEntry(parseMarketRef(ref)); } catch { return null; } }).filter(Boolean);
     const all = [...new Map([...spots, ...foreign, ...seeds].filter(m => m?.ref).map(item => [item.ref, item])).values()];
     const simple = document.body.classList.contains('chart-first');
-    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ara</h3></div><button id="pair-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+    const modal = this.modal = chartDialog(`<div class="dialog-header"><div><h3>Sembol ara</h3><p>Kripto · Forex · emtia — satıra tıklayınca grafik açılır</p></div><button id="pair-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
       <label class="study-search">${icon('search')}<input id="pair-query" autocomplete="off" placeholder="BTC, ETH, EURUSD, XAUUSD…" aria-label="Parite ara"></label>
       <p id="pair-status" class="pair-explorer-status" role="status"></p>
       <div class="pair-explorer-head"><span>Sembol</span><span class="pair-source">Borsa</span><span class="pair-source">Tür</span>${simple ? '' : '<span>Ekle</span><span>Favori</span><span>Aç</span>'}</div>
@@ -702,7 +702,9 @@ export class ChartWatchlist {
         const ref = esc(m.ref), added = this.allSymbols().includes(m.ref), favorite = !!this.doc.flags?.[m.ref]?.starred;
         const ticker = esc(m.ref.slice(m.ref.indexOf(':') + 1));
         const marketType = esc(m.marketType || 'Spot');
-        const identity = `<span class="pair-identity">${marketBadge(m.ref, m)}<span><strong>${ticker}</strong><small class="pair-market-meta">${esc(m.venue)} · ${marketType}</small></span></span>
+        const baseName = esc(m.base || ticker.replace(/[^A-Z0-9].*$/, ticker));
+        const quoteName = m.quote ? `<span class="pair-quote">/${esc(m.quote)}</span>` : '';
+        const identity = `<span class="pair-identity">${marketBadge(m.ref, m)}<span><strong>${baseName}${quoteName}</strong><small class="pair-market-meta">${esc(m.venue)} · ${marketType}</small></span></span>
           <small class="pair-source">${esc(m.venue)}</small><small class="pair-source">${marketType}</small>`;
         if (simple) return `<button type="button" class="pair-explorer-row" data-pair-row="${ref}" data-open-symbol="${ref}">
           ${identity}</button>`;

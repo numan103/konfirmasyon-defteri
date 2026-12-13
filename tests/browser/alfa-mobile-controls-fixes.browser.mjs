@@ -37,6 +37,13 @@ async function boot(width = 390, height = 844) {
       const end = url.searchParams.get('endTime');
       return route.fulfill({ json: end ? rows.filter(r => r[0] <= Number(end)).slice(-1000) : rows });
     }
+    if (url.pathname === '/api/eco-cal') {
+      return route.fulfill({ json: { ok: true, items: [
+        { title: 'Core CPI m/m', titleTr: 'Çekirdek TÜFE (aylık)', country: 'USD', date: '2026-11-20T07:00:00Z', impact: 'High', forecast: '0.3%', previous: '0.2%' },
+        { title: 'Non-Farm Employment Change', titleTr: 'Tarım Dışı İstihdam', country: 'USD', date: '2026-11-20T07:05:00Z', impact: 'High', forecast: '180B', previous: '150B' },
+        { title: 'Minor PMI', titleTr: 'PMI', country: 'EUR', date: '2026-11-20T09:00:00Z', impact: 'Medium', forecast: '', previous: '' },
+      ] } });
+    }
     if (url.pathname.startsWith('/api/') || url.origin !== origin) return route.fulfill({ json: { ok: true, quotes: {}, symbols: [] } });
     return route.continue();
   });
@@ -502,6 +509,73 @@ try {
     await page.mouse.dblclick(glyphPoint.x, glyphPoint.y);
     await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
     await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
+  }, 1440, 900);
+  await check('ui refresh: pair cards, indicator tiles, prominent brand, news bubbles and named screenshot', async page => {
+    await page.evaluate(() => {
+      const from = Date.parse('2026-11-20T04:00:00Z') / 1000, to = Date.parse('2026-11-20T12:00:00Z') / 1000;
+      window.__alfaDebug.chart.timeScale().setVisibleRange({ from, to });
+    });
+    await page.waitForSelector('.chart-news-bubble', { state: 'visible', timeout: 8000 });
+    const news = await page.evaluate(() => {
+      const chart = document.querySelector('#chart').getBoundingClientRect();
+      const bubbles = [...document.querySelectorAll('.chart-news-bubble')];
+      return {
+        count: bubbles.length,
+        labels: bubbles.map(b => b.getAttribute('aria-label')),
+        clustered: bubbles.some(b => b.querySelector('.chart-news-count')),
+        boxes: bubbles.map(b => { const r = b.getBoundingClientRect(); return { bottomGap: Math.round(chart.bottom - r.bottom), star: b.textContent.includes('★') }; }),
+        events: window.__alfaDebug.chartNews?.events?.length,
+      };
+    });
+    assert.ok(news.count >= 1, `★ news bubbles render on the time axis: ${JSON.stringify(news)}`);
+    assert.equal(news.events, 2, 'only the two high-impact events are kept');
+    assert.ok(news.boxes.every(b => b.bottomGap >= 24 && b.bottomGap <= 90 && b.star), `bubbles sit directly above the time numbers: ${JSON.stringify(news.boxes)}`);
+    await page.locator('.chart-news-bubble').first().hover();
+    await page.waitForFunction(() => !document.querySelector('.chart-news-pop')?.hidden, null, { timeout: 5000 });
+    const popText = await page.locator('.chart-news-pop').innerText();
+    assert.match(popText, /TÜFE|Tarım Dışı/, `popover shows the Turkish headline: ${popText}`);
+    assert.match(popText, /Beklenti:/, 'popover shows forecast/previous chips');
+    await page.keyboard.press('Escape');
+    // Bottom-left brand is a permanently expanded, prominent pill.
+    const brand = await page.locator('#chart-brand-bl').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return { width: r.width, text: el.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width || 0, label: el.textContent.trim() };
+    });
+    assert.ok(brand.width > 110 && brand.text > 60, `brand starts expanded: ${JSON.stringify(brand)}`);
+    assert.match(brand.label, /ALFA CHARTS/);
+    // Pair explorer: card rows with split base/quote and venue pills.
+    await page.click('#market-title');
+    await page.waitForSelector('.pair-explorer-row', { state: 'visible', timeout: 5000 });
+    const pair = await page.evaluate(() => {
+      const row = document.querySelector('.pair-explorer-row[data-pair-row="BTCUSDT"]');
+      return { strong: row?.querySelector('strong')?.textContent.trim(), quote: !!row?.querySelector('.pair-quote'),
+        pills: row?.querySelectorAll('.pair-source').length, badge: !!row?.querySelector('.market-badge') };
+    });
+    assert.equal(pair.quote, true, 'pair row splits base and quote');
+    assert.match(pair.strong, /BTC/);
+    assert.ok(pair.pills >= 2 && pair.badge, `pair row has venue pills and badge: ${JSON.stringify(pair)}`);
+    await page.click('#pair-close');
+    // Indicator catalogue: visual tiles and category counts.
+    await page.click('#indicators-manage');
+    await page.waitForSelector('.study-row .study-tile', { state: 'visible', timeout: 5000 });
+    const studies = await page.evaluate(() => ({
+      tiles: document.querySelectorAll('.study-tile').length,
+      counts: document.querySelectorAll('.cat-count').length,
+      sample: document.querySelector('.study-tile')?.textContent,
+    }));
+    assert.ok(studies.tiles > 5 && studies.counts >= 10, `indicator tiles and category counts render: ${JSON.stringify(studies)}`);
+    await page.click('#ind-close');
+    // Screenshot badge carries the signed-in display name.
+    const shot = await page.evaluate(async () => {
+      document.getElementById('account-name').textContent = 'Test Trader';
+      const name = window.__alfaDebug.share.displayName();
+      const canvas = await window.__alfaDebug.share.buildScreenshot();
+      return { name, branding: window.__alfaDebug.share.branding, w: canvas.width, h: canvas.height,
+        corner: [...canvas.getContext('2d').getImageData(12, canvas.height - 12, 1, 1).data] };
+    });
+    assert.equal(shot.name, 'Test Trader', 'screenshot credit uses the account display name');
+    assert.equal(shot.branding, 'ALFA CHARTS');
+    assert.ok(shot.w > 800 && shot.h > 400, 'screenshot canvas renders');
   }, 1440, 900);
   await check('double-click safety, live position progress, 1px default and magnet levels', async page => {
     const chart = await page.locator('#chart').boundingBox();
