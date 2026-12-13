@@ -50,10 +50,6 @@ Verify current behavior first — some items may already be done.
 
 ### P1 — visual beautification (do these first)
 
-- [ ] **Top toolbar polish:** unify desktop button hover/active/pressed
-  visuals, separators and corner radius across the symbol trigger,
-  timeframe, chart-type, range and alarm buttons; keep the chart-type
-  panel unclipped and the wordy select hidden (invariants).
 - [ ] **Left rail polish round 2:** optical icon sizing, hover/active
   consistency, flyout panel border/shadow/radius. The rail stays fixed
   flush-left and is never draggable (invariant).
@@ -105,6 +101,21 @@ Verify current behavior first — some items may already be done.
 
 ### Done
 
+- [x] 2026-12-13 — Top toolbar polish (visual-first demo run): one 36px
+  height / 8px radius rhythm across the symbol trigger, timeframes,
+  chart-type, alarm and action tiles at ≥901px widths; timeframe buttons
+  gained the hover fill their ID-scoped transparent background used to
+  suppress (selected pill keeps its active colour on hover); chart-type
+  and symbol triggers show `aria-expanded` active state; alarm became a
+  square 36px icon tile like undo/redo/screenshot/layout. Chart-type
+  panel stays fixed below its button (top 49.5px, left aligned, fully
+  in viewport) and the wordy select stays hidden. Evidence:
+  `.qa-reports/tv-parity/{before,after}-toolbar*.png` +
+  `*-toolbar-measure.json` (heights 32/34/35/36px → all 36px, radii
+  6/7/8px → all 8px, timeframe hover transparent → `rgb(26,29,35)`).
+  `alfa-ux-corrections` PASS; `alfa-ux-eight` mobile-oval and
+  `alfa-workspace` rail-favorites failures verified identical on clean
+  HEAD (pre-existing); full unit 1470 pass / 1 known mentorship failure.
 - [x] 2026-12-13 — Explorer keyboard flow (desktop): search autofocus (already
   present, verified in browser), ↑/↓ moves through rows with a `kb-active`
   highlight, Enter opens the focused/first row, Esc closes and returns focus

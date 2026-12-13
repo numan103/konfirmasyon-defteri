@@ -1585,6 +1585,27 @@ body.chart-first .actions > :is(.shot-wrap,.multi-picker) > button {
 body.chart-first .actions > :is(.shot-wrap,.multi-picker) > button { background: transparent; border-color: transparent; }
 body.chart-first .toolbar .actions .primary-tool { color: #dce5ff; }
 body.chart-first .toolbar .actions > button:disabled { opacity: .38; }
+/* TV-parity toolbar rhythm (2026-12-13): one 36px height / 8px radius across
+   the symbol trigger, timeframes, chart-type, alarm and action tiles, the
+   timeframes' missing hover fill (the ID-scoped transparent background used
+   to beat the generic toolbar hover rule), and a visible open/pressed state
+   for the chart-type and symbol triggers. Desktop widths only; the phone
+   shell keeps its own compact toolbar sizing. */
+@media (min-width: 901px) {
+  body.chart-first #timeframes { border-color: var(--chrome-border); }
+  body.chart-first #timeframes button { height: 36px; min-height: 36px; border-radius: 8px; }
+  body.chart-first #timeframes button:hover:not([aria-pressed="true"]) { background: var(--control-hover); color: #e6ebf5; }
+  body.chart-first #timeframes button[aria-pressed="true"]:hover { background: var(--control-active); color: #c3d4ff; }
+  body.chart-first .toolbar #chart-type-button { height: 36px; min-height: 36px; border-radius: 8px; padding-inline: 8px; }
+  body.chart-first .toolbar :is(#indicators-manage,#lab-menu > summary,#view-menu > summary) { height: 36px; min-height: 36px; border-radius: 8px; }
+  body.chart-first .toolbar #view-menu > summary { min-width: 36px; justify-content: center; }
+  body.chart-first .toolbar :is(#alarm-toggle,#drawing-undo,#drawing-redo,#screenshot,#multi-toggle) { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 6px; justify-content: center; border-radius: 8px; }
+  body.chart-first .toolbar #market-picker[aria-expanded="true"] { background: var(--control-active); border-color: #2b4a8a; color: #ffffff; }
+  body.chart-first .toolbar #chart-type-button[aria-expanded="true"] { background: var(--control-active); color: #c3d4ff; }
+  body.chart-first .toolbar #chart-type-button[aria-expanded="true"]:hover { background: var(--control-active); color: #c3d4ff; }
+  body.chart-first .toolbar :is(button,summary):active:not(:disabled) { background: #232830; }
+  body.chart-first #timeframes button[aria-pressed="true"]:active { background: var(--control-active); }
+}
 body.chart-first .drawing-space, body.chart-first .right-rail { background: var(--chrome); border-color: var(--chrome-border); }
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) { gap: 4px; border-color: var(--chrome-border); }
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button {
