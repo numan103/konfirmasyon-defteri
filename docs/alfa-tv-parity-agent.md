@@ -28,10 +28,12 @@ and stops. Later runs change nothing and answer `ONAY BEKLİYOR` until
 this section is cleared (approval is recorded here by a docs commit from
 the main chat).
 
-- Production approved through: `3ad1664` (live).
-- Preview reviewed through: `fb59ada` — explorer keyboard flow (`6f80fa2`)
-  and top-toolbar polish (`fb59ada`) were presented; on 2026-12-13 the
-  owner approved continuing in the background with per-item approval.
+- Production approved through: `aed8090` (merge of `d384b63`, deployment
+  `5d4f1a82`, live 2026-12-13).
+- Preview reviewed through: `d384b63` — explorer keyboard flow (`6f80fa2`),
+  top-toolbar polish (`fb59ada`), and the Charts morning mood check-in +
+  alarm row/toast close X (`d384b63`) were presented and approved by the
+  owner on 2026-12-13 ("tamam yayınla").
 - Pending approval: none.
 
 ## Ground rules
