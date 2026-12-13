@@ -86,15 +86,69 @@ try {
     assert.equal(await page.locator('#symbol-search').count(), 0);
     assert.equal(await page.locator('#market-picker').count(), 1, 'desktop picker button must exist');
     assert.equal(await page.locator('#market-picker').getAttribute('aria-expanded'), 'false');
-    assert.equal(await page.locator('#market-picker svg').count(), 0, 'picker must not render a caret');
+    const pickerIcons = await page.locator('#market-picker svg').evaluateAll(nodes => nodes.map(n => n.innerHTML));
+    assert.ok(pickerIcons.every(html => !html.includes('m8 5 7 7') && !html.includes('m6 9 6 6')), 'picker must not render a caret/chevron (search icon is allowed)');
     await page.click('#market-picker');
     await page.waitForFunction(() => !!document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
     assert.ok(await page.locator('.pair-explorer-dialog .pair-explorer-row').count() > 0, 'full pair list must be visible');
     await page.keyboard.press('Escape');
   });
 
+  await test('explorer keyboard flow: focus in search, arrows move through rows, Enter opens, Esc restores trigger focus', async () => {
+    const openPicker = async () => {
+      await page.click('#market-picker');
+      await page.waitForFunction(() => !!document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
+    };
+    const activeRowRef = () => page.evaluate(() => document.activeElement?.closest?.('.pair-explorer-row')?.dataset?.pairRow || '');
+    const waitSymbol = ref => page.waitForFunction(r => window.__alfaDebug?.symbol === r, ref, { timeout: 20000 });
+    await openPicker();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'pair-query', 'focus must land in explorer search on open');
+    assert.equal(await page.locator('#market-picker').getAttribute('aria-expanded'), 'true');
+    const refs = await page.locator('.pair-explorer-dialog .pair-explorer-row').evaluateAll(nodes => nodes.slice(0, 3).map(n => n.dataset.pairRow));
+    assert.ok(refs.length >= 2, 'at least two explorer rows are needed for arrow navigation');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await activeRowRef(), refs[0], 'ArrowDown from search focuses the first row');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await activeRowRef(), refs[1], 'ArrowDown moves to the next row');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await activeRowRef(), refs[0], 'ArrowUp moves back to the previous row');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'pair-query', 'ArrowUp from the first row returns to search');
+    // Enter on a focused row opens that symbol and closes the explorer.
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await activeRowRef(), refs[1]);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
+    await waitSymbol(refs[1]);
+    assert.equal(await page.locator('#market-picker').getAttribute('aria-expanded'), 'false');
+    // Enter in the search box opens the first match for the typed query.
+    await openPicker();
+    await page.keyboard.type('ETHUSDT');
+    const firstRef = await page.locator('.pair-explorer-dialog .pair-explorer-row').first().getAttribute('data-pair-row');
+    assert.ok(firstRef, 'typed query must produce a first match');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
+    await waitSymbol(firstRef);
+    // Esc closes and returns focus to the top-left symbol trigger.
+    await openPicker();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'market-picker', 'Esc must restore focus to the symbol trigger');
+    assert.equal(await page.locator('#market-picker').getAttribute('aria-expanded'), 'false');
+    // Leave the chart on BTCUSDT for the suites below.
+    await openPicker();
+    await page.keyboard.type('BTCUSDT');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open].pair-explorer-dialog'), null, { timeout: 5000 });
+    await waitSymbol('BTCUSDT');
+  });
+
   await test('top settings opens the desktop all-settings dialog; no brush button in the desktop top bar', async () => {
-    await page.click('#mobile-settings-toggle');
+    // Desktop entry is the view-menu gear -> "Tüm ayarlar" (#mobile-settings-toggle
+    // is hidden in chart-first since d1445a1); same assertions as before.
+    await page.click('#view-menu > summary');
+    await page.click('#all-settings');
     await page.waitForFunction(() => !!document.querySelector('dialog[open] #settings-all'), null, { timeout: 5000 });
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#mobile-tools-toggle').isVisible(), false, 'brush button stays out of the desktop top bar');
@@ -160,7 +214,7 @@ try {
     assert.equal(await page.locator('#drawing-settings button[type="submit"]').textContent(), 'Tamam');
     assert.equal(await page.getByRole('button', { name: 'Ayarları uygula' }).count(), 0);
     await page.fill('#fib-levels', '0, 0.382, 0.5, 1');
-    await page.fill('#drawing-width', '4');
+    await page.locator('#drawing-width').selectOption('4');
     await page.locator('#chart').click({ position: { x: 600, y: 500 } });
     const drawing = await page.evaluate(id => window.__alfaDebug.drawings.history.doc.drawings.find(d => d.id === id), id);
     assert.deepEqual(drawing.levels, [0, 0.382, 0.5, 1]);

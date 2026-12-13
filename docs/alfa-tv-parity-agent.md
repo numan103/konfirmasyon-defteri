@@ -36,9 +36,6 @@ Verify current behavior first — some items may already be done.
 
 ### P1 — next candidates
 
-- [ ] **Explorer keyboard flow (desktop):** focus lands in search on open,
-  ↑/↓ moves through results, Enter opens the symbol, Esc closes and returns
-  focus to the top-left symbol trigger.
 - [ ] **Watchlist column sorting:** click `Son` / `Değ` / `Değ%` headers to
   sort, with `aria-sort` state; sorting must not switch the active chart.
 - [ ] **Indicators dialog keyboard flow:** search autofocus, ↑/↓ navigation,
@@ -60,6 +57,12 @@ Verify current behavior first — some items may already be done.
 
 ### Done
 
+- [x] 2026-12-13 — Explorer keyboard flow (desktop): search autofocus (already
+  present, verified in browser), ↑/↓ moves through rows with a `kb-active`
+  highlight, Enter opens the focused/first row, Esc closes and returns focus
+  to the top-left `#market-picker` trigger; add/favorite/close keep native
+  Enter. Regression in `tests/browser/alfa-ux-corrections.browser.mjs`;
+  evidence screenshots/DOM under `.qa-reports/tv-parity/`.
 - [x] 2026-12-13 — Pair explorer cards with base/quote split and venue
   pills; indicator monogram tiles + category counts; rail gradient active
   states and tiled flyout icons (`d507fb3`, production `3ad1664`).
