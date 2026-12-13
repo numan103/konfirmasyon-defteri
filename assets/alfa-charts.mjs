@@ -21,7 +21,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=17';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=8';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -86,7 +86,7 @@ const syncGate = syncSession ? createMessageGate({
   post: envelope => { try { window.parent.postMessage(envelope, location.origin); } catch {} }
 }) : null;
 hydrateIcons();
-let studiesUI = null, watchlist = null, publicStudies = null, multiChart = null, rightPanel = null, pricePrecisionKey = '';
+let studiesUI = null, watchlist = null, publicStudies = null, multiChart = null, rightPanel = null, pricePrecisionKey = '', deleteAlarmBusy = false;
 const scriptState = { runs: 0, lastResult: null, error: null };
 let scriptGeneration = 0;
 const SCRIPT_CODE_KEY = 'alfa-script-code:v1';
@@ -3349,7 +3349,16 @@ function showAlarmToast(title, message) {
   const toast = document.createElement('div');
   toast.className = 'chart-alarm-toast';
   toast.setAttribute('role', 'status');
-  toast.textContent = `${title} · ${message}`;
+  const label = document.createElement('span');
+  label.textContent = `${title} · ${message}`;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'chart-alarm-toast-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', 'Bildirimi kapat');
+  close.setAttribute('title', 'Kapat');
+  close.onclick = () => toast.remove();
+  toast.append(label, close);
   document.querySelector('.chart-alarm-toast')?.remove();
   (document.fullscreenElement || document.body).append(toast);
   setTimeout(() => toast.remove(), 7000);
@@ -3420,7 +3429,7 @@ function openAlarmManager(editingId = null, defaults = {}) {
        <button data-toggle-alarm="${escapeHTML(a.id)}" title="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}" aria-label="${a.enabled && !alarmFinished(a) ? 'Devre dışı bırak' : 'Etkinleştir'}">${a.enabled && !alarmFinished(a) ? '⏸' : '▶'}</button>
        ${server ? '' : `<button data-mute-alarm="${escapeHTML(a.id)}" title="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}" aria-label="${isAlarmMuted(muted, a.id) ? 'Sesi aç' : 'Sessize al'}">${isAlarmMuted(muted, a.id) ? '🔇' : '🔊'}</button>`}
       <button data-test-alarm="${escapeHTML(a.id)}" title="Sesi dene" aria-label="Sesi dene">▶</button>
-      <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">Sil</button>
+      <button class="alarm-delete" data-del-alarm="${escapeHTML(a.id)}" title="Sil" aria-label="Sil">×</button>
     </div></div>`).join('')
     : '<p class="alarm-empty">Bu sembolde alarm yok. Koşulu ve fiyatı seçerek ilk alarmı oluşturabilirsin.</p>';
   const m = openModal(`<div class="dialog-header"><div><h3>🔔 Fiyat alarmı · ${escapeHTML(symbol)}</h3><p>Hızlı koşul kurulumu · ${server ? 'hesap kaydı' : 'yerel kayıt'}</p></div><button id="alarm-close-x" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
@@ -3655,6 +3664,18 @@ rightPanel = initRightPanel({
   getBars: () => (seriesBars?.length ? seriesBars : history),
   getAlarms: () => ensureAlarms(),
   alarmLabel: alarm => alarmConditionLabel(alarm),
+  deleteAlarm: async id => {
+    if (!id || deleteAlarmBusy) return;
+    deleteAlarmBusy = true;
+    try {
+      const saved = await commitAlarms(list => {
+        const index = list.findIndex(a => a.id === id);
+        if (index >= 0) list.splice(index, 1);
+      }, 'Alarm silindi');
+      if (saved) saveMuted(unmuteAlarmIds(loadMuted(), id));
+    } finally { deleteAlarmBusy = false; }
+    rightPanel?.update();
+  },
   openAlarms: () => openAlarmManager(),
   openObjectTree: () => { drawings.manager.hidden = false; drawings.updatePanel(); },
   closeObjectTree: () => { drawings.manager.hidden = true; },

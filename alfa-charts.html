@@ -12,7 +12,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=120">
+  <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=122">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -272,6 +273,7 @@
         <section id="right-alarms" class="right-panel-section" aria-label="Alarmlar">
           <header><strong>Alarmlar</strong><button id="right-alarm-open" type="button">Yeni alarm</button></header>
           <p id="right-alarm-summary" role="status">Bu sembolde alarm yok.</p>
+          <div id="right-alarm-list" class="right-alarm-list"></div>
         </section>
         <section id="right-objects" class="right-panel-section" aria-label="Nesne ağacı">
           <header><strong>Nesne ağacı</strong><button id="right-object-open" type="button">Ağacı aç</button></header>
@@ -534,6 +536,38 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=170"></script>
+  <div id="morning-checkin" class="hidden" data-surface="charts">
+    <section class="mc-card" id="mc-card" role="dialog" aria-modal="false" aria-labelledby="mc-title">
+      <div class="mc-head">
+        <span class="mc-sun" aria-hidden="true">☀️</span>
+        <span class="mc-head-txt"><strong id="mc-title">Günaydın</strong><span>Bugün nasıl hissediyorsun?</span></span>
+        <span class="mc-edit-wrap">
+          <button type="button" class="mc-edit" id="mc-edit" title="Kriterleri düzenle"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Düzenle</span></button>
+        </span>
+        <button type="button" class="mc-compact-toggle" id="mc-compact-toggle" aria-expanded="true" aria-label="Hazırlık kriterlerini katla">⌄</button>
+        <button type="button" class="mc-close" id="mc-close" aria-label="Kapat">×</button>
+      </div>
+      <form id="mc-form">
+        <div id="mc-groups"></div>
+        <div class="mc-actions">
+          <button type="submit" class="mc-save">Kaydet</button>
+          <button type="button" class="mc-later" id="mc-later">Sonra</button>
+          <button type="button" class="mc-reset" id="mc-reset" title="Tekrar göster" aria-label="Tekrar göster">↺</button>
+        </div>
+      </form>
+      <div class="mc-editor hidden" id="mc-editor">
+        <p class="mc-editor-hint" id="mc-editor-hint">Sorularını düzenle</p>
+        <div class="mc-editor-list" id="mc-editor-list"></div>
+        <div class="mc-editor-actions">
+          <button type="button" class="mc-add" id="mc-add-item">+ Soru ekle</button>
+          <button type="button" class="mc-config-reset" id="mc-config-reset">Varsayılan</button>
+          <button type="button" class="mc-editor-done" id="mc-editor-done">Bitti</button>
+        </div>
+      </div>
+    </section>
+    <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
+  </div>
+  <script type="module" src="/assets/alfa-charts.mjs?v=171"></script>
+  <script type="module" src="/assets/morning-checkin.mjs?v=6"></script>
 </body>
 </html>
