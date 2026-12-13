@@ -362,6 +362,44 @@ try {
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
+    await check(`terminal chrome fits and opens a symbol at ${width}x${height}`, async page => {
+      const phone = width < 1000;
+      const title = page.locator('#market-title');
+      assert.equal(await title.isVisible(), true);
+      assert.equal(await page.locator('#market-legend-badge .market-badge-btc').isVisible(), true);
+      if (phone) {
+        const header = await page.locator('#mobile-chart-header').boundingBox();
+        const chart = await page.locator('#chart').boundingBox();
+        assert.ok(chart.y >= header.y + header.height - 1, 'mobile chrome must not cover the plot');
+        for (const selector of ['#chart-home', '#chart-trade-tools-entry', '#mobile-menu-open', '#mobile-timeframe',
+          '#mobile-watchlist-open', '#mobile-draw-fab-button', '[data-mobile-quick-tf="5m"]', '[data-mobile-quick-tf="4h"]']) {
+          const { height, hit } = await page.locator(selector).evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return { height: r.height, hit: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
+          });
+          assert.ok(height >= 44 && hit, `${selector} must be visible and tappable`);
+        }
+      } else {
+        assert.equal(await page.locator('#mobile-chart-header').isVisible(), false);
+        assert.equal(await page.locator('#watch-rows [data-symbol=ETHUSDT] .market-badge-eth').isVisible(), true);
+        await page.locator('#chart-type-button').click();
+        assert.equal(await page.locator('#chart-type-panel').isVisible(), true);
+        await page.keyboard.press('Escape');
+      }
+      await page.locator(phone ? '#mobile-market-pick' : '#market-picker').click();
+      await page.locator('#pair-query').fill('ETHUSDT');
+      const row = page.locator('.pair-explorer-row[data-pair-row=ETHUSDT]');
+      assert.equal(await row.locator('.market-badge-eth').isVisible(), true);
+      if (phone) {
+        assert.equal(await row.locator('.pair-market-meta').isVisible(), true);
+        assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'symbol actions must fit inside the mobile row');
+        await row.locator('.pair-open').tap();
+      } else await row.click();
+      await page.waitForFunction(() => document.querySelector('#market-title').textContent.startsWith('ETHUSDT'));
+      assert.equal(await page.locator('#market-legend-badge .market-badge-eth').isVisible(), true);
+    }, width, height);
+  }
   await check('gold uses selected provider and watchlist exposes stale source time', async page => {
     await page.route('**/api/access', async route => {
       const body = route.request().postDataJSON();

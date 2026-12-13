@@ -25,19 +25,18 @@
 .chart-trade-tools [hidden] { display: none !important; }
 .chart-trade-shortcuts { display: flex; gap: 4px; flex-shrink: 0; }
 .chart-trade-shortcuts button {
-  min-height: 34px; border: 1px solid var(--line, #30394b); border-radius: 7px;
-  background: var(--surface, #1c2330); color: inherit; font-size: 11px;
-  padding: 6px 9px; cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px;
+  border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit;
+  font-size: 12px; padding: 6px 8px; cursor: pointer; white-space: nowrap;
 }
+.chart-trade-shortcuts button:hover { background: var(--control-hover, #191c21); }
+.chart-trade-shortcuts .ui-icon, #chart-trade-tools-entry .ui-icon { width: 17px; height: 17px; }
 #chart-trade-tools-entry { display: none; }
 .mobile-shell #trade-tools-shortcuts, .embed-chart #trade-tools-shortcuts { display: none; }
 .mobile-shell #chart-trade-tools-entry {
-  display: flex; align-items: center; justify-content: center; position: fixed;
-  right: calc(8px + env(safe-area-inset-right)); top: calc(6px + env(safe-area-inset-top));
-  z-index: 20; min-height: 44px; max-width: calc(100vw - 140px);
-  padding: 7px 10px; border: 1px solid var(--line, #465166);
-  border-radius: 12px; background: var(--panel, #171c24); color: inherit;
-  font: inherit; font-size: 11px; cursor: pointer; touch-action: manipulation;
+  display: flex; align-items: center; gap: 7px; min-height: 44px; white-space: nowrap;
+  padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: inherit;
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; touch-action: manipulation;
 }
 @media (max-width: 600px) {
   .chart-trade-tools { padding: 12px; box-sizing: border-box; }

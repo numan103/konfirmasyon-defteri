@@ -6,7 +6,7 @@ import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, 
 import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=43';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice } from './alfa-watchlist.mjs?v=29';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=30';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=9';
@@ -31,7 +31,7 @@ import { ResearchPanel } from './alfa-research.mjs?v=10';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
-import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=4';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=5';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
@@ -1993,6 +1993,12 @@ function updateUI() {
   const name = market && market.venue === 'BINANCE' && market.marketType === 'spot' && market.key === symbol ? symbol : market?.label || symbol;
   $('market-title').textContent = `${name} · ${label}`;
   $('market-title').title = market?.label || symbol;
+  for (const id of ['market-legend-badge', 'market-picker-badge']) {
+    const badge = $(id);
+    if (badge.dataset.ref === symbol) continue;
+    badge.innerHTML = marketBadge(symbol, market);
+    badge.dataset.ref = symbol;
+  }
   const venue = document.querySelector('#chart-panel-single .venue-tag');
   if (venue) {
     const dot = venue.querySelector('.live-dot');
@@ -2002,7 +2008,10 @@ function updateUI() {
       market?.feed === 'tv' ? `${market.key} · yalnızca kaynak fiyatı; mum geçmişi yok` : market?.label || symbol;
   }
   const pickerText = $('market-picker-text');
-  if (pickerText) pickerText.textContent = name;
+  if (pickerText) {
+    pickerText.textContent = symbol.slice(symbol.indexOf(':') + 1);
+    $('market-picker').title = `${market?.label || symbol} · Sembol ara`;
+  }
   const dataInfo = $('data-info');
   if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.feed === 'cmc-index' ? 'CoinMarketCap' : market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
   document.querySelectorAll('#timeframes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
