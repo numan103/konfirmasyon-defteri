@@ -362,6 +362,69 @@ try {
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);
+  await check('drawing tools can be searched and guide the next touch', async page => {
+    const sheet = page.locator('#mobile-tools-sheet'), search = page.locator('#mobile-tool-query');
+    await page.locator('#mobile-draw-fab-button').tap();
+    await search.fill('miknatis');
+    assert.equal(await page.locator('#mobile-all-tools [data-mobile-action=magnet]').isVisible(), true);
+    await search.fill('kutu');
+    const box = page.locator('#mobile-all-tools [data-tool=rectangle]');
+    assert.equal(await box.isVisible(), true);
+    await page.locator('#mobile-all-tools [data-fav-tool=rectangle]').tap();
+    assert.equal(await sheet.isVisible(), true);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.tool), 'cursor');
+    await box.tap();
+    const hint = page.locator('#mobile-draw-hint');
+    assert.match(await hint.textContent(), /başlangıç noktasını seçin/);
+    const chart = await page.locator('#chart').boundingBox();
+    await page.touchscreen.tap(chart.x + chart.width * .25, chart.y + chart.height * .42);
+    assert.match(await hint.textContent(), /ikinci noktayı seçin/);
+    await page.touchscreen.tap(chart.x + chart.width * .45, chart.y + chart.height * .55);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current().type), 'rectangle');
+  });
+  await check('desktop drawing flyout keeps its anchor after favoriting', async page => {
+    const group = page.locator('#drawing-tools [data-group=shapes]');
+    await group.click();
+    const menu = page.locator('.tool-flyout');
+    assert.match(await menu.textContent(), /Fiyat ve zaman bölgesini kutula/);
+    await menu.locator('[data-favorite=rectangle]').click();
+    assert.equal(await group.getAttribute('aria-expanded'), 'true');
+    assert.equal(await menu.locator('[data-favorite=rectangle]').getAttribute('aria-pressed'), 'true');
+    await page.keyboard.press('Escape');
+    assert.equal(await menu.count(), 0);
+    assert.equal(await group.evaluate(button => document.activeElement === button), true);
+  }, 1440, 900);
+  for (const [width, height] of [[1440, 900], [390, 844]]) await check(`chart navigation returns to the newest candle at ${width}x${height}`, async page => {
+    const desktop = width === 1440;
+    await page.waitForFunction(() => window.__alfaDebug.ready);
+    const span = () => page.evaluate(() => {
+      const { from, to } = window.__alfaDebug.chart.timeScale().getVisibleLogicalRange();
+      return to - from;
+    });
+    if (!desktop) await page.locator('#mobile-menu-open').tap();
+    await page.evaluate(() => {
+      const { chart, history } = window.__alfaDebug;
+      chart.timeScale().setVisibleLogicalRange({ from: history.length - 120, to: history.length + 6 });
+    });
+    const start = await span();
+    await page.locator(`${desktop ? '.chart-navigation' : '#mobile-menu-sheet'} [data-chart-navigation=zoom-in]`).click();
+    const zoomed = await span();
+    assert.ok(zoomed < start, `zoom must reduce the visible bar span (${start} → ${zoomed})`);
+    if (desktop) {
+      await page.locator('.chart-navigation [data-range="86400"]').click();
+      await page.waitForFunction(() => document.querySelector('#menu-range-1d').getAttribute('aria-pressed') === 'true');
+      assert.equal(await page.locator('#chart-timezone').isVisible(), true);
+    }
+    const back = page.locator('#chart-return-latest');
+    await page.evaluate(() => window.__alfaDebug.chart.timeScale().setVisibleLogicalRange({ from: 120, to: 220 }));
+    await back.waitFor({ state: 'visible' });
+    await back.click();
+    await back.waitFor({ state: 'hidden' });
+    assert.ok(await page.evaluate(() => {
+      const { chart, history } = window.__alfaDebug;
+      return chart.timeScale().getVisibleLogicalRange().to >= history.length - 1;
+    }));
+  }, width, height);
   for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await check(`terminal chrome fits and opens a symbol at ${width}x${height}`, async page => {
       const phone = width < 1000;

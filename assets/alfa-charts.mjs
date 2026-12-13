@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=43';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=44';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=30';
@@ -253,6 +253,7 @@ if (isMobile) {
   const toolLabel = tool => MOBILE_TOOL_LABELS[tool] || TOOLS[tool]?.[1] || tool;
   const allTools = $('mobile-all-tools');
   const toolsTabs = $('mobile-tools-tabs');
+  const toolsQuery = $('mobile-tool-query');
   const toolsTitle = $('mobile-tools-title');
   const toolsFavSwitch = $('mobile-tools-fav-switch');
   const FAV_TAB_KEY = 'alfa-mobile-fav-tab:v1';
@@ -300,6 +301,9 @@ if (isMobile) {
   const favoriteTools = () => { try { return drawings?.favs || []; } catch { return []; } };
   const visibleToolCategories = () => TOOL_CATEGORIES.filter(category => category.id !== 'favorites' || favTabVisible);
   const toolCategory = id => TOOL_CATEGORIES.find(category => category.id === id) || TOOL_CATEGORIES[0];
+  const searchText = text => text.toLocaleLowerCase('tr').normalize('NFD').replace(/\p{M}/gu, '').replaceAll('ı', 'i');
+  const toolAliases = { rectangle: 'kutu box kare', brush: 'kalem', fibonacci: 'fib', profile: 'frvp', anchoredVwap: 'avwap' };
+  const searchableTools = [...TOOL_CATEGORIES.flatMap(category => category.tools || []).map(tool => ({ tool })), ...TOOL_ACTIONS];
 
   function mobileToolCard(tool) {
     const card = document.createElement('div');
@@ -373,7 +377,7 @@ if (isMobile) {
       button.setAttribute('role', 'tab');
       button.setAttribute('aria-selected', String(category.id === mobileToolCategory));
       button.innerHTML = `${icon(category.icon)}<span>${escapeHTML(category.name)}</span>`;
-      button.addEventListener('click', () => { mobileToolCategory = category.id; renderMobileTools(); });
+      button.addEventListener('click', () => { toolsQuery.value = ''; mobileToolCategory = category.id; renderMobileTools(); });
       toolsTabs.append(button);
     });
   }
@@ -404,12 +408,24 @@ if (isMobile) {
     if (toolsTitle) toolsTitle.textContent = 'Çizimler';
     renderMobileToolTabs();
     allTools.replaceChildren();
-    if (mobileToolCategory === 'favorites') renderFavoriteTools();
+    const query = searchText(toolsQuery.value).trim().split(/\s+/).filter(Boolean);
+    if (query.length) {
+      for (const item of searchableTools) {
+        const label = searchText(item.tool ? `${toolLabel(item.tool)} ${item.tool} ${toolAliases[item.tool] || ''}` : item.label);
+        if (query.every(word => label.includes(word))) allTools.append(item.tool ? mobileToolCard(item.tool) : mobileActionCard(item));
+      }
+      if (!allTools.children.length) {
+        const empty = document.createElement('p');
+        empty.className = 'mobile-tools-empty'; empty.textContent = 'Eşleşen araç yok.';
+        allTools.append(empty);
+      }
+    } else if (mobileToolCategory === 'favorites') renderFavoriteTools();
     else if (mobileToolCategory === 'tools') TOOL_ACTIONS.forEach(item => allTools.append(item.tool ? mobileToolCard(item.tool) : mobileActionCard(item)));
     else toolCategory(mobileToolCategory).tools.forEach(tool => allTools.append(mobileToolCard(tool)));
     if (toolsFavSwitch) toolsFavSwitch.checked = favTabVisible;
     syncMobileTools();
   }
+  toolsQuery.addEventListener('input', renderMobileTools);
   toolsFavSwitch?.addEventListener('change', () => {
     favTabVisible = !!toolsFavSwitch.checked;
     try { localStorage.setItem(FAV_TAB_KEY, favTabVisible ? '1' : '0'); } catch {}
@@ -1311,6 +1327,7 @@ function onSyncMessage(event) {
 window.addEventListener('message', onSyncMessage);
 
 chart.timeScale().subscribeVisibleLogicalRangeChange(range => {
+  $('chart-return-latest').hidden = !range || replayMode || isEmbed || !seriesBars.length || range.to >= seriesBars.length - 2;
   if (!isMobile && !isEmbed && !replayMode && history.length) {
     clearTimeout(publicStudyRangeTimer);
     const stamp = generation;
@@ -2958,10 +2975,10 @@ document.addEventListener('fullscreenchange', () => {
 // tool entry is a draggable pencil FAB that opens the complete tool sheet.
 function initDrawingQuickUX() {
   const fab = $('mobile-draw-fab'), fabButton = $('mobile-draw-fab-button');
-  const actions = $('mobile-draw-actions'), hint = $('mobile-draw-hint');
+  const actions = $('mobile-draw-actions');
   const undoRedo = $('mobile-undo-redo'), undoButton = $('mobile-undo'), redoButton = $('mobile-redo');
   const cursorToggle = $('mobile-cursor-toggle');
-  if (!fab || !fabButton || !actions || !hint) return;
+  if (!fab || !fabButton || !actions) return;
   const LABELS = { brush: 'Fırça', rectangle: 'Kare', text: 'Metin', ruler: 'Ölç', ray: 'Işın', vertical: 'Dikey', arrow: 'Ok',
     horizontal: 'Yatay', trend: 'Trend', fibonacci: 'Fibonacci', long: 'Long', short: 'Short',
     undo: 'Geri al', redo: 'Yinele', settings: 'Ayarlar', lock: 'Kilitle',
@@ -3054,14 +3071,6 @@ function initDrawingQuickUX() {
       redoButton.disabled = !canRedo;
     }
   }
-    let text = '';
-    if (drawings.tool && drawings.tool !== 'cursor') {
-      const label = LABELS[drawings.tool] || drawings.tool;
-      text = drawings.draft ? `${label} · ikinci noktayı seçin` : `${label} · başlangıç noktasını seçin`;
-    } else if (selected) {
-      text = `${d.name || LABELS[d.type] || d.type} seçildi`;
-    }
-    hint.textContent = text; hint.hidden = !text;
   };
   setInterval(sync, 120);
   sync();
@@ -4186,7 +4195,7 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   if (!history.length) return;
   const ok = await navigateHistory(b.dataset.range === 'all' ? { all: true } : { duration: Number(b.dataset.range) });
   if (ok) {
-    document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.range === b.dataset.range)));
     saveViewport(true);
   }
 }));
@@ -4402,12 +4411,14 @@ function handleChartAction(action) {
     case 'reset-view': resetChartView(); break;
     case 'candle-settings': openCandleSettingsModal(); break;
     case 'settings': openChartSettingsModal(); break;
+    case 'zoom-in': zoomChartBy(0.72); break;
+    case 'zoom-out': zoomChartBy(1.4); break;
     case 'fit':
       if (history.length) chart.timeScale().fitContent();
       saveViewport(true);
       connection('Görünüm ekrana sığdırıldı', 'ok'); break;
     case 'realtime':
-      chart.timeScale().scrollToRealTime(); saveViewport(true);
+      chart.timeScale().scrollToPosition(chart.timeScale().options().rightOffset, false); saveViewport(true);
       connection('Son muma dönüldü', 'ok'); break;
     case 'fullscreen': $('fullscreen').click(); break;
     case 'grid': setViewOption('grid', !viewConfig.grid); break;
@@ -4429,6 +4440,13 @@ function handleChartAction(action) {
     default: break;
   }
 }
+$('chart-return-latest').onclick = () => handleChartAction('realtime');
+document.querySelectorAll('[data-chart-navigation]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.closest('#mobile-menu-sheet')) closeMobileSheets();
+    handleChartAction(button.dataset.chartNavigation);
+  });
+});
 for (const [id, key] of [['view-grid', 'grid'], ['view-axis-labels', 'axisLabels'], ['view-clean', 'clean']]) {
   $(id).addEventListener('change', e => setViewOption(key, e.target.checked));
 }

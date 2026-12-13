@@ -12,8 +12,8 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=111">
-  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=18">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=112">
+  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
 <body>
@@ -199,15 +199,32 @@
             <button id="mobile-redo" type="button" aria-label="Yinele" title="Yinele (Ctrl+Shift+Z)"><span data-icon="redo"></span></button>
           </div>
         </div>
+        <button id="chart-return-latest" type="button" title="Son muma dön" hidden><span data-icon="live"></span><span>Son muma dön</span></button>
         <div id="mobile-draw-hint" class="mobile-draw-hint" role="status" aria-live="polite" hidden></div>
         <div id="mobile-draw-fab" class="mobile-draw-fab" aria-label="Çizim araçları">
           <button id="mobile-draw-fab-button" class="mobile-draw-fab-button" type="button" aria-label="Tüm çizim araçlarını aç · sürüklemek için basılı tut" aria-expanded="false" aria-controls="mobile-tools-sheet"><span data-icon="edit"></span></button>
         </div>
         <div id="mobile-draw-actions" class="mobile-draw-actions" aria-label="Seçili çizim işlemleri" hidden></div>
-        <div class="chart-navigation">
-          <small id="drawing-help">Çizim motoru hazırlanıyor…</small>
-          <div class="scale-controls" hidden><button id="chart-timezone" type="button" aria-label="Grafik saat dilimi: UTC" title="Grafik saat dilimini değiştir">UTC</button><button id="log-scale" type="button" aria-pressed="false" title="Logaritmik/Lineer fiyat ölçeği">Log</button><button id="auto-scale" type="button" aria-pressed="true" title="Otomatik fiyat ölçeği">Oto</button></div>
-        </div>
+        <nav class="chart-navigation" aria-label="Grafikte gezinme ve ölçek">
+          <div class="range-presets" role="group" aria-label="Görünen tarih aralığı">
+            <button data-range="86400" type="button" title="Son 1 gün" aria-pressed="false">1G</button>
+            <button data-range="432000" type="button" title="Son 5 gün" aria-pressed="false">5G</button>
+            <button data-range="2592000" type="button" title="Son 1 ay" aria-pressed="false">1A</button>
+            <button data-range="7776000" type="button" title="Son 3 ay" aria-pressed="false">3A</button>
+            <button data-range="all" type="button" title="Tüm geçmiş" aria-pressed="false">Tümü</button>
+          </div>
+          <div class="viewport-controls" role="group" aria-label="Yakınlaştırma ve gezinme">
+            <button data-chart-navigation="zoom-out" type="button" title="Uzaklaştır (−)" aria-label="Uzaklaştır"><span data-icon="minimize"></span></button>
+            <button data-chart-navigation="zoom-in" type="button" title="Yakınlaştır (+)" aria-label="Yakınlaştır"><span data-icon="plus"></span></button>
+            <button data-chart-navigation="fit" type="button" title="Görünümü sığdır (Alt+F)" aria-label="Görünümü sığdır"><span data-icon="fit"></span></button>
+            <button data-chart-navigation="realtime" type="button" title="Son muma dön (Alt+L)" aria-label="Son muma dön"><span data-icon="live"></span></button>
+          </div>
+          <div class="scale-controls" role="group" aria-label="Saat dilimi ve fiyat ölçeği">
+            <button id="chart-timezone" type="button" aria-label="Grafik saat dilimi: UTC" title="Grafik saat dilimini değiştir">UTC</button>
+            <button id="log-scale" type="button" aria-label="Logaritmik fiyat ölçeği" aria-pressed="false" title="Logaritmik fiyat ölçeği">Log</button>
+            <button id="auto-scale" type="button" aria-label="Otomatik fiyat ölçeği" aria-pressed="true" title="Otomatik fiyat ölçeği">Oto</button>
+          </div>
+        </nav>
         <div class="mobile-market-strip" id="mobile-market-strip" aria-label="Parite ve zaman dilimi">
           <button id="mobile-menu-open" class="mobile-strip-menu" type="button" aria-label="Menüyü aç" title="Menü" aria-expanded="false" aria-controls="mobile-menu-sheet"><span data-icon="grid"></span></button>
           <button id="mobile-market-pick" class="market-strip-current" type="button" aria-label="Parite listesini aç; kaydırarak paritelerde gez">
@@ -447,7 +464,10 @@
       <button id="menu-multi" type="button" aria-pressed="false"><span data-icon="layers"></span><span id="menu-multi-label">Çoklu grafik</span></button>
       <button id="menu-tester" type="button"><span data-icon="lab"></span><span>Strateji testi</span></button>
       <button id="menu-research" type="button"><span data-icon="indicators"></span><span>Araştırma</span></button>
-      <button id="menu-advanced" type="button" aria-expanded="false"><span data-icon="settings"></span><span>Gelişmiş</span></button>
+       <button id="menu-advanced" type="button" aria-expanded="false"><span data-icon="settings"></span><span>Gelişmiş</span></button>
+       <div class="menu-heading menu-heading-wide">GRAFİKTE GEZİN</div>
+       <button data-chart-navigation="zoom-out" type="button"><span data-icon="minimize"></span><span>Uzaklaştır</span></button>
+       <button data-chart-navigation="zoom-in" type="button"><span data-icon="plus"></span><span>Yakınlaştır</span></button>
       <button id="menu-fit" type="button"><span data-icon="fit"></span><span>Sığdır</span></button>
       <button id="menu-live" type="button"><span data-icon="live"></span><span>Son mum</span></button>
       <button id="menu-reset" type="button"><span data-icon="undo"></span><span>Görünümü sıfırla</span></button>
@@ -476,6 +496,7 @@
   <section id="mobile-tools-sheet" class="mobile-sheet mobile-tools-sheet" aria-label="Çizimler" aria-hidden="true">
     <span class="sheet-grip" aria-hidden="true"></span>
     <header class="sheet-head"><strong id="mobile-tools-title">Çizimler</strong><button id="mobile-tools-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
+    <label class="mobile-tool-search"><span data-icon="search"></span><input id="mobile-tool-query" type="search" placeholder="Araç ara: kutu, trend, mıknatıs…" aria-label="Çizim aracı ara" autocomplete="off"></label>
     <div id="mobile-tools-tabs" class="mobile-tools-tabs" role="tablist" aria-label="Çizim kategorileri"></div>
     <div id="mobile-all-tools" class="mobile-all-tools" role="tabpanel" aria-label="Çizim araçları"></div>
     <label class="mobile-tools-fav-toggle"><input id="mobile-tools-fav-switch" type="checkbox" checked><span>Grafikte favorileri göster</span></label>
@@ -513,6 +534,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=162"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=163"></script>
 </body>
 </html>
