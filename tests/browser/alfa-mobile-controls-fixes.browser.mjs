@@ -420,29 +420,54 @@ try {
     assert.equal(after.points[0].time, geometry.time, 'dragging the left handle keeps the stored time');
     assert.ok(after.points[0].price !== geometry.price, 'dragging the left handle moves the price');
   }, 1440, 900);
-  await check('trend and horizontal line user text via plus handle and settings', async page => {
+  await check('trend and horizontal line user text via top-right click and settings', async page => {
     const chart = await page.locator('#chart').boundingBox();
     await page.evaluate(() => window.__alfaDebug.drawings.setTool('trend'));
     await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .55);
     await page.mouse.click(chart.x + chart.width * .62, chart.y + chart.height * .35);
     await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'trend');
-    const plus = page.locator('.drawing.selected circle[data-handle="text"]');
-    assert.equal(await plus.count(), 1, 'selected trend line offers a plus text handle in empty space');
-    const pbox = await plus.boundingBox();
-    await page.mouse.click(pbox.x + pbox.width / 2, pbox.y + pbox.height / 2);
+    // No visible button anywhere (nothing at the midpoint or elsewhere): only
+    // an invisible 15px click area at the top-right endpoint.
+    const spotState = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      const hit = g.querySelector('circle.drawing-text-hit');
+      const end = e.project(d.points[1]);
+      const mid = { x: (e.project(d.points[0]).x + end.x) / 2, y: (e.project(d.points[0]).y + end.y) / 2 };
+      return { hit: !!hit, opacity: hit?.getAttribute('fill-opacity'), cx: Number(hit?.getAttribute('cx')), cy: Number(hit?.getAttribute('cy')),
+        end, mid, visibleTextHandles: g.querySelectorAll('circle.drawing-handle[data-handle="text"]').length,
+        glyphs: [...g.querySelectorAll('text')].filter(t => t.textContent.trim() === '+').length };
+    });
+    assert.ok(spotState.hit && spotState.opacity === '0', 'top-right text area is invisible');
+    assert.equal(spotState.visibleTextHandles, 0, 'no visible text button is rendered');
+    assert.equal(spotState.glyphs, 0, 'no plus glyph is rendered');
+    assert.ok(Math.abs(spotState.cx - spotState.end.x) < 2 && Math.abs(spotState.cy - spotState.end.y) < 2,
+      `text area sits at the top-right endpoint (${spotState.cx},${spotState.cy} vs ${spotState.end.x},${spotState.end.y})`);
+    // One single click near that endpoint (line deselected) opens the editor.
+    const hitBox = await page.locator('circle.drawing-text-hit').boundingBox();
+    await page.evaluate(() => { window.__alfaDebug.drawings.selected = null; });
+    await page.mouse.click(hitBox.x + hitBox.width / 2 + 9, hitBox.y + hitBox.height / 2);
     await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
     assert.equal(await page.locator('.drawing-settings-dialog [data-tab="text"]').count(), 1, 'settings expose a Metin tab for trend lines');
     await page.fill('#drawing-text', 'Destek çizgisi');
+    await page.fill('#drawing-text-color', '#ff0000');
     await page.locator('#drawing-settings button[type="submit"]').click();
     await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.text === 'Destek çizgisi', null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current()?.textColor), '#ff0000', 'text colour is saved');
     const rendered = await page.evaluate(() => {
       const engine = window.__alfaDebug.drawings, drawing = engine.current();
       const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
-      return { text: group.querySelector('text.drawing-user-text')?.textContent,
+      const node = group.querySelector('text.drawing-user-text');
+      const end = engine.project(drawing.points[1]);
+      return { text: node?.textContent, fill: node?.getAttribute('fill'),
+        x: Number(node?.getAttribute('x')), y: Number(node?.getAttribute('y')), end,
         plus: group.querySelectorAll('circle[data-handle="text"]').length };
     });
     assert.match(rendered.text, /Destek çizgisi/, 'user text renders on the trend line');
-    assert.equal(rendered.plus, 0, 'plus handle disappears once text exists');
+    assert.equal(rendered.fill, '#ff0000', 'user text uses the chosen text colour');
+    assert.equal(rendered.plus, 0, 'invisible text area disappears once text exists');
+    assert.ok(Math.abs(rendered.x - rendered.end.x) < 200 && rendered.y < rendered.end.y,
+      `text sits above the top-right endpoint (${rendered.x},${rendered.y} vs ${rendered.end.x},${rendered.end.y})`);
     // Horizontal line: text sits at the top-right in empty space.
     await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
     await page.mouse.click(chart.x + chart.width * .5, chart.y + chart.height * .42);

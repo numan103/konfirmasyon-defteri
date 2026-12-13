@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=16';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=17';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -37,23 +37,30 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-  // User text (TradingView-style): sits in the empty space near the line —
-  // above the midpoint for angled lines, top-right for horizontal, below
-  // the date tag for vertical. The same anchor hosts the "+" handle.
+  // User text (TradingView-style) lives at the line's top-right end: the
+  // rendered text sits above that endpoint, and an invisible click area
+  // there (no button, no glyph) opens the Metin editor on a single click.
+  let rayEnd = b;
+  function topRightEnd() {
+    const end = d.type === 'ray' ? rayEnd : b;
+    return end.y < a.y || (end.y === a.y && end.x >= a.x) ? end : a;
+  }
   function textAnchor() {
     if (d.type === 'horizontal') return { x: width - 10, y: a.y - 9, anchor: 'end' };
     if (d.type === 'vertical') return { x: a.x + 8, y: 38, anchor: 'start' };
+    const end = topRightEnd();
     const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
     let nx = -dy / len, ny = dx / len;
     if (ny > 0) { nx = -nx; ny = -ny; }
-    return { x: (a.x + b.x) / 2 + nx * 16, y: (a.y + b.y) / 2 + ny * 16 - 4, anchor: 'middle' };
+    const x = Math.max(8, end.x + nx * 14);
+    return { x, y: Math.max(14, end.y + ny * 14 - 6), anchor: x > width - 160 ? 'end' : 'middle' };
   }
   function userText() {
     if (!d.text || !style.showLabels) return;
     const { x, y, anchor } = textAnchor();
     const size = d.fontSize || 14;
     const lines = String(d.text).split('\n');
-    const node = el('text', { x, y, fill: color, 'font-size': size, 'text-anchor': anchor,
+    const node = el('text', { x, y, fill: d.textColor || color, 'font-size': size, 'text-anchor': anchor,
       'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-user-text' });
     lines.forEach((lineText, index) => node.append(el('tspan', { x,
       dy: index ? size * 1.25 : -(lines.length - 1) * size * .62 }, lineText)));
@@ -67,6 +74,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       const dx = b.x - a.x, dy = b.y - a.y;
       if (Math.abs(dx) > .001) { const x = dx > 0 ? width : 0; end = { x, y: a.y + (x - a.x) * dy / dx }; }
       else end = { x: a.x, y: dy > 0 ? height : 0 };
+      rayEnd = end;
     }
     line(a.x, a.y, end.x, end.y);
     userText();
@@ -75,7 +83,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
     if (d.text && style.showLabels) {
       const size = d.fontSize || 14;
-      const text = el('text', { x: (left + right) / 2, y: (top + bottom) / 2, fill: color,
+      const text = el('text', { x: (left + right) / 2, y: (top + bottom) / 2, fill: d.textColor || color,
         'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none' });
       const lines = d.text.split('\n');
       lines.forEach((line, index) => text.append(el('tspan', { x: (left + right) / 2,
@@ -265,7 +273,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   if (d.type === 'text') {
     const size = d.fontSize || 14;
-    d.text.split('\n').forEach((text, i) => label(a.x, a.y + i * (size + 3), text, color, size));
+    d.text.split('\n').forEach((text, i) => label(a.x, a.y + i * (size + 3), text, d.textColor || color, size));
   }
   if (d.type === 'label') {
     const size = d.fontSize || 14;
@@ -273,7 +281,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const w = Math.max(...lines.map(t => t.length)) * size * .62 + 12;
     const h = lines.length * (size + 3) + 8;
     rect(a.x - 4, a.y - size - 2, w, h, style.fillColor, style.fillOpacity, style.cornerRadius, color);
-    lines.forEach((text, i) => label(a.x + 2, a.y + i * (size + 3), text, color, size));
+    lines.forEach((text, i) => label(a.x + 2, a.y + i * (size + 3), text, d.textColor || color, size));
   }
   if (d.type === 'arrow') {
     line(a.x, a.y, b.x, b.y);
@@ -301,6 +309,18 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const hours = Math.abs(d.points[1].time - d.points[0].time) / 3600;
     label(left + 5, top - 8, `${diff >= 0 ? '+' : ''}${fmt(diff)} (${(diff / d.points[0].price * 100).toFixed(2)}%) · ${hours.toFixed(2)} saat`);
   }
+  // Invisible text-entry area at the line's top-right end (no button, no
+  // glyph): a single click there opens the Metin editor. Rendered before
+  // the selection handles so the visible endpoint handle keeps its centre.
+  if (!draft && !d.locked && !d.text && ['trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type)) {
+    const spot = d.type === 'horizontal' ? { x: width - 10, y: a.y }
+      : d.type === 'vertical' ? { x: a.x + 8, y: 38 }
+      : topRightEnd();
+    append(el('circle', { cx: spot.x, cy: spot.y, r: 15, fill: '#ffffff', 'fill-opacity': 0,
+      stroke: 'none', 'data-handle': 'text', role: 'img', 'aria-label': 'Yazı ekle',
+      class: 'drawing-text-hit' }));
+    append(el('title', {}, 'Yazı eklemek için tıklayın'));
+  }
   if (selected && !d.locked && !draft && showHandles) {
     function handle(x, y, name) {
       append(el('circle', { cx: x, cy: y, r: 6, fill: '#10141c', stroke: '#c3d0ff', 'stroke-width': 2, 'data-handle': name,
@@ -309,13 +329,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
     else if (!['long', 'short', 'horizontal'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
     if (d.type === 'horizontal') handle(7, a.y, 'p0');
-    if (['trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type) && !d.text) {
-      // Quiet text handle: same small circle as every other handle, no glyph.
-      // Clicking it (or double-clicking the line) opens the Metin tab.
-      const anchor = textAnchor();
-      handle(anchor.x, anchor.y, 'text');
-      append(el('title', {}, 'Yazı eklemek için tıklayın'));
-    }
+
     if (d.type === 'rectangle') {
       const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
       handle(a.x, b.y, 'r01'); handle(b.x, a.y, 'r10');

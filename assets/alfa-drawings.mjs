@@ -1,5 +1,5 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=16';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=21';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=17';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -782,8 +782,8 @@ export class DrawingEngine {
     }
     if (!this.selection.has(id)) this.selected = id; else this.primary = id;
     const d = this.current(); this.refresh();
-    // The "+" handle in the empty space near a line opens its text editor
-    // directly (TradingView-style), instead of starting a drag.
+    // The invisible text area at a line's top-right end opens its text
+    // editor directly (TradingView-style), instead of starting a drag.
     if (d && !d.locked && this.selection.size === 1 && supportsText(d) &&
         e.target.getAttribute?.('data-handle') === 'text') { this.openSettingsModal('text'); return; }
     // Pointer capture retargets the native dblclick to the host, so a rapid
@@ -1412,6 +1412,7 @@ export class DrawingEngine {
       $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
       $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
       $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
+      $('drawing-text-color').value = d.textColor || style.color;
       if (d.type === 'fibonacci') {
         $('fib-levels').value = d.levels.join(', ');
         $('fib-trend').checked = d.fibTrend !== false;
@@ -1457,6 +1458,7 @@ export class DrawingEngine {
     $('drawing-show-labels').closest('label').hidden = d.type === 'brush';
     $('drawing-text-row').hidden = !supportsText(d);
     $('drawing-font-row').hidden = $('drawing-text-row').hidden;
+    $('drawing-text-color-row').hidden = $('drawing-text-row').hidden;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
     $('fib-template-fields').hidden = d.type !== 'fibonacci';
     $('drawing-position-fields').hidden = !isPosition(d);
@@ -1493,6 +1495,7 @@ export class DrawingEngine {
     if (supportsText(d)) {
       d.text = $('drawing-text').value.trim() || ({ label: 'Etiket', text: 'Metin' })[d.type] || '';
       d.fontSize = Number($('drawing-font-size').value);
+      d.textColor = $('drawing-text-color').value;
     }
     if (d.type === 'fibonacci') {
       const inDialog = !!this.settingsModal;

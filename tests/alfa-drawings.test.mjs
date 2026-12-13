@@ -12,8 +12,11 @@ test('line drawings carry optional validated user text like rectangles', () => {
       ? [{ time: 1700000000, price: 100 }] : [{ time: 1700000000, price: 100 }, { time: 1700003600, price: 110 }];
     const drawing = makeDrawing(type, points);
     assert.equal(validDrawing(drawing), true, `${type} without text stays valid`);
-    drawing.text = 'Direnç bölgesi'; drawing.fontSize = 16;
+    drawing.text = 'Direnç bölgesi'; drawing.fontSize = 16; drawing.textColor = '#ff0000';
     assert.equal(validDrawing(drawing), true, `${type} with text is valid`);
+    drawing.textColor = 'red';
+    assert.equal(validDrawing(drawing), false, `${type} rejects a non-hex text colour`);
+    drawing.textColor = '#ff0000';
     drawing.fontSize = 99;
     assert.equal(validDrawing(drawing), false, `${type} rejects oversized font`);
     drawing.fontSize = 16; drawing.text = 'x'.repeat(501);
