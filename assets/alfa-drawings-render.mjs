@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=14';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=15';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -37,8 +37,30 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(20, a.y - 7, fmt(d.points[0].price)); }
-  if (d.type === 'vertical') { line(a.x, 0, a.x, height); label(a.x + 6, 16, new Date(d.points[0].time * 1000).toISOString().slice(0, 16).replace('T', ' ')); }
+  // User text (TradingView-style): sits in the empty space near the line —
+  // above the midpoint for angled lines, top-right for horizontal, below
+  // the date tag for vertical. The same anchor hosts the "+" handle.
+  function textAnchor() {
+    if (d.type === 'horizontal') return { x: width - 10, y: a.y - 9, anchor: 'end' };
+    if (d.type === 'vertical') return { x: a.x + 8, y: 38, anchor: 'start' };
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    return { x: (a.x + b.x) / 2 + nx * 16, y: (a.y + b.y) / 2 + ny * 16 - 4, anchor: 'middle' };
+  }
+  function userText() {
+    if (!d.text || !style.showLabels) return;
+    const { x, y, anchor } = textAnchor();
+    const size = d.fontSize || 14;
+    const lines = String(d.text).split('\n');
+    const node = el('text', { x, y, fill: color, 'font-size': size, 'text-anchor': anchor,
+      'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-user-text' });
+    lines.forEach((lineText, index) => node.append(el('tspan', { x,
+      dy: index ? size * 1.25 : -(lines.length - 1) * size * .62 }, lineText)));
+    append(node);
+  }
+  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(20, a.y - 7, fmt(d.points[0].price)); userText(); }
+  if (d.type === 'vertical') { line(a.x, 0, a.x, height); label(a.x + 6, 16, new Date(d.points[0].time * 1000).toISOString().slice(0, 16).replace('T', ' ')); userText(); }
   if (d.type === 'trend' || d.type === 'ray') {
     let end = b;
     if (d.type === 'ray') {
@@ -47,6 +69,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
       else end = { x: a.x, y: dy > 0 ? height : 0 };
     }
     line(a.x, a.y, end.x, end.y);
+    userText();
   }
   if (d.type === 'rectangle') {
     rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
@@ -228,6 +251,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const p1 = { x: b.x - sz * Math.cos(ang - .45), y: b.y - sz * Math.sin(ang - .45) };
     const p2 = { x: b.x - sz * Math.cos(ang + .45), y: b.y - sz * Math.sin(ang + .45) };
     append(el('polygon', { points: `${b.x},${b.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`, fill: color, 'pointer-events': 'none' }));
+    userText();
   }
   if (d.type === 'brush') {
     const pts = d.points.map(project).filter(Boolean);
@@ -255,6 +279,12 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
     else if (!['long', 'short', 'horizontal'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
     if (d.type === 'horizontal') handle(7, a.y, 'p0');
+    if (['trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type) && !d.text) {
+      const anchor = textAnchor();
+      handle(anchor.x, anchor.y, 'text');
+      append(el('text', { x: anchor.x, y: anchor.y + 4, fill: '#c3d0ff', 'font-size': 12,
+        'text-anchor': 'middle', 'pointer-events': 'none', class: 'drawing-text-handle-plus' }, '+'));
+    }
     if (d.type === 'rectangle') {
       const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
       handle(a.x, b.y, 'r01'); handle(b.x, a.y, 'r10');

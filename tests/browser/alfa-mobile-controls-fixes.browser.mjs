@@ -420,6 +420,64 @@ try {
     assert.equal(after.points[0].time, geometry.time, 'dragging the left handle keeps the stored time');
     assert.ok(after.points[0].price !== geometry.price, 'dragging the left handle moves the price');
   }, 1440, 900);
+  await check('trend and horizontal line user text via plus handle and settings', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('trend'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .55);
+    await page.mouse.click(chart.x + chart.width * .62, chart.y + chart.height * .35);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'trend');
+    const plus = page.locator('.drawing.selected circle[data-handle="text"]');
+    assert.equal(await plus.count(), 1, 'selected trend line offers a plus text handle in empty space');
+    const pbox = await plus.boundingBox();
+    await page.mouse.click(pbox.x + pbox.width / 2, pbox.y + pbox.height / 2);
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    assert.equal(await page.locator('.drawing-settings-dialog [data-tab="text"]').count(), 1, 'settings expose a Metin tab for trend lines');
+    await page.fill('#drawing-text', 'Destek çizgisi');
+    await page.locator('#drawing-settings button[type="submit"]').click();
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.text === 'Destek çizgisi', null, { timeout: 5000 });
+    const rendered = await page.evaluate(() => {
+      const engine = window.__alfaDebug.drawings, drawing = engine.current();
+      const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+      return { text: group.querySelector('text.drawing-user-text')?.textContent,
+        plus: group.querySelectorAll('circle[data-handle="text"]').length };
+    });
+    assert.match(rendered.text, /Destek çizgisi/, 'user text renders on the trend line');
+    assert.equal(rendered.plus, 0, 'plus handle disappears once text exists');
+    // Horizontal line: text sits at the top-right in empty space.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
+    await page.mouse.click(chart.x + chart.width * .5, chart.y + chart.height * .42);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'horizontal');
+    await page.evaluate(() => window.__alfaDebug.drawings.openSettingsModal('text'));
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    await page.fill('#drawing-text', 'Direnç');
+    await page.locator('#drawing-settings button[type="submit"]').click();
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.text === 'Direnç', null, { timeout: 5000 });
+    const horizontal = await page.evaluate(() => {
+      const engine = window.__alfaDebug.drawings, drawing = engine.current();
+      const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+      const node = group.querySelector('text.drawing-user-text');
+      return { text: node?.textContent, x: Number(node?.getAttribute('x')), width: engine.dimensions().width };
+    });
+    assert.match(horizontal.text, /Direnç/);
+    assert.ok(horizontal.x > horizontal.width * .7, `horizontal text sits top-right: ${horizontal.x}/${horizontal.width}`);
+    // Double-pressing the rendered text (clear of the selection toolbar at
+    // the right edge) reopens the Metin tab. Aim at an actual glyph pixel:
+    // the text bounding-box centre can fall between letters.
+    const glyphPoint = await page.evaluate(() => {
+      const node = document.querySelector('.drawing.selected text.drawing-user-text');
+      const r = node.getBoundingClientRect();
+      for (let x = r.x + 2; x < r.x + r.width - 2; x += 2) {
+        for (let y = r.y + 2; y < r.y + r.height - 2; y += 2) {
+          if (document.elementFromPoint(x, y)?.closest?.('.drawing-user-text')) return { x, y };
+        }
+      }
+      return null;
+    });
+    assert.ok(glyphPoint, 'horizontal text has a clickable glyph point');
+    await page.mouse.dblclick(glyphPoint.x, glyphPoint.y);
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
+  }, 1440, 900);
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);

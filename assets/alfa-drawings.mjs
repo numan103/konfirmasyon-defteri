@@ -1,5 +1,5 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=14';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=19';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=15';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=20';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -30,6 +30,7 @@ const TOOL_DESCRIPTIONS = {
 };
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
+const supportsText = d => ['text', 'label', 'rectangle', 'trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type);
 const drawingGlyphs = {
   cursor: '<path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="1.5"/>',
   trend: '<path d="m6 18 12-12"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/>',
@@ -126,7 +127,10 @@ export class DrawingEngine {
         deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey }));
     }, { signal: this.abort.signal, passive: false });
     host.addEventListener('dblclick', e => {
-      if (e.target.closest?.('[data-id]')) { e.stopImmediatePropagation(); this.openSettingsModal(); }
+      if (e.target.closest?.('[data-id]')) {
+        e.stopImmediatePropagation();
+        this.openSettingsModal(e.target.closest?.('.drawing-user-text') ? 'text' : null);
+      }
     }, options);
     host.addEventListener('contextmenu', e => this.contextMenu(e), options);
     document.addEventListener('pointerdown', e => {
@@ -740,6 +744,19 @@ export class DrawingEngine {
     }
     if (!this.selection.has(id)) this.selected = id; else this.primary = id;
     const d = this.current(); this.refresh();
+    // The "+" handle in the empty space near a line opens its text editor
+    // directly (TradingView-style), instead of starting a drag.
+    if (d && !d.locked && this.selection.size === 1 && supportsText(d) &&
+        e.target.getAttribute?.('data-handle') === 'text') { this.openSettingsModal('text'); return; }
+    // Pointer capture retargets the native dblclick to the host, so detect a
+    // rapid second press on rendered user text here and reopen its editor.
+    if (d && !d.locked && e.target.closest?.('.drawing-user-text')) {
+      const now = Date.now();
+      if (this.lastTextPress?.id === d.id && now - this.lastTextPress.at < 450) {
+        this.lastTextPress = null; this.openSettingsModal('text'); return;
+      }
+      this.lastTextPress = { id: d.id, at: now };
+    }
     // Track an unmoved click so selection does not commit a history snapshot.
     this.clickCandidate = { id, target: e.target, x: e.clientX, y: e.clientY, pointer: e.pointerId, pointerType: e.pointerType };
     if (!d || d.locked) return;
@@ -1212,12 +1229,13 @@ export class DrawingEngine {
       }
     }
   }
-  openSettingsModal() {
+  openSettingsModal(tab = null) {
     const drawing = this.current();
     if (!drawing || this.selection.size !== 1 || this.settingsModal) return;
     this.updatePanel();
     if (this.isPhone() && drawing.type !== 'fibonacci') {
       this.manager.hidden = false;
+      if (tab === 'text') setTimeout(() => $('drawing-text')?.focus(), 0);
       return;
     }
     const form = $('drawing-settings'), parent = form.parentElement;
@@ -1254,7 +1272,9 @@ export class DrawingEngine {
     cancel.type = 'button'; cancel.className = 'drawing-settings-cancel'; cancel.textContent = 'İptal'; cancel.onclick = modal.close;
     form.querySelector('[type=submit]').before(cancel);
     form.before(tabs);
-    show(drawing.type === 'text' || drawing.type === 'label' ? 'text' : 'style');
+    show(tab && sections.some(([key]) => key === tab) ? tab
+      : drawing.type === 'text' || drawing.type === 'label' ? 'text' : 'style');
+    if (tab === 'text') setTimeout(() => $('drawing-text')?.focus(), 0);
     modal.overlay.addEventListener('close', () => {
       for (const [field, placeholder] of moved) placeholder.replaceWith(field);
       delete form.dataset.drawingTab;
@@ -1389,8 +1409,8 @@ export class DrawingEngine {
     for (const id of ['drawing-width', 'drawing-line-style']) {
       $(id).closest('label').hidden = ['text', 'label'].includes(d.type) && (d.type === 'text' || id === 'drawing-line-style');
     }
-    $('drawing-show-labels').closest('label').hidden = ['trend', 'ray', 'arrow', 'brush'].includes(d.type);
-    $('drawing-text-row').hidden = !['text', 'label', 'rectangle'].includes(d.type);
+    $('drawing-show-labels').closest('label').hidden = d.type === 'brush';
+    $('drawing-text-row').hidden = !supportsText(d);
     $('drawing-font-row').hidden = $('drawing-text-row').hidden;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
     $('fib-template-fields').hidden = d.type !== 'fibonacci';
@@ -1425,7 +1445,7 @@ export class DrawingEngine {
     d.lineStyle = $('drawing-line-style').value; d.fillColor = $('drawing-fill-color').value;
     d.fillOpacity = Number($('drawing-fill-opacity').value); d.cornerRadius = Number($('drawing-corner-radius').value);
     d.showLabels = $('drawing-show-labels').checked;
-    if (['text', 'label', 'rectangle'].includes(d.type)) {
+    if (supportsText(d)) {
       d.text = $('drawing-text').value.trim() || ({ label: 'Etiket', text: 'Metin' })[d.type] || '';
       d.fontSize = Number($('drawing-font-size').value);
     }

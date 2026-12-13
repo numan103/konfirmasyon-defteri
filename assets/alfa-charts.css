@@ -419,6 +419,8 @@ body.mobile-shell #chart-palette-open,body.embed-chart #chart-palette-open{displ
 .drawing-hit{pointer-events:stroke;cursor:move}
 .drawing-label,.drawing-area{pointer-events:all;cursor:move;user-select:none}
 .drawing-handle{pointer-events:all;cursor:crosshair}
+.drawing-handle[data-handle="text"]{cursor:text}
+.drawing-user-text{pointer-events:all;cursor:text}
 .selected .drawing-hit{stroke-opacity:.09}
 #chart[data-drawing-tool]:not([data-drawing-tool=cursor]){cursor:crosshair;touch-action:none}
 #drawing-manager{position:absolute;right:8px;top:64px;bottom:66px;width:300px;max-width:calc(100vw - 65px);z-index:35;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#171f2e;border:1px solid #2e2e2e;border-radius:10px;box-shadow:0 14px 45px #0008}

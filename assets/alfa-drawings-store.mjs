@@ -1,4 +1,4 @@
-import { emptyDocument, validateDocument, clone } from './alfa-drawings-model.mjs?v=14';
+import { emptyDocument, validateDocument, clone } from './alfa-drawings-model.mjs?v=15';
 const URL = 'https://fssrtlpjqbavzomynwmg.supabase.co';
 const KEY = 'sb_publishable_Zo8BS0jA6f0RBY0DIRUmvg_WsXngIx-';
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';

@@ -6,6 +6,20 @@ import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
 import { DrawingEngine } from '../assets/alfa-drawings.mjs';
 
+test('line drawings carry optional validated user text like rectangles', () => {
+  for (const type of ['trend', 'ray', 'horizontal', 'vertical', 'arrow']) {
+    const points = ['horizontal', 'vertical'].includes(type)
+      ? [{ time: 1700000000, price: 100 }] : [{ time: 1700000000, price: 100 }, { time: 1700003600, price: 110 }];
+    const drawing = makeDrawing(type, points);
+    assert.equal(validDrawing(drawing), true, `${type} without text stays valid`);
+    drawing.text = 'Direnç bölgesi'; drawing.fontSize = 16;
+    assert.equal(validDrawing(drawing), true, `${type} with text is valid`);
+    drawing.fontSize = 99;
+    assert.equal(validDrawing(drawing), false, `${type} rejects oversized font`);
+    drawing.fontSize = 16; drawing.text = 'x'.repeat(501);
+    assert.equal(validDrawing(drawing), false, `${type} rejects overlong text`);
+  }
+});
 test('magnet tolerance is measured in screen pixels and never teleports distant anchors', () => {
   const engine = Object.create(DrawingEngine.prototype);
   engine.magnet = true;

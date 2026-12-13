@@ -100,6 +100,7 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.
 - The phone FAB brush is its own drag handle; there is no separate grip, and the brush stays at least 44px.
-- Cache busting: CSS `?v=114` is current (charts JS `?v=165`, drawings `?v=46`, drawings-render `?v=19`, watchlist `?v=32`); bump on future CSS/JS edits.
+- Cache busting: CSS `?v=115` is current (charts JS `?v=166`, drawings `?v=47`, drawings-render `?v=20`, drawings-model `?v=15`, watchlist `?v=32`); bump on future CSS/JS edits.
+- Line drawings (`trend`, `ray`, `horizontal`, `vertical`, `arrow`) carry optional user text (`d.text`/`d.fontSize`, validated like rectangle text): settings expose the Metin tab, the text renders in the empty space near the line (above the midpoint normal for angled lines, top-right for horizontal, under the date tag for vertical), a selected line without text shows a "+" handle (`data-handle="text"`) at that anchor which opens the Metin tab on click, and double-clicking rendered user text reopens the Metin tab (revised 2026-12-13 at the product owner's direct request).
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.
