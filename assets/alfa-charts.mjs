@@ -3,21 +3,22 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=46';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=51';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=32';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=33';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=10';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=24';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=26';
+import { initChartNews } from './alfa-chart-news.mjs?v=1';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=10';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=14';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=17';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=8';
@@ -90,7 +91,7 @@ const scriptState = { runs: 0, lastResult: null, error: null };
 let scriptGeneration = 0;
 const SCRIPT_CODE_KEY = 'alfa-script-code:v1';
 const CHART_SHARE_ENDPOINT = '/api/edu-shared?kind=chart';
-const SHARE_BRANDING = 'A · alfa charts';
+const SHARE_BRANDING = 'ALFA CHARTS';
 let customScriptSeries = [];
 let scheduleSavedScript = () => {};
 let savedScriptTimer = null;
@@ -142,6 +143,14 @@ const chart = createChart(host, {
   handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: !isMobile },
   handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
   localization: { locale: 'tr-TR' }
+});
+
+// ★★★ economic-news bubbles above the time-axis numbers (desktop + phone
+// shell; embedded panes keep their compact surface). Replay bounds are
+// applied inside the module through the clock callback.
+const chartNews = isEmbed ? null : initChartNews({
+  host, chart,
+  getReplayClock: () => { try { return replayMode ? replayEngine?.clock : null; } catch { return null; } },
 });
 
 // TradingView-style cursor kinds: crosshair lines, a lone dot following the
@@ -365,7 +374,12 @@ if (isMobile) {
         const name = button.querySelector('.mobile-tool-name');
         if (name) name.textContent = drawingsVisible ? 'Çizimleri gizle' : 'Çizimleri göster';
       }
-      if (button.dataset.mobileAction === 'magnet') button.setAttribute('aria-pressed', String(magnetOn));
+      if (button.dataset.mobileAction === 'magnet') {
+        button.setAttribute('aria-pressed', String(magnetOn));
+        const level = Number($('magnet-toggle')?.dataset.magnetLevel || 0);
+        const name = button.querySelector('.mobile-tool-name');
+        if (name) name.textContent = level === 2 ? 'Mıknatıs: Güçlü' : level === 1 ? 'Mıknatıs: Zayıf' : 'Mıknatıs: Kapalı';
+      }
     });
   }
   function renderMobileToolTabs() {
@@ -2602,6 +2616,34 @@ $('log-scale').addEventListener('click', () => setLogScale(!logScale));
 $('auto-scale').addEventListener('click', () => setAutoScale(!autoScale));
 let chartProfile = null;
 let refreshChartProfile;
+function shareDisplayName() {
+  try {
+    const clean = value => String(value || '').trim().replace(/^@+/, '').replace(/\s+/g, ' ').slice(0, 24);
+    if (chartProfile?.nickname && chartProfile.owner === currentUserKey()) return clean(chartProfile.nickname);
+    const shown = clean($('account-name')?.textContent);
+    if (shown && shown !== 'Misafir') return shown;
+    if (currentUserKey() !== 'guest') {
+      const raw = sessionStorage.getItem(AUTH_KEY) || localStorage.getItem(AUTH_KEY);
+      const user = raw ? JSON.parse(raw)?.user : null;
+      const fromMail = clean(String(user?.email || user?.user_metadata?.email || '').split('@')[0]);
+      if (fromMail) return fromMail;
+    }
+  } catch {}
+  return '';
+}
+function loadSharerAvatar() {
+  return new Promise(resolve => {
+    try {
+      const src = chartProfile?.avatar;
+      if (!src || chartProfile.owner !== currentUserKey()) return resolve(null);
+      const img = new Image();
+      const timer = setTimeout(() => resolve(null), 1500);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    } catch { resolve(null); }
+  });
+}
 async function buildChartScreenshotCanvas() {
   const src = chart.takeScreenshot();
   if (!src) throw new Error('no-screenshot');
@@ -2637,24 +2679,52 @@ async function buildChartScreenshotCanvas() {
     finally { URL.revokeObjectURL(url); }
   }
 
-  // Every exported image carries the same bottom-left badge as the toolbar.
-  const pad = Math.max(8, Math.round(canvas.width / 240));
-  const fontSize = Math.max(11, Math.round(canvas.width / 90));
-  ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
-  const credit = chartProfile?.owner === currentUserKey() ? `${SHARE_BRANDING} · @${chartProfile.nickname}` : SHARE_BRANDING;
+  // Every exported image carries the same bottom-left badge as the toolbar,
+  // plus the sharer's own name (saved nickname first, then the account-menu
+  // display name, then the signed-in e-mail prefix) so a shared photo is
+  // recognisably theirs. Guests keep the bare Alfa Charts badge.
+  const pad = Math.max(10, Math.round(canvas.width / 200));
+  const fontSize = Math.max(12, Math.round(canvas.width / 78));
+  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+  const sharerName = shareDisplayName();
+  const credit = sharerName ? `${SHARE_BRANDING} · @${sharerName}` : SHARE_BRANDING;
   const textWidth = ctx.measureText(credit).width;
-  const badge = Math.round(fontSize * 1.5);
-  const boxW = badge + 8 + textWidth + pad * 2;
-  const boxH = fontSize + pad * 2;
-  ctx.fillStyle = 'rgba(9,13,21,.72)';
-  ctx.fillRect(pad, canvas.height - boxH - pad, boxW, boxH);
-  ctx.fillStyle = '#2962ff';
-  ctx.fillRect(pad, canvas.height - boxH - pad, badge, boxH);
-  ctx.fillStyle = '#ffffff';
+  const tile = Math.round(fontSize * 1.9);
+  const boxW = tile + 10 + textWidth + pad * 2;
+  const boxH = tile + pad;
+  const bx = pad, by = canvas.height - boxH - pad;
+  const grad = ctx.createLinearGradient(bx, by, bx + boxW, by + boxH);
+  grad.addColorStop(0, 'rgba(13,21,38,.88)'); grad.addColorStop(1, 'rgba(9,11,16,.82)');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, Math.round(boxH / 3)); else ctx.rect(bx, by, boxW, boxH);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(77,125,255,.55)'; ctx.lineWidth = Math.max(1, fontSize / 12); ctx.stroke();
   ctx.textBaseline = 'middle';
-  ctx.fillText('A', pad + badge / 2 - fontSize * 0.31, canvas.height - boxH / 2 - pad);
+  const avatarImg = await loadSharerAvatar();
+  if (avatarImg) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx + pad + tile / 2, by + boxH / 2, tile / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(avatarImg, bx + pad, by + (boxH - tile) / 2, tile, tile);
+    ctx.restore();
+  } else {
+    const tileGrad = ctx.createLinearGradient(bx + pad, by, bx + pad + tile, by + boxH);
+    tileGrad.addColorStop(0, '#4d7dff'); tileGrad.addColorStop(1, '#1d47c9');
+    ctx.fillStyle = tileGrad;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx + pad, by + (boxH - tile) / 2, tile, tile, Math.round(tile / 3)); else ctx.rect(bx + pad, by + (boxH - tile) / 2, tile, tile);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `800 ${Math.round(fontSize * 1.25)}px system-ui, sans-serif`;
+    ctx.fillText('A', bx + pad + tile / 2, by + boxH / 2 + fontSize * 0.06);
+    ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+    ctx.textAlign = 'left';
+  }
   ctx.fillStyle = '#dce8ff';
-  ctx.fillText(credit, pad + badge + 8, canvas.height - boxH / 2 - pad, Math.max(1, canvas.width - badge - pad * 3 - 8));
+  ctx.fillText(credit, bx + pad + tile + 10, by + boxH / 2 + fontSize * 0.04, Math.max(1, canvas.width - tile - pad * 3 - 10));
 
   return canvas;
 }
@@ -3113,19 +3183,31 @@ if (!isMobile) {
   // The old movable favorites strip over the panel was removed at the
   // product owner request (2026-12-12); favorites live in the rail list.
 }
+const magnetPaint = level => {
+  const mb = $('magnet-toggle');
+  if (!mb) return;
+  mb.setAttribute('aria-pressed', String(level > 0));
+  mb.dataset.magnetLevel = String(level);
+  const label = level === 2 ? 'Mıknatıs güçlü: OHLC\'ye yakala' : level === 1 ? 'Mıknatıs zayıf: OHLC\'ye yakala' : 'Mıknatıs kapalı: OHLC\'ye yakala';
+  mb.setAttribute('aria-label', label); mb.title = label;
+};
 try {
-  const magOn = localStorage.getItem('alfa-magnet:v1') === '1';
-  drawings.setMagnet(magOn);
-  const mb = $('magnet-toggle'); if (mb) mb.setAttribute('aria-pressed', String(magOn));
+  // Magnet starts ON (strong) unless the user explicitly turned it off.
+  // Stored values: '0' kapalı, '1' zayıf, '2' güçlü (legacy '1' = on → weak).
+  const storedMagnet = localStorage.getItem('alfa-magnet:v1');
+  const magLevel = storedMagnet === null ? 2 : (['1', '2'].includes(storedMagnet) ? Number(storedMagnet) : 0);
+  drawings.setMagnetLevel(magLevel);
+  magnetPaint(magLevel);
   const vis = localStorage.getItem('alfa-drawings-visible:v1') !== '0';
   drawings.setDrawingsVisible(vis);
   const vb = $('drawings-toggle'); if (vb) { vb.setAttribute('aria-pressed', String(vis)); vb.innerHTML = icon(vis ? 'eye' : 'eyeOff'); }
 } catch {}
 $('magnet-toggle').addEventListener('click', () => {
-  const on = !drawings.magnet;
-  drawings.setMagnet(on);
-  $('magnet-toggle').setAttribute('aria-pressed', String(on));
-  try { localStorage.setItem('alfa-magnet:v1', on ? '1' : '0'); } catch {}
+  // Cycle: kapalı → zayıf → güçlü → kapalı.
+  const level = drawings.magnetLevel === 1 ? 2 : drawings.magnetLevel === 2 ? 0 : 1;
+  drawings.setMagnetLevel(level);
+  magnetPaint(level);
+  try { localStorage.setItem('alfa-magnet:v1', String(level)); } catch {}
 });
 $('drawings-toggle').addEventListener('click', () => {
   const on = !drawings.drawingsVisible;
@@ -3611,7 +3693,11 @@ scheduleSavedScript = () => {
 // chart fills the desktop viewport. Drawing objects, the price-scale grip and
 // legend controls keep their own double-click behavior.
 host.addEventListener('dblclick', event => {
-  if (isMobile || event.target.closest?.('#price-scale-grip, [data-id], button, .selection-toolbar, .study-chip')) return;
+  if (isMobile) return;
+  // Pointer capture retargets dblclick to the host; resolve the real element
+  // under the cursor so double-clicking a drawing never toggles the panes.
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  if (under?.closest?.('#price-scale-grip, [data-id], button, .selection-toolbar, .study-chip')) return;
   studiesUI.toggleLowerPanesVisibility();
 });
 const paper = new PaperTradingPanel({
@@ -3670,7 +3756,7 @@ function dispose() {
   try { publicStudies?.dispose(); } catch {}
   clearSyncTimers(); window.removeEventListener('message', onSyncMessage);
   window.removeEventListener('storage', onChartTimeZoneStorage);
-  drawings.dispose(); watchlist.dispose(); sessionBoxes.dispose(); observer.disconnect(); chart.remove();
+  drawings.dispose(); watchlist.dispose(); sessionBoxes.dispose(); chartNews?.dispose(); observer.disconnect(); chart.remove();
 }
 window.addEventListener('pagehide', dispose, { once: true });
 initChartTradeTools({
@@ -3682,7 +3768,7 @@ window.addEventListener('online', () => { if (!disposed&&!replayMode) loadMarket
 window.addEventListener('offline', () => { connection('İnternet bağlantısı yok · fiyat güncel değil', 'error'); });
 // Yalnızca ?debug=1 ile açılan, arayüzü etkilemeyen teşhis kancası.
 if (new URLSearchParams(location.search).has('debug')) {
-  window.__alfaDebug = { chart, candles, line, drawings, watchlist, indicators, mtf, sessionLevels, sessionBoxes, marketStructure, fvg, studiesUI, publicStudies, paper, research,
+  window.__alfaDebug = { chart, candles, line, drawings, watchlist, indicators, mtf, sessionLevels, sessionBoxes, marketStructure, fvg, studiesUI, publicStudies, paper, research, chartNews,
     scripts: scriptState, rightPanel,
     get customScriptSeries() { return customScriptSeries.length; },
     get multiChart() { return multiChart; },
@@ -3704,6 +3790,8 @@ if (new URLSearchParams(location.search).has('debug')) {
       actions: SHARE_ACTIONS,
       sync: syncShareCapabilities,
       branding: SHARE_BRANDING,
+      displayName: () => shareDisplayName(),
+      buildScreenshot: () => buildChartScreenshotCanvas(),
       get lastCreated() { return lastChartShare ? { id: lastChartShare.id, url: lastChartShare.url } : null; },
       get snapshot() { return sharedChartSnapshot; },
       openDialog: openChartShareDialog,

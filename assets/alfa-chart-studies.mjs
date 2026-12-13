@@ -29,6 +29,20 @@ const descriptions = {
 const categories = [['all', 'Tüm indikatörler'], ['fav', 'Favoriler'], ['active', 'Grafikte'], ['Trend', 'Trend'],
   ['Momentum', 'Momentum'], ['Volatility', 'Volatilite'], ['Volume', 'Hacim'], ['Smart Money', 'Smart Money'],
   ['Market Data', 'Piyasa verisi'], ['Sessions', 'Seanslar & seviyeler']];
+// Visual tile identity for catalogue rows: a short monogram tinted with the
+// study colour (or its category colour for native indicators).
+const STUDY_ABBR = { sma: 'SMA', ema: 'EMA', wma: 'WMA', vwma: 'VWMA', vwap: 'VWAP', bollinger: 'BB',
+  supertrend: 'ST', rsi: 'RSI', macd: 'MACD', stochastic: 'STO', stochrsi: 'SRSI', atr: 'ATR', adx: 'ADX',
+  obv: 'OBV', volume: 'VOL', sessions: 'SES', levels: 'LVL', structure: 'MS', fvg: 'FVG', mtf: 'MTF',
+  oi: 'OI', longShort: 'L/S', cvdSpot: 'CVD', cvdPerp: 'CVD', marketDelta: 'DELTA', footprint: 'FP', heatmap: 'HM' };
+const STUDY_CATEGORY_COLORS = { Trend: '#2962ff', Momentum: '#9c6bff', Volatility: '#26a69a', Volume: '#6fa8b0',
+  'Smart Money': '#71b9c0', 'Market Data': '#8ea7ff', Sessions: '#d5b16a' };
+function studyTile(d) {
+  const abbr = STUDY_ABBR[d.id] || String(d.name || d.id).replace(/[^A-Za-zÇĞİÖŞÜçğıöşü]/g, ' ').trim()
+    .split(/\s+/).map(w => w[0]).join('').slice(0, 3).toLocaleUpperCase('tr-TR') || '?';
+  const color = d.color || d.item?.def?.color || STUDY_CATEGORY_COLORS[d.category] || '#7d9cc7';
+  return `<span class="study-tile" style="--study-color:${esc(color)}" aria-hidden="true">${esc(abbr)}</span>`;
+}
 const labels = { period: 'Periyot', source: 'Fiyat kaynağı', color: 'Çizgi rengi', mult: 'Çarpan', fast: 'Hızlı periyot', slow: 'Yavaş periyot',
   signal: 'Sinyal periyodu', k: '%K periyodu', d: '%D periyodu', smooth: 'Yumuşatma', rsiPeriod: 'RSI periyodu',
   stochPeriod: 'Stokastik periyodu', kSmooth: '%K yumuşatma', dSmooth: '%D yumuşatma', left: 'Sol swing mumları', right: 'Sağ swing mumları',
@@ -208,7 +222,7 @@ export class ChartStudies {
   // Chart-level double-click tucks every lower pane; a second one restores
   // them. Overlays on the price pane are deliberately left alone.
   toggleLowerPanes(collapsed = null) {
-    const panes = this.active().filter(d => isPaneStudy(d) && d.visible);
+    const panes = this.active().filter(d => (isPaneStudy(d) || d.id === 'volume') && d.visible);
     if (!panes.length) return false;
     const next = collapsed == null ? panes.some(d => !d.collapsed) : !!collapsed;
     for (const d of panes) this.setCollapsed(d.id, next);
@@ -220,7 +234,7 @@ export class ChartStudies {
       for (const id of restore) if (this.active().some(d => d.id === id && !d.visible)) this.toggle(id);
       return false;
     }
-    const panes = this.active().filter(d => isPaneStudy(d) && d.visible);
+    const panes = this.active().filter(d => (isPaneStudy(d) || d.id === 'volume') && d.visible);
     this.hiddenLowerPanes = panes.map(d => d.id);
     for (const d of panes) this.toggle(d.id);
     return panes.length > 0;
@@ -375,7 +389,11 @@ export class ChartStudies {
     const { box, close } = this.modal;
     box.innerHTML = `<header class="dialog-header"><div><h3>İndikatörler</h3><p>Tüm göstergeler ve analiz katmanları tek yerde.</p></div><button id="ind-close" class="icon-button" aria-label="İndikatör panelini kapat">${icon('close')}</button></header>
       <label class="study-search">${icon('search')}<input id="ind-search" placeholder="İndikatör ara · EMA, RSI, FVG, seans…" aria-label="İndikatör ara"></label>
-      <div class="study-browser"><nav class="study-categories" aria-label="İndikatör kategorileri">${categories.map(([id, name]) => `<button data-cat="${id}" aria-pressed="${this.category === id}">${name}</button>`).join('')}</nav><div class="study-results"><div id="ind-list"></div></div></div>
+      <div class="study-browser"><nav class="study-categories" aria-label="İndikatör kategorileri">${categories.map(([id, name]) => {
+        const count = id === 'all' ? this.catalog.length : id === 'fav' ? this.favorites.length :
+          id === 'active' ? this.active().length : this.catalog.filter(d => d.category === id).length;
+        return `<button data-cat="${id}" aria-pressed="${this.category === id}"><span>${name}</span><span class="cat-count">${count}</span></button>`;
+      }).join('')}</nav><div class="study-results"><div id="ind-list"></div></div></div>
       <footer class="study-footer"><small id="study-announcement" role="status">Eklediğin göstergeleri grafik başlığından da yönetebilirsin.</small><button id="remove-all-studies">Tümünü kaldır</button></footer>`;
     box.querySelector('#ind-close').onclick = close;
     box.querySelector('#ind-search').oninput = () => this.renderList();
@@ -399,7 +417,7 @@ export class ChartStudies {
     if (this.category === 'active') {
       const rows = this.active().filter(matches);
       list.innerHTML = '<div class="study-table-heading">GRAFİKTEKİ GÖSTERGELER</div>' + (rows.map(d => `<article class="study-row" data-active-study="${esc(d.id)}">
-        <span class="study-dot" style="background:${esc(d.color)}"></span><div class="study-row-info"><strong>${esc(d.name)}${!d.visible ? ' · gizli' : ''}</strong><small>${esc(d.subtitle)}</small>${this.statusHTML(d)}</div>
+        ${studyTile(d)}<div class="study-row-info"><strong>${esc(d.name)}${!d.visible ? ' · gizli' : ''}</strong><small>${esc(d.subtitle)}</small>${this.statusHTML(d)}</div>
         <div class="study-row-actions"><button data-study-eye="${esc(d.id)}" aria-label="${esc(d.name)} göster/gizle" title="Göster/gizle">${icon(d.visible ? 'eye' : 'eyeOff')}</button>
         ${d.id === 'volume' ? '' : `<button data-study-settings="${esc(d.id)}" aria-label="${esc(d.name)} ayarları" title="Ayarlar">${icon('settings')}</button>`}
         <button data-study-remove="${esc(d.id)}" aria-label="${esc(d.name)} kaldır" title="Kaldır">${icon('close')}</button></div></article>`).join('') || '<div class="study-empty">Grafikte indikatör yok.<br>Tüm indikatörler sekmesinden ekleyebilirsin.</div>');
@@ -409,7 +427,7 @@ export class ChartStudies {
     list.innerHTML = '<div class="study-table-heading">GÖSTERGE ADI / AÇIKLAMA</div>' + (items.map(d => {
       const installed = this.state[d.id]?.added;
       const hidden = installed && !this.state[d.id].visible;
-      return `<article class="study-row"><button class="study-star" data-fav="${d.id}" aria-label="${esc(d.name)} favori" aria-pressed="${this.favorites.includes(d.id)}">${icon('star')}</button>
+      return `<article class="study-row">${studyTile(d)}<button class="study-star" data-fav="${d.id}" aria-label="${esc(d.name)} favori" aria-pressed="${this.favorites.includes(d.id)}">${icon('star')}</button>
         <div class="study-row-info"><strong>${esc(d.name)}${d.pane === 'oscillator' ? '<small class="pane-tag">Alt panel</small>' : ''}</strong><small>${esc(d.description)}</small></div>
         ${installed && d.id !== 'volume' ? `<div class="study-row-actions"><button data-study-settings="${d.id}" aria-label="${esc(d.name)} ayarları" title="Ayarlar">${icon('settings')}</button></div>` : ''}
          <button class="study-add" data-add="${d.id}" ${installed && !hidden ? 'disabled' : ''} aria-label="${esc(d.name)} ${hidden ? 'göster' : installed ? 'grafikte' : 'ekle'}">${icon(installed && !hidden ? 'check' : 'plus')}${hidden ? 'Göster' : installed ? 'Grafikte' : 'Ekle'}</button></article>`;

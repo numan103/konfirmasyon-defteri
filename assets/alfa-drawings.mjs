@@ -1,5 +1,5 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=14';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=19';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=17';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -14,8 +14,8 @@ const DRAWING_COLORS = [
 ];
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(type);
-const MAGNET_X_PX = 24;
-const MAGNET_Y_PX = 28;
+// Magnet strength levels: 0 off, 1 weak (close anchors only), 2 strong.
+const MAGNET_LEVELS = { 1: { x: 10, y: 12 }, 2: { x: 24, y: 28 } };
 const HORIZONTAL_WITH_SHIFT = new Set(['trend', 'ray', 'arrow']);
 const LINE_STYLES = [['solid', 'Düz çizgi'], ['dashed', 'Kesik çizgi'], ['dotted', 'Noktalı çizgi']];
 const TOOL_DESCRIPTIONS = {
@@ -30,6 +30,7 @@ const TOOL_DESCRIPTIONS = {
 };
 const menuTools = () => Object.keys(TOOLS).filter(tool => !['cursor', 'delete'].includes(tool));
 const isPosition = d => ['long', 'short'].includes(d.type);
+const supportsText = d => ['text', 'label', 'rectangle', 'trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type);
 const drawingGlyphs = {
   cursor: '<path d="M12 3v6m0 6v6M3 12h6m6 0h6"/><circle cx="12" cy="12" r="1.5"/>',
   trend: '<path d="m6 18 12-12"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/>',
@@ -76,11 +77,20 @@ export class DrawingEngine {
   constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false }) {
     Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone });
     this.market = 'BTCUSDT'; this.tool = 'cursor'; this.selected = null; this.history = new DrawingHistory();
-    this.magnet = false; this.drawingsVisible = true; this.brushing = false;
+    this.magnet = false; this.magnetLevel = 0; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
     this.propertyDrafts = new Map(); this.propertyDraftId = null;
     this.actionBarPosition = readPreference(SELECTION_POSITION_KEY);
     this.toolStyles = readPreference(TOOL_STYLES_KEY) || {};
+    // One-time migration: styles saved under the old 2px default become the
+    // new 1px default, without overriding widths chosen after this release.
+    try {
+      if (!localStorage.getItem('alfa-drawing-tool-styles-width1:v1')) {
+        for (const style of Object.values(this.toolStyles)) if (style?.width === 2) style.width = 1;
+        writePreference(TOOL_STYLES_KEY, this.toolStyles);
+        localStorage.setItem('alfa-drawing-tool-styles-width1:v1', '1');
+      }
+    } catch {}
     this.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     this.svg.classList.add('drawing-overlay'); this.svg.setAttribute('aria-label', 'Fiyat ve zaman koordinatlı çizimler');
     host.append(this.svg);
@@ -126,8 +136,26 @@ export class DrawingEngine {
         deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey }));
     }, { signal: this.abort.signal, passive: false });
     host.addEventListener('dblclick', e => {
-      if (e.target.closest?.('[data-id]')) { e.stopImmediatePropagation(); this.openSettingsModal(); }
+      // Pointer capture retargets dblclick to the host, so resolve the actual
+      // element under the cursor instead of trusting e.target.
+      const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-id]');
+      if (hit) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        this.openSettingsModal(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.drawing-user-text') ? 'text' : null);
+      }
     }, options);
+    // The selection toolbar appears on the first click of a double-click; a
+    // button under the cursor must not fire on the second click (that could
+    // delete the just-selected drawing). Swallow toolbar clicks briefly
+    // after it becomes visible.
+    $('drawing-selection')?.addEventListener('click', e => {
+      // Only direct action buttons (ayarlar/kopyala/sil) are guarded; palette
+      // summaries, sliders and menu choices inside <details> stay usable.
+      if (this.toolbarShownAt && Date.now() - this.toolbarShownAt < 400 &&
+          e.target.closest?.('button') && !e.target.closest?.('details')) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+    }, { capture: true, signal: this.abort.signal });
     host.addEventListener('contextmenu', e => this.contextMenu(e), options);
     document.addEventListener('pointerdown', e => {
       if (this.menu && !this.menu.contains(e.target)) this.closeContextMenu();
@@ -165,7 +193,15 @@ export class DrawingEngine {
     const r = this.host.getBoundingClientRect(), { width, height } = this.dimensions();
     return e.clientX >= r.left && e.clientX <= r.left + width && e.clientY >= r.top && e.clientY <= r.top + height;
   }
-  setMagnet(on) { this.magnet = !!on; }
+  setMagnet(on) { this.setMagnetLevel(on ? 2 : 0); }
+  setMagnetLevel(level) {
+    this.magnetLevel = [1, 2].includes(level) ? level : 0;
+    this.magnet = this.magnetLevel > 0;
+  }
+  magnetTolerance() {
+    const level = [1, 2].includes(this.magnetLevel) ? this.magnetLevel : (this.magnet ? 2 : 0);
+    return level ? MAGNET_LEVELS[level] : null;
+  }
   setDrawingsVisible(on) {
     this.drawingsVisible = !!on;
     this.svg.style.display = on ? '' : 'none';
@@ -173,7 +209,9 @@ export class DrawingEngine {
     try { localStorage.setItem('alfa-drawings-visible:v1', on ? '1' : '0'); } catch {}
   }
   snapPoint(point, pointer) {
-    if (!this.magnet || !point) return point;
+    const tolerance = this.magnetTolerance();
+    if (!tolerance || !point) return point;
+    const { x: MAGNET_X_PX, y: MAGNET_Y_PX } = tolerance;
     const bars = this.getBars();
     if (!bars.length) return point;
     const y = pointer?.y ?? this.series.priceToCoordinate(point.price);
@@ -219,7 +257,11 @@ export class DrawingEngine {
     const price = this.series.coordinateToPrice(y);
     if (logical == null || price == null || price <= 0) return null;
     const time = logicalToTime(logical, this.getBars(), this.step());
-    return time > 0 ? this.snapPoint({ time, price }, { x, y, logical }) : null;
+    if (time <= 0) return null;
+    const point = { time, price };
+    // Freehand brush strokes follow the finger/pointer exactly; the magnet
+    // must not bend them onto OHLC levels.
+    return (this.tool === 'brush' || this.brushing) ? point : this.snapPoint(point, { x, y, logical });
   }
   constrainAnchor(type, anchor, point, event) {
     return event.shiftKey && HORIZONTAL_WITH_SHIFT.has(type) ? { ...point, price: anchor.price } : point;
@@ -740,6 +782,24 @@ export class DrawingEngine {
     }
     if (!this.selection.has(id)) this.selected = id; else this.primary = id;
     const d = this.current(); this.refresh();
+    // The invisible text area at a line's top-right end opens its text
+    // editor directly (TradingView-style), instead of starting a drag.
+    if (d && !d.locked && this.selection.size === 1 && supportsText(d) &&
+        e.target.getAttribute?.('data-handle') === 'text') { this.openSettingsModal('text'); return; }
+    // Pointer capture retargets the native dblclick to the host, so a rapid
+    // second press on the same drawing is detected here: it opens settings
+    // (Metin tab for rendered user text) instead of starting a drag, and it
+    // never falls through to the chart-level pane toggle.
+    if (d && !d.locked) {
+      const now = Date.now(), last = this.lastDrawingPress;
+      if (last?.id === d.id && now - last.at < 450 &&
+          Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24) {
+        this.lastDrawingPress = null;
+        this.openSettingsModal(e.target.closest?.('.drawing-user-text') ? 'text' : null);
+        return;
+      }
+      this.lastDrawingPress = { id: d.id, at: now, x: e.clientX, y: e.clientY };
+    }
     // Track an unmoved click so selection does not commit a history snapshot.
     this.clickCandidate = { id, target: e.target, x: e.clientX, y: e.clientY, pointer: e.pointerId, pointerType: e.pointerType };
     if (!d || d.locked) return;
@@ -1101,7 +1161,9 @@ export class DrawingEngine {
     this.render(); this.updatePanel();
     const selection = $('drawing-selection'), d = this.current();
     if (selection) {
+      const wasHidden = selection.hidden;
       selection.hidden = !d || d.hidden || !this.drawingsVisible;
+      if (wasHidden && !selection.hidden) this.toolbarShownAt = Date.now();
       selection.replaceChildren();
       if (d) {
         if (!this.isPhone()) selection.append(this.actionBarGrip(selection));
@@ -1212,12 +1274,13 @@ export class DrawingEngine {
       }
     }
   }
-  openSettingsModal() {
+  openSettingsModal(tab = null) {
     const drawing = this.current();
     if (!drawing || this.selection.size !== 1 || this.settingsModal) return;
     this.updatePanel();
     if (this.isPhone() && drawing.type !== 'fibonacci') {
       this.manager.hidden = false;
+      if (tab === 'text') setTimeout(() => $('drawing-text')?.focus(), 0);
       return;
     }
     const form = $('drawing-settings'), parent = form.parentElement;
@@ -1254,7 +1317,9 @@ export class DrawingEngine {
     cancel.type = 'button'; cancel.className = 'drawing-settings-cancel'; cancel.textContent = 'İptal'; cancel.onclick = modal.close;
     form.querySelector('[type=submit]').before(cancel);
     form.before(tabs);
-    show(drawing.type === 'text' || drawing.type === 'label' ? 'text' : 'style');
+    show(tab && sections.some(([key]) => key === tab) ? tab
+      : drawing.type === 'text' || drawing.type === 'label' ? 'text' : 'style');
+    if (tab === 'text') setTimeout(() => $('drawing-text')?.focus(), 0);
     modal.overlay.addEventListener('close', () => {
       for (const [field, placeholder] of moved) placeholder.replaceWith(field);
       delete form.dataset.drawingTab;
@@ -1347,6 +1412,7 @@ export class DrawingEngine {
       $('drawing-show-labels').checked = style.showLabels; $('drawing-dynamic-colors').checked = style.dynamicColors;
       $('drawing-profit-color').value = style.profitColor; $('drawing-loss-color').value = style.lossColor;
       $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
+      $('drawing-text-color').value = d.textColor || style.color;
       if (d.type === 'fibonacci') {
         $('fib-levels').value = d.levels.join(', ');
         $('fib-trend').checked = d.fibTrend !== false;
@@ -1389,9 +1455,10 @@ export class DrawingEngine {
     for (const id of ['drawing-width', 'drawing-line-style']) {
       $(id).closest('label').hidden = ['text', 'label'].includes(d.type) && (d.type === 'text' || id === 'drawing-line-style');
     }
-    $('drawing-show-labels').closest('label').hidden = ['trend', 'ray', 'arrow', 'brush'].includes(d.type);
-    $('drawing-text-row').hidden = !['text', 'label', 'rectangle'].includes(d.type);
+    $('drawing-show-labels').closest('label').hidden = d.type === 'brush';
+    $('drawing-text-row').hidden = !supportsText(d);
     $('drawing-font-row').hidden = $('drawing-text-row').hidden;
+    $('drawing-text-color-row').hidden = $('drawing-text-row').hidden;
     $('drawing-fib-fields').hidden = d.type !== 'fibonacci';
     $('fib-template-fields').hidden = d.type !== 'fibonacci';
     $('drawing-position-fields').hidden = !isPosition(d);
@@ -1425,9 +1492,10 @@ export class DrawingEngine {
     d.lineStyle = $('drawing-line-style').value; d.fillColor = $('drawing-fill-color').value;
     d.fillOpacity = Number($('drawing-fill-opacity').value); d.cornerRadius = Number($('drawing-corner-radius').value);
     d.showLabels = $('drawing-show-labels').checked;
-    if (['text', 'label', 'rectangle'].includes(d.type)) {
+    if (supportsText(d)) {
       d.text = $('drawing-text').value.trim() || ({ label: 'Etiket', text: 'Metin' })[d.type] || '';
       d.fontSize = Number($('drawing-font-size').value);
+      d.textColor = $('drawing-text-color').value;
     }
     if (d.type === 'fibonacci') {
       const inDialog = !!this.settingsModal;

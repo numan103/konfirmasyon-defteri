@@ -25,7 +25,7 @@ export function fibPrice(a, b, level, reversed = false) {
 // release keep loading. normalizeStyle() supplies the visual defaults.
 export const STYLE_FIELDS = Object.freeze(['color', 'width', 'lineStyle', 'strokeOpacity', 'fillColor', 'fillOpacity', 'cornerRadius', 'dynamicColors', 'profitColor', 'lossColor', 'showLabels']);
 export const STYLE_DEFAULTS = Object.freeze({
-  color: '#8ea7ff', width: 2, lineStyle: 'solid', strokeOpacity: 1, fillColor: '#8ea7ff', fillOpacity: 0.14,
+  color: '#8ea7ff', width: 1, lineStyle: 'solid', strokeOpacity: 1, fillColor: '#8ea7ff', fillOpacity: 0.14,
   cornerRadius: 0, dynamicColors: false, profitColor: '#26c89c', lossColor: '#ef6677', showLabels: true
 });
 export function normalizeStyle(d = {}) {
@@ -98,8 +98,9 @@ export function validDrawing(d) {
   if (d.group != null && (typeof d.group !== 'string' || !d.group.trim() || d.group.length > 60)) return false;
   if (['text', 'label'].includes(d.type) && (typeof d.text !== 'string' || d.text.length > 500 ||
     !Number.isFinite(d.fontSize ?? 14) || (d.fontSize ?? 14) < 8 || (d.fontSize ?? 14) > 48)) return false;
-  if (d.type === 'rectangle' && d.text != null && (typeof d.text !== 'string' || d.text.length > 500 ||
+  if (['rectangle', 'trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type) && d.text != null && (typeof d.text !== 'string' || d.text.length > 500 ||
     !Number.isFinite(d.fontSize ?? 14) || (d.fontSize ?? 14) < 8 || (d.fontSize ?? 14) > 48)) return false;
+  if (d.textColor != null && !/^#[0-9a-f]{6}$/i.test(d.textColor)) return false;
   if (d.type === 'fibonacci' && (!Array.isArray(d.levels) || !d.levels.length || d.levels.length > 30 ||
     !d.levels.every(n => Number.isFinite(n) && Math.abs(n) <= 20) || typeof d.reversed !== 'boolean' || typeof d.showPrices !== 'boolean' ||
     (d.fibTrend != null && typeof d.fibTrend !== 'boolean') ||

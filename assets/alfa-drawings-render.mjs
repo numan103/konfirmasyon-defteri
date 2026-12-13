@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=14';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=17';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -37,22 +37,53 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   }
   const a = p[0], b = p[1] || a;
   const left = Math.min(a.x, b.x), right = Math.max(a.x, b.x), top = Math.min(a.y, b.y), bottom = Math.max(a.y, b.y);
-  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(20, a.y - 7, fmt(d.points[0].price)); }
-  if (d.type === 'vertical') { line(a.x, 0, a.x, height); label(a.x + 6, 16, new Date(d.points[0].time * 1000).toISOString().slice(0, 16).replace('T', ' ')); }
+  // User text (TradingView-style) lives at the line's top-right end: the
+  // rendered text sits above that endpoint, and an invisible click area
+  // there (no button, no glyph) opens the Metin editor on a single click.
+  let rayEnd = b;
+  function topRightEnd() {
+    const end = d.type === 'ray' ? rayEnd : b;
+    return end.y < a.y || (end.y === a.y && end.x >= a.x) ? end : a;
+  }
+  function textAnchor() {
+    if (d.type === 'horizontal') return { x: width - 10, y: a.y - 9, anchor: 'end' };
+    if (d.type === 'vertical') return { x: a.x + 8, y: 38, anchor: 'start' };
+    const end = topRightEnd();
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    let nx = -dy / len, ny = dx / len;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    const x = Math.max(8, end.x + nx * 14);
+    return { x, y: Math.max(14, end.y + ny * 14 - 6), anchor: x > width - 160 ? 'end' : 'middle' };
+  }
+  function userText() {
+    if (!d.text || !style.showLabels) return;
+    const { x, y, anchor } = textAnchor();
+    const size = d.fontSize || 14;
+    const lines = String(d.text).split('\n');
+    const node = el('text', { x, y, fill: d.textColor || color, 'font-size': size, 'text-anchor': anchor,
+      'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-user-text' });
+    lines.forEach((lineText, index) => node.append(el('tspan', { x,
+      dy: index ? size * 1.25 : -(lines.length - 1) * size * .62 }, lineText)));
+    append(node);
+  }
+  if (d.type === 'horizontal') { line(0, a.y, width, a.y); label(20, a.y - 7, fmt(d.points[0].price)); userText(); }
+  if (d.type === 'vertical') { line(a.x, 0, a.x, height); label(a.x + 6, 16, new Date(d.points[0].time * 1000).toISOString().slice(0, 16).replace('T', ' ')); userText(); }
   if (d.type === 'trend' || d.type === 'ray') {
     let end = b;
     if (d.type === 'ray') {
       const dx = b.x - a.x, dy = b.y - a.y;
       if (Math.abs(dx) > .001) { const x = dx > 0 ? width : 0; end = { x, y: a.y + (x - a.x) * dy / dx }; }
       else end = { x: a.x, y: dy > 0 ? height : 0 };
+      rayEnd = end;
     }
     line(a.x, a.y, end.x, end.y);
+    userText();
   }
   if (d.type === 'rectangle') {
     rect(left, top, right - left, bottom - top, style.fillColor, style.fillOpacity, style.cornerRadius, color);
     if (d.text && style.showLabels) {
       const size = d.fontSize || 14;
-      const text = el('text', { x: (left + right) / 2, y: (top + bottom) / 2, fill: color,
+      const text = el('text', { x: (left + right) / 2, y: (top + bottom) / 2, fill: d.textColor || color,
         'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'pointer-events': 'none' });
       const lines = d.text.split('\n');
       lines.forEach((line, index) => text.append(el('tspan', { x: (left + right) / 2,
@@ -208,11 +239,41 @@ export function renderDrawing(d, project, width, height, selected, draft = false
         'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' },
         `${d.type === 'long' ? 'Long' : 'Short'} · ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}`));
     }
+    // Live progress: the fill grows from the entry line toward the current
+    // price and flips green/red with profit/loss, with a dashed live-price
+    // line across the box while the price is inside it.
+    if (live) {
+      const currentY = project({ time: d.points[0].time, price: s.current })?.y;
+      if (currentY != null) {
+        const boxTop = Math.min(stopY, targetY), boxBottom = Math.max(stopY, targetY);
+        const clampedY = Math.max(boxTop, Math.min(boxBottom, currentY));
+        const progressColor = s.pl >= 0 ? profitColor : lossColor;
+        const progressHeight = Math.abs(clampedY - entryY);
+        if (progressHeight >= 2) {
+          append(el('rect', { x: left, y: Math.min(entryY, clampedY), width: Math.max(1, right - left),
+            height: progressHeight, fill: progressColor, 'fill-opacity': .34,
+            class: 'drawing-position-progress', 'data-position-progress': s.phase || '',
+            'pointer-events': 'none' }));
+          if (style.showLabels && progressHeight >= 30) {
+            const labelY = clampedY + Math.sign(entryY - clampedY) * 15;
+            append(el('text', { x: right - 8, y: labelY, 'text-anchor': 'end',
+              fill: progressColor, 'font-size': 11, 'font-weight': 600, 'paint-order': 'stroke',
+              stroke: '#10141c', 'stroke-width': 3, class: 'drawing-position-live-label', 'pointer-events': 'none' },
+              `${s.pl >= 0 ? '+' : ''}%${s.plPercent.toFixed(2)}`));
+          }
+        }
+        if (currentY >= boxTop && currentY <= boxBottom) {
+          append(el('line', { x1: left, y1: currentY, x2: right, y2: currentY,
+            stroke: '#f0f3fa', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', 'stroke-opacity': .85,
+            class: 'drawing-position-live', 'pointer-events': 'none' }));
+        }
+      }
+    }
     append(el('title', {}, 'Yalnızca analiz · emir açılmaz'));
   }
   if (d.type === 'text') {
     const size = d.fontSize || 14;
-    d.text.split('\n').forEach((text, i) => label(a.x, a.y + i * (size + 3), text, color, size));
+    d.text.split('\n').forEach((text, i) => label(a.x, a.y + i * (size + 3), text, d.textColor || color, size));
   }
   if (d.type === 'label') {
     const size = d.fontSize || 14;
@@ -220,7 +281,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const w = Math.max(...lines.map(t => t.length)) * size * .62 + 12;
     const h = lines.length * (size + 3) + 8;
     rect(a.x - 4, a.y - size - 2, w, h, style.fillColor, style.fillOpacity, style.cornerRadius, color);
-    lines.forEach((text, i) => label(a.x + 2, a.y + i * (size + 3), text, color, size));
+    lines.forEach((text, i) => label(a.x + 2, a.y + i * (size + 3), text, d.textColor || color, size));
   }
   if (d.type === 'arrow') {
     line(a.x, a.y, b.x, b.y);
@@ -228,6 +289,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const p1 = { x: b.x - sz * Math.cos(ang - .45), y: b.y - sz * Math.sin(ang - .45) };
     const p2 = { x: b.x - sz * Math.cos(ang + .45), y: b.y - sz * Math.sin(ang + .45) };
     append(el('polygon', { points: `${b.x},${b.y} ${p1.x},${p1.y} ${p2.x},${p2.y}`, fill: color, 'pointer-events': 'none' }));
+    userText();
   }
   if (d.type === 'brush') {
     const pts = d.points.map(project).filter(Boolean);
@@ -247,6 +309,18 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const hours = Math.abs(d.points[1].time - d.points[0].time) / 3600;
     label(left + 5, top - 8, `${diff >= 0 ? '+' : ''}${fmt(diff)} (${(diff / d.points[0].price * 100).toFixed(2)}%) · ${hours.toFixed(2)} saat`);
   }
+  // Invisible text-entry area at the line's top-right end (no button, no
+  // glyph): a single click there opens the Metin editor. Rendered before
+  // the selection handles so the visible endpoint handle keeps its centre.
+  if (!draft && !d.locked && !d.text && ['trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type)) {
+    const spot = d.type === 'horizontal' ? { x: width - 10, y: a.y }
+      : d.type === 'vertical' ? { x: a.x + 8, y: 38 }
+      : topRightEnd();
+    append(el('circle', { cx: spot.x, cy: spot.y, r: 15, fill: '#ffffff', 'fill-opacity': 0,
+      stroke: 'none', 'data-handle': 'text', role: 'img', 'aria-label': 'Yazı ekle',
+      class: 'drawing-text-hit' }));
+    append(el('title', {}, 'Yazı eklemek için tıklayın'));
+  }
   if (selected && !d.locked && !draft && showHandles) {
     function handle(x, y, name) {
       append(el('circle', { cx: x, cy: y, r: 6, fill: '#10141c', stroke: '#c3d0ff', 'stroke-width': 2, 'data-handle': name,
@@ -255,6 +329,7 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     if (d.type === 'brush') { handle(a.x, a.y, 'p0'); handle(p[p.length - 1].x, p[p.length - 1].y, 'p' + (p.length - 1)); }
     else if (!['long', 'short', 'horizontal'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
     if (d.type === 'horizontal') handle(7, a.y, 'p0');
+
     if (d.type === 'rectangle') {
       const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
       handle(a.x, b.y, 'r01'); handle(b.x, a.y, 'r10');

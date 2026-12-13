@@ -6,6 +6,23 @@ import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
 import { DrawingEngine } from '../assets/alfa-drawings.mjs';
 
+test('line drawings carry optional validated user text like rectangles', () => {
+  for (const type of ['trend', 'ray', 'horizontal', 'vertical', 'arrow']) {
+    const points = ['horizontal', 'vertical'].includes(type)
+      ? [{ time: 1700000000, price: 100 }] : [{ time: 1700000000, price: 100 }, { time: 1700003600, price: 110 }];
+    const drawing = makeDrawing(type, points);
+    assert.equal(validDrawing(drawing), true, `${type} without text stays valid`);
+    drawing.text = 'Direnç bölgesi'; drawing.fontSize = 16; drawing.textColor = '#ff0000';
+    assert.equal(validDrawing(drawing), true, `${type} with text is valid`);
+    drawing.textColor = 'red';
+    assert.equal(validDrawing(drawing), false, `${type} rejects a non-hex text colour`);
+    drawing.textColor = '#ff0000';
+    drawing.fontSize = 99;
+    assert.equal(validDrawing(drawing), false, `${type} rejects oversized font`);
+    drawing.fontSize = 16; drawing.text = 'x'.repeat(501);
+    assert.equal(validDrawing(drawing), false, `${type} rejects overlong text`);
+  }
+});
 test('magnet tolerance is measured in screen pixels and never teleports distant anchors', () => {
   const engine = Object.create(DrawingEngine.prototype);
   engine.magnet = true;
@@ -20,6 +37,30 @@ test('magnet tolerance is measured in screen pixels and never teleports distant 
   engine.magnet = true;
   engine.series.priceToCoordinate = () => null;
   assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
+});
+test('magnet levels: weak snaps only close anchors, strong reaches farther, off never snaps', () => {
+  const engine = Object.create(DrawingEngine.prototype);
+  engine.getBars = () => [{ time: 100, open: 100, high: 110, low: 90, close: 105 }];
+  engine.series = { priceToCoordinate: price => 300 - price * 2 };
+  // 20px above the high (y=80 for price 110): outside weak (12px), inside strong (28px).
+  engine.setMagnetLevel(1);
+  assert.equal(engine.magnet, true);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 120 }), { time: 101, price: 120 });
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 100, price: 110 });
+  engine.setMagnetLevel(2);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 120 }), { time: 100, price: 110 });
+  engine.setMagnetLevel(0);
+  assert.equal(engine.magnet, false);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
+  engine.setMagnet(true);
+  assert.equal(engine.magnetLevel, 2, 'legacy boolean on means strong');
+});
+test('new drawings default to a 1px line width', () => {
+  for (const type of ['trend', 'ray', 'horizontal', 'vertical', 'arrow', 'rectangle', 'long']) {
+    const points = ['horizontal', 'vertical'].includes(type)
+      ? [{ time: 1700000000, price: 100 }] : [{ time: 1700000000, price: 100 }, { time: 1700003600, price: 110 }];
+    assert.equal(makeDrawing(type, points).width, 1, `${type} starts at 1px`);
+  }
 });
 test('magnet searches nearby candle wicks in screen space without snapping into empty chart space', () => {
   const engine = Object.create(DrawingEngine.prototype);

@@ -236,9 +236,13 @@ try {
     assert.equal(result.near.price, result.bar.close, 'OHLC near the pointer must still snap');
     assert.equal(result.far.price, result.farInput, 'a distant magnet candidate must not yank the anchor');
     assert.equal(result.far.time, result.bar.time);
+    await debug(() => window.__alfaDebug.drawings.setMagnetLevel(0));
     await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnetLevel), 1, 'off cycles to weak');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), true);
     assert.equal(await page.getAttribute('#magnet-toggle', 'aria-pressed'), 'true');
+    await page.click('#magnet-toggle');
+    assert.equal(await debug(() => window.__alfaDebug.drawings.magnetLevel), 2, 'weak cycles to strong');
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
   });
@@ -258,6 +262,7 @@ try {
       return null;
     });
     assert.ok(probe, 'need a candle whose close is isolated enough to probe');
+    await debug(() => window.__alfaDebug.drawings.setMagnetLevel(0));
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), true);
     const before = await count();
@@ -275,6 +280,7 @@ try {
     await page.keyboard.up('Shift');
     await page.waitForFunction(n => window.__alfaDebug.drawings.history.doc.drawings.length === n, before + 1, { timeout: 5000 });
     assert.equal((await lastDrawing()).points[1].price, first.price);
+    await debug(() => window.__alfaDebug.drawings.setMagnetLevel(2));
     await page.click('#magnet-toggle');
     assert.equal(await debug(() => window.__alfaDebug.drawings.magnet), false);
     const menus = page.locator('#drawing-selection .drawing-line-menu');

@@ -37,6 +37,13 @@ async function boot(width = 390, height = 844) {
       const end = url.searchParams.get('endTime');
       return route.fulfill({ json: end ? rows.filter(r => r[0] <= Number(end)).slice(-1000) : rows });
     }
+    if (url.pathname === '/api/eco-cal') {
+      return route.fulfill({ json: { ok: true, items: [
+        { title: 'Core CPI m/m', titleTr: 'Çekirdek TÜFE (aylık)', country: 'USD', date: '2026-11-20T07:00:00Z', impact: 'High', forecast: '0.3%', previous: '0.2%' },
+        { title: 'Non-Farm Employment Change', titleTr: 'Tarım Dışı İstihdam', country: 'USD', date: '2026-11-20T07:05:00Z', impact: 'High', forecast: '180B', previous: '150B' },
+        { title: 'Minor PMI', titleTr: 'PMI', country: 'EUR', date: '2026-11-20T09:00:00Z', impact: 'Medium', forecast: '', previous: '' },
+      ] } });
+    }
     if (url.pathname.startsWith('/api/') || url.origin !== origin) return route.fulfill({ json: { ok: true, quotes: {}, symbols: [] } });
     return route.continue();
   });
@@ -419,6 +426,246 @@ try {
     const after = await page.evaluate(() => window.__alfaDebug.drawings.current());
     assert.equal(after.points[0].time, geometry.time, 'dragging the left handle keeps the stored time');
     assert.ok(after.points[0].price !== geometry.price, 'dragging the left handle moves the price');
+  }, 1440, 900);
+  await check('trend and horizontal line user text via top-right click and settings', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('trend'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .55);
+    await page.mouse.click(chart.x + chart.width * .62, chart.y + chart.height * .35);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'trend');
+    // No visible button anywhere (nothing at the midpoint or elsewhere): only
+    // an invisible 15px click area at the top-right endpoint.
+    const spotState = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      const hit = g.querySelector('circle.drawing-text-hit');
+      const end = e.project(d.points[1]);
+      const mid = { x: (e.project(d.points[0]).x + end.x) / 2, y: (e.project(d.points[0]).y + end.y) / 2 };
+      return { hit: !!hit, opacity: hit?.getAttribute('fill-opacity'), cx: Number(hit?.getAttribute('cx')), cy: Number(hit?.getAttribute('cy')),
+        end, mid, visibleTextHandles: g.querySelectorAll('circle.drawing-handle[data-handle="text"]').length,
+        glyphs: [...g.querySelectorAll('text')].filter(t => t.textContent.trim() === '+').length };
+    });
+    assert.ok(spotState.hit && spotState.opacity === '0', 'top-right text area is invisible');
+    assert.equal(spotState.visibleTextHandles, 0, 'no visible text button is rendered');
+    assert.equal(spotState.glyphs, 0, 'no plus glyph is rendered');
+    assert.ok(Math.abs(spotState.cx - spotState.end.x) < 2 && Math.abs(spotState.cy - spotState.end.y) < 2,
+      `text area sits at the top-right endpoint (${spotState.cx},${spotState.cy} vs ${spotState.end.x},${spotState.end.y})`);
+    // One single click near that endpoint (line deselected) opens the editor.
+    const hitBox = await page.locator('circle.drawing-text-hit').boundingBox();
+    await page.evaluate(() => { window.__alfaDebug.drawings.selected = null; });
+    await page.mouse.click(hitBox.x + hitBox.width / 2 + 9, hitBox.y + hitBox.height / 2);
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    assert.equal(await page.locator('.drawing-settings-dialog [data-tab="text"]').count(), 1, 'settings expose a Metin tab for trend lines');
+    await page.fill('#drawing-text', 'Destek çizgisi');
+    await page.fill('#drawing-text-color', '#ff0000');
+    await page.locator('#drawing-settings button[type="submit"]').click();
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.text === 'Destek çizgisi', null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.current()?.textColor), '#ff0000', 'text colour is saved');
+    const rendered = await page.evaluate(() => {
+      const engine = window.__alfaDebug.drawings, drawing = engine.current();
+      const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+      const node = group.querySelector('text.drawing-user-text');
+      const end = engine.project(drawing.points[1]);
+      return { text: node?.textContent, fill: node?.getAttribute('fill'),
+        x: Number(node?.getAttribute('x')), y: Number(node?.getAttribute('y')), end,
+        plus: group.querySelectorAll('circle[data-handle="text"]').length };
+    });
+    assert.match(rendered.text, /Destek çizgisi/, 'user text renders on the trend line');
+    assert.equal(rendered.fill, '#ff0000', 'user text uses the chosen text colour');
+    assert.equal(rendered.plus, 0, 'invisible text area disappears once text exists');
+    assert.ok(Math.abs(rendered.x - rendered.end.x) < 200 && rendered.y < rendered.end.y,
+      `text sits above the top-right endpoint (${rendered.x},${rendered.y} vs ${rendered.end.x},${rendered.end.y})`);
+    // Horizontal line: text sits at the top-right in empty space.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
+    await page.mouse.click(chart.x + chart.width * .5, chart.y + chart.height * .42);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'horizontal');
+    await page.evaluate(() => window.__alfaDebug.drawings.openSettingsModal('text'));
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    await page.fill('#drawing-text', 'Direnç');
+    await page.locator('#drawing-settings button[type="submit"]').click();
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.text === 'Direnç', null, { timeout: 5000 });
+    const horizontal = await page.evaluate(() => {
+      const engine = window.__alfaDebug.drawings, drawing = engine.current();
+      const group = engine.svg.querySelector(`[data-id="${drawing.id}"]`);
+      const node = group.querySelector('text.drawing-user-text');
+      return { text: node?.textContent, x: Number(node?.getAttribute('x')), width: engine.dimensions().width };
+    });
+    assert.match(horizontal.text, /Direnç/);
+    assert.ok(horizontal.x > horizontal.width * .7, `horizontal text sits top-right: ${horizontal.x}/${horizontal.width}`);
+    // Double-pressing the rendered text (clear of the selection toolbar at
+    // the right edge) reopens the Metin tab. Aim at an actual glyph pixel:
+    // the text bounding-box centre can fall between letters.
+    const glyphPoint = await page.evaluate(() => {
+      const node = document.querySelector('.drawing.selected text.drawing-user-text');
+      const r = node.getBoundingClientRect();
+      for (let x = r.x + 2; x < r.x + r.width - 2; x += 2) {
+        for (let y = r.y + 2; y < r.y + r.height - 2; y += 2) {
+          if (document.elementFromPoint(x, y)?.closest?.('.drawing-user-text')) return { x, y };
+        }
+      }
+      return null;
+    });
+    assert.ok(glyphPoint, 'horizontal text has a clickable glyph point');
+    await page.mouse.dblclick(glyphPoint.x, glyphPoint.y);
+    await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
+    await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
+  }, 1440, 900);
+  await check('ui refresh: pair cards, indicator tiles, prominent brand, news bubbles and named screenshot', async page => {
+    await page.evaluate(() => {
+      const from = Date.parse('2026-11-20T04:00:00Z') / 1000, to = Date.parse('2026-11-20T12:00:00Z') / 1000;
+      window.__alfaDebug.chart.timeScale().setVisibleRange({ from, to });
+    });
+    await page.waitForSelector('.chart-news-bubble', { state: 'visible', timeout: 8000 });
+    const news = await page.evaluate(() => {
+      const chart = document.querySelector('#chart').getBoundingClientRect();
+      const bubbles = [...document.querySelectorAll('.chart-news-bubble')];
+      return {
+        count: bubbles.length,
+        labels: bubbles.map(b => b.getAttribute('aria-label')),
+        clustered: bubbles.some(b => b.querySelector('.chart-news-count')),
+        boxes: bubbles.map(b => { const r = b.getBoundingClientRect(); return { bottomGap: Math.round(chart.bottom - r.bottom), star: b.textContent.includes('★') }; }),
+        events: window.__alfaDebug.chartNews?.events?.length,
+      };
+    });
+    assert.ok(news.count >= 1, `★ news bubbles render on the time axis: ${JSON.stringify(news)}`);
+    assert.equal(news.events, 2, 'only the two high-impact events are kept');
+    assert.ok(news.boxes.every(b => b.bottomGap >= 24 && b.bottomGap <= 90 && b.star), `bubbles sit directly above the time numbers: ${JSON.stringify(news.boxes)}`);
+    await page.locator('.chart-news-bubble').first().hover();
+    await page.waitForFunction(() => !document.querySelector('.chart-news-pop')?.hidden, null, { timeout: 5000 });
+    const popText = await page.locator('.chart-news-pop').innerText();
+    assert.match(popText, /TÜFE|Tarım Dışı/, `popover shows the Turkish headline: ${popText}`);
+    assert.match(popText, /Beklenti:/, 'popover shows forecast/previous chips');
+    await page.keyboard.press('Escape');
+    // Bottom-left brand is a permanently expanded, prominent pill.
+    const brand = await page.locator('#chart-brand-bl').evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return { width: r.width, text: el.querySelector('.chart-brand-bl-text')?.getBoundingClientRect().width || 0, label: el.textContent.trim() };
+    });
+    assert.ok(brand.width > 110 && brand.text > 60, `brand starts expanded: ${JSON.stringify(brand)}`);
+    assert.match(brand.label, /ALFA CHARTS/);
+    // Pair explorer: card rows with split base/quote and venue pills.
+    await page.click('#market-title');
+    await page.waitForSelector('.pair-explorer-row', { state: 'visible', timeout: 5000 });
+    const pair = await page.evaluate(() => {
+      const row = document.querySelector('.pair-explorer-row[data-pair-row="BTCUSDT"]');
+      return { strong: row?.querySelector('strong')?.textContent.trim(), quote: !!row?.querySelector('.pair-quote'),
+        pills: row?.querySelectorAll('.pair-source').length, badge: !!row?.querySelector('.market-badge') };
+    });
+    assert.equal(pair.quote, true, 'pair row splits base and quote');
+    assert.match(pair.strong, /BTC/);
+    assert.ok(pair.pills >= 2 && pair.badge, `pair row has venue pills and badge: ${JSON.stringify(pair)}`);
+    await page.click('#pair-close');
+    // Indicator catalogue: visual tiles and category counts.
+    await page.click('#indicators-manage');
+    await page.waitForSelector('.study-row .study-tile', { state: 'visible', timeout: 5000 });
+    const studies = await page.evaluate(() => ({
+      tiles: document.querySelectorAll('.study-tile').length,
+      counts: document.querySelectorAll('.cat-count').length,
+      sample: document.querySelector('.study-tile')?.textContent,
+    }));
+    assert.ok(studies.tiles > 5 && studies.counts >= 10, `indicator tiles and category counts render: ${JSON.stringify(studies)}`);
+    await page.click('#ind-close');
+    // Screenshot badge carries the signed-in display name.
+    const shot = await page.evaluate(async () => {
+      document.getElementById('account-name').textContent = 'Test Trader';
+      const name = window.__alfaDebug.share.displayName();
+      const canvas = await window.__alfaDebug.share.buildScreenshot();
+      return { name, branding: window.__alfaDebug.share.branding, w: canvas.width, h: canvas.height,
+        corner: [...canvas.getContext('2d').getImageData(12, canvas.height - 12, 1, 1).data] };
+    });
+    assert.equal(shot.name, 'Test Trader', 'screenshot credit uses the account display name');
+    assert.equal(shot.branding, 'ALFA CHARTS');
+    assert.ok(shot.w > 800 && shot.h > 400, 'screenshot canvas renders');
+  }, 1440, 900);
+  await check('double-click safety, live position progress, 1px default and magnet levels', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    // Magnet starts ON (strong) on a fresh profile and cycles weak/strong/off.
+    const magnet0 = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, b = document.getElementById('magnet-toggle');
+      return { level: e.magnetLevel, pressed: b.getAttribute('aria-pressed'), title: b.title };
+    });
+    assert.equal(magnet0.level, 2, 'magnet defaults to strong on page load');
+    assert.equal(magnet0.pressed, 'true');
+    assert.match(magnet0.title, /güçlü/i);
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 0, 'click cycles strong to off');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnet), false);
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 1, 'click cycles off to weak');
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 2, 'click cycles weak to strong');
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnet), false, 'leave magnet off for predictable geometry');
+    // New lines start at 1px and the text handle carries no plus glyph.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('trend'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .55);
+    await page.mouse.click(chart.x + chart.width * .62, chart.y + chart.height * .35);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'trend');
+    const trendState = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      return { width: d.width, plusGlyphs: [...g.querySelectorAll('text')].filter(t => t.textContent.trim() === '+').length,
+        textHandle: g.querySelectorAll('circle[data-handle="text"]').length };
+    });
+    assert.equal(trendState.width, 1, 'new trend lines default to 1px');
+    assert.equal(trendState.plusGlyphs, 0, 'no plus glyph is rendered');
+    assert.equal(trendState.textHandle, 1, 'quiet text handle still exists');
+    // Long position: live progress fill follows the last close and flips colour.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('long'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .5);
+    await page.mouse.click(chart.x + chart.width * .6, chart.y + chart.height * .66);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'long');
+    const progress = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const latest = e.getBars().at(-1), original = latest.close;
+      const sample = price => {
+        latest.close = price; e.render();
+        const node = e.svg.querySelector(`[data-id="${d.id}"] rect.drawing-position-progress`);
+        const liveLine = e.svg.querySelector(`[data-id="${d.id}"] line.drawing-position-live`);
+        return { fill: node?.getAttribute('fill'), height: Number(node?.getAttribute('height') || 0),
+          phase: node?.getAttribute('data-position-progress'), line: !!liveLine };
+      };
+      try {
+        const entry = d.points[0].price, stop = d.points[1].price, target = d.target;
+        return { profit: sample((entry + target) / 2), loss: sample((entry + stop) / 2), entry, target, stop,
+          profitColor: d.profitColor, lossColor: d.lossColor };
+      } finally { latest.close = original; e.render(); }
+    });
+    assert.equal(progress.profit.phase, 'profit');
+    assert.equal(progress.profit.fill, progress.profitColor, 'profit progress uses the profit colour');
+    assert.ok(progress.profit.height > 0 && progress.profit.line, 'profit progress fills and draws the live line');
+    assert.equal(progress.loss.phase, 'loss');
+    assert.equal(progress.loss.fill, progress.lossColor, 'loss progress flips to the loss colour');
+    // Double-clicking the position zone opens settings and never deletes it.
+    const zone = page.locator('.drawing.selected [data-position-zone="reward"]');
+    const zb = await zone.boundingBox();
+    await page.mouse.dblclick(zb.x + zb.width / 2, zb.y + zb.height / 2);
+    await page.waitForFunction(() => !!window.__alfaDebug.drawings.settingsModal, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.filter(x => x.type === 'long').length), 1,
+      'double-click on the position keeps it');
+    await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
+    await page.waitForTimeout(200);
+    // Double-clicking empty plot hides the volume pane too; a second restores it.
+    const volumeVisible = () => page.evaluate(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible);
+    assert.equal(await volumeVisible(), true);
+    await page.mouse.dblclick(chart.x + chart.width * .85, chart.y + chart.height * .18);
+    await page.waitForFunction(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible === false, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.filter(x => x.type === 'long').length), 1,
+      'double-click on empty plot keeps the position too');
+    await page.mouse.dblclick(chart.x + chart.width * .85, chart.y + chart.height * .18);
+    await page.waitForFunction(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible === true, null, { timeout: 5000 });
+    // Horizontal line price label sits at the top-left above the line start.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
+    await page.mouse.click(chart.x + chart.width * .5, chart.y + chart.height * .42);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'horizontal');
+    const hLabel = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      const node = [...g.querySelectorAll('text.drawing-label')].find(t => /[0-9]/.test(t.textContent));
+      return { x: Number(node?.getAttribute('x')), y: Number(node?.getAttribute('y')), lineY: e.project(d.points[0]).y };
+    });
+    assert.ok(hLabel.x <= 24, `horizontal price label at left edge: x=${hLabel.x}`);
+    assert.ok(hLabel.y < hLabel.lineY, `horizontal price label above the line: ${hLabel.y} < ${hLabel.lineY}`);
   }, 1440, 900);
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
