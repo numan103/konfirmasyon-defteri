@@ -59,12 +59,12 @@ test('actual layout loader restores conflict recovery without silently hydrating
   preserveSettingsConflict(local, 'alice', 'BTCUSDT', '1h', { chartType: 'line', view: { grid: false } });
   let type, view;
   const sandbox = {
-    isMobile: false,
+    isMobile: false, isEmbed: false,
     replayMode: false, generation: 1, symbol: 'BTCUSDT', interval: '1h', cloudRevision: 0,
     currentUserKey: () => 'alice', localStorage: local, layoutKey: () => 'layout', readSettingsConflict,
     cloudConflicts: new Set(), conflictContext: (...args) => JSON.stringify(args), $: () => status,
     applyChartType: value => { type = value; }, applyViewSettings: value => { view = value; },
-    applyStudiesBundle() {}, loadStudiesFor() { return {}; },
+    applyStudiesBundle() {}, applyOverlayConfigs() {}, loadStudiesFor() { return {}; },
     sharedChartSnapshot: null, sharedStudiesApplied: false, sharedStateApplied: false,
     cloudSettings: { isAuthed: () => true, async load() { throw Error('cloud overwrite forbidden'); } }
   };

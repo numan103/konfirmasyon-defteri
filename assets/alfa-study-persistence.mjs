@@ -1,6 +1,5 @@
-// Indicators belong to the chart's market, not to one candle period. A single
-// owner + symbol bundle keeps native studies and overlay states intact when the
-// user switches 1H -> 4H, while old per-period layouts are migrated, never wiped.
+// Workspaces and embedded markets use the same study format. Older layouts
+// still supply missing settings when there is no saved study bundle.
 const MAX_INDICATORS = 24;
 const MAX_OVERLAYS = 40;
 const REF = /^[A-Z][A-Z0-9_]{1,15}:[A-Z0-9._!\-/]{1,40}$|^[A-Z0-9]{1,24}$/;
@@ -65,7 +64,14 @@ export function normalizeStudyBundle(raw, allowedOverlays = null) {
       overlays[id] = { added: !!value.added, visible: value.visible !== false, collapsed: !!value.collapsed };
     }
   }
-  return { version: 1, indicators, overlays };
+  const bundle = { version: 1, indicators, overlays };
+  const configs = {};
+  for (const key of ['mtf', 'sessionLevels', 'sessionBoxes', 'marketStructure', 'fvg', 'publicStudies']) {
+    const value = raw?.configs?.[key];
+    if (value && typeof value === 'object' && !Array.isArray(value)) configs[key] = structuredClone(value);
+  }
+  if (Object.keys(configs).length) bundle.configs = configs;
+  return bundle;
 }
 export function bundleFromLayout(raw, allowedOverlays = null) {
   return normalizeStudyBundle({ indicators: raw?.indicators, overlays: raw?.studies }, allowedOverlays);

@@ -25,7 +25,7 @@ import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
-import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=3';
+import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
 import { ResearchPanel } from './alfa-research.mjs?v=10';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
@@ -3816,11 +3816,17 @@ let cloudRevision = 0;
 const cloudConflicts = new Set();
 const conflictContext = (owner, ref, tf) => JSON.stringify([owner, ref, tf]);
 let cloudSaveTimer = null;
+function overlayConfigs() {
+  return {
+    mtf: mtf.config,
+    sessionLevels: sessionLevels.config, sessionBoxes: sessionBoxes.config,
+    marketStructure: marketStructure.config, fvg: fvg.config, publicStudies: publicStudies.toJSON()
+  };
+}
 function layoutSettings() {
   return structuredClone({
-    chartType: type, logScale, autoScale, view: { ...viewConfig }, indicators: indicators.toJSON(), mtf: mtf.config,
-    sessionLevels: sessionLevels.config, sessionBoxes: sessionBoxes.config,
-    marketStructure: marketStructure.config, fvg: fvg.config, publicStudies: publicStudies.toJSON(), studies: studiesUI.toJSON(),
+    chartType: type, logScale, autoScale, view: viewConfig, indicators: indicators.toJSON(),
+    ...overlayConfigs(), studies: studiesUI.toJSON()
   });
 }
 function allowedOverlayIds() { return new Set(Object.keys(studiesUI?.state || {})); }
@@ -3828,7 +3834,8 @@ const WORKSPACE_STUDIES = 'ALFA:WORKSPACE';
 function rememberStudies() {
   if (replayMode || !studyContext?.loaded || !studiesUI) return;
   writeStudyBundle(localStorage, studyContext.owner, isEmbed ? studyContext.symbol : WORKSPACE_STUDIES, {
-    version: 1, indicators: indicators.toJSON(), overlays: studiesUI.toJSON()
+    version: 1, indicators: indicators.toJSON(), overlays: studiesUI.toJSON(),
+    configs: isEmbed ? undefined : overlayConfigs()
   });
 }
 function storedLayout(key) {
@@ -3950,6 +3957,14 @@ function applySessionBoxesConfig(cfg) {
   sessionBoxes.config = { ...sessionBoxes.defaultConfig(), ...cfg, enabled: { ...sessionBoxes.defaultConfig().enabled, ...(cfg.enabled || {}) } };
   sessionBoxes.buildUI(); sessionBoxes.render();
 }
+function applyOverlayConfigs(settings) {
+  if (settings.mtf) mtf.config = { ...mtf.defaultConfig(), ...settings.mtf };
+  if (settings.sessionLevels) sessionLevels.config = { ...sessionLevels.defaultConfig(), ...settings.sessionLevels };
+  if (settings.sessionBoxes) applySessionBoxesConfig(settings.sessionBoxes);
+  if (settings.marketStructure) marketStructure.config = { ...marketStructure.defaultConfig(), ...settings.marketStructure };
+  if (settings.fvg) fvg.config = { ...fvg.defaultConfig(), ...settings.fvg };
+  if (settings.publicStudies) applyPublicStudiesConfig(settings.publicStudies);
+}
 async function loadLayout() {
   if(replayMode)return;
   const requestGeneration = generation;
@@ -3969,12 +3984,6 @@ async function loadLayout() {
       if (typeof raw.logScale === 'boolean') setLogScale(raw.logScale, false);
       if (typeof raw.autoScale === 'boolean') setAutoScale(raw.autoScale, false);
       if (raw.view) applyViewSettings(raw.view);
-      if (raw.mtf) mtf.config = { ...mtf.defaultConfig(), ...raw.mtf };
-      if (raw.sessionLevels) sessionLevels.config = { ...sessionLevels.defaultConfig(), ...raw.sessionLevels };
-      if (raw.sessionBoxes) applySessionBoxesConfig(raw.sessionBoxes);
-      if (raw.marketStructure) marketStructure.config = { ...marketStructure.defaultConfig(), ...raw.marketStructure };
-      if (raw.fvg) fvg.config = { ...fvg.defaultConfig(), ...raw.fvg };
-      if (raw.publicStudies) applyPublicStudiesConfig(raw.publicStudies);
     }
   } catch {}
   if (cloudSettings.isAuthed() && !cloudConflicts.has(conflictContext(requestOwner, symbol, interval))) {
@@ -3984,24 +3993,23 @@ async function loadLayout() {
       const s = cloud.settings; cloudLayout = s;
       if (typeof s.chartType === 'string') applyChartType(s.chartType);
       if (typeof s.logScale === 'boolean') setLogScale(s.logScale, false); if (typeof s.autoScale === 'boolean') setAutoScale(s.autoScale, false); if (s.view) applyViewSettings(s.view);
-      if (s.mtf) mtf.config = { ...mtf.defaultConfig(), ...s.mtf };
-      if (s.sessionLevels) sessionLevels.config = { ...sessionLevels.defaultConfig(), ...s.sessionLevels };
-      if (s.sessionBoxes) applySessionBoxesConfig(s.sessionBoxes);
-      if (s.marketStructure) marketStructure.config = { ...marketStructure.defaultConfig(), ...s.marketStructure };
-      if (s.fvg) fvg.config = { ...fvg.defaultConfig(), ...s.fvg };
-      if (s.publicStudies) applyPublicStudiesConfig(s.publicStudies);
       cloudRevision = cloud.revision || 0;
       try { $('drawing-status').textContent = 'Bulut: yüklendi'; } catch {}
     }
   }
-  // Shared owner + symbol studies win over stale per-interval snapshots. Old
-  // layouts are migration sources only; they are never silently overwritten.
+  // Pair layouts can supply legacy settings, but cannot undo workspace edits.
   const layouts = [localLayout, cloudLayout].filter(Boolean);
+  const bundle = loadStudiesFor(requestOwner, symbol, layouts);
+  const configs = Object.assign({}, ...layouts);
+  if (!isEmbed && requestOwner === 'guest' && !bundle.configs?.sessionBoxes) {
+    try { if (localStorage.getItem('alfa-sb:v1')) configs.sessionBoxes = sessionBoxes.loadConfig(); } catch {}
+  }
+  applyOverlayConfigs({ ...configs, ...bundle.configs });
   if (sharedChartSnapshot && !sharedStudiesApplied) {
     applyStudiesBundle({ indicators: sharedChartSnapshot.indicators, overlays: sharedChartSnapshot.studies }, requestOwner, symbol);
     sharedStudiesApplied = true;
   } else {
-    applyStudiesBundle(loadStudiesFor(requestOwner, symbol, layouts), requestOwner, symbol);
+    applyStudiesBundle(bundle, requestOwner, symbol);
   }
   if (sharedChartSnapshot && !sharedStateApplied) {
     applyChartType(sharedChartSnapshot.chartType);
@@ -4036,9 +4044,12 @@ function openSettingsConflict() {
       catch { return false; }
     },
     apply: settings => {
-      // Only this explicit user choice bypasses the symbol-scoped study preference.
+      // An explicit conflict resolution also updates the workspace preference.
       localStorage.setItem(layoutKey(), JSON.stringify(settings));
-      if (!writeStudyBundle(localStorage, owner, ref, { version: 1, indicators: settings.indicators || [], overlays: settings.studies || defaultStudyState() })) {
+      if (!writeStudyBundle(localStorage, owner, isEmbed ? ref : WORKSPACE_STUDIES, {
+        version: 1, indicators: settings.indicators || [], overlays: settings.studies || defaultStudyState(),
+        configs: isEmbed ? undefined : settings
+      })) {
         throw Error('Yerel gösterge kaydı yapılamadı; çakışma korundu');
       }
       if (settings.chartType) applyChartType(settings.chartType);
@@ -4046,12 +4057,7 @@ function openSettingsConflict() {
       if (typeof settings.autoScale === 'boolean') setAutoScale(settings.autoScale, false);
       if (settings.view) applyViewSettings(settings.view);
       if (settings.palette) applyPaletteSettings(settings.palette);
-      if (settings.mtf) mtf.config = { ...mtf.defaultConfig(), ...settings.mtf };
-      if (settings.sessionLevels) sessionLevels.config = { ...sessionLevels.defaultConfig(), ...settings.sessionLevels };
-      if (settings.sessionBoxes) applySessionBoxesConfig(settings.sessionBoxes);
-      if (settings.marketStructure) marketStructure.config = { ...marketStructure.defaultConfig(), ...settings.marketStructure };
-      if (settings.fvg) fvg.config = { ...fvg.defaultConfig(), ...settings.fvg };
-      if (settings.publicStudies) applyPublicStudiesConfig(settings.publicStudies);
+      applyOverlayConfigs(settings);
       applyStudiesBundle({ indicators: settings.indicators || [], overlays: settings.studies || defaultStudyState() }, owner, ref);
     },
     finish: verified => {

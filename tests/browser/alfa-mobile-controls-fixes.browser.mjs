@@ -288,6 +288,44 @@ try {
     }
     assert.equal(await rect.getAttribute('fill-opacity'), '0.62');
   }, mobile ? 390 : 1440, mobile ? 844 : 950);
+  await check('workspace indicators ignore stale pair layouts', async page => {
+    async function switchTo(symbol) {
+      await page.locator(`#watch-rows [data-symbol="${symbol}"]`).click();
+      await page.waitForFunction(symbol => window.__alfaDebug.drawings.ready && window.__alfaDebug.drawings.market === symbol, symbol);
+    }
+    const asia = page.locator('#session-boxes-tools [data-session=asia]');
+    const toggleAsia = () => asia.evaluate(button => button.click());
+    const sessionEye = page.locator('#study-legend [data-study-eye=sessions]');
+    const sessionRemove = page.locator('#study-legend [data-study-remove=sessions]');
+    await switchTo('ETHUSDT');
+    await toggleAsia();
+    assert.equal(await asia.getAttribute('aria-pressed'), 'true');
+    await toggleAsia();
+    assert.equal(await asia.getAttribute('aria-pressed'), 'false');
+    await page.evaluate(() => localStorage.setItem('alfa-chart-layout:v1:guest:BTCUSDT:1h', JSON.stringify({
+      chartType: 'line', sessionBoxes: { enabled: { asia: true, london: true, ny: true } },
+      studies: { sessions: { added: true, visible: true } }
+    })));
+    await switchTo('BTCUSDT');
+    await page.waitForFunction(() => document.querySelector('#chart-type').value === 'line');
+    assert.equal(await asia.getAttribute('aria-pressed'), 'false', 'stale BTC layout must not turn Asia back on');
+    await toggleAsia();
+    await switchTo('ETHUSDT');
+    assert.equal(await asia.getAttribute('aria-pressed'), 'true');
+    await sessionEye.hover();
+    await sessionRemove.click();
+    await switchTo('BTCUSDT');
+    assert.equal(await sessionEye.count(), 0, 'removed stays removed');
+    await toggleAsia();
+    await sessionEye.click();
+    await switchTo('ETHUSDT');
+    assert.equal(await asia.getAttribute('aria-pressed'), 'false', 'hidden stays hidden');
+    await page.reload();
+    await page.waitForFunction(() => window.__alfaDebug?.drawings.ready);
+    assert.equal(await asia.getAttribute('aria-pressed'), 'false', 'hidden survives reload');
+    await sessionEye.click();
+    assert.equal(await asia.getAttribute('aria-pressed'), 'true', 'show restores the selected session');
+  }, 1440, 950);
   await check('position touch drag creates useful box and editable settings', async (page, context) => {
     for (const tool of ['long', 'short']) {
       await page.evaluate(tool => window.__alfaDebug.drawings.setTool(tool), tool);
