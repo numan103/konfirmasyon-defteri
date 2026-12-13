@@ -269,9 +269,9 @@ try {
     for (const width of [320, 390, 768]) {
       await page.setViewportSize({ width, height: 844 });
       await page.reload(); await ready(page);
-      if (!(await page.locator('#watchlist').isVisible())) {
-        // Phones start with the watchlist closed and hide the desktop toolbar toggle.
-        const toggle = page.locator('#list-toggle');
+      if (!(await page.locator('#right-panel').isVisible())) {
+        // Phones start with the watchlist closed and use the mobile menu.
+        const toggle = page.locator('#right-mode-watch');
         if (await toggle.isVisible()) await toggle.click();
         else {
           await page.click('#mobile-menu-open');

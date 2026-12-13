@@ -335,13 +335,14 @@ export class ChartWatchlist {
     const sections = activeList(this.doc)?.sections || [];
     const groupedRefs = new Set(sections.flatMap(section => section.symbols));
     const groups = sections.length ? [
-      ...sections.map(section => ({ id: `section-${section.id}`, name: section.name, refs: visible.filter(ref => section.symbols.includes(ref)) })),
+      ...sections.map(section => ({ id: `section-${section.id}`, sectionId: section.id, name: section.name, refs: visible.filter(ref => section.symbols.includes(ref)) })),
       { id: 'unassigned', name: 'Diğer', refs: visible.filter(ref => !groupedRefs.has(ref)) }
     ].filter(group => group.refs.length || group.id !== 'unassigned') :
       this.settings.groupBy === 'none' ? [{ id: 'all', name: '', refs: visible }] : groupWatchlistRefs(visible, this.settings.groupBy);
     $('watch-rows').innerHTML = groups.map(group => {
       const key = watchlistGroupKey(group.id), collapsed = !!this.settings.collapsedGroups[key];
-      const head = key === 'all' ? '' : `<button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong><small>${group.refs.length}</small></button>`;
+      const remove = group.sectionId ? `<button type="button" class="watch-group-remove" data-watch-remove-section="${esc(group.sectionId)}" aria-label="${esc(group.name)} bölümünü sil" title="Bölümü sil">${icon('delete')}</button>` : '';
+      const head = key === 'all' ? '' : `<div class="watch-group-toolbar"><button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong><small>${group.refs.length}</small></button>${remove}</div>`;
       const rows = collapsed ? '' : group.refs.map(ref => this.rowHTML(ref, selected)).join('');
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';
@@ -363,6 +364,22 @@ export class ChartWatchlist {
       if (this.settings.collapsedGroups[key]) delete this.settings.collapsedGroups[key];
       else this.settings.collapsedGroups[key] = true;
       this.save(); this.render();
+    });
+    $('watch-rows').querySelectorAll('[data-watch-remove-section]').forEach(button => button.onclick = () => {
+      const list = activeList(this.doc);
+      const section = list?.sections?.find(item => item.id === button.dataset.watchRemoveSection);
+      if (!section || !confirm(`“${section.name}” bölümü silinsin mi? Pariteler izleme listesinde kalacak.`)) return;
+      const sections = list.sections, collapsedGroups = this.settings.collapsedGroups;
+      const key = watchlistGroupKey(`section-${section.id}`), wasCollapsed = collapsedGroups[key];
+      list.sections = sections.filter(item => item !== section);
+      delete collapsedGroups[key];
+      if (this.save()) this.onStatus?.(`${section.name} bölümü silindi`, 'ok');
+      else {
+        list.sections = sections;
+        if (wasCollapsed) collapsedGroups[key] = wasCollapsed;
+      }
+      this.render();
+      $('watch-list')?.focus({ preventScroll: true });
     });
     // Press-and-drag reorder (mouse immediately, touch after a short hold):
     // the dragged row follows the pointer in flow, and the drop commits through

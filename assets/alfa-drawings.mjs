@@ -1,5 +1,5 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=14';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=17';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=18';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -788,7 +788,7 @@ export class DrawingEngine {
       d.points = d.points.map(p => ({ time: p.time + dt, price: p.price + dp }));
       if (isPosition(d)) d.target += dp;
     } else if (handle === 'target') d.target = point.price;
-    else if (this.isPhone() && handle === 'width') d.points[1].time = point.time;
+    else if (isPosition(d) && handle === 'width') d.points[1].time = point.time;
     else if (handle === 'entry') d.points[0].price = point.price;
     else if (handle === 'stop') d.points[1].price = point.price;
     else if (d.type === 'rectangle' && handle.startsWith('r')) {

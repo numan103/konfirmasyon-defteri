@@ -161,7 +161,7 @@ try {
   await choose(page, 'Europe/Istanbul');
   // A desktop-open watchlist becomes an intentional overlay on phones; close
   // it through its real control before tapping the chart's bottom bar.
-  await page.locator('#list-toggle').click();
+  await page.locator('#right-mode-watch').click();
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     // Mobile-only listeners bind at boot; reload so the resized shell is real.

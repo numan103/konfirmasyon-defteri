@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=112">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=113">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -137,7 +137,6 @@
             <div class="layout-buttons" role="group" aria-label="Grafik düzeni"></div>
           </div>
         </div>
-        <button id="list-toggle" class="icon-button" type="button" aria-label="İzleme listesini aç/kapat" title="İzleme listesi" aria-pressed="true" aria-controls="watchlist"><span data-icon="list"></span></button>
       </div>
     </header>
     <div class="workarea">
@@ -291,7 +290,7 @@
         </section>
         </div>
         <nav id="right-panel-modes" class="right-rail" aria-label="Sağ panel görünümü">
-          <button id="right-mode-watch" type="button" aria-pressed="true" title="İzleme listesi" aria-label="İzleme listesi"><span data-icon="list"></span></button>
+          <button id="right-mode-watch" type="button" aria-pressed="true" title="İzleme listesi" aria-label="İzleme listesi" aria-controls="right-panel"><span data-icon="list"></span></button>
           <button id="right-mode-alarms" type="button" aria-pressed="false" title="Alarmlar" aria-label="Alarmlar"><span data-icon="bell"></span><span id="right-alarm-count" class="right-rail-badge" hidden>0</span></button>
           <button id="right-mode-objects" type="button" aria-pressed="false" title="Nesneler" aria-label="Nesneler"><span data-icon="layers"></span></button>
           <button id="right-mode-data" type="button" aria-pressed="false" title="Veri penceresi" aria-label="Veri penceresi"><span data-icon="indicators"></span></button>
@@ -534,6 +533,6 @@
     <header class="sheet-head"><button id="mobile-tf-back" class="sheet-back" type="button" aria-label="Önceki menü">←</button><strong>Zaman dilimleri</strong><button id="mobile-tf-close" class="icon-button" type="button" aria-label="Kapat"><span data-icon="close"></span></button></header>
     <div id="mobile-tf-list" class="mobile-tf-list"></div>
   </section>
-  <script type="module" src="/assets/alfa-charts.mjs?v=163"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=164"></script>
 </body>
 </html>

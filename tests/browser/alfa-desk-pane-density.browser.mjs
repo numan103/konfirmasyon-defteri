@@ -110,10 +110,10 @@ try {
   await page.waitForSelector('#shot-menu', { state: 'visible' });
   assert.equal(await page.locator('#shot-menu [data-shot]').count(), 4);
   await page.keyboard.press('Escape');
-  await page.locator('#list-toggle').click();
-  assert.equal(await page.locator('#list-toggle').getAttribute('aria-pressed'), 'false');
-  await page.locator('#list-toggle').click();
-  assert.equal(await page.locator('#list-toggle').getAttribute('aria-pressed'), 'true');
+  await page.locator('#right-mode-watch').click();
+  assert.equal(await page.locator('#right-mode-watch').getAttribute('aria-pressed'), 'false');
+  await page.locator('#right-mode-watch').click();
+  assert.equal(await page.locator('#right-mode-watch').getAttribute('aria-pressed'), 'true');
 
   for (const id of ['cvdSpot', 'cvdPerp', 'marketDelta']) {
     await page.locator('#indicators-manage').click();

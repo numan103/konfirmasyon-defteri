@@ -300,6 +300,15 @@ try {
     await switchTo('ETHUSDT');
     await toggleAsia();
     assert.equal(await asia.getAttribute('aria-pressed'), 'true');
+    const asiaBox = page.locator('.session-boxes-overlay rect[data-session-box=asia]');
+    await asiaBox.first().waitFor({ state: 'attached' });
+    await page.evaluate(() => {
+      window.qaOriginalSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'alfa-studies:v1:guest:ALFA:WORKSPACE') throw new Error('Synthetic storage quota');
+        return window.qaOriginalSetItem.call(this, key, value);
+      };
+    });
     await toggleAsia();
     assert.equal(await asia.getAttribute('aria-pressed'), 'false');
     await page.evaluate(() => localStorage.setItem('alfa-chart-layout:v1:guest:BTCUSDT:1h', JSON.stringify({
@@ -309,7 +318,11 @@ try {
     await switchTo('BTCUSDT');
     await page.waitForFunction(() => document.querySelector('#chart-type').value === 'line');
     assert.equal(await asia.getAttribute('aria-pressed'), 'false', 'stale BTC layout must not turn Asia back on');
+    assert.equal(await asiaBox.count(), 0);
     await toggleAsia();
+    await page.evaluate(() => { window.__alfaDebug.candles.priceToCoordinate = () => null; });
+    await asiaBox.first().waitFor({ state: 'attached' });
+    await page.evaluate(() => { Storage.prototype.setItem = window.qaOriginalSetItem; });
     await switchTo('ETHUSDT');
     assert.equal(await asia.getAttribute('aria-pressed'), 'true');
     await sessionEye.hover();
@@ -335,6 +348,20 @@ try {
       const d = await page.evaluate(() => window.__alfaDebug.drawings.current());
       assert.ok(Math.abs(d.points[1].time - d.points[0].time) > 0);
       assert.ok(tool === 'long' ? d.points[1].price < d.points[0].price && d.target > d.points[0].price : d.points[1].price > d.points[0].price && d.target < d.points[0].price);
+      const zones = await page.evaluate(() => {
+        const engine = window.__alfaDebug.drawings, drawing = engine.current();
+        const latest = engine.getBars().at(-1), original = latest.close;
+        const entry = drawing.points[0].price, stop = drawing.points[1].price;
+        const sample = price => {
+          latest.close = price; engine.render();
+          const rect = engine.svg.querySelector(`[data-id="${drawing.id}"] rect[data-active=true]`);
+          return rect?.getAttribute('data-position-zone') ?? null;
+        };
+        try {
+          return [sample((entry + drawing.target) / 2), sample((entry + stop) / 2), sample(stop + (stop - entry))];
+        } finally { latest.close = original; engine.render(); }
+      });
+      assert.deepEqual(zones, ['reward', 'risk', null], `${tool}: shade only the zone containing the last price`);
     }
     const widthHandle = page.locator('.drawing.selected [data-handle="width"]');
     assert.equal(await widthHandle.count(), 1, 'phone position needs a separate width handle');
@@ -362,6 +389,48 @@ try {
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);
+  await check('typed timeframe shortcuts do not open symbol search', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    await page.mouse.click(chart.x + chart.width * .6, chart.y + chart.height * .4);
+    for (const [keys, value] of [['3', '3m'], ['4', '4h'], ['1d', '1d'], ['4h', '4h'], ['15m', '15m']]) {
+      await page.keyboard.type(keys, { delay: 150 });
+      await page.waitForFunction(value => window.__alfaDebug.interval === value && new URL(location.href).searchParams.get('interval') === value, value);
+      assert.equal(await page.locator('dialog[open].pair-explorer-dialog').count(), 0);
+    }
+    await page.keyboard.type('e');
+    assert.equal(await page.locator('#pair-query').inputValue(), 'E');
+    await page.locator('#pair-query').fill('4h');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.interval), '15m');
+  }, 1440, 900);
+  await check('single watchlist rail collapses and section removal keeps pairs', async page => {
+    assert.equal(await page.locator('#list-toggle').count(), 0);
+    const toggle = page.locator('#right-mode-watch');
+    const chart = page.locator('#chart');
+    const initial = (await chart.boundingBox()).width;
+    await toggle.click();
+    await page.waitForFunction(initial => document.querySelector('#chart').clientWidth > initial + 180, initial);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    await page.locator('#right-mode-data').click();
+    assert.equal(await page.locator('#right-data').isVisible(), true);
+    await toggle.click();
+    assert.equal(await page.locator('#right-watchlist').isVisible(), true);
+    await page.evaluate(() => {
+      const watch = window.__alfaDebug.watchlist;
+      const list = watch.doc.lists.find(list => list.id === watch.doc.activeListId);
+      list.sections = [{ id: 'genel', name: 'Genel', symbols: ['BTCUSDT'] }, { id: 'ana', name: 'Ana Pairler', symbols: ['ETHUSDT'] }];
+      watch.save(); watch.render();
+    });
+    const remove = page.getByRole('button', { name: 'Genel bölümünü sil' });
+    page.once('dialog', dialog => dialog.dismiss());
+    await remove.click();
+    assert.equal(await remove.isVisible(), true);
+    page.once('dialog', dialog => dialog.accept());
+    await remove.click();
+    assert.equal(await remove.count(), 0);
+    assert.equal(await page.locator('[data-watch-section=unassigned] [data-symbol=BTCUSDT]').isVisible(), true);
+    assert.equal(await page.locator('[data-watch-section=section-ana] [data-symbol=ETHUSDT]').isVisible(), true);
+    assert.equal(await page.evaluate(() => window.__alfaDebug.symbol), 'BTCUSDT');
+  }, 1440, 900);
   await check('drawing tools can be searched and guide the next touch', async page => {
     const sheet = page.locator('#mobile-tools-sheet'), search = page.locator('#mobile-tool-query');
     await page.locator('#mobile-draw-fab-button').tap();

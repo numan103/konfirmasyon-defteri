@@ -5,7 +5,8 @@ const $ = id => document.getElementById(id);
 
 export function initRightPanel({
   getSymbol, getInterval, getBars, getAlarms, alarmLabel,
-  openAlarms, openObjectTree, closeObjectTree, getDrawings, runScript, storageKey, onReset
+  openAlarms, openObjectTree, closeObjectTree, getDrawings, runScript, storageKey, onReset,
+  isOpen = () => true, onSelectMode
 }) {
   const code = $('script-code');
   const output = $('script-output');
@@ -16,7 +17,7 @@ export function initRightPanel({
   const MODE_BUTTONS = [['watch', 'right-mode-watch'], ['alarms', 'right-mode-alarms'], ['objects', 'right-mode-objects'], ['data', 'right-mode-data'], ['script', 'right-mode-script']];
   function setMode(mode) {
     panel.dataset.mode = mode;
-    for (const [name, id] of MODE_BUTTONS) $(id)?.setAttribute('aria-pressed', String(mode === name));
+    for (const [name, id] of MODE_BUTTONS) $(id)?.setAttribute('aria-pressed', String(isOpen() && mode === name));
   }
   // Every manager exit (X, chart click, Escape, tool flow) must return the
   // right panel to its normal stacked view, not leave the objects mode behind.
@@ -85,11 +86,12 @@ export function initRightPanel({
 
   $('right-alarm-open').addEventListener('click', openAlarms);
   $('right-object-open').addEventListener('click', openObjectTree);
-  $('right-mode-objects')?.addEventListener('click', () => { setMode('objects'); openObjectTree(); });
-  $('right-mode-watch')?.addEventListener('click', () => { setMode('watch'); closeObjectTree?.(); });
-  $('right-mode-alarms')?.addEventListener('click', () => setMode('alarms'));
-  $('right-mode-data')?.addEventListener('click', () => setMode('data'));
-  $('right-mode-script')?.addEventListener('click', () => setMode('script'));
+  for (const [mode, id] of MODE_BUTTONS) $(id)?.addEventListener('click', () => {
+    onSelectMode?.(mode, panel.dataset.mode);
+    setMode(mode);
+    if (mode === 'objects') openObjectTree();
+    if (mode === 'watch') closeObjectTree?.();
+  });
   $('script-run').addEventListener('click', execute);
   $('script-reset').addEventListener('click', () => {
     // A run started before the reset must never repaint the chart afterwards.

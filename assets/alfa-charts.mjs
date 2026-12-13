@@ -3,13 +3,13 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=44';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=45';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=30';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=31';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=13';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=9';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=10';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=24';
@@ -20,7 +20,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=14';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=7';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=8';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
@@ -2072,7 +2072,7 @@ async function loadMarket() {
   }
   // Keep the chart's study configuration even when the next symbol has older settings.
   const carryStudies = !isEmbed && studyContext?.loaded && studyContext.owner === currentUserKey() && studiesUI
-    ? { indicators: indicators.toJSON(), overlays: studiesUI.toJSON() }
+    ? currentStudyBundle()
     : null;
   // Removing outgoing series fires indicator onChange/saveLayout callbacks.
   // During a market transition those empty series are not a user edit and must
@@ -2100,7 +2100,7 @@ async function loadMarket() {
   try { multiChart?.notifySymbol(symbol, interval); } catch {}
   if (syncGate && syncReady && !syncApplyDepth) syncGate.send('interval', { interval });
   try { publicStudies?.setContext(symbol, interval); } catch {}
-  drawings.openMarket(symbol);
+  drawings.openMarket(symbol, false, !!carryStudies);
   try { mtf.setSymbol(symbol); } catch {}
   try { indicators.clear(); } catch {}
   try {
@@ -2435,8 +2435,10 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
   // and digits stay free for the numeric timeframe shortcuts (15, 60, ...).
   $('chart')?.addEventListener('pointerdown', event => { if (event.button === 0) chartArmed = true; }, true);
   document.addEventListener('keydown', event => {
-    if (!chartArmed || event.ctrlKey || event.metaKey || event.altKey || !/^[a-zA-Z]$/.test(event.key)) return;
-    if (event.target?.closest?.('input,textarea,select,[contenteditable=true],dialog')) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing ||
+        event.target?.closest?.('input,textarea,select,[contenteditable=true],dialog') || document.querySelector('dialog[open]')) return;
+    if (handleTimeframeShortcut(event, !chartArmed)) return;
+    if (!chartArmed || !/^[a-zA-Z]$/.test(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
     chartArmed = false;
@@ -2938,7 +2940,10 @@ $('fit').addEventListener('click', () => handleChartAction('fit'));
 $('live').addEventListener('click', () => handleChartAction('realtime'));
 function toggleList(show) {
   workspace.classList.toggle('no-list', !show);
-  $('list-toggle').setAttribute('aria-pressed', String(show));
+  const current = $('right-panel')?.dataset.mode;
+  document.querySelectorAll('#right-panel-modes button').forEach(button => {
+    button.setAttribute('aria-pressed', String(show && button.id === `right-mode-${current}`));
+  });
   $('menu-watchlist')?.setAttribute('aria-pressed', String(show));
   $('mobile-watchlist-open')?.setAttribute('aria-expanded', String(show));
 }
@@ -2957,7 +2962,6 @@ $('watch-mobile-close')?.addEventListener('click', event => {
   event.stopPropagation();
   toggleList(false);
 });
-$('list-toggle').addEventListener('click', () => toggleList(workspace.classList.contains('no-list')));
 toggleList(!matchMedia('(max-width:600px), (max-width:932px) and (max-height:500px) and (orientation:landscape)').matches);
 if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
 $('fullscreen').addEventListener('click', async () => {
@@ -3528,7 +3532,10 @@ $('alarm-toggle').addEventListener('click', () => openAlarmManager());
 
 const indicators = new IndicatorManager({ chart, getBars: () => seriesBars, onChange: () => { studiesUI?.sync(); drawings.updatePanel(); } });
 const sessionLevels = new SessionLevelsManager({ series: candles, getBars: () => seriesBars });
-const sessionBoxes = new SessionBoxesManager({ chart, series: candles, host, getBars: () => seriesBars, getInterval: () => interval, onChange: () => { studiesUI?.sync(); saveLayout(); } });
+const sessionBoxes = new SessionBoxesManager({
+  chart, getSeries: activePriceSeries, host, getBars: () => seriesBars, getInterval: () => interval,
+  onChange: () => { studiesUI?.sync(); saveLayout(); }
+});
 const marketStructure = new MarketStructureManager({ series: candles, getBars: () => seriesBars });
 const fvg = new FvgManager({ chart, series: candles, host, getBars: () => seriesBars });
 const mtf = new MtfManager({ chart, series: candles, host, getBars: () => seriesBars, getInterval: () => interval });
@@ -3570,6 +3577,10 @@ rightPanel = initRightPanel({
   openObjectTree: () => { drawings.manager.hidden = false; drawings.updatePanel(); },
   closeObjectTree: () => { drawings.manager.hidden = true; },
   getDrawings: () => drawings.history.doc.drawings || [],
+  isOpen: () => !workspace.classList.contains('no-list'),
+  onSelectMode: (next, current) => {
+    if (!isMobile && !isEmbed) toggleList(next !== 'watch' || next !== current || workspace.classList.contains('no-list'));
+  },
   runScript: runUserStudy,
   storageKey: SCRIPT_CODE_KEY,
   onReset: () => {
@@ -3849,12 +3860,12 @@ function layoutSettings() {
 }
 function allowedOverlayIds() { return new Set(Object.keys(studiesUI?.state || {})); }
 const WORKSPACE_STUDIES = 'ALFA:WORKSPACE';
+function currentStudyBundle() {
+  return { version: 1, indicators: indicators.toJSON(), overlays: studiesUI.toJSON(), configs: isEmbed ? undefined : overlayConfigs() };
+}
 function rememberStudies() {
   if (replayMode || !studyContext?.loaded || !studiesUI) return;
-  writeStudyBundle(localStorage, studyContext.owner, isEmbed ? studyContext.symbol : WORKSPACE_STUDIES, {
-    version: 1, indicators: indicators.toJSON(), overlays: studiesUI.toJSON(),
-    configs: isEmbed ? undefined : overlayConfigs()
-  });
+  writeStudyBundle(localStorage, studyContext.owner, isEmbed ? studyContext.symbol : WORKSPACE_STUDIES, currentStudyBundle());
 }
 function storedLayout(key) {
   try {
@@ -3983,7 +3994,7 @@ function applyOverlayConfigs(settings) {
   if (settings.fvg) fvg.config = { ...fvg.defaultConfig(), ...settings.fvg };
   if (settings.publicStudies) applyPublicStudiesConfig(settings.publicStudies);
 }
-async function loadLayout() {
+async function loadLayout(reuseWorkspace = false) {
   if(replayMode)return;
   const requestGeneration = generation;
   const requestOwner = currentUserKey();
@@ -4017,7 +4028,9 @@ async function loadLayout() {
   }
   // Pair layouts can supply legacy settings, but cannot undo workspace edits.
   const layouts = [localLayout, cloudLayout].filter(Boolean);
-  const bundle = loadStudiesFor(requestOwner, symbol, layouts);
+  const carried = reuseWorkspace && studyContext?.loaded && studyContext.owner === requestOwner && studyContext.symbol === symbol
+    ? currentStudyBundle() : null;
+  const bundle = loadStudiesFor(requestOwner, symbol, layouts, carried);
   const configs = Object.assign({}, ...layouts);
   if (!isEmbed && requestOwner === 'guest' && !bundle.configs?.sessionBoxes) {
     try { if (localStorage.getItem('alfa-sb:v1')) configs.sessionBoxes = sessionBoxes.loadConfig(); } catch {}
@@ -4149,12 +4162,13 @@ $('indicators-manage').addEventListener('click', openIndicatorManager);
 
 // Restore this market's layout only while its drawing/account context is current.
 const originalOpenMarket = drawings.openMarket.bind(drawings);
-drawings.openMarket = async (nextSymbol, force) => {
+drawings.openMarket = async (nextSymbol, force, reuseWorkspace) => {
   if(replayMode)exitReplay();
   if(replayMode)return;
+  const stamp = generation;
   await originalOpenMarket(nextSymbol, force);
-  if (disposed || replayMode || drawings.market !== nextSymbol || symbol !== nextSymbol) return;
-  await loadLayout();
+  if (disposed || replayMode || generation !== stamp || drawings.market !== nextSymbol || symbol !== nextSymbol) return;
+  await loadLayout(reuseWorkspace);
   try { indicators.updateAll(seriesBars); } catch {}
   try { sessionLevels.render(); } catch {}
   try { marketStructure.render(); } catch {}
@@ -4457,32 +4471,32 @@ document.addEventListener('keydown', event => {
   if (!action) return;
   event.preventDefault(); handleChartAction(action);
 });
-// TradingView numeric timeframe shortcuts: 1/5/15/30 => minutes, 60/120/240/360/720 => hours, D/3D/W => day/week.
-const TF_SHORTCUTS = Object.freeze({ 1: '1m', 3: '3m', 5: '5m', 15: '15m', 30: '30m', 60: '1h', 120: '2h', 240: '4h', 360: '6h', 720: '12h', d: '1d', '3d': '3d', w: '1w' });
+// Bare numbers prefer minutes; 4, for example, falls back to the offered 4H.
+const TF_SHORTCUTS = Object.freeze({ 1: '1m', 2: '2h', 3: '3m', 4: '4h', 5: '5m', 6: '6h', 12: '12h', 15: '15m',
+  30: '30m', 60: '1h', 120: '2h', 240: '4h', 360: '6h', 720: '12h' });
 let tfDigitBuffer = '', tfDigitTimer = null;
 function setTimeframeFromShortcut(value) {
   tfDigitBuffer = '';
   if (!Object.values(TIMEFRAMES).includes(value) || value === interval) return;
   interval = value; loadMarket(); saveLayout();
 }
-document.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,textarea,select,[contenteditable=true]') || document.querySelector('dialog[open]')) return;
+function handleTimeframeShortcut(event, allowBareUnit) {
   const key = event.key.toLowerCase();
-  if (/^[0-9]$/.test(key)) {
+  if (/^\d$/.test(key)) {
     event.preventDefault(); tfDigitBuffer = (tfDigitBuffer + key).slice(-3);
     clearTimeout(tfDigitTimer);
-    if (TF_SHORTCUTS[tfDigitBuffer] && tfDigitBuffer.length >= 2) { setTimeframeFromShortcut(TF_SHORTCUTS[tfDigitBuffer]); return; }
-    tfDigitTimer = setTimeout(() => {
-      const value = TF_SHORTCUTS[tfDigitBuffer]; tfDigitBuffer = '';
-      if (value) setTimeframeFromShortcut(value);
-    }, 400);
-    return;
+    tfDigitTimer = setTimeout(() => setTimeframeFromShortcut(TF_SHORTCUTS[tfDigitBuffer]), 850);
+    return true;
   }
-  if (key === 'd' || key === 'w') {
+  if ((tfDigitBuffer && /^[mhdw]$/.test(key)) || (allowBareUnit && /^[dw]$/.test(key))) {
     event.preventDefault(); clearTimeout(tfDigitTimer);
-    setTimeframeFromShortcut(TF_SHORTCUTS[key === 'd' && tfDigitBuffer === '3' ? '3d' : key]);
+    setTimeframeFromShortcut(TIMEFRAMES[`${tfDigitBuffer || '1'}${key.toUpperCase()}`]);
+    return true;
   }
-});
+  clearTimeout(tfDigitTimer);
+  tfDigitBuffer = '';
+  return false;
+}
 applyViewConfig();
 applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
 if (!isEmbed) {
@@ -4609,7 +4623,7 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
     const rows = [
       ['Alt+R', 'Grafik görünümünü sıfırla'], ['Alt+F', 'Görünümü sığdır'],
       ['Alt+L', 'Son muma dön'], ['Alt+S', 'Grafik ayarları'],
-      ['1…720 sayısı + D/W', 'Zaman dilimi (15, 60, 240, D, W…)'],
+      ['3, 4, 15, 4H, 1D…', 'Zaman dilimi · numara veya süre yaz'],
       ['Ctrl+Z / Ctrl+Shift+Z', 'Çizimi geri al / yinele'],
       ['+ / −', 'Yakınlaştır'], ['← / →', 'Zaman ekseninde kaydır'],
       ['Esc', 'Açık menüleri kapat']
