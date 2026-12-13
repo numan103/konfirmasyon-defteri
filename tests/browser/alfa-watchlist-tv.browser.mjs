@@ -24,7 +24,7 @@ const state = page => page.evaluate(() => {
     all: w.allSymbols(),
     activeId: w.doc.activeListId,
     title: document.getElementById('watchlist-title').textContent,
-    count: document.getElementById('watch-count').textContent,
+    count: String(w.symbols.length),
     options: [...document.querySelectorAll('#watch-list option')].map(o => o.value),
     groups: [...document.querySelectorAll('.watch-group-head strong')].map(n => n.textContent)
   };
@@ -187,7 +187,7 @@ try {
   });
 
   await test('settings: named lists, classification, flags and view options persist across reload', async () => {
-    await page.click('#watch-list-add');
+    await openWatchSettings(page);
     await page.fill('#ws-name', 'FX Masası');
     await page.click('#ws-add');
     assert.equal(await page.locator('#watch-list option').count(), 3);

@@ -35,6 +35,19 @@ test('magnet searches nearby candle wicks in screen space without snapping into 
   const emptySpace = { time: 460, price: 118 };
   assert.equal(engine.snapPoint(emptySpace, { logical: 6, x: 96, y: 82 }), emptySpace);
 });
+test('magnet prefers the closest wick in screen distance, not the closest bar in time', () => {
+  const engine = Object.create(DrawingEngine.prototype);
+  engine.magnet = true;
+  engine.getBars = () => [
+    { time: 100, open: 108, high: 131, low: 109, close: 105 },
+    { time: 160, open: 120, high: 140, low: 115, close: 125 }
+  ];
+  engine.chart = { timeScale: () => ({ logicalToCoordinate: index => index * 16 }) };
+  engine.series = { priceToCoordinate: price => 300 - price };
+  // The first bar is closer in X, but the second bar's open sits exactly
+  // under the pointer (dy=0); screen distance must win over time distance.
+  assert.deepEqual(engine.snapPoint({ time: 118, price: 120 }, { logical: .3, x: 4.8, y: 180 }), { time: 160, price: 120 });
+});
 const a = { time: 1700000000, price: 60000 }, b = { time: 1700036000, price: 65000 };
 const docWith = (...drawings) => ({ ...emptyDocument(), drawings });
 test('Fibonacci retraces from second anchor, including exact 0.382 mathematics in both directions', () => {

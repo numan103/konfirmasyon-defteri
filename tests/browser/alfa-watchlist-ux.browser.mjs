@@ -303,22 +303,19 @@ try {
     });
     assert.ok(geometry.sheetBottom <= geometry.stripTop + 1, `watchlist overlaps market strip: ${JSON.stringify(geometry)}`);
     targets('phone primary watchlist actions', await boxes(phone,
-      ['#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more']));
+      ['#watch-mobile-close', '#watch-add', '#watch-more']));
     assert.equal(await phone.locator('#watch-overflow').isVisible(), false);
     await phone.click('#watch-more');
     targets('phone overflow', await boxes(phone, ['#watch-settings', '#watch-import', '#watch-export', '#watch-share']));
     await phone.click('#watch-more');
     assert.equal(await phone.locator('#watch-overflow').isVisible(), false);
 
-    targets('phone list controls', await boxes(phone, ['#watch-list', '#watch-filter']));
+    targets('phone list controls', await boxes(phone, ['#watch-list']));
+    assert.equal(await phone.locator('#watch-filter').count(), 0, 'no in-list search field on phones');
     await phone.selectOption('#watch-list', 'fx');
     await phone.waitForFunction(() => document.getElementById('watchlist-title').textContent === 'FX Masası');
     await phone.selectOption('#watch-list', 'main');
     await phone.waitForFunction(() => document.getElementById('watchlist-title').textContent === 'Spot ana');
-    await phone.fill('#watch-filter', 'ETH');
-    await phone.waitForFunction(() => document.querySelectorAll('#watch-rows [data-symbol]').length === 1 &&
-      document.querySelector('#watch-rows [data-symbol]')?.dataset.symbol === 'ETHUSDT');
-    await phone.fill('#watch-filter', '');
 
     const rowButtons = await phone.locator('#watch-rows .watch-item').first().evaluate(item =>
       [...item.querySelectorAll('button')].map(button => button.className));
@@ -395,8 +392,8 @@ try {
     assert.ok(geometry.sheetBottom <= geometry.stripTop + 1, `landscape watchlist overlaps strip: ${JSON.stringify(geometry)}`);
     assert.ok(geometry.overflowX <= 1, `landscape horizontal overflow: ${geometry.overflowX}px`);
     targets('landscape primary actions', await boxes(landscape,
-      ['#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more']));
-    targets('landscape list controls', await boxes(landscape, ['#watch-list', '#watch-filter']));
+      ['#watch-mobile-close', '#watch-add', '#watch-more']));
+    targets('landscape list controls', await boxes(landscape, ['#watch-list']));
     await landscape.click('#watch-more');
     targets('landscape overflow', await boxes(landscape, ['#watch-settings', '#watch-import', '#watch-export', '#watch-share']));
   });

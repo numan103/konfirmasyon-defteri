@@ -62,7 +62,7 @@ const measure = page => page.evaluate(() => {
   const dialog = rect('.symbol-dialog .dialog-content');
   return {
     chart: rect('#chart'), watchlist: rect('#watchlist'), watchTitle: rect('#watchlist-title'),
-    watchList: rect('#watch-list'), watchFilter: rect('#watch-filter'), watchMore: rect('#watch-more'),
+    watchList: rect('#watch-list'), watchAdd: rect('#watch-add'), watchMore: rect('#watch-more'),
     dialog, sheet, strip,
     stripOverlap: sheet && strip ? Math.max(0, sheet.bottom - strip.top) : 0,
     rowButtons: row ? [...row.querySelectorAll('button')].map(b => b.className) : [],

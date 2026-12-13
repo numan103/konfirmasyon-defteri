@@ -1,5 +1,5 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=14';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=18';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=19';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
@@ -14,8 +14,8 @@ const DRAWING_COLORS = [
 ];
 const $ = id => document.getElementById(id);
 const onePoint = type => ['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(type);
-const MAGNET_X_PX = 18;
-const MAGNET_Y_PX = 20;
+const MAGNET_X_PX = 24;
+const MAGNET_Y_PX = 28;
 const HORIZONTAL_WITH_SHIFT = new Set(['trend', 'ray', 'arrow']);
 const LINE_STYLES = [['solid', 'Düz çizgi'], ['dashed', 'Kesik çizgi'], ['dotted', 'Noktalı çizgi']];
 const TOOL_DESCRIPTIONS = {
@@ -178,16 +178,21 @@ export class DrawingEngine {
     if (!bars.length) return point;
     const y = pointer?.y ?? this.series.priceToCoordinate(point.price);
     if (y == null) return point;
-    let result = point, bestX = Infinity, bestY = Infinity;
+    // Nearest candidate wins by true screen distance. The old search kept
+    // the closest bar in X first, so a wick a few pixels farther along the
+    // time axis but right under the pointer was silently skipped.
+    let result = point, bestScore = Infinity;
     const consider = (bar, dx) => {
       const distanceX = Math.abs(dx);
-      if (distanceX > bestX) return;
+      if (distanceX > MAGNET_X_PX) return;
       for (const price of [bar.high, bar.low, bar.open, bar.close]) {
         const candidateY = this.series.priceToCoordinate(price);
         if (candidateY == null) continue;
         const distanceY = Math.abs(candidateY - y);
-        if (distanceY > MAGNET_Y_PX || (distanceX === bestX && distanceY >= bestY)) continue;
-        bestX = distanceX; bestY = distanceY; result = { time: bar.time, price };
+        if (distanceY > MAGNET_Y_PX) continue;
+        const score = distanceX * distanceX + distanceY * distanceY;
+        if (score >= bestScore) continue;
+        bestScore = score; result = { time: bar.time, price };
       }
     };
     if (!pointer) {
@@ -340,6 +345,7 @@ export class DrawingEngine {
       const summary = document.createElement('summary');
       summary.textContent = title;
       const swatches = document.createElement('div');
+      swatches.className = 'drawing-preset-grid';
       for (const color of DRAWING_COLORS) {
         const swatch = document.createElement('button');
         swatch.type = 'button';
@@ -791,6 +797,7 @@ export class DrawingEngine {
     else if (isPosition(d) && handle === 'width') d.points[1].time = point.time;
     else if (handle === 'entry') d.points[0].price = point.price;
     else if (handle === 'stop') d.points[1].price = point.price;
+    else if (d.type === 'horizontal' && handle === 'p0') d.points[0].price = point.price;
     else if (d.type === 'rectangle' && handle.startsWith('r')) {
       const [, timeAnchor, priceAnchor] = handle;
       if (timeAnchor !== '-') d.points[timeAnchor].time = point.time;
@@ -1108,54 +1115,57 @@ export class DrawingEngine {
             if (this.commit(next)) this.rememberStyle(target, [key]);
            };
            const style = normalizeStyle(d);
-           const colors = d.type === 'rectangle' ? [['color', 'edit', 'Çizgi rengi'], ['fillColor', 'grid', 'Dolgu rengi']] :
-            [['color', 'edit', 'Çizgi rengi']];
-          for (const [key, glyph, title] of colors) {
-            const label = document.createElement('label');
-            label.className = 'drawing-quick-color'; label.title = title; label.innerHTML = icon(glyph);
-            const input = document.createElement('input');
-            input.type = 'color';
-             input.value = style[key];
-            input.setAttribute('aria-label', title);
-            input.onchange = () => applyStyle(key, input.value);
-             label.append(input);
-             const palette = document.createElement('details');
-             palette.className = 'drawing-quick-swatches drawing-swatches';
-             palette.name = 'drawing-toolbar-style';
-             const summary = document.createElement('summary');
-             summary.textContent = key === 'fillColor' ? 'Dolgu' : 'Renk';
-             const swatches = document.createElement('div');
-              for (const color of DRAWING_COLORS) {
-               const button = document.createElement('button');
-               button.type = 'button';
-               button.style.setProperty('--swatch', color);
-               button.setAttribute('aria-label', `${title}: ${color}`);
-               button.setAttribute('aria-pressed', String(input.value === color));
-               button.onclick = () => {
-                 input.value = color;
-                 input.dispatchEvent(new Event('change'));
-               };
-               swatches.append(button);
-              }
-              if (d.type === 'rectangle' || d.type === 'brush') {
-                const opacityKey = key === 'fillColor' ? 'fillOpacity' : 'strokeOpacity';
-                const opacity = document.createElement('label');
-                opacity.className = 'drawing-palette-opacity';
-                const caption = document.createElement('span');
-                const range = document.createElement('input');
-                range.type = 'range'; range.min = '0'; range.max = '1'; range.step = '0.01';
-                range.value = style[opacityKey];
-                const title = key === 'fillColor' ? 'Dolgu opaklığı' : 'Çizgi opaklığı';
-                range.setAttribute('aria-label', title);
-                const showValue = () => { caption.textContent = `${title} · %${Math.round(range.valueAsNumber * 100)}`; };
-                showValue();
-                range.oninput = showValue;
-                range.onchange = () => applyStyle(opacityKey, range.valueAsNumber);
-                opacity.append(caption, range);
-                swatches.append(opacity);
-              }
-              palette.append(summary, swatches);
-             selection.append(label, palette);
+           const colors = d.type === 'rectangle' ? [['color', 'Çizgi rengi', 'strokeOpacity'], ['fillColor', 'Dolgu rengi', 'fillOpacity']] :
+            isPosition(d) ? [['color', 'Giriş çizgisi rengi', 'strokeOpacity'], ['profitColor', 'Hedef rengi', 'fillOpacity'], ['lossColor', 'Stop rengi', 'fillOpacity']] :
+            [['color', 'Çizgi rengi', 'strokeOpacity']];
+           for (const [key, title, opacityKey] of colors) {
+            const palette = document.createElement('details');
+            palette.className = 'drawing-quick-swatches drawing-swatches';
+            palette.name = 'drawing-toolbar-style';
+            palette.dataset.colorKey = key;
+            const summary = document.createElement('summary');
+            summary.title = title;
+            summary.setAttribute('aria-label', title);
+            summary.style.setProperty('--quick-color', style[key]);
+            const well = document.createElement('span');
+            well.className = 'drawing-color-well';
+            summary.append(well);
+            const panel = document.createElement('div');
+            const custom = document.createElement('label');
+            custom.className = 'drawing-custom-color';
+            const customInput = document.createElement('input');
+            customInput.type = 'color';
+            customInput.value = style[key];
+            customInput.setAttribute('aria-label', title + ' · özel renk');
+            customInput.onchange = () => applyStyle(key, customInput.value);
+            custom.append(customInput, 'Özel renk');
+            const swatches = document.createElement('div');
+            swatches.className = 'drawing-preset-grid';
+            for (const color of DRAWING_COLORS) {
+             const button = document.createElement('button');
+             button.type = 'button';
+             button.style.setProperty('--swatch', color);
+             button.setAttribute('aria-label', title + ': ' + color);
+             button.setAttribute('aria-pressed', String(customInput.value === color));
+             button.onclick = () => applyStyle(key, color);
+             swatches.append(button);
+            }
+            const opacity = document.createElement('label');
+            opacity.className = 'drawing-palette-opacity';
+            const caption = document.createElement('span');
+            const range = document.createElement('input');
+            range.type = 'range'; range.min = '0'; range.max = '1'; range.step = '0.01';
+            range.value = style[opacityKey];
+            const opacityTitle = opacityKey === 'fillOpacity' ? 'Dolgu opaklığı' : 'Çizgi opaklığı';
+            range.setAttribute('aria-label', opacityTitle);
+            const showValue = () => { caption.textContent = opacityTitle + ' · %' + Math.round(range.valueAsNumber * 100); };
+            showValue();
+            range.oninput = showValue;
+            range.onchange = () => applyStyle(opacityKey, range.valueAsNumber);
+            opacity.append(caption, range);
+            panel.append(custom, swatches, opacity);
+            palette.append(summary, panel);
+            selection.append(palette);
           }
           if (!['text', 'label'].includes(d.type)) {
             const dropdowns = [

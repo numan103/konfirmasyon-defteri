@@ -43,8 +43,8 @@ const assertTargets = (label, targets) => {
 };
 
 const watchTargets = [
-  '#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more',
-  '.watch-item>.watch-star', '.watch-item>.watch-row-menu'
+  '#watch-mobile-close', '#watch-add', '#watch-more',
+  '.watch-item>.watch-remove'
 ];
 const overflowTargets = ['#watch-settings', '#watch-import', '#watch-export', '#watch-share'];
 const openWatchOverflow = async target => {
@@ -82,7 +82,7 @@ try {
     if (!r) return { selector, ok: false };
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return { selector, ok: hit?.closest('button,summary') === el || el.contains(hit) };
-  }), ['#watch-mobile-close', '#watch-add', '#watch-list-add', '#watch-more']);
+  }), ['#watch-mobile-close', '#watch-add', '#watch-more']);
   assert.ok(reachable.every(x => x.ok), `unreachable watchlist controls: ${JSON.stringify(reachable.filter(x => !x.ok))}`);
   assert.equal(await page.locator('#watch-overflow').isVisible(), false, 'secondary watchlist actions must start collapsed');
   await openWatchOverflow(page);
