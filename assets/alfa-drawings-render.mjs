@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=15';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=16';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -231,6 +231,36 @@ export function renderDrawing(d, project, width, height, selected, draft = false
         'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' },
         `${d.type === 'long' ? 'Long' : 'Short'} · ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}`));
     }
+    // Live progress: the fill grows from the entry line toward the current
+    // price and flips green/red with profit/loss, with a dashed live-price
+    // line across the box while the price is inside it.
+    if (live) {
+      const currentY = project({ time: d.points[0].time, price: s.current })?.y;
+      if (currentY != null) {
+        const boxTop = Math.min(stopY, targetY), boxBottom = Math.max(stopY, targetY);
+        const clampedY = Math.max(boxTop, Math.min(boxBottom, currentY));
+        const progressColor = s.pl >= 0 ? profitColor : lossColor;
+        const progressHeight = Math.abs(clampedY - entryY);
+        if (progressHeight >= 2) {
+          append(el('rect', { x: left, y: Math.min(entryY, clampedY), width: Math.max(1, right - left),
+            height: progressHeight, fill: progressColor, 'fill-opacity': .34,
+            class: 'drawing-position-progress', 'data-position-progress': s.phase || '',
+            'pointer-events': 'none' }));
+          if (style.showLabels && progressHeight >= 30) {
+            const labelY = clampedY + Math.sign(entryY - clampedY) * 15;
+            append(el('text', { x: right - 8, y: labelY, 'text-anchor': 'end',
+              fill: progressColor, 'font-size': 11, 'font-weight': 600, 'paint-order': 'stroke',
+              stroke: '#10141c', 'stroke-width': 3, class: 'drawing-position-live-label', 'pointer-events': 'none' },
+              `${s.pl >= 0 ? '+' : ''}%${s.plPercent.toFixed(2)}`));
+          }
+        }
+        if (currentY >= boxTop && currentY <= boxBottom) {
+          append(el('line', { x1: left, y1: currentY, x2: right, y2: currentY,
+            stroke: '#f0f3fa', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', 'stroke-opacity': .85,
+            class: 'drawing-position-live', 'pointer-events': 'none' }));
+        }
+      }
+    }
     append(el('title', {}, 'Yalnızca analiz · emir açılmaz'));
   }
   if (d.type === 'text') {
@@ -280,10 +310,11 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     else if (!['long', 'short', 'horizontal'].includes(d.type)) p.forEach((point, i) => handle(point.x, point.y, 'p' + i));
     if (d.type === 'horizontal') handle(7, a.y, 'p0');
     if (['trend', 'ray', 'horizontal', 'vertical', 'arrow'].includes(d.type) && !d.text) {
+      // Quiet text handle: same small circle as every other handle, no glyph.
+      // Clicking it (or double-clicking the line) opens the Metin tab.
       const anchor = textAnchor();
       handle(anchor.x, anchor.y, 'text');
-      append(el('text', { x: anchor.x, y: anchor.y + 4, fill: '#c3d0ff', 'font-size': 12,
-        'text-anchor': 'middle', 'pointer-events': 'none', class: 'drawing-text-handle-plus' }, '+'));
+      append(el('title', {}, 'Yazı eklemek için tıklayın'));
     }
     if (d.type === 'rectangle') {
       const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;

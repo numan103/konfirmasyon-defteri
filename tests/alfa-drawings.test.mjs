@@ -35,6 +35,30 @@ test('magnet tolerance is measured in screen pixels and never teleports distant 
   engine.series.priceToCoordinate = () => null;
   assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
 });
+test('magnet levels: weak snaps only close anchors, strong reaches farther, off never snaps', () => {
+  const engine = Object.create(DrawingEngine.prototype);
+  engine.getBars = () => [{ time: 100, open: 100, high: 110, low: 90, close: 105 }];
+  engine.series = { priceToCoordinate: price => 300 - price * 2 };
+  // 20px above the high (y=80 for price 110): outside weak (12px), inside strong (28px).
+  engine.setMagnetLevel(1);
+  assert.equal(engine.magnet, true);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 120 }), { time: 101, price: 120 });
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 100, price: 110 });
+  engine.setMagnetLevel(2);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 120 }), { time: 100, price: 110 });
+  engine.setMagnetLevel(0);
+  assert.equal(engine.magnet, false);
+  assert.deepEqual(engine.snapPoint({ time: 101, price: 112 }), { time: 101, price: 112 });
+  engine.setMagnet(true);
+  assert.equal(engine.magnetLevel, 2, 'legacy boolean on means strong');
+});
+test('new drawings default to a 1px line width', () => {
+  for (const type of ['trend', 'ray', 'horizontal', 'vertical', 'arrow', 'rectangle', 'long']) {
+    const points = ['horizontal', 'vertical'].includes(type)
+      ? [{ time: 1700000000, price: 100 }] : [{ time: 1700000000, price: 100 }, { time: 1700003600, price: 110 }];
+    assert.equal(makeDrawing(type, points).width, 1, `${type} starts at 1px`);
+  }
+});
 test('magnet searches nearby candle wicks in screen space without snapping into empty chart space', () => {
   const engine = Object.create(DrawingEngine.prototype);
   engine.magnet = true;

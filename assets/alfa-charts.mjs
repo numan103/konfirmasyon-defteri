@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=47';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=50';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=32';
@@ -12,12 +12,12 @@ import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=10';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=24';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=25';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=10';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=15';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=16';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=14';
 import { initMultiChart } from './alfa-multichart.mjs?v=13';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=8';
@@ -365,7 +365,12 @@ if (isMobile) {
         const name = button.querySelector('.mobile-tool-name');
         if (name) name.textContent = drawingsVisible ? 'Çizimleri gizle' : 'Çizimleri göster';
       }
-      if (button.dataset.mobileAction === 'magnet') button.setAttribute('aria-pressed', String(magnetOn));
+      if (button.dataset.mobileAction === 'magnet') {
+        button.setAttribute('aria-pressed', String(magnetOn));
+        const level = Number($('magnet-toggle')?.dataset.magnetLevel || 0);
+        const name = button.querySelector('.mobile-tool-name');
+        if (name) name.textContent = level === 2 ? 'Mıknatıs: Güçlü' : level === 1 ? 'Mıknatıs: Zayıf' : 'Mıknatıs: Kapalı';
+      }
     });
   }
   function renderMobileToolTabs() {
@@ -3113,19 +3118,31 @@ if (!isMobile) {
   // The old movable favorites strip over the panel was removed at the
   // product owner request (2026-12-12); favorites live in the rail list.
 }
+const magnetPaint = level => {
+  const mb = $('magnet-toggle');
+  if (!mb) return;
+  mb.setAttribute('aria-pressed', String(level > 0));
+  mb.dataset.magnetLevel = String(level);
+  const label = level === 2 ? 'Mıknatıs güçlü: OHLC\'ye yakala' : level === 1 ? 'Mıknatıs zayıf: OHLC\'ye yakala' : 'Mıknatıs kapalı: OHLC\'ye yakala';
+  mb.setAttribute('aria-label', label); mb.title = label;
+};
 try {
-  const magOn = localStorage.getItem('alfa-magnet:v1') === '1';
-  drawings.setMagnet(magOn);
-  const mb = $('magnet-toggle'); if (mb) mb.setAttribute('aria-pressed', String(magOn));
+  // Magnet starts ON (strong) unless the user explicitly turned it off.
+  // Stored values: '0' kapalı, '1' zayıf, '2' güçlü (legacy '1' = on → weak).
+  const storedMagnet = localStorage.getItem('alfa-magnet:v1');
+  const magLevel = storedMagnet === null ? 2 : (['1', '2'].includes(storedMagnet) ? Number(storedMagnet) : 0);
+  drawings.setMagnetLevel(magLevel);
+  magnetPaint(magLevel);
   const vis = localStorage.getItem('alfa-drawings-visible:v1') !== '0';
   drawings.setDrawingsVisible(vis);
   const vb = $('drawings-toggle'); if (vb) { vb.setAttribute('aria-pressed', String(vis)); vb.innerHTML = icon(vis ? 'eye' : 'eyeOff'); }
 } catch {}
 $('magnet-toggle').addEventListener('click', () => {
-  const on = !drawings.magnet;
-  drawings.setMagnet(on);
-  $('magnet-toggle').setAttribute('aria-pressed', String(on));
-  try { localStorage.setItem('alfa-magnet:v1', on ? '1' : '0'); } catch {}
+  // Cycle: kapalı → zayıf → güçlü → kapalı.
+  const level = drawings.magnetLevel === 1 ? 2 : drawings.magnetLevel === 2 ? 0 : 1;
+  drawings.setMagnetLevel(level);
+  magnetPaint(level);
+  try { localStorage.setItem('alfa-magnet:v1', String(level)); } catch {}
 });
 $('drawings-toggle').addEventListener('click', () => {
   const on = !drawings.drawingsVisible;
@@ -3611,7 +3628,11 @@ scheduleSavedScript = () => {
 // chart fills the desktop viewport. Drawing objects, the price-scale grip and
 // legend controls keep their own double-click behavior.
 host.addEventListener('dblclick', event => {
-  if (isMobile || event.target.closest?.('#price-scale-grip, [data-id], button, .selection-toolbar, .study-chip')) return;
+  if (isMobile) return;
+  // Pointer capture retargets dblclick to the host; resolve the real element
+  // under the cursor so double-clicking a drawing never toggles the panes.
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  if (under?.closest?.('#price-scale-grip, [data-id], button, .selection-toolbar, .study-chip')) return;
   studiesUI.toggleLowerPanesVisibility();
 });
 const paper = new PaperTradingPanel({

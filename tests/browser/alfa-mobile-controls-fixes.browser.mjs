@@ -478,6 +478,96 @@ try {
     await page.waitForFunction(() => document.querySelector('#drawing-settings')?.dataset.drawingTab === 'text', null, { timeout: 5000 });
     await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
   }, 1440, 900);
+  await check('double-click safety, live position progress, 1px default and magnet levels', async page => {
+    const chart = await page.locator('#chart').boundingBox();
+    // Magnet starts ON (strong) on a fresh profile and cycles weak/strong/off.
+    const magnet0 = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, b = document.getElementById('magnet-toggle');
+      return { level: e.magnetLevel, pressed: b.getAttribute('aria-pressed'), title: b.title };
+    });
+    assert.equal(magnet0.level, 2, 'magnet defaults to strong on page load');
+    assert.equal(magnet0.pressed, 'true');
+    assert.match(magnet0.title, /güçlü/i);
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 0, 'click cycles strong to off');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnet), false);
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 1, 'click cycles off to weak');
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnetLevel), 2, 'click cycles weak to strong');
+    await page.click('#magnet-toggle');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.magnet), false, 'leave magnet off for predictable geometry');
+    // New lines start at 1px and the text handle carries no plus glyph.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('trend'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .55);
+    await page.mouse.click(chart.x + chart.width * .62, chart.y + chart.height * .35);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'trend');
+    const trendState = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      return { width: d.width, plusGlyphs: [...g.querySelectorAll('text')].filter(t => t.textContent.trim() === '+').length,
+        textHandle: g.querySelectorAll('circle[data-handle="text"]').length };
+    });
+    assert.equal(trendState.width, 1, 'new trend lines default to 1px');
+    assert.equal(trendState.plusGlyphs, 0, 'no plus glyph is rendered');
+    assert.equal(trendState.textHandle, 1, 'quiet text handle still exists');
+    // Long position: live progress fill follows the last close and flips colour.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('long'));
+    await page.mouse.click(chart.x + chart.width * .3, chart.y + chart.height * .5);
+    await page.mouse.click(chart.x + chart.width * .6, chart.y + chart.height * .66);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'long');
+    const progress = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const latest = e.getBars().at(-1), original = latest.close;
+      const sample = price => {
+        latest.close = price; e.render();
+        const node = e.svg.querySelector(`[data-id="${d.id}"] rect.drawing-position-progress`);
+        const liveLine = e.svg.querySelector(`[data-id="${d.id}"] line.drawing-position-live`);
+        return { fill: node?.getAttribute('fill'), height: Number(node?.getAttribute('height') || 0),
+          phase: node?.getAttribute('data-position-progress'), line: !!liveLine };
+      };
+      try {
+        const entry = d.points[0].price, stop = d.points[1].price, target = d.target;
+        return { profit: sample((entry + target) / 2), loss: sample((entry + stop) / 2), entry, target, stop,
+          profitColor: d.profitColor, lossColor: d.lossColor };
+      } finally { latest.close = original; e.render(); }
+    });
+    assert.equal(progress.profit.phase, 'profit');
+    assert.equal(progress.profit.fill, progress.profitColor, 'profit progress uses the profit colour');
+    assert.ok(progress.profit.height > 0 && progress.profit.line, 'profit progress fills and draws the live line');
+    assert.equal(progress.loss.phase, 'loss');
+    assert.equal(progress.loss.fill, progress.lossColor, 'loss progress flips to the loss colour');
+    // Double-clicking the position zone opens settings and never deletes it.
+    const zone = page.locator('.drawing.selected [data-position-zone="reward"]');
+    const zb = await zone.boundingBox();
+    await page.mouse.dblclick(zb.x + zb.width / 2, zb.y + zb.height / 2);
+    await page.waitForFunction(() => !!window.__alfaDebug.drawings.settingsModal, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.filter(x => x.type === 'long').length), 1,
+      'double-click on the position keeps it');
+    await page.evaluate(() => window.__alfaDebug.drawings.settingsModal?.close());
+    await page.waitForTimeout(200);
+    // Double-clicking empty plot hides the volume pane too; a second restores it.
+    const volumeVisible = () => page.evaluate(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible);
+    assert.equal(await volumeVisible(), true);
+    await page.mouse.dblclick(chart.x + chart.width * .85, chart.y + chart.height * .18);
+    await page.waitForFunction(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible === false, null, { timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.filter(x => x.type === 'long').length), 1,
+      'double-click on empty plot keeps the position too');
+    await page.mouse.dblclick(chart.x + chart.width * .85, chart.y + chart.height * .18);
+    await page.waitForFunction(() => window.__alfaDebug.studiesUI.active().find(d => d.id === 'volume')?.visible === true, null, { timeout: 5000 });
+    // Horizontal line price label sits at the top-left above the line start.
+    await page.evaluate(() => window.__alfaDebug.drawings.setTool('horizontal'));
+    await page.mouse.click(chart.x + chart.width * .5, chart.y + chart.height * .42);
+    await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.type === 'horizontal');
+    const hLabel = await page.evaluate(() => {
+      const e = window.__alfaDebug.drawings, d = e.current();
+      const g = e.svg.querySelector(`[data-id="${d.id}"]`);
+      const node = [...g.querySelectorAll('text.drawing-label')].find(t => /[0-9]/.test(t.textContent));
+      return { x: Number(node?.getAttribute('x')), y: Number(node?.getAttribute('y')), lineY: e.project(d.points[0]).y };
+    });
+    assert.ok(hLabel.x <= 24, `horizontal price label at left edge: x=${hLabel.x}`);
+    assert.ok(hLabel.y < hLabel.lineY, `horizontal price label above the line: ${hLabel.y} < ${hLabel.lineY}`);
+  }, 1440, 900);
   await check('landscape mobile legend remains vertical', async page => {
     assert.equal(await page.locator('#study-legend').evaluate(el => getComputedStyle(el).flexDirection), 'column');
   }, 844, 390);

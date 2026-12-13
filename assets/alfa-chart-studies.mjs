@@ -208,7 +208,7 @@ export class ChartStudies {
   // Chart-level double-click tucks every lower pane; a second one restores
   // them. Overlays on the price pane are deliberately left alone.
   toggleLowerPanes(collapsed = null) {
-    const panes = this.active().filter(d => isPaneStudy(d) && d.visible);
+    const panes = this.active().filter(d => (isPaneStudy(d) || d.id === 'volume') && d.visible);
     if (!panes.length) return false;
     const next = collapsed == null ? panes.some(d => !d.collapsed) : !!collapsed;
     for (const d of panes) this.setCollapsed(d.id, next);
@@ -220,7 +220,7 @@ export class ChartStudies {
       for (const id of restore) if (this.active().some(d => d.id === id && !d.visible)) this.toggle(id);
       return false;
     }
-    const panes = this.active().filter(d => isPaneStudy(d) && d.visible);
+    const panes = this.active().filter(d => (isPaneStudy(d) || d.id === 'volume') && d.visible);
     this.hiddenLowerPanes = panes.map(d => d.id);
     for (const d of panes) this.toggle(d.id);
     return panes.length > 0;
