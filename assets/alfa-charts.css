@@ -1729,6 +1729,17 @@ body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions
 .tool-flyout .tool-row>[data-tool][aria-pressed=true]{background:#17284a;box-shadow:inset 3px 0 0 var(--accent)}
 .tool-flyout.favorites-flyout .tool-row>[data-tool] .ui-icon{width:24px;height:24px;padding:4px}
 
+/* TV-parity rail polish round 2 (2026-12-14): flyout panels share the
+   explorer/study card chrome (gradient surface, 12px radius, chrome
+   border, inset top highlight, deeper shadow) instead of the flat
+   #141414/9px box, and non-selected rows lift visibly on hover/focus
+   (the previous hover sat only ~8 grey levels above the panel).
+   Layout, hit targets and behaviour unchanged. */
+.tool-flyout:not(.favorites-flyout),.tool-flyout.favorites-flyout{background:linear-gradient(180deg,#15171c,#101114);border-color:var(--chrome-border);border-radius:12px;box-shadow:inset 0 1px 0 #ffffff14,0 18px 48px #000c,0 4px 14px #000a}
+.tool-flyout .tool-row>[data-tool]{transition:background .15s ease,box-shadow .15s ease}
+.tool-flyout .tool-row>[data-tool]:is(:hover,:focus-visible):not([aria-pressed="true"]){background:#1d2436;box-shadow:inset 0 0 0 1px #3d5c9955}
+.tool-flyout .tool-row>[data-tool]:focus-visible .ui-icon{background:#22345e;color:#fff;border-color:#3d5c99}
+
 /* ★★★ news bubbles above the time-axis numbers. */
 .chart-news-layer{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:visible}
 .chart-news-bubble{position:absolute;bottom:32px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;border:1px solid #ffb84d66;background:radial-gradient(circle at 35% 30%,#ffcf5c,#e08a00 70%);color:#2b1c00;font-size:13px;line-height:1;display:grid;place-items:center;pointer-events:auto;cursor:pointer;box-shadow:0 3px 10px #000b,inset 0 1px 2px #ffffff66;transition:transform .15s ease}
