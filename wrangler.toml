@@ -5,3 +5,8 @@ pages_build_output_dir = "."
 
 # Statik site; build adimi yok. API rotalari functions/api altinda Cloudflare Pages Functions olarak calisir.
 # Ortam degiskenleri (SUPABASE_URL, SUPABASE_SERVICE_ROLE, vb.) Cloudflare Dashboard > Pages > alfa-traders > Settings > Environment variables uzerinden yonetilir.
+
+# Paylasilan grafik fotografi baglantilari (SNAP_KV): /api/snap POST + /g/<id> onizleme sayfasi.
+[[kv_namespaces]]
+binding = "SNAP_KV"
+id = "7fc886abfcd244f9a26bf6c9acb2e84a"
