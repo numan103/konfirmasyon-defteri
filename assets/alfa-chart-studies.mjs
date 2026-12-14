@@ -1,5 +1,5 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=11';
-import { parseHM, SESSION_BOX_DEFS } from './alfa-session-boxes-model.mjs?v=3';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
+import { parseHM, SESSION_BOX_DEFS } from './alfa-session-boxes-model.mjs?v=4';
 import { PUBLIC_STUDY_DETAILS } from './alfa-market-data-public.mjs?v=3';
 
 export const OVERLAY_CATALOG = [
@@ -52,7 +52,14 @@ const labels = { period: 'Periyot', source: 'Fiyat kaynağı', color: 'Çizgi re
   maxRegions: 'Maksimum bölge', showBull: 'Yükseliş bölgeleri', showBear: 'Düşüş bölgeleri', showIfvg: 'IFVG bölgeleri', showMitigated: 'Dolmuş / geçersiz bölgeleri de göster', extend: 'Bölgeleri sağa uzat',
   opacity: 'Dolgu opaklığı', showFvg: 'FVG bölgeleri', showMS: 'Piyasa yapısı', showIFVG: 'IFVG bölgeleri', confirmedOnly: 'Yalnızca kapanmış HTF mumları',
   market: 'Piyasa', levels: 'Emir defteri seviyesi', refresh: 'Yenileme (sn)',
-  bidColor: 'Alış likiditesi', askColor: 'Satış likiditesi' };
+  bidColor: 'Alış likiditesi', askColor: 'Satış likiditesi',
+  width: 'Çizgi kalınlığı', offset: 'Kaydırma (bar)',
+  upperColor: 'Üst bant rengi', lowerColor: 'Alt bant rengi', signalColor: 'Sinyal rengi',
+  histUpColor: 'Histogram yükseliş rengi', histDownColor: 'Histogram düşüş rengi', dColor: '%D rengi',
+  upColor: 'Yükseliş rengi', downColor: 'Düşüş rengi', bandColor: 'Bant rengi',
+  showBands: 'Bantları / seviyeleri göster', bandMult: 'Bant çarpanı (standart sapma)',
+  upperLevel: 'Üst seviye', lowerLevel: 'Alt seviye',
+  showDi: '+DI / −DI çizgilerini göster', plusDiColor: '+DI rengi', minusDiColor: '−DI rengi' };
 export function studyFieldLabel(id, key) {
   if (key === 'period' && ['oi', 'longShort'].includes(id)) return 'Veri periyodu';
   return labels[key] || (key === 'mode' ? 'Kırılım onayı' : key === 'mitigation' ? 'Bölge dolum ölçütü' : key);
@@ -459,8 +466,8 @@ export class ChartStudies {
         const opts = key === 'mode' ? [['close', 'Kapanış'], ['wick', 'Fitil']] : [['wick', 'Fitil'], ['body', 'Mum gövdesi'], ['half', 'Yarı dolum'], ['full', 'Tam dolum']];
         control = `<select data-k="${key}">${opts.map(([v, n]) => `<option value="${v}" ${value === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
       } else if (typeof value === 'boolean') control = `<input data-k="${key}" type="checkbox" ${value ? 'checked' : ''}>`;
-      else if (key === 'color') control = `<input data-k="${key}" type="color" value="${esc(value)}">`;
-      else control = `<input data-k="${key}" type="number" step="any" min="0" max="${['opacity', 'dispMin'].includes(key) ? 1 : 5000}" value="${esc(value)}" required>`;
+      else if (key === 'color' || key.endsWith('Color')) control = `<input data-k="${key}" type="color" value="${esc(value)}">`;
+      else control = `<input data-k="${key}" type="number" step="any" min="${key === 'offset' ? -500 : 0}" max="${['opacity', 'dispMin'].includes(key) ? 1 : key === 'offset' ? 500 : 5000}" value="${esc(value)}" required>`;
       return `<label class="setting-row"><span>${esc(studyFieldLabel(id, key))}</span>${control}</label>`;
     };
     let html = fields.map(input).join('');
@@ -478,15 +485,21 @@ export class ChartStudies {
         Object.entries(names).map(([k, name]) => `<label class="setting-row">${name}<input type="checkbox" data-level="${k}" ${cfg.show?.[k] !== false ? 'checked' : ''}></label>`).join('');
     }
     if (id === 'sessions') {
-      html = '<p>UTC saatleri. Düzenlenen saatler UTC’ye sabitlenir; borsa saati seçeneğinde yaz/kış saati otomatik izlenir. Gece yarısını aşan aralıklar desteklenir.</p>' +
-        SESSION_BOX_DEFS.map(d => {
+      const sessionDefs = manager.defs ? manager.defs() : SESSION_BOX_DEFS;
+      html = '<p>UTC saatleri. Düzenlenen saatler UTC’ye sabitlenir; borsa saati seçeneğinde yaz/kış saati otomatik izlenir. Gece yarısını aşan aralıklar desteklenir. Kendi seansını da ekleyip kaldırabilirsin.</p>' +
+        sessionDefs.map(d => {
           const win = manager.utcWindow(d);
-           return `<fieldset><legend>${d.name}</legend><label><input data-session-show="${d.id}" type="checkbox" ${cfg.enabled[d.id] !== false ? 'checked' : ''}> Seansı göster</label>
+           return `<fieldset><legend>${esc(d.name)}${d.custom ? ` <button type="button" class="session-remove" data-session-remove="${d.id}">Seansı kaldır</button>` : ''}</legend><label><input data-session-show="${d.id}" type="checkbox" ${cfg.enabled[d.id] !== false ? 'checked' : ''}> Seansı göster</label>
             <label class="setting-row">Grafikteki ad (boşsa gizlenir)<input type="text" maxlength="24" data-session-name="${d.id}" value="${esc(manager.sessionName(d))}"></label>
-            <label class="setting-row">Kutu rengi<input type="color" data-session-color="${d.id}" value="${esc(cfg.colors[d.id])}"></label>
+            <label class="setting-row">Kutu rengi<input type="color" data-session-color="${d.id}" value="${esc(cfg.colors[d.id] || d.color)}"></label>
             <div class="session-time-row"><label><span><input data-pin="${d.id}" type="checkbox" ${win.pinned ? 'checked' : ''}> Sabit UTC</span><small>Kapalıysa borsa saati</small></label>
             <label>Başlangıç<input type="time" data-start="${d.id}" value="${win.start}" required></label><label>Bitiş<input type="time" data-end="${d.id}" value="${win.end}" required></label></div></fieldset>`;
-        }).join('') + `<label class="setting-row">Gösterilecek gün<input data-days type="number" min="1" max="30" value="${Number(cfg.days) || 5}" required></label>`;
+        }).join('') + `<fieldset><legend>Yeni seans ekle</legend>
+          <label class="setting-row">Seans adı<input type="text" maxlength="24" data-session-new-name placeholder="ör. Tokyo öğlen arası"></label>
+          <div class="session-time-row"><label>Başlangıç<input type="time" data-session-new-start value="10:00"></label><label>Bitiş<input type="time" data-session-new-end value="12:00"></label></div>
+          <label class="setting-row">Kutu rengi<input type="color" data-session-new-color value="#7e57c2"></label>
+          <button type="button" data-session-add>Seansı ekle</button></fieldset>
+        <label class="setting-row">Gösterilecek gün<input data-days type="number" min="1" max="30" value="${Number(cfg.days) || 5}" required></label>`;
     }
     const box = this.modal.box;
     box.innerHTML = `<header class="dialog-header"><div><h3>${esc(def.name)}</h3><p>Gösterge ayarları</p></div><button class="icon-button" id="settings-close" aria-label="Ayarları kapat">${icon('close')}</button></header>
@@ -494,14 +507,56 @@ export class ChartStudies {
     box.querySelector('#settings-close').onclick = () => this.modal.close();
     box.querySelector('#is-cancel').onclick = () => this.showBrowser();
     box.querySelectorAll('[data-start],[data-end]').forEach(el => el.oninput = () => { box.querySelector(`[data-pin="${el.dataset.start || el.dataset.end}"]`).checked = true; });
+    const collectSessions = () => {
+      const defsNow = manager.defs ? manager.defs() : SESSION_BOX_DEFS;
+      cfg.utc = {};
+      for (const d of defsNow) {
+        cfg.enabled[d.id] = box.querySelector(`[data-session-show="${d.id}"]`).checked;
+        cfg.names[d.id] = box.querySelector(`[data-session-name="${d.id}"]`).value.trim();
+        cfg.colors[d.id] = box.querySelector(`[data-session-color="${d.id}"]`).value;
+        if (!box.querySelector(`[data-pin="${d.id}"]`).checked) continue;
+        const start = box.querySelector(`[data-start="${d.id}"]`).value, end = box.querySelector(`[data-end="${d.id}"]`).value;
+        if (!parseHM(start) || !parseHM(end) || start === end) throw new Error('Başlangıç ve bitiş saatleri geçerli ve farklı olmalı.');
+        cfg.utc[d.id] = { start, end };
+      }
+      cfg.days = Number(box.querySelector('[data-days]').value);
+      if (!(cfg.days >= 1 && cfg.days <= 30 && Number.isInteger(cfg.days))) throw new Error('Gün sayısı 1–30 arasında olmalı.');
+    };
+    if (id === 'sessions') {
+      const fail = error => { box.querySelector('.settings-error').textContent = error.message; };
+      box.querySelectorAll('[data-session-remove]').forEach(btn => btn.onclick = () => {
+        try { collectSessions(); } catch (error) { fail(error); return; }
+        const rid = btn.dataset.sessionRemove;
+        cfg.custom = (cfg.custom || []).filter(c => c.id !== rid);
+        delete cfg.enabled[rid]; delete cfg.colors[rid]; delete cfg.utc[rid]; delete cfg.names[rid];
+        manager.config = cfg; manager.saveConfig(); manager.buildUI(); manager.render();
+        this.openSettings('sessions');
+      });
+      const addBtn = box.querySelector('[data-session-add]');
+      if (addBtn) addBtn.onclick = () => {
+        const name = box.querySelector('[data-session-new-name]').value.trim().slice(0, 24);
+        const start = box.querySelector('[data-session-new-start]').value, end = box.querySelector('[data-session-new-end]').value;
+        const color = box.querySelector('[data-session-new-color]').value;
+        if (!name) { box.querySelector('.settings-error').textContent = 'Yeni seans için ad girin.'; return; }
+        if (!parseHM(start) || !parseHM(end) || start === end) { box.querySelector('.settings-error').textContent = 'Başlangıç ve bitiş saatleri geçerli ve farklı olmalı.'; return; }
+        if ((cfg.custom || []).length >= 8) { box.querySelector('.settings-error').textContent = 'En fazla 8 özel seans ekleyebilirsin.'; return; }
+        try { collectSessions(); } catch (error) { fail(error); return; }
+        const newId = 'custom-' + Math.random().toString(36).slice(2, 9);
+        cfg.custom = [...(cfg.custom || []), { id: newId, name, start, end, color }];
+        cfg.enabled[newId] = true; cfg.colors[newId] = color;
+        manager.config = cfg; manager.saveConfig(); manager.buildUI(); manager.render();
+        this.openSettings('sessions');
+      };
+    }
     box.querySelector('form').onsubmit = e => {
       e.preventDefault();
       try {
         box.querySelectorAll('[data-k]').forEach(el => {
           const key = el.dataset.k;
           const value = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-          if (el.type === 'number' && (!Number.isFinite(value) || value < 0 || value > Number(el.max) ||
+          if (key !== 'offset' && el.type === 'number' && (!Number.isFinite(value) || value < 0 || value > Number(el.max) ||
             ((item || ['left', 'right', 'maxProtected', 'maxRegions'].includes(key)) && (!(value > 0) || (!['mult'].includes(key) && !Number.isInteger(value)))))) throw new Error('Periyot ve sınırlar için geçerli, pozitif bir sayı girin.');
+          if (key === 'offset' && (!Number.isInteger(value) || value < -500 || value > 500)) throw new Error('Kaydırma -500 ile 500 arasında tam sayı olmalı.');
           cfg[key] = value;
         });
         if (id === 'levels') box.querySelectorAll('[data-level]').forEach(el => { cfg.show[el.dataset.level] = el.checked; });
@@ -509,20 +564,7 @@ export class ChartStudies {
           cfg.htf = [...box.querySelectorAll('[data-htf]:checked')].map(el => el.dataset.htf);
           if (!cfg.htf.length) throw new Error('En az bir üst zaman dilimi seçin.');
         }
-         if (id === 'sessions') {
-           cfg.utc = {};
-           for (const d of SESSION_BOX_DEFS) {
-             cfg.enabled[d.id] = box.querySelector(`[data-session-show="${d.id}"]`).checked;
-             cfg.names[d.id] = box.querySelector(`[data-session-name="${d.id}"]`).value.trim();
-             cfg.colors[d.id] = box.querySelector(`[data-session-color="${d.id}"]`).value;
-            if (!box.querySelector(`[data-pin="${d.id}"]`).checked) continue;
-            const start = box.querySelector(`[data-start="${d.id}"]`).value, end = box.querySelector(`[data-end="${d.id}"]`).value;
-            if (!parseHM(start) || !parseHM(end) || start === end) throw new Error('Başlangıç ve bitiş saatleri geçerli ve farklı olmalı.');
-            cfg.utc[d.id] = { start, end };
-          }
-          cfg.days = Number(box.querySelector('[data-days]').value);
-          if (!(cfg.days >= 1 && cfg.days <= 30 && Number.isInteger(cfg.days))) throw new Error('Gün sayısı 1–30 arasında olmalı.');
-        }
+         if (id === 'sessions') collectSessions();
         if (item) this.indicators.updateParams(item.id, cfg);
         else {
           manager.updateConfig ? manager.updateConfig(cfg) : (manager.config = cfg);

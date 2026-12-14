@@ -7,20 +7,20 @@ import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=5
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=34';
-import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=14';
+import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=10';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=11';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=26';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=27';
 import { initChartNews } from './alfa-chart-news.mjs?v=1';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=11';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=12';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=18';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=14';
+import { initMultiChart } from './alfa-multichart.mjs?v=15';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
@@ -62,6 +62,42 @@ syncMobileShellMode();
 mobileShellQuery.addEventListener('change', event => { isMobile = event.matches; syncMobileShellMode(); });
 matchMedia('(orientation:landscape)').addEventListener('change', syncMobileShellMode);
 if (isEmbed) document.body.classList.add('embed-chart');
+// Split-view panes are independent charts (owner, 2026-12-14): give each
+// embed its own symbol picker, timeframe strip and indicators entry point.
+// Sync with sibling panes stays opt-in via the parent's sync settings.
+if (isEmbed && new URLSearchParams(location.search).has('pane')) {
+  document.body.classList.add('multi-pane');
+  const initPaneControls = () => {
+    const wrap = $('pane-controls'); if (!wrap) return;
+    wrap.hidden = false;
+    const symBtn = $('pane-symbol');
+    const paintSymbol = () => {
+      const raw = ($('market-title')?.textContent || '').trim();
+      symBtn.textContent = raw.split('·')[0].trim() || symBtn.textContent;
+    };
+    paintSymbol();
+    const titleEl = $('market-title');
+    if (titleEl) new MutationObserver(paintSymbol).observe(titleEl, { childList: true, characterData: true, subtree: true });
+    symBtn.onclick = () => $('market-title')?.click();
+    const tfWrap = $('pane-timeframes');
+    const paintTf = () => tfWrap.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
+    for (const [label, value] of Object.entries(TIMEFRAMES)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = label; b.dataset.interval = value;
+      b.title = `Zaman dilimi: ${value}`;
+      b.onclick = () => { if (interval !== value) { interval = value; loadMarket(); saveLayout(); } paintTf(); };
+      tfWrap.append(b);
+    }
+    paintTf();
+    const mainTf = $('timeframes');
+    if (mainTf) new MutationObserver(paintTf).observe(mainTf, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+    $('pane-indicators').onclick = () => $('indicators-manage')?.click();
+  };
+  // `interval` is a module-level `let` further down: defer until evaluation
+  // has finished (DOMContentLoaded / microtask) to avoid the TDZ ReferenceError.
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPaneControls, { once: true });
+  else queueMicrotask(initPaneControls);
+}
 // FAZ 5: register the existing site service worker on the chart page too.
 // The SW source is untouched; this only makes offline shell/install support
 // available where the browser already permits it.

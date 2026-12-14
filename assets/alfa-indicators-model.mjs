@@ -162,6 +162,25 @@ export function vwap(candles, source = 'hlc3') {
   return out;
 }
 
+export function vwapBands(candles, source = 'hlc3', mult = 2) {
+  const upper = new Array(candles.length).fill(null);
+  const lower = new Array(candles.length).fill(null);
+  let cumPV = 0, cumV = 0, cumPV2 = 0, day = null;
+  for (let i = 0; i < candles.length; i++) {
+    const d = new Date(candles[i].time * 1000).toISOString().slice(0, 10);
+    if (day !== d) { day = d; cumPV = 0; cumV = 0; cumPV2 = 0; }
+    const price = priceOf(candles[i], source === 'close' ? 'hlc3' : source);
+    const v = candles[i].volume ?? 0;
+    cumPV += price * v; cumV += v; cumPV2 += price * price * v;
+    const mean = cumV ? cumPV / cumV : price;
+    const variance = cumV ? Math.max(0, cumPV2 / cumV - mean * mean) : 0;
+    const sd = Math.sqrt(variance);
+    upper[i] = mean + mult * sd;
+    lower[i] = mean - mult * sd;
+  }
+  return { upper, lower };
+}
+
 export function stochastic(candles, kPeriod = 14, dPeriod = 3, smooth = 3, source = 'close') {
   const vals = closes(candles, source);
   const rawK = new Array(candles.length).fill(null);
@@ -223,10 +242,12 @@ export function stochRsi(candles, rsiPeriod = 14, stochPeriod = 14, kSmooth = 3,
   return { k, d };
 }
 
-export function adx(candles, period = 14) {
+export function adxAll(candles, period = 14) {
   const p = Math.max(1, Math.floor(period));
   const out = new Array(candles.length).fill(null);
-  if (candles.length < p + 1) return out;
+  const plusDi = new Array(candles.length).fill(null);
+  const minusDi = new Array(candles.length).fill(null);
+  if (candles.length < p + 1) return { adx: out, plusDi, minusDi };
   const plusDM = new Array(candles.length).fill(0);
   const minusDM = new Array(candles.length).fill(0);
   const trs = new Array(candles.length).fill(0);
@@ -249,13 +270,18 @@ export function adx(candles, period = 14) {
     }
     const pd = sTR ? (sP / sTR) * 100 : 0;
     const md = sTR ? (sM / sTR) * 100 : 0;
+    plusDi[i] = pd; minusDi[i] = md;
     const d = (pd + md) ? (Math.abs(pd - md) / (pd + md)) * 100 : 0;
     if (i === p) { adxSmooth = d; }
     else { adxSmooth = (adxSmooth * (p - 1) + d) / p; }
     out[i] = adxSmooth;
   }
-  for (let i = 0; i < p; i++) out[i] = null;
-  return out;
+  for (let i = 0; i < p; i++) { out[i] = null; plusDi[i] = null; minusDi[i] = null; }
+  return { adx: out, plusDi, minusDi };
+}
+
+export function adx(candles, period = 14) {
+  return adxAll(candles, period).adx;
 }
 
 export function supertrend(candles, period = 10, mult = 3) {

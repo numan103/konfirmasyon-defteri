@@ -1,4 +1,4 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=11';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
@@ -12,7 +12,7 @@ const LAYOUT_GRID = {
 };
 const CAPACITY = Object.fromEntries(LAYOUTS.map(count => [count, count]));
 const validInterval = value => Object.values(TIMEFRAMES).includes(value);
-const syncDefaults = { symbol: false, crosshair: false, range: true, interval: false };
+const syncDefaults = { symbol: false, crosshair: false, range: false, interval: false };
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
 const LEGACY_AUTH_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
 function initialOwner() { try {

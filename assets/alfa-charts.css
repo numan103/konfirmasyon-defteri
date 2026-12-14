@@ -1742,6 +1742,44 @@ body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button:hover .ui-icon{transform:scale(1.1)}
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button[aria-pressed=true],
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button[aria-expanded=true]{background:linear-gradient(145deg,#2b5bd7,#1d47c9);color:#fff;box-shadow:inset 0 0 0 1px #7ea2ff55,0 3px 10px #2962ff44}
+/* Rail-bottom cluster (owner, 2026-12-14): favorite/magnet/eye/sync stay
+   neutral gray — no blue — and only lift gently on hover/pressed. */
+body.chart-first .drawing-space .rail-actions>button:is(#drawing-favorites-edit,#magnet-toggle,#drawings-toggle)[aria-pressed=true],
+body.chart-first .drawing-space .rail-actions>button:is(#drawing-favorites-edit,#magnet-toggle,#drawings-toggle)[aria-expanded=true]{background:#2e3442;background-image:none;color:#eef2f9;box-shadow:inset 0 0 0 1px #4a5468}
+.rail-actions>button[aria-pressed=true]{color:#d7e0ee}
+.rail-actions>button:hover{color:#f2f5fa}
+.multi-sync-side>summary{width:38px;height:36px;margin:0 auto;padding:8px;border-radius:6px;color:#9aa8be}
+.multi-sync-side>summary:hover{background:#202020;color:#f2f5fa}
+.multi-sync-side[open]>summary{background:#2e3442;color:#eef2f9}
+body.chart-first .multi-sync-side>summary{width:32px;height:32px;padding:6px;border-radius:10px}
+body.chart-first .multi-sync-side>summary:hover{background:#1d2230;color:#fff}
+body.chart-first .multi-sync-side[open]>summary{background:#2e3442;color:#eef2f9;box-shadow:inset 0 0 0 1px #4a5468}
+.multi-sync-popover{position:fixed;left:58px;top:auto;bottom:118px;right:auto;width:230px;display:flex;flex-direction:column;gap:8px;padding:12px;background:#171b24;border:1px solid #2b3247;border-radius:10px;box-shadow:0 14px 40px #000a;z-index:60}
+.multi-sync-popover label{display:flex;align-items:center;gap:8px;font-size:12px;color:#c8d3e6;cursor:pointer}
+.multi-sync-note{margin:0;font-size:11px;color:#8b98b0;line-height:1.45}
+/* Magnet level badge: 1 = weak (dim), 2 = strong (bright) */
+#magnet-toggle::after{content:attr(data-magnet-level);position:absolute;top:1px;right:2px;font-size:8px;font-weight:700;line-height:1;color:#aebdd6;pointer-events:none}
+#magnet-toggle[data-magnet-level="0"]::after{display:none}
+#magnet-toggle[data-magnet-level="1"]{color:#7d8aa5;background:#232833;background-image:none}
+#magnet-toggle[data-magnet-level="2"]{color:#fff;background:#39414f;background-image:none;box-shadow:inset 0 0 0 1px #5b6a84}
+body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-level="1"]{color:#7d8aa5;background:#232833;background-image:none}
+body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-level="2"]{color:#fff;background:#39414f;background-image:none;box-shadow:inset 0 0 0 1px #5b6a84}
+/* Multi-chart pane embeds (owner, 2026-12-14): each split pane is a fully
+   independent chart — own symbol picker, timeframes and indicators — and
+   the legend starts below the pane bar instead of stacking over it. */
+#pane-controls{display:none}
+body.multi-pane .chart-panel{position:relative}
+body.multi-pane #pane-controls{display:flex;align-items:center;gap:4px;position:absolute;top:0;left:0;right:0;z-index:40;height:32px;padding:3px 6px;background:linear-gradient(180deg,#000000d9,#00000000);overflow-x:auto;scrollbar-width:none}
+#pane-controls>button,#pane-timeframes>button{flex:0 0 auto;border:1px solid #2b3247;background:#141926;color:#c8d3e6;border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
+#pane-controls>button:hover,#pane-timeframes>button:hover{background:#1d2637;color:#fff}
+#pane-timeframes{display:flex;gap:2px}
+#pane-timeframes>button[aria-pressed=true]{background:#2e3442;color:#fff;border-color:#4a5468}
+body.multi-pane .legend{padding-top:34px}
+body.multi-pane #study-legend{max-height:min(14vh,88px)}
+.session-remove{margin-left:8px;padding:2px 8px;font-size:11px;border-radius:6px;border:1px solid #4a3a3f;background:#261d22;color:#ef9aa8;cursor:pointer}
+.session-remove:hover{background:#3a232c;color:#ffb9c5}
+[data-session-add]{padding:6px 12px;border-radius:8px;border:1px solid #2c3a52;background:#1d2637;color:#dbe6f7;cursor:pointer}
+[data-session-add]:hover{background:#27344c}
 .tool-flyout .tool-row>[data-tool]{border-radius:10px}
 .tool-flyout .tool-row>[data-tool] .ui-icon{width:28px;height:28px;padding:5px;border-radius:9px;background:#1b2030;border:1px solid #2b3247;color:#b6c6e4;box-sizing:border-box}
 .tool-flyout .tool-row>[data-tool]:hover .ui-icon{background:#22345e;color:#fff;border-color:#3d5c99}

@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=125">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=127">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -148,6 +148,17 @@
           <button id="drawing-favorites-edit" class="icon-button" type="button" title="Favori çizim araçlarını düzenle" aria-label="Favori çizim araçlarını düzenle"><span data-icon="star"></span></button>
           <button id="magnet-toggle" class="icon-button" type="button" aria-label="Mıknatıs: OHLC'ye yakala" aria-pressed="false" title="OHLC'ye yakala"><span data-icon="magnet"></span></button>
           <button id="drawings-toggle" class="icon-button" type="button" aria-label="Tüm çizimleri göster/gizle" aria-pressed="true" title="Çizimleri göster/gizle"><span data-icon="eye"></span></button>
+          <details class="multi-sync-side workspace-menu">
+            <summary id="multi-sync-toggle" title="Çoklu grafik senkronu" aria-label="Çoklu grafik senkron ayarları"><span data-icon="globe"></span></summary>
+            <div class="workspace-popover multi-sync-popover">
+              <div class="menu-heading">Grafik senkronu</div>
+              <p class="multi-sync-note">Kapalıyken her grafik bağımsız çalışır; açtığın ayarlar çoklu görünüme uygulanır.</p>
+              <label><input type="checkbox" data-multi-sync="symbol"> Sembol</label>
+              <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
+              <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
+              <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
+            </div>
+          </details>
           <button id="drawing-manage" class="icon-button" type="button" title="Nesne ağacı ve çizim ayarları" aria-label="Nesne ağacı ve çizim ayarları"><span data-icon="layers"></span></button>
         </div>
         <details class="session-boxes-side workspace-menu">
@@ -161,6 +172,11 @@
       </aside>
       <section class="chart-panel" id="chart-panel-single" aria-label="Fiyat grafiği">
         <div id="share-banner" class="share-banner" role="status" hidden></div>
+        <div id="pane-controls" hidden>
+          <button id="pane-symbol" type="button" aria-label="Sembol değiştir">BTCUSDT</button>
+          <div id="pane-timeframes" role="group" aria-label="Zaman dilimi"></div>
+          <button id="pane-indicators" type="button">İndikatörler</button>
+        </div>
         <div class="legend">
           <div class="market-legend">
             <div class="market-symbol-row">
@@ -567,7 +583,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=174"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=176"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=7"></script>
 </body>
 </html>

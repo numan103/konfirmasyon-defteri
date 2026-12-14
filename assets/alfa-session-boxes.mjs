@@ -1,6 +1,6 @@
-import { computeSessionBoxes, SESSION_BOX_DEFS, parseHM, sessionBoxWindowTs } from './alfa-session-boxes-model.mjs?v=3';
+import { computeSessionBoxes, SESSION_BOX_DEFS, parseHM, sessionBoxWindowTs } from './alfa-session-boxes-model.mjs?v=4';
 import { timeToLogical, logicalToPixel } from './alfa-drawings-model.mjs?v=5';
-import { chartDialog } from './alfa-chart-ui.mjs?v=11';
+import { chartDialog } from './alfa-chart-ui.mjs?v=12';
 
 const NS = 'http://www.w3.org/2000/svg';
 const CONFIG_KEY = 'alfa-sb:v1';
@@ -38,21 +38,45 @@ export class SessionBoxesManager {
     this.tick();
   }
   defaultConfig() {
-    return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {}, names: {},
+    return { enabled: { asia: true, london: true, ny: true }, days: 5, utc: {}, names: {}, custom: [],
       labels: true, radius: 0, colors: Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id, d.color])) };
+  }
+  defs() {
+    const custom = (this.config.custom || []).map(c => ({ id: c.id, name: c.name, tz: 'UTC',
+      start: parseHM(c.start) || { h: 0, m: 0 }, end: parseHM(c.end) || { h: 1, m: 0 }, color: c.color, custom: true }));
+    return [...SESSION_BOX_DEFS, ...custom];
+  }
+  static cleanCustom(raw) {
+    const seen = new Set();
+    const out = [];
+    for (const c of Array.isArray(raw) ? raw : []) {
+      if (!c || typeof c !== 'object') continue;
+      const id = String(c.id || '');
+      if (!/^custom-[a-z0-9-]{1,40}$/i.test(id) || seen.has(id)) continue;
+      const start = parseHM(c.start), end = parseHM(c.end);
+      if (!start || !end || (start.h * 60 + start.m) === (end.h * 60 + end.m)) continue;
+      seen.add(id);
+      out.push({ id, name: cleanName(String(c.name || '').slice(0, 24)) || 'Seans',
+        start: c.start, end: c.end, color: /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#7e57c2' });
+    }
+    return out.slice(0, 8);
   }
   loadConfig() {
     try {
       const raw = JSON.parse(localStorage.getItem(CONFIG_KEY) || 'null');
       if (raw && typeof raw === 'object') {
         const defaults = this.defaultConfig();
-        const colors = Object.fromEntries(SESSION_BOX_DEFS.map(d => [d.id,
+        const custom = SessionBoxesManager.cleanCustom(raw.custom);
+        const allDefs = [...SESSION_BOX_DEFS, ...custom.map(c => ({ id: c.id, name: c.name, color: c.color }))];
+        const colors = Object.fromEntries(allDefs.map(d => [d.id,
           /^#[0-9a-f]{6}$/i.test(raw.colors?.[d.id]) ? raw.colors[d.id] : d.color]));
         const names = {};
-        for (const def of SESSION_BOX_DEFS) {
+        for (const def of allDefs) {
           if (raw.names && Object.prototype.hasOwnProperty.call(raw.names, def.id)) names[def.id] = cleanName(raw.names[def.id]);
         }
-        return { ...defaults, ...raw, enabled: { ...defaults.enabled, ...(raw.enabled || {}) }, utc: { ...(raw.utc || {}) }, names,
+        const enabled = { ...defaults.enabled, ...(raw.enabled || {}) };
+        for (const c of custom) if (!(c.id in enabled)) enabled[c.id] = true;
+        return { ...defaults, ...raw, enabled, utc: { ...(raw.utc || {}) }, names, custom,
           labels: raw.labels !== false, radius: Math.max(0, Math.min(30, Number(raw.radius) || 0)), colors };
       }
     } catch {}
@@ -83,14 +107,14 @@ export class SessionBoxesManager {
     const wrap = document.getElementById('session-boxes-tools');
     if (!wrap) return;
     wrap.replaceChildren();
-    for (const def of SESSION_BOX_DEFS) {
+    for (const def of this.defs()) {
       const win = this.utcWindow(def);
       const b = document.createElement('button'); b.type = 'button';
       b.innerHTML = `<span>${def.name}</span><small>${win.start}–${win.end} UTC</small>`; b.dataset.session = def.id;
       b.title = `${def.name} · ${win.start}–${win.end} UTC${win.pinned ? ' (sabit)' : ''} · tıkla: ekle/kaldır`;
       b.setAttribute('aria-label', `${def.name} seans kutuları`);
       b.setAttribute('aria-pressed', String(this.enabled && this.config.enabled[def.id] !== false));
-      b.style.color = this.config.enabled[def.id] !== false ? this.config.colors[def.id] : '';
+      b.style.color = this.config.enabled[def.id] !== false ? (this.config.colors[def.id] || def.color) : '';
       b.addEventListener('click', () => this.toggle(def.id));
       wrap.append(b);
     }
@@ -99,14 +123,14 @@ export class SessionBoxesManager {
   }
   openSettings() {
     const { box, close } = chartDialog('');
-    const rows = SESSION_BOX_DEFS.map(def => {
+    const rows = this.defs().map(def => {
       const win = this.utcWindow(def);
       return `<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #242f42;flex-wrap:wrap;">
         <span style="min-width:90px;font-weight:600;color:${def.color}">${def.name}</span>
         <label style="display:flex;align-items:center;gap:4px;">Başlangıç <input type="time" data-sb-start="${def.id}" value="${win.start}" style="padding:5px;border-radius:6px;border:1px solid #30394b;background:#0b1018;color:#d7e0ee;"></label>
         <label style="display:flex;align-items:center;gap:4px;">Bitiş <input type="time" data-sb-end="${def.id}" value="${win.end}" style="padding:5px;border-radius:6px;border:1px solid #30394b;background:#0b1018;color:#d7e0ee;"></label>
         <small style="color:#8e9eb6">${win.pinned ? 'UTC sabit' : 'borsa saati → UTC'}</small>
-        <label>Renk <input type="color" data-sb-color="${def.id}" value="${this.config.colors[def.id]}"></label>
+        <label>Renk <input type="color" data-sb-color="${def.id}" value="${this.config.colors[def.id] || def.color}"></label>
       </div>`;
     }).join('');
     box.innerHTML = `<h3 style="margin:0 0 8px;">Seans Saatleri · UTC</h3>
@@ -123,12 +147,12 @@ export class SessionBoxesManager {
     box.querySelector('#sb-close').addEventListener('click', close);
     box.querySelector('#sb-reset').addEventListener('click', () => {
       const defaults = this.defaultConfig();
-      Object.assign(this.config, { utc: {}, labels: defaults.labels, radius: defaults.radius, colors: defaults.colors });
+      Object.assign(this.config, { utc: {}, labels: defaults.labels, radius: defaults.radius, colors: defaults.colors, custom: [], enabled: defaults.enabled });
       this.saveConfig(); this.buildUI(); this.render(); close();
     });
     box.querySelector('#sb-apply').addEventListener('click', () => {
       const utc = { ...this.config.utc };
-      for (const def of SESSION_BOX_DEFS) {
+      for (const def of this.defs()) {
         const start = box.querySelector(`[data-sb-start="${def.id}"]`).value;
         const end = box.querySelector(`[data-sb-end="${def.id}"]`).value;
         if (!parseHM(start) || !parseHM(end) || start === end) { box.querySelector('#sb-apply').textContent = 'Geçerli bir saat aralığı girin'; return; }
@@ -139,7 +163,7 @@ export class SessionBoxesManager {
       this.config.utc = utc;
       this.config.labels = box.querySelector('#sb-labels').checked;
       this.config.radius = Math.max(0, Math.min(30, Number(box.querySelector('#sb-radius').value) || 0));
-      for (const def of SESSION_BOX_DEFS) this.config.colors[def.id] = box.querySelector(`[data-sb-color="${def.id}"]`).value;
+      for (const def of this.defs()) this.config.colors[def.id] = box.querySelector(`[data-sb-color="${def.id}"]`).value;
       if (Number.isFinite(days)) this.config.days = Math.max(1, Math.min(30, Math.floor(days)));
       this.saveConfig(); this.buildUI(); this.render(); close();
     });
@@ -163,7 +187,7 @@ export class SessionBoxesManager {
         const logical = timeToLogical(ts, bars, step);
         return logical == null ? null : logicalToPixel(logical, i => this.chart.timeScale().logicalToCoordinate(i));
       };
-      for (const box of computeSessionBoxes(bars, this.config.enabled, this.config.days, this.config.utc)) {
+      for (const box of computeSessionBoxes(bars, this.config.enabled, this.config.days, this.config.utc, this.defs())) {
         const x1 = xOf(box.startTs), x2 = xOf(box.endTs);
         const yHigh = series.priceToCoordinate(box.high), yLow = series.priceToCoordinate(box.low);
         if (x1 == null || x2 == null || yHigh == null || yLow == null) continue;
