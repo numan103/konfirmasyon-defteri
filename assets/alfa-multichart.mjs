@@ -305,10 +305,87 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     return `/alfa-charts.html?embed=1&symbol=${encodeURIComponent(pane.symbol)}&interval=${encodeURIComponent(pane.interval || getInterval())}${debug}&mcid=${encodeURIComponent(session)}&pane=${pane.id}`;
   }
 
+  function setExpanded(grid, expanded) {
+    grid.classList.toggle('pane-expanded', expanded);
+    grid.querySelectorAll('[data-expand-pane]').forEach(button => {
+      const on = expanded && Number(button.dataset.expandPane) === state.active;
+      button.setAttribute('aria-pressed', String(on));
+      button.title = on ? 'Düzene dön' : 'Grafiği büyüt';
+      button.setAttribute('aria-label', button.title);
+    });
+  }
+
+  function setupDividers(grid) {
+    const storageKey = `alfa-grid-size:v1:${owner}:${state.layout}`;
+    let prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    const persist = () => { try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch {} };
+    const toggle = $('multi-orientation');
+    const pair = state.layout === 2;
+    if (toggle) toggle.hidden = !pair;
+    grid.style.removeProperty('grid-template-columns');
+    grid.style.removeProperty('grid-template-rows');
+    if (!pair && state.layout !== 4) return;
+
+    function divider(axis) {
+      const horizontal = axis === 'y';
+      const bar = document.createElement('div');
+      bar.className = `pane-divider divider-${axis}`;
+      bar.tabIndex = 0;
+      bar.setAttribute('role', 'separator');
+      bar.setAttribute('aria-orientation', horizontal ? 'horizontal' : 'vertical');
+      bar.setAttribute('aria-label', horizontal ? 'Grafik yüksekliği' : 'Grafik genişliği');
+      bar.title = 'Sürükle veya ok tuşlarını kullan · Çift tıklama: eşitle';
+      bar.setAttribute('aria-valuemin', '25');
+      bar.setAttribute('aria-valuemax', '75');
+      grid.append(bar);
+      const adjust = raw => {
+        const value = Math.min(75, Math.max(25, Math.round(raw)));
+        prefs[axis] = value;
+        const tracks = `minmax(0,${value}fr) minmax(0,${100 - value}fr)`;
+        grid.style[horizontal ? 'gridTemplateRows' : 'gridTemplateColumns'] = tracks;
+        bar.style[horizontal ? 'top' : 'left'] = `${value}%`;
+        bar.setAttribute('aria-valuenow', String(value));
+      };
+      adjust(Number.isFinite(prefs[axis]) ? prefs[axis] : 50);
+      bar.onpointerdown = e => {
+        if (e.button !== 0) return;
+        bar.setPointerCapture(e.pointerId);
+        grid.classList.add('resizing-panes');
+      };
+      bar.onpointermove = e => {
+        if (!bar.hasPointerCapture(e.pointerId)) return;
+        const r = grid.getBoundingClientRect();
+        adjust(100 * (horizontal ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width));
+      };
+      bar.onlostpointercapture = () => { grid.classList.remove('resizing-panes'); persist(); };
+      bar.ondblclick = () => { adjust(50); persist(); };
+      bar.onkeydown = e => {
+        const keys = horizontal ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        if (!keys.includes(e.key) && e.key !== 'Home') return;
+        e.preventDefault();
+        adjust(e.key === 'Home' ? 50 : prefs[axis] + (e.key === keys[0] ? -2 : 2));
+        persist();
+      };
+    }
+    function arrange() {
+      const stacked = pair && prefs.stacked === true;
+      grid.querySelectorAll('.pane-divider').forEach(el => el.remove());
+      grid.style.gridTemplateColumns = 'minmax(0,1fr)';
+      grid.style.gridTemplateRows = 'minmax(0,1fr)';
+      if (!stacked) divider('x');
+      if (stacked || !pair) divider('y');
+      if (pair && toggle) toggle.textContent = stacked ? 'Yan yana' : 'Alt alta';
+    }
+    if (pair && toggle) toggle.onclick = () => { prefs.stacked = !prefs.stacked; arrange(); persist(); };
+    arrange();
+  }
+
   function gridActiveClasses() {
     const grid = $('multi-grid');
     if (!grid) return;
     grid.querySelectorAll('.multi-cell').forEach(cell => cell.classList.toggle('active', Number(cell.dataset.paneId) === state.active));
+    if (grid.classList.contains('pane-expanded')) setExpanded(grid, true);
   }
 
   function renderMulti(force = false) {
@@ -344,7 +421,14 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
         continue;
       }
       cells.push(`<div class="multi-cell${pane.id === state.active ? ' active' : ''}" data-pane-id="${pane.id}">
-        <div class="multi-cell-head"><button type="button" class="multi-pane-symbol" data-pane-symbol="${pane.id}" title="${esc(pane.symbol)} — sembolü değiştir"><span>${esc(pane.symbol)}</span></button><select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select><button type="button" data-pane-indicators="${pane.id}">İndikatörler</button><button type="button" data-pane-tools="${pane.id}" aria-expanded="false" aria-controls="pane-tools-${pane.id}">Çizimler</button><button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button></div>
+        <div class="multi-cell-head">
+          <button type="button" class="multi-pane-symbol" data-pane-symbol="${pane.id}" title="${esc(pane.symbol)} — sembolü değiştir"><span>${esc(pane.symbol)}</span></button>
+          <select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select>
+          <button type="button" data-pane-indicators="${pane.id}" title="İndikatörler" aria-label="İndikatörler">${icon('indicators')}</button>
+          <button type="button" data-pane-tools="${pane.id}" title="Çizimler" aria-label="Çizimler" aria-expanded="false" aria-controls="pane-tools-${pane.id}">${icon('brush')}</button>
+          <button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button>
+          <button type="button" data-expand-pane="${pane.id}">${icon('fullscreen')}</button>
+        </div>
         <div class="multi-pane-tools" id="pane-tools-${pane.id}" data-pane-tools-row="${pane.id}" hidden role="toolbar" aria-label="${esc(pane.symbol)} çizim araçları">
           <button type="button" data-pane-tool="cursor" data-pane-tool-for="${pane.id}">İmleç</button>
           <button type="button" data-pane-tool="trend" data-pane-tool-for="${pane.id}">Trend</button>
@@ -365,6 +449,15 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
       </div>`);
     }
     grid.innerHTML = cells.join('');
+    setupDividers(grid);
+    grid.querySelectorAll('[data-expand-pane]').forEach(expand => {
+      expand.onclick = () => {
+        const next = !grid.classList.contains('pane-expanded');
+        activate(Number(expand.dataset.expandPane));
+        setExpanded(grid, next);
+      };
+    });
+    setExpanded(grid, false);
     grid.querySelectorAll('.multi-cell[data-pane-id] iframe').forEach(el => {
       const paneId = Number(el.closest('.multi-cell').dataset.paneId);
       frames.set(paneId, { paneId, win: el.contentWindow, instance: '', lastSeq: 0, ready: false, synced: false });

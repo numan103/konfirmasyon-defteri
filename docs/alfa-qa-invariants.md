@@ -97,7 +97,7 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
-- Active pane update (supersedes the earlier version list): CSS 129, charts 179, drawings 55, multichart 17, multichart-sync 4. In split view the shared picker, timeframe and watchlist reflect pane focus. Shared drawing tools, undo/redo, indicators and chart settings target that pane. A background market reload must not change the pane.
+- Active pane update (supersedes the earlier version list): CSS 130, charts 180, drawings 55, multichart 18, multichart-sync 4. In split view the shared picker, timeframe and watchlist reflect pane focus. Shared drawing tools, undo/redo, indicators and chart settings target that pane. A background market reload must not change the pane. Expanding/restoring a pane, changing pair orientation and resizing 2/4 pane grids must preserve iframe identity. Desktop split ratios are local per owner and layout.
 
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.

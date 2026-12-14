@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=129">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=130">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -264,6 +264,7 @@
         <div class="multi-head">
           <nav id="multi-tabs" aria-label="Çoklu grafik sekmeleri"></nav>
           <div class="multi-head-actions">
+            <button type="button" id="multi-orientation" hidden></button>
             <details><summary>Senkronizasyon</summary><div>
               <label><input type="checkbox" data-multi-sync="symbol"> Sembol</label>
               <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
@@ -584,7 +585,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=179"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=180"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=7"></script>
 </body>
 </html>

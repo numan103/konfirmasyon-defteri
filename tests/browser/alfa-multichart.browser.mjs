@@ -11,7 +11,8 @@ page.on('pageerror', error => errors.push(error.message));
 const base = arg('url') || 'http://127.0.0.1:4181';
 await page.route('**/multichart-test.html', route => route.fulfill({ contentType: 'text/html', body: `
   <nav id="chart-tabs"></nav><div id="chart-panel-single"></div>
-  <section id="multi-chart"><nav id="multi-tabs"></nav><div id="multi-grid"></div></section>
+  <link rel="stylesheet" href="/assets/alfa-charts.css">
+  <section id="multi-chart"><nav id="multi-tabs"></nav><div id="multi-grid" class="multi-grid" style="height:460px"></div></section>
   <input type="checkbox" data-multi-sync="symbol"><input type="checkbox" data-multi-sync="crosshair">
   <input type="checkbox" data-multi-sync="range"><input type="checkbox" data-multi-sync="interval">
   <script type="module">
@@ -47,6 +48,16 @@ try {
   });
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every(f => f.contentWindow.log?.some(m => m.type === 'state')));
   await page.evaluate(() => document.querySelectorAll('iframe').forEach(f => { f.probe = true; }));
+  const firstPane = page.locator('.multi-cell').first();
+  const original = await firstPane.boundingBox();
+  await page.locator('.divider-x').press('ArrowRight');
+  assert.ok((await firstPane.boundingBox()).width > original.width);
+  await firstPane.locator('[data-expand-pane]').click();
+  assert.equal(await page.locator('.multi-cell:visible').count(), 1);
+  await firstPane.locator('[data-expand-pane]').click();
+  await page.locator('.divider-x').press('Home');
+  assert.equal(await page.locator('.multi-cell:visible').count(), 4);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('iframe')].every(f => f.probe)));
   await page.check('[data-multi-sync="symbol"]');
   await page.evaluate(() => m.notifySymbol('ETHUSDT', '1h'));
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every(f => f.contentWindow.context?.symbol === 'ETHUSDT'));

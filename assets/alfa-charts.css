@@ -269,7 +269,27 @@ body.embed-chart .chart-panel{height:100dvh}
 .multi-cell.active{border-color:var(--accent)}
 .multi-cell-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 7px;font-size:10px;color:#aab9d2;background:#111111}
 .multi-cell-head button{border:0;background:transparent;color:#8ea7ff;font-size:9px;cursor:pointer}
-.multi-cell iframe{flex:1;width:100%;height:100%;border:0;background:#000000}
+.multi-cell iframe{flex:1;width:100%;height:100%;min-height:0;border:0;background:#000000}
+.multi-grid{position:relative;isolation:isolate}
+.multi-grid.pane-expanded .multi-cell:not(.active),.multi-grid.pane-expanded .pane-divider{display:none}
+.multi-grid.pane-expanded .multi-cell.active{grid-area:1/1/-1/-1}
+.multi-grid.resizing-panes iframe{pointer-events:none}
+.pane-divider{position:absolute;z-index:3;touch-action:none;outline:none}
+.divider-x{top:0;bottom:0;width:8px;transform:translateX(-50%);cursor:col-resize}
+.divider-y{left:0;right:0;height:8px;transform:translateY(-50%);cursor:row-resize}
+.pane-divider:is(:hover,:focus-visible,:active){background:#2962ff80}
+.multi-cell-head{overflow:hidden}
+.multi-cell-head .multi-pane-symbol{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:11px;font-weight:600;color:#dce2ed}
+.multi-cell-head button:is([data-pane-tools],[data-pane-indicators],[data-expand-pane]){display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;color:#b2baca;border-radius:4px}
+.multi-cell-head button:is(:hover,[aria-expanded=true],[aria-pressed=true]){background:#272d39;color:#fff}
+.multi-cell-head svg{width:16px;height:16px}
+.multi-cell{container-type:inline-size}
+@container(max-width:340px){.multi-cell-head [data-focus-pane]{display:none}.multi-cell-head{gap:2px;padding-inline:3px}.multi-cell-head select{max-width:60px}}
+@media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){
+  #multi-orientation,.pane-divider,.multi-cell-head [data-focus-pane]{display:none}
+  .multi-grid.pane-expanded .multi-cell.active{grid-area:auto}
+  .multi-cell-head button:is([data-pane-tools],[data-pane-indicators],[data-expand-pane]){width:36px;height:36px}
+}
 .multi-cell.empty{align-items:center;justify-content:center;color:#6f809c;font-size:11px}
 .layout-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 8px 8px}
 .layout-buttons button{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;min-height:46px;padding:5px 2px;border:1px solid #333333;border-radius:6px;background:#111111;color:#9fb0c8}
@@ -1771,7 +1791,12 @@ body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-l
    gone. Pane legends keep names only — params/values overflowed narrow
    cells and clipped the indicator names. */
 #pane-controls{display:none}
-body.multi-pane #study-legend{max-height:min(24vh,160px)}
+body.multi-pane .chart-panel{grid-template-rows:minmax(0,1fr);padding-bottom:0}
+body.multi-pane #chart{grid-area:1/1}
+body.multi-pane .chart-navigation,body.multi-pane .study-legend-actions{display:none}
+body.multi-pane .chart-panel>.legend{position:absolute;inset:0 0 auto;z-index:7;min-height:0;padding:5px 8px;pointer-events:none;background:transparent;border:0}
+body.multi-pane .legend :is(button,.study-chip){pointer-events:auto}
+body.multi-pane #study-legend{max-height:min(30vh,160px)}
 body.multi-pane .study-chip-params,body.multi-pane .study-chip-values,body.multi-pane .study-chip-meta{display:none}
 body.multi-pane .study-chip{max-width:100%}
 .multi-pane-symbol{background:transparent;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
