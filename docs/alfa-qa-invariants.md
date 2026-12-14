@@ -97,7 +97,7 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
-- CSS 136, charts 187, watchlist 36, multichart 24, multichart-sync 6. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
+- CSS 137, charts 188, watchlist 36, multichart 24, multichart-sync 6. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
 
 - Watchlist header sorting: CSS 133, charts 184, watchlist 35, watchlist-model 17, multichart 21. Third click restores custom order. Missing quotes sort last.
 
@@ -118,4 +118,7 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Double-click safety (revised 2026-12-13): pointer capture retargets native `dblclick` to the chart host, so both dblclick handlers resolve the element under the cursor with `elementFromPoint`; a rapid second press on the same drawing opens its settings instead of starting a drag or toggling panes, and selection-toolbar clicks are swallowed for 400ms after the toolbar appears so the second click of a double-click can never activate Sil/ayarlar by accident. Chart-plot double-click hides every lower pane including Hacim (`volume`) and restores them on the second double-click; the horizontal-line price label sits at the top-left above the line start.
 - Long/Short live progress (revised 2026-12-13): with dynamic colours on, a translucent fill grows from the entry line to the current price inside the box (green in profit, red in loss), a dashed live-price line crosses the box while price is inside, and a small signed % sits at its right edge; the fill clamps at the target/stop edges.
 - `isEmbed` plus `chart-first` breaks pane height; guard both sides.
+- Product-facing status copy stays short and human: `Bağlanıyor…`, `Canlı`, `Kayıtlı görünüm açıldı · yenileniyor`. No uppercase engineering labels (`CANLI · veri hazır`, `VERİ HAZIR · canlı akış`, `Çizim oturumu hazırlanıyor`) and no guest-storage essays in visible chrome; saved-data state is `Misafir · cihazda kayıt` (revised 2026-12-14).
+- On phones the last candle OHLC/change/volume/time readout is visible by default in the in-chart legend, arranged on two short lines; crosshair and touch-hold replace it with the hovered bar (revised 2026-12-14).
+- Desktop chart-first OHLC starts under the pair name, clear of the market badge (revised 2026-12-14).
 - `window.__alfaDebug` is the source of truth for chart/drawing state assertions.

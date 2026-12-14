@@ -57,7 +57,7 @@ export class ChartSettingsStore {
     this.pending.clear();
     this.user = user;
     this.onAccount(user);
-    this.onStatus(user ? 'Hesap senkronizasyonu hazır' : 'Misafir · yalnızca yerel kayıt');
+    this.onStatus(user ? 'Hesap senkronizasyonu hazır' : 'Misafir · cihazda kayıt');
   }
   isAuthed() { return !!this.user; }
   // One-way read of the old terminal storage mirror. It never writes to

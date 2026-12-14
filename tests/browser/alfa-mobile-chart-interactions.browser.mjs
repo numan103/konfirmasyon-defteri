@@ -36,11 +36,12 @@ try {
   step = 'readout-baseline';
   const baseline = await page.evaluate(() => {
     const node = document.querySelector('#mobile-candle-readout');
-    return { hidden: node?.hidden, display: node ? getComputedStyle(node).display : 'missing',
+    return { hidden: node?.hidden, text: node?.textContent || '', display: node ? getComputedStyle(node).display : 'missing',
       reset: !!document.querySelector('#menu-reset'), pointerEvents: node ? getComputedStyle(node).pointerEvents : 'missing' };
   });
-  assert.equal(baseline.hidden, true, 'readout must start hidden');
-  assert.equal(baseline.display, 'none', 'hidden readout must not take layout space');
+  assert.equal(baseline.hidden, false, 'last candle readout must be visible by default');
+  assert.equal(baseline.display, 'block', 'default readout must take layout space on a phone');
+  assert.match(baseline.text || '', /O\s.*H\s.*L\s.*C\s/, 'default readout must show OHLC');
   assert.equal(baseline.reset, true, 'mobile reset entry is missing');
 
   step = 'tap-readout';

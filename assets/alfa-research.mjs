@@ -103,7 +103,7 @@ export class ResearchPanel{
         this.core.paused=false;this.core.schedule();
       });
     }).data.subscription;
-    this.show({state:'saved',message:user?'Hesap hazır · yerel sıra yükleniyor':'Misafir · yalnızca yerel kayıt'});
+    this.show({state:'saved',message:user?'Hesap hazır · yerel sıra yükleniyor':'Misafir · cihazda kayıt'});
     this.renderRecords().catch(error=>this.show({state:'error',message:error.message}));
     if(user)this.core.refresh().then(()=>this.core.flush()).then(()=>this.renderRecords())
       .catch(error=>{if(generation===this.generation)this.show({state:'error',message:'Bulut kurulumu/erişimi doğrulanamadı: '+error.message});});

@@ -24,7 +24,7 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 136, 'alfa-charts.mjs': 187, 'alfa-charts-mobile.css': 19,
+  'alfa-charts.html': { 'alfa-charts.css': 137, 'alfa-charts.mjs': 188, 'alfa-charts-mobile.css': 19,
     'alfa-chart-trade-tools.css': 3 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 5,
@@ -47,12 +47,12 @@ const expected = {
     'alfa-multichart.mjs': 24,
     'alfa-multichart-sync.mjs': 6,
     'alfa-paper.mjs': 10,
-    'alfa-research.mjs': 10,
+    'alfa-research.mjs': 11,
     'alfa-research-model.mjs': 8
   },
   'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 21, 'alfa-chart-ui.mjs': 12 },
   'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 21 },
-  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 4, 'alfa-chart-ui.mjs': 12, 'alfa-drawings-model.mjs': 19, 'alfa-drawings-render.mjs': 22, 'alfa-drawings-store.mjs': 8 },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 4, 'alfa-chart-ui.mjs': 12, 'alfa-drawings-model.mjs': 19, 'alfa-drawings-render.mjs': 22, 'alfa-drawings-store.mjs': 9 },
   'assets/alfa-drawings-render.mjs': { 'alfa-drawings-model.mjs': 19 },
   'assets/alfa-drawings-store.mjs': { 'alfa-drawings-model.mjs': 19 },
   'assets/alfa-chart-news.mjs': { 'economic-news-model.mjs': 1 },

@@ -24,11 +24,11 @@ import { initMultiChart } from './alfa-multichart.mjs?v=24';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
-import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
+import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=5';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
-import { ResearchPanel } from './alfa-research.mjs?v=10';
+import { ResearchPanel } from './alfa-research.mjs?v=11';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
@@ -1431,15 +1431,15 @@ function connection(text, state = 'waiting') {
   document.body.classList.toggle('live-ticks', state === 'live');
   if (state === 'live') {
     setChartLoading(false);
-    setChartDataState('live', hasData ? 'CANLI · veri hazır' : 'CANLI · veri bekleniyor');
+    setChartDataState('live', hasData ? 'Canlı' : 'Bağlanıyor…');
   } else if (state === 'error') {
     if (!hasData) setChartLoading(true, 'Veri alınamadı', String(text || 'Yeniden deneniyor').slice(0, 90));
-    setChartDataState('error', hasData ? 'BAĞLANTI HATASI · yeniden denenecek' : 'YENİDEN BAĞLANIYOR');
+    setChartDataState('error', 'Yeniden bağlanıyor…');
   } else if (state === 'waiting') {
-    setChartDataState(hasData ? 'ready' : 'waiting', hasData ? 'VERİ HAZIR · yenileniyor' : 'YÜKLENİYOR');
+    setChartDataState(hasData ? 'ready' : 'waiting', hasData ? 'Güncelleniyor…' : 'Yükleniyor…');
   } else if (state === 'quote') {
     setChartLoading(false);
-    setChartDataState('ready', 'KAYNAK FİYATI · mum geçmişi yok');
+    setChartDataState('ready', 'Fiyat hazır');
   }
 }
 function showMessage(text) { $('message').textContent = text; $('message').hidden = !text; }
@@ -1489,23 +1489,25 @@ function hideMobileDate(delay = 0) {
 function showMobileCandle(c) {
   const node = $('mobile-candle-readout');
   if (!node || !isMobile) return;
-  if (!c) { node.hidden = true; hideMobileDate(); return; }
+  const bar = c || history.at(-1);
+  if (!bar) { node.hidden = true; hideMobileDate(); return; }
   if (isMarketIndexRef(symbol)) {
-    node.textContent = `${formatIndexValue(c.close)} · ${chartTimeFormats.dateTime(c.time)}`;
+    node.innerHTML = `<span>${formatIndexValue(bar.close)} · ${chartTimeFormats.dateTime(bar.time)}</span>`;
     node.style.color = ''; node.hidden = false;
-    showMobileDate(c);
+    showMobileDate(bar);
     return;
   }
-  let d = c;
+  let d = bar;
   if (type === 'heikin') {
     const hd = heikinData(history);
-    d = hd.find(x => x.time === c.time) || c;
+    d = hd.find(x => x.time === bar.time) || bar;
   }
   const ch = d.open ? ((d.close - d.open) / d.open) * 100 : 0;
-  node.textContent = `O ${priceFormat.format(d.open)} H ${priceFormat.format(d.high)} L ${priceFormat.format(d.low)} C ${priceFormat.format(d.close)} · ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}% · V ${fmtVol(c.volume)} · ${chartTimeFormats.dateTime(c.time)}`;
-  node.style.color = ch >= 0 ? '#26c89c' : '#ef6677';
+  node.innerHTML = `<span>O ${priceFormat.format(d.open)} H ${priceFormat.format(d.high)} L ${priceFormat.format(d.low)} C ${priceFormat.format(d.close)} </span>`
+    + `<span class="readout-change">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}% · V ${fmtVol(bar.volume)} · ${chartTimeFormats.dateTime(bar.time)}</span>`;
+  node.style.setProperty('--readout-change', ch >= 0 ? '#26c89c' : '#ef6677');
   node.hidden = false;
-  showMobileDate(c);
+  showMobileDate(bar);
 }
 async function loadOlderHistory() {
   if (replayMode) return;
@@ -1514,7 +1516,7 @@ async function loadOlderHistory() {
   if (exhaustedHistoryEdges.has(edge)) return;
   loadingOlder = true;
   const prevConn = $('connection').textContent;
-  connection('Eski mumlar yükleniyor…', 'waiting');
+  connection('Geçmiş yükleniyor…', 'waiting');
   const requestGeneration = generation, requestSymbol = symbol, requestInterval = interval;
   const firstTime = history[0].time;
   const controller = new AbortController(); olderController = controller;
@@ -1928,7 +1930,8 @@ function setData(data, resetView) {
   try { fvg.render(); } catch {}
   try { publicStudies?.updateBars(); } catch {}
   setChartLoading(false);
-  setChartDataState('ready', history.length ? 'VERİ HAZIR · canlı akış' : 'VERİ HAZIR');
+  setChartDataState('ready', history.length ? 'Canlı' : 'Veri bekleniyor');
+  if (isMobile && !isEmbed) showMobileCandle(history.at(-1));
 }
 // Readout DOM writes are coalesced to one per animation frame: LW paints
 // the crosshair itself instantly, but per-pointermove study-legend and OHLC
@@ -2172,9 +2175,9 @@ async function loadMarket() {
   showMessage('');
   if (cached) {
     setData(cached.map(c => ({ ...c })), true);
-    connection('Önbellekten açıldı · canlı veri yenileniyor', 'waiting');
+    connection('Kayıtlı görünüm açıldı · yenileniyor', 'waiting');
   } else {
-    connection('Piyasa bağlantısı kuruluyor', 'waiting');
+    connection('Bağlanıyor…', 'waiting');
   }
   connect(id, !cached);
 }
@@ -2283,7 +2286,7 @@ function connect(id, resetView = false) {
         buffered = []; ready = true;
         showMessage('');
         if (streamFailure) reconnect(streamFailure);
-        else connection(opened ? 'Canlı · geçmiş eşitlendi' : 'Veri hazır · canlı akış bağlanıyor', opened ? 'live' : 'waiting');
+        else connection(opened ? 'Canlı' : 'Veri hazır · canlı akış bekleniyor', opened ? 'live' : 'waiting');
         return;
       } catch (error) {
         if (id !== generation || ended) return;
