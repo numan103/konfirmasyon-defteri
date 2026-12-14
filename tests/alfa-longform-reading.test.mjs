@@ -72,9 +72,10 @@ test('speech reading keeps every word inside bounded chunks', () => {
 test('Alfa Edu reader and speech controls live on; home continuous reader is gone', () => {
   for (const marker of [
     'id="edu-magazine-reading"', 'id="ch-pdf-editor"',
-    '/assets/magazine-reading.mjs?v=4', '/assets/magazine-reading.css?v=1',
-    'AlfaArticleSpeech.controls', 'window.MagazineReading.openEdu'
+    '/assets/magazine-reading.mjs?v=5', '/assets/magazine-reading.css?v=1',
   ]) assert.ok(html.includes(marker), marker + ' bulunamadı');
+  assert.ok(reader.includes('speechControls(entry.body, entry.title)'), 'Edu reader speech controls must live on');
+  assert.ok(reader.includes('window.MagazineReading') && reader.includes('openEdu'), 'Edu reader API must live on');
   assert.equal(html.includes('id="home-mag-article-reader"'), false, 'kesintisiz okuma ana sayfada kalmamalı');
   assert.equal(html.includes('Tam metni rahat oku'), false, 'eski tam metin tetikleyicisi kalmamalı');
   assert.equal(reader.includes('KESİNTİSİZ OKUMA'), false);

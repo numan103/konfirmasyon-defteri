@@ -71,5 +71,4 @@ window.MagazineReading = {
   loadEdu
 };
 if (document.body.dataset.page === 'egitim') loadEdu();
-if (document.body.dataset.page === 'news' && typeof renderNews === 'function') renderNews();
 new MutationObserver(() => { if (document.body.dataset.page === 'egitim') loadEdu(); }).observe(document.body, { attributes: true, attributeFilter: ['data-page'] });

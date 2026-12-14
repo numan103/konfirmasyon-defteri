@@ -80,7 +80,7 @@ test('studio is a direct admin route, with independent editor and no student eva
   assert.match(feedback, /if \(chIsAdmin\(\) \|\| currentPage === 'edustudio'\).*clear\(\); return/);
 });
 test('drafts survive form closure/navigation and save targets original context, not the browsing selection', () => {
-  assert.match(html, /function showPage\(name, skipAnim\) \{\s+if \(typeof chDraftCapture === 'function'\) chDraftCapture\(\)/);
+  assert.match(html, /function showPage\(name, skipAnim\) \{[\s\S]{0,300}if \(typeof chDraftCapture === 'function'\) chDraftCapture\(\)/);
   assert.match(html, /function chCloseForm\(\) \{\s+chDraftCapture\(\)/);
   assert.match(html, /channelsData\.traders\[context\.channelId\]/);
   assert.match(html, /sectionId = context\.sectionId/);

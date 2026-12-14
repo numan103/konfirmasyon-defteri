@@ -21,64 +21,33 @@ test('Edu opens the packages directly; the AlfaNews calendar dropdown is gone fr
   }
 });
 
-test('the magazine is readable by everyone and editing stays behind site admin', () => {
-  const tiers = html.slice(html.indexOf('const PAGE_TIER = {'), html.indexOf('// Referans linkleri'));
-  assert.match(tiers, /news:\s*'free'/);
-  const mag = html.slice(html.indexOf('function magIsAdmin()'), html.indexOf('async function loadNews('));
-  assert.match(mag, /typeof siteIsAdmin === 'function' && siteIsAdmin\(\)/);
-  assert.ok(!/AUTH\.user\) \? .+ : true/.test(mag), 'anonymous visitors must never get editor tools');
-  const load = html.slice(html.indexOf('async function loadNews('), html.indexOf('function magAuthor('));
-  assert.ok(load.includes("/api/edu-shared?kind=news"));
+test('Alfa Dergi is fully removed from the site surface (owner decision 2026-12-14)', () => {
+  for (const gone of [
+    'id="page-news"',
+    'id="home-mag-reader"',
+    'id="news-weekly"',
+    'id="mag-editor"',
+    'id="home-magazine-link"',
+    'Alfa Dergi',
+    'AlfaNews',
+    'function renderNews(',
+    'async function loadNews(',
+    'async function loadHomeMagazine(',
+    'function renderHomeMagazine(',
+    'function bindNewsPage(',
+    'bindNewsPage();',
+    "page: 'news'",
+    '/assets/alfa-dergi-cover.svg',
+    'haftalık Alfa Dergi',
+  ]) {
+    assert.ok(!html.includes(gone), 'must stay removed: ' + gone);
+  }
+  const valid = html.slice(html.indexOf('const VALID_PAGES'), html.indexOf('const VALID_PAGES') + 400);
+  assert.ok(!/'news'[,}]/.test(valid), "'news' must not be a valid page");
+  assert.equal(fs.existsSync(new URL('../assets/alfa-dergi-cover.svg', import.meta.url)), false, 'dergi cover asset deleted');
 });
 
-test('Alfa Dergi sits directly under the home video and has a weekly reading section', () => {
-  const video = html.indexOf('id="home-member-video"');
-  const card = html.indexOf('id="home-magazine-link"');
-  assert.ok(video > -1 && card > video, 'magazine card must follow the video');
-  assert.match(html.slice(card, card + 400), /href="https:\/\/t\.me\/alfatraderspublic" target="_blank" rel="noopener" class="home-magazine">Telegram'da oku/);
-  assert.match(html, /id="news-weekly"/);
-  assert.match(html, /id="news-weekly-list"/);
-  assert.match(html, /function renderNewsWeekly\(\)/);
-  assert.match(html, /Haftalık · /);
-  assert.match(html, /Bu hafta için dergi yazısı bekleniyor\./);
-  const tierUi = html.slice(html.indexOf('function applyTierUi()'), html.indexOf('function accessErrText('));
-  assert.ok(!/\['data', 'karne', 'news'/.test(tierUi), 'magazine card must not be hidden for non-admin');
-});
-
-test('home keeps the flipbook markup for editors; readers are sent to Telegram', () => {
-  const home = html.slice(html.indexOf('id="home-member-video"'), html.indexOf('id="home-diary-link"'));
-  assert.match(home, /id="home-mag-reader"/);
-  assert.match(home, /class="mag-book hmr-book" id="hmr-book"/);
-  assert.match(home, /id="hmr-viewport"/);
-  assert.match(home, /id="hmr-stage"/);
-  assert.match(home, /id="hmr-prev"/);
-  assert.match(home, /id="hmr-next"/);
-  assert.match(home, /id="hmr-dots"/);
-  assert.match(home, /id="hmr-counter"/);
-  assert.match(home, /id="hmr-edit-toggle"/);
-  assert.ok(!home.includes('mag-tools'), 'embedded flipbook never shows editor tools');
-  assert.ok(!home.includes('hmr-card'), 'no preview-like card strip remains');
-  assert.match(html, /async function loadHomeMagazine\(\)/);
-  assert.match(html, /function renderHomeMagazine\(\)/);
-  assert.match(html, /function hmrBuildCover/);
-  assert.match(html, /function hmrBuildToc/);
-  assert.match(html, /function hmrBuildSectionPage/);
-  assert.match(html, /HMR_SECTIONS/);
-  assert.match(html, /Makro analiz/);
-  assert.match(html, /Bitcoin, High Time Frame bias/);
-  assert.match(html, /Altcoinler, High Time Frame bias/);
-  assert.match(html, /Gold, High Time Frame bias/);
-  assert.match(html, /Forex piyasaları/);
-  assert.match(html, /Alfa Edu eğitim içerikleri/);
-  assert.match(html, /hmrSetHomeSection/);
-  assert.match(html, /function invalidateHomeMagazine\(\)/);
-  assert.match(html, /magInvalidateHome\(\)/);
-  assert.match(html, /if \(name === 'home'\).*loadHomeMagazine\(\)/);
-  assert.match(html, /Telegram'da oku/);
-});
-
-
-test('news read endpoint is a public, read-only projection without personal data', () => {
+test('news read endpoint stays a public, read-only projection without personal data (backend dormant)', () => {
   assert.match(api, /kind === 'news'.*res\.status\(200\)/s);
   assert.match(api, /function alfaNews\(req, res\)/);
   assert.match(api, /if \(req\.method !== 'GET'\) return res\.status\(405\)/);
@@ -91,87 +60,4 @@ test('news read endpoint is a public, read-only projection without personal data
     assert.equal(previewRequest('/api/edu-shared?kind=news', 'POST', role, 'https://alfa-trader.com').status, 403);
   }
   assert.match(policy, /'landing','podcast','youtube','news'/);
-});
-
-test('Telegram entries share one stream with a category badge and safe same-origin photos', () => {
-  const load = html.slice(html.indexOf('async function loadNews('), html.indexOf('function magAuthor('));
-  assert.match(load, /\['Haber', 'BTC Bias', 'Makro', 'Teknik Analiz'\]\.includes\(e\.category\)/);
-  assert.match(load, /Array\.isArray\(e\.photoIds\)/);
-  assert.match(load, /rawAdmin/, 'admin raw data must map photoIds to proxy URLs too');
-  assert.match(load, /'\/api\/tg\?magPhoto=' \+ encodeURIComponent\(String\(id\)\)/);
-  assert.match(html, /\.e-cat\.news/);
-  assert.match(html, /\.e-cat\.tech/);
-  assert.match(html, /\.toc-cat\.news/);
-  assert.match(html, /\.e-cat\.bias/);
-  assert.match(html, /\.e-cat\.macro/);
-  const toc = html.slice(html.indexOf('function magBuildToc('), html.indexOf('function magBuildEntry('));
-  assert.match(toc, /toc-cat/);
-  assert.match(toc, /MAG_CATS\.includes\(en\.category\)/);
-  const entry = html.slice(html.indexOf('function magBuildEntry('), html.indexOf('function magBuildUpdates('));
-  assert.match(entry, /'BTC Bias': 'BTC BIAS'/);
-  assert.match(entry, /\[\['', 'Analiz'\]\]\.concat\(MAG_CATS\.map/);
-  assert.match(entry, /e-img-missing/);
-  assert.match(api, /\['Haber', 'BTC Bias', 'Makro', 'Teknik Analiz'\]\.includes\(e && e\.category\)/);
-  assert.match(api, /sourceMessageId: (?:manual \? 0 : )?sourceMessageId\(e\)/, 'numeric Telegram provenance stays in the public projection');
-  assert.ok(!/sourceLink: text\(/.test(api), 'public projection must not expose a Telegram link');
-  assert.match(api, /publishedAt: text\(e && e\.publishedAt, 40\)/);
-  assert.match(api, /'\/api\/tg\?magPhoto=' \+ encodeURIComponent\(id\)/);
-  assert.ok(!/\/api\/edu-shared[\s\S]{0,400}t\.me\//.test(api), 'no Telegram CDN hotlink in the public projection');
-});
-
-test('expired Telegram CDN photos are restored through the same-origin archive proxy', () => {
-  assert.ok(api.includes('cdn\\d*\\.telesco\\.pe'), 'public projection must recognize stale Telegram CDN links');
-  assert.ok(api.includes("'/api/tg?magPhoto=publicmag_' + msg + '_' + i"), 'archived message maps to its verified proxy index');
-  assert.ok(api.includes('LEGACY_MAGAZINE_MESSAGES.includes(msg)'), 'only allowlisted archive messages are restored');
-  assert.ok(html.includes('function magRenderImage('), 'shared renderer maps expired links without mutating stored data');
-  assert.ok(html.includes("'/api/tg?magPhoto=publicmag_' + msg + '_'"), 'shared renderer uses the same-origin archive proxy');
-  assert.match(html, /imgs\.slice\(0, 4\)\.forEach\(\(url, k\) => \{[\s\S]{0,260}magRenderImage\(url, en\.sourceMessageId, k\)/);
-});
-
-test('complete data URI media survives the public projection; truncated ones are dropped', () => {
-  const projection = api.slice(api.indexOf('const media ='), api.indexOf('const entries ='));
-  assert.match(projection, /payload\.length % 4 === 0/);
-  assert.match(api, /images\.slice\(0, 12\)\s*\.map\(\(u, i\) => media\(u, 500000, legacy/);
-  assert.match(api, /beforeImg: media\(e && e\.beforeImg\)/);
-  assert.match(api, /afterImg: media\(e && e\.afterImg\)/);
-  assert.match(api, /photo: media\(a && a\.photo\)/);
-  assert.match(api, /coverBg: media\(raw\.coverBg\)/);
-  const safe = html.slice(html.indexOf('function magSafeBg('), html.indexOf('async function saveNews('));
-  assert.match(safe, /payload\.length % 4 !== 0/);
-  assert.ok(html.includes("magData.coverTheme === 'custom' && magSafeBg(magData.coverBg)"));
-  assert.ok(html.includes("'/assets/alfa-dergi-cover.svg?v=1'"));
-  assert.match(html, /const avBg = magSafeBg\(a\.photo\)/);
-  assert.match(html, /const avBg = author && magSafeBg\(author\.photo\)/);
-});
-
-test('an entry added by hand stays in the weekly magazine instead of disappearing', () => {
-  const apply = html.slice(html.indexOf('function magApplyWeek('), html.indexOf('function magKbIsolate('));
-  assert.match(apply, /e\.sourceKind === 'manual'/, 'hand-written entries must survive the weekly projection');
-  assert.match(apply, /grouped\.concat\(manual\)/, 'Telegram grouping must not consume hand-written entries');
-  const add = html.slice(html.indexOf('async function magAddEntry()'), html.indexOf('async function magAddUpdate()'));
-  assert.match(add, /sourceKind: 'manual'/);
-  assert.match(add, /publishedAt: new Date\(\)\.toISOString\(\)/);
-});
-
-test('weekly cards show the picture and the words together and open an enlarged detail', () => {
-  const weekly = html.slice(html.indexOf('function renderNewsWeekly()'), html.indexOf('// Ana sayfa gömülü dergi'));
-  assert.match(weekly, /className = 'nw-thumb'/, 'each card needs a picture area');
-  assert.match(weekly, /className = 'nw-copy'/, 'picture and words share one card row');
-  assert.match(weekly, /magZoom\(/, 'clicking the picture opens the enlarged detail');
-  const css = html.slice(html.indexOf('.nw-card {'), html.indexOf('.mag-cover {'));
-  assert.match(css, /\.nw-thumb\s*\{/);
-  assert.match(css, /grid-template-columns:\s*\d+px minmax\(0, ?1fr\)/, 'picture sits beside the text, not above it');
-  const page = html.slice(html.indexOf('.e-img {'), html.indexOf('.e-img-missing'));
-  assert.match(page, /max-height:/, 'flipbook images fit inside the page');
-});
-
-test('restored section photos retain original bounded book layout and enlarged detail', () => {
-  const css=html.slice(html.indexOf('.hmr-sec-item img {'),html.indexOf('@media (max-width:900px)'));
-  assert.match(css,/max-height:clamp\(/,'original photo geometry is restored');
-  assert.match(css,/grid-template-columns/,'original portrait columns are restored');
-  assert.match(css, /object-fit:\s*contain/, 'section photos must keep their aspect ratio');
-  assert.match(html, /cursor:\s*zoom-in/, 'section photos advertise enlarged detail');
-  assert.match(html, /classList\.add\('has-photo'\)/, 'photo classification is retained for the reader');
-  const section = html.slice(html.indexOf('function hmrBuildSectionPage('), html.indexOf('function hmrBuildOutro('));
-  assert.match(section, /img\.addEventListener\('click',[\s\S]{0,200}magZoom\(/, 'section photos open the enlarged detail');
 });

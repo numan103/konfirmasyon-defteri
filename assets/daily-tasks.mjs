@@ -9,7 +9,6 @@ const BASE_TASKS = [
   { id: 'checkin', icon: '☀️', label: 'Sabah check-in yap', meta: 'Zihnini ve odağını 1 dakikada ayarla', time: '09:00', xp: 25, href: '#morning-checkin' },
   { id: 'note', icon: '✍️', label: 'Günün notunu oku', meta: 'Alfa Edu’dan günün kısa dersini al', time: '12:30', xp: 25, href: '?page=egitim' },
   { id: 'lesson', icon: '🎓', label: '1 ders tamamla', meta: 'Alfa Edu’da bir dersi bitirip ilerlemeni kaydet', time: '18:00', xp: 35, href: '?page=egitim' },
-  { id: 'dergi', icon: '🗞️', label: 'Alfa Dergi’yi incele', meta: 'Haftanın piyasa özeti ve önemli başlıklar', time: '20:30', xp: 20, href: '?page=news' }
 ];
 const BADGES = [
   { id: 'first', icon: '🌱', title: 'İlk Adım' },

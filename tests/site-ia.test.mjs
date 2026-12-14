@@ -22,22 +22,11 @@ test('Ek hub lists the secondary surfaces that left the main nav', () => {
   }
 });
 
-test('magazine flipbook is editor-only; readers get weekly cards and a Telegram CTA', () => {
-  assert.match(html, /#page-news:not\(\.mag-admin\) \.mag-wrap\s*\{\s*display:\s*none/);
-  assert.match(html, /#home-mag-reader:not\(\.mag-admin\) #hmr-book\s*\{\s*display:\s*none/);
-  const news = html.slice(html.indexOf('<div id="page-news"'), html.indexOf('<div id="mag-zoom">'));
-  assert.ok(news.includes('id="news-telegram-cta"'), 'news page needs the Telegram CTA block');
-  assert.ok(news.includes(TG), 'news Telegram CTA must link to the public channel');
-  const weekly = html.slice(html.indexOf('function renderNewsWeekly()'), html.indexOf('// Ana sayfa gömülü dergi'));
-  assert.ok(weekly.includes(TG), 'weekly card reader action must point to Telegram');
-  assert.ok(weekly.includes("Telegram'da oku"), 'weekly reader button label');
-});
-
-test('hidden flipbook renders do not inflate magazine analytics', () => {
-  const magApply = html.slice(html.indexOf('function magApply()'), html.indexOf('function magGoTo('));
-  assert.match(magApply, /mag-admin/, 'news flipbook tracking must require the admin-visible book');
-  const hmrApply = html.slice(html.indexOf('function hmrApply()'), html.indexOf('function hmrGoTo('));
-  assert.match(hmrApply, /mag-admin/, 'home flipbook tracking must require the admin-visible book');
+test('Alfa Dergi surfaces are removed from the site (owner decision 2026-12-14)', () => {
+  for (const gone of ['id="page-news"', 'id="home-mag-reader"', 'id="news-weekly"', 'Alfa Dergi', 'function renderNews(']) {
+    assert.ok(!html.includes(gone), 'must stay removed: ' + gone);
+  }
+  assert.ok(html.includes(TG), 'public Telegram channel link stays for other surfaces');
 });
 
 test('landing CTA sits above the hero video so the first action is visible immediately', () => {
