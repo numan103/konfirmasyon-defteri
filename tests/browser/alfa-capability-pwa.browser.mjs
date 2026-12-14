@@ -289,8 +289,8 @@ try {
     };
   });
   assert.equal(desktop.toolbar.display, 'flex');
-  // UX Polish 3: chart-first desktop shell keeps a narrower, usable panel.
-  assert.ok(desktop.chart.w >= 1180 && desktop.watchlist.w >= 200 && desktop.watchlist.w <= 220);
+  // QA invariant: chart-first desktop shell keeps a resizable panel clamped 220-560.
+  assert.ok(desktop.chart.w >= 1000 && desktop.watchlist.w >= 220 && desktop.watchlist.w <= 560);
   assert.equal(desktop.mobileMenu.ariaHidden, 'true', 'phone sheets must remain aria-hidden on desktop');
   await serviceWorkerReady(desktopPage);
   await desktopPage.screenshot({ path: path.join(shotDir, 'phase5-05-desktop.png') });

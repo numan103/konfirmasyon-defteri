@@ -32,7 +32,7 @@ const doc = () => page.evaluate(() => {
   const d = window.__alfaDebug.drawings;
   return {
     count: d.history.doc.drawings.length,
-    templates: d.history.doc.templates.map(t => ({ name: t.name, levels: t.style.levels })),
+    templates: (d.templates || []).map(t => ({ name: t.name, levels: t.style?.levels })),
     selected: d.selected,
     current: d.current() ? { type: d.current().type, points: d.current().points, levels: d.current().levels } : null
   };
@@ -67,7 +67,7 @@ try {
   step = 'mobile-settings';
   await page.click('#mobile-draw-actions [data-quick="settings"]');
   await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === false && !document.querySelector('#drawing-fib-fields')?.hidden, null, { timeout: 5000 });
-  await page.locator('#drawing-advanced summary').click();
+  await page.locator('#drawing-advanced > summary').click();
   const touch = await page.evaluate(() => {
     const targets = ['#fib-levels', '#fib-template-name', '#fib-template-save', '#fib-templates', '#fib-template-load', '#drawing-settings > button[type=submit]'];
     return targets.map(selector => {
@@ -85,7 +85,7 @@ try {
   step = 'template-save-load';
   await page.fill('#fib-template-name', 'Mobil Fib');
   await page.click('#fib-template-save');
-  await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.templates.some(t => t.name === 'Mobil Fib'), null, { timeout: 5000 });
+  await page.waitForFunction(() => window.__alfaDebug.drawings.templates.some(t => t.name === 'Mobil Fib'), null, { timeout: 5000 });
   const saved = await doc();
   assert.ok(saved.templates.length >= 1 && saved.templates.at(-1).levels.length >= 1);
   await page.fill('#fib-levels', '0, 0.382, 0.618, 1');
@@ -124,8 +124,8 @@ try {
   await page.waitForFunction(() => window.__alfaDebug?.ready === true && document.querySelector('#chart-loading')?.hidden === true, null, { timeout: 30000 });
   await page.waitForFunction(() => window.__alfaDebug?.drawings?.history?.doc?.drawings?.length >= 1, null, { timeout: 10000 });
   const persisted = await page.evaluate(id => {
-    const d = window.__alfaDebug.drawings.history.doc;
-    return { drawing: d.drawings.find(x => x.id === id) || null, templates: d.templates.map(t => t.name) };
+    const d = window.__alfaDebug.drawings;
+    return { drawing: d.history.doc.drawings.find(x => x.id === id) || null, templates: (d.templates || []).map(t => t.name) };
   }, selectedId);
   assert.ok(persisted.drawing, 'edited drawing must survive reload');
   assert.deepEqual(persisted.drawing.points[0], target);
