@@ -1,4 +1,4 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=18';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=19';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
@@ -60,6 +60,20 @@ function readPreference(key) {
 function writePreference(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
+// Drawing templates are global (one list for every market), like the chart
+// palette: they used to live inside the per-symbol drawing document, so
+// switching pairs made saved templates vanish. Legacy per-document templates
+// are merged in on load (see mergeDocTemplates).
+const TEMPLATES_KEY = 'alfa-drawing-templates:v1';
+function loadGlobalTemplates() {
+  const raw = readPreference(TEMPLATES_KEY);
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(t => t && typeof t === 'object' && typeof t.name === 'string' && t.name.trim() &&
+      t.style && typeof t.style === 'object' && !Array.isArray(t.style))
+    .map(t => ({ name: t.name.trim().slice(0, 60), ...(typeof t.type === 'string' && t.type ? { type: t.type } : {}), style: t.style }))
+    .slice(0, 30);
+}
 export const TOOL_GROUPS = [
   { id: 'lines', name: 'Çizgiler', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
   { id: 'fib', name: 'Fibonacci', tools: ['fibonacci'] },
@@ -80,6 +94,7 @@ export class DrawingEngine {
     this.magnet = false; this.magnetLevel = 0; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
     this.propertyDrafts = new Map(); this.propertyDraftId = null;
+    this.templates = loadGlobalTemplates();
     this.actionBarPosition = readPreference(SELECTION_POSITION_KEY);
     this.toolStyles = readPreference(TOOL_STYLES_KEY) || {};
     // One-time migration: styles saved under the old 2px default become the
@@ -278,6 +293,7 @@ export class DrawingEngine {
     const ctx = await this.store.load(symbol);
     if (epoch !== this.epoch) return;
     this.context = ctx; this.history = this.histories.get(ctx.owner + ':' + symbol) || new DrawingHistory(ctx.doc);
+    this.mergeDocTemplates(this.history.doc);
     this.ready = true; this.refresh();
   }
   buildUI() {
@@ -305,6 +321,11 @@ export class DrawingEngine {
         error.hidden = false;
       }
     });
+    // Color pickers apply immediately in the side panel (the centered dialog
+    // still applies on submit, so its Cancel/Vazgeç keeps the old behavior).
+    for (const id of ['drawing-color', 'drawing-fill-color', 'drawing-profit-color', 'drawing-loss-color', 'drawing-text-color']) {
+      $(id)?.addEventListener('change', () => { if (!this.settingsModal && !this.current()?.locked) this.applySettings(); });
+    }
     for (const [id, other] of [['position-risk-amount', 'position-size'], ['position-size', 'position-risk-amount']]) {
       $(id).addEventListener('input', () => { if (this.isPhone() && $(id).value !== '') $(other).value = ''; });
     }
@@ -393,7 +414,7 @@ export class DrawingEngine {
         swatch.type = 'button';
         swatch.style.backgroundColor = color;
         swatch.setAttribute('aria-label', `${title}: ${color}`);
-        swatch.onclick = () => { input.value = color; palette.open = false; summary.focus(); };
+        swatch.onclick = () => { input.value = color; input.dispatchEvent(new Event('change', { bubbles: true })); palette.open = false; summary.focus(); };
         swatches.append(swatch);
       }
       palette.append(summary, swatches);
@@ -1472,7 +1493,7 @@ export class DrawingEngine {
       $('fib-advanced-toggle').textContent = hasAdvanced ? 'Gelişmiş seviyeleri kaldır' : 'Gelişmiş seviyeleri ekle';
       $('fib-templates').replaceChildren();
       let fibTemplateCount = 0;
-      this.history.doc.templates.forEach((t, i) => {
+      this.templates.forEach((t, i) => {
         if (templateType(t) !== 'fibonacci') return;
         fibTemplateCount += 1;
         const option = document.createElement('option'); option.value = i; option.textContent = t.name; $('fib-templates').append(option);
@@ -1586,7 +1607,7 @@ export class DrawingEngine {
     const head = document.createElement('div');
     head.className = 'drawing-template-head'; head.textContent = 'Şablonlar';
     panel.append(head);
-    const mine = this.history.doc.templates.map((t, i) => [t, i]).filter(([t]) => templateType(t) === d.type);
+    const mine = this.templates.map((t, i) => [t, i]).filter(([t]) => templateType(t) === d.type);
     if (!mine.length) {
       const empty = document.createElement('p');
       empty.className = 'drawing-template-empty';
@@ -1630,30 +1651,53 @@ export class DrawingEngine {
     menu.append(summary, panel);
     return menu;
   }
+  saveGlobalTemplates() {
+    writePreference(TEMPLATES_KEY, this.templates.slice(0, 30));
+  }
+  // One-time union of the legacy per-document templates into the global list
+  // (global entries win on a name+type clash). Runs on every market load;
+  // once migrated it is a no-op because the global list already has them.
+  mergeDocTemplates(doc) {
+    const legacy = Array.isArray(doc?.templates) ? doc.templates : [];
+    if (!legacy.length) return;
+    let changed = false;
+    for (const t of legacy) {
+      if (!t || typeof t.name !== 'string' || !t.style || typeof t.style !== 'object') continue;
+      const type = templateType(t);
+      if (!this.templates.some(g => templateType(g) === type && g.name === t.name) && this.templates.length < 30) {
+        this.templates.push({ name: t.name, type, style: t.style });
+        changed = true;
+      }
+    }
+    if (changed) this.saveGlobalTemplates();
+  }
   saveDrawingTemplate(name) {
     const d = this.current(); if (!d || this.selection.size !== 1) return false;
-    const next = clone(this.history.doc);
     const style = drawingStyleOf(d);
-    const existing = next.templates.find(t => templateType(t) === d.type && t.name === name);
+    const existing = this.templates.find(t => templateType(t) === d.type && t.name === name);
     if (existing) existing.style = style;
-    else if (next.templates.length >= 30) { this.status.textContent = 'Şablon sınırına ulaşıldı (30)'; return false; }
-    else next.templates.push({ name, type: d.type, style });
-    if (this.commit(next)) this.status.textContent = `Şablon kaydedildi: ${name}`;
+    else if (this.templates.length >= 30) { this.status.textContent = 'Şablon sınırına ulaşıldı (30)'; return false; }
+    else this.templates.push({ name, type: d.type, style });
+    this.saveGlobalTemplates();
+    this.status.textContent = `Şablon kaydedildi: ${name}`;
     return true;
   }
   applyDrawingTemplate(index) {
     const next = clone(this.history.doc);
     const drawing = next.drawings.find(x => x.id === this.selected);
-    const template = next.templates[index];
+    const template = this.templates[index];
     if (!drawing || drawing.locked || !template || templateType(template) !== drawing.type) return;
     const styled = applyTemplateStyle(drawing, template.style);
     next.drawings[next.drawings.indexOf(drawing)] = styled;
     if (this.commit(next)) { this.rememberStyle(styled, Object.keys(template.style)); this.status.textContent = `Şablon uygulandı: ${template.name}`; }
   }
   deleteDrawingTemplate(index) {
-    const next = clone(this.history.doc);
-    const [removed] = next.templates.splice(index, 1);
-    if (removed && this.commit(next)) this.status.textContent = `Şablon silindi: ${removed.name}`;
+    const [removed] = this.templates.splice(index, 1);
+    if (removed) {
+      this.saveGlobalTemplates();
+      this.status.textContent = `Şablon silindi: ${removed.name}`;
+      this.refresh();
+    }
   }
   saveTemplate() {
     const d = this.current(); if (d?.type !== 'fibonacci' || d.locked) return;
@@ -1663,7 +1707,7 @@ export class DrawingEngine {
   }
   loadTemplate() {
     const next = clone(this.history.doc), d = next.drawings.find(x => x.id === this.selected);
-    const template = next.templates[Number($('fib-templates').value)];
+    const template = this.templates[Number($('fib-templates').value)];
     if (d?.type === 'fibonacci' && !d.locked && template && templateType(template) === 'fibonacci') {
       next.drawings[next.drawings.indexOf(d)] = applyTemplateStyle(d, template.style);
       this.commit(next);

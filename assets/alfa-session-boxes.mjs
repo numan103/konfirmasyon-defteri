@@ -198,7 +198,7 @@ export class SessionBoxesManager {
         const color = this.config.colors[box.id] || box.color;
         for (const [k, v] of Object.entries({ 'data-session-box': box.id, x: left, y: top, width: right - left, height: h,
           rx: this.config.radius, ry: this.config.radius,
-          fill: color, 'fill-opacity': .09, stroke: color, 'stroke-opacity': .45, 'stroke-width': 1 })) rect.setAttribute(k, String(v));
+          fill: color, 'fill-opacity': .13, stroke: color, 'stroke-opacity': .6, 'stroke-width': 1 })) rect.setAttribute(k, String(v));
         fragment.append(rect);
         const text = document.createElementNS(NS, 'text');
         for (const [k, v] of Object.entries({ x: left + 4, y: Math.max(12, top + 12), fill: color,

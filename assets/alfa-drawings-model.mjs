@@ -25,7 +25,7 @@ export function fibPrice(a, b, level, reversed = false) {
 // release keep loading. normalizeStyle() supplies the visual defaults.
 export const STYLE_FIELDS = Object.freeze(['color', 'width', 'lineStyle', 'strokeOpacity', 'fillColor', 'fillOpacity', 'cornerRadius', 'dynamicColors', 'profitColor', 'lossColor', 'showLabels']);
 export const STYLE_DEFAULTS = Object.freeze({
-  color: '#8ea7ff', width: 1, lineStyle: 'solid', strokeOpacity: 1, fillColor: '#8ea7ff', fillOpacity: 0.14,
+  color: '#2962ff', width: 1, lineStyle: 'solid', strokeOpacity: 1, fillColor: '#2962ff', fillOpacity: 0.25,
   cornerRadius: 0, dynamicColors: false, profitColor: '#26c89c', lossColor: '#ef6677', showLabels: true
 });
 export function normalizeStyle(d = {}) {

@@ -3,13 +3,13 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=52';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=53';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=34';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=11';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=12';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
 import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=27';
@@ -18,7 +18,7 @@ import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=18';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
 import { initMultiChart } from './alfa-multichart.mjs?v=15';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
@@ -2715,52 +2715,80 @@ async function buildChartScreenshotCanvas() {
     finally { URL.revokeObjectURL(url); }
   }
 
-  // Every exported image carries the same bottom-left badge as the toolbar,
-  // plus the sharer's own name (saved nickname first, then the account-menu
-  // display name, then the signed-in e-mail prefix) so a shared photo is
-  // recognisably theirs. Guests keep the bare Alfa Charts badge.
-  const pad = Math.max(10, Math.round(canvas.width / 200));
+  // Export branding (systematic two-corner layout, owner request 2026-12-14):
+  // the sharer's handle sits small at the top-left; the bottom-left pill
+  // carries the Alfa Charts tile + wordmark with the traded symbol and
+  // timeframe directly under it, so a shared photo reads brand + market at
+  // a glance without shouting. Guests get the bare brand pill.
+  const pad = Math.max(12, Math.min(30, Math.round(canvas.width / 90)));
   const fontSize = Math.max(12, Math.round(canvas.width / 78));
-  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
   const sharerName = shareDisplayName();
-  const credit = sharerName ? `${SHARE_BRANDING} · @${sharerName}` : SHARE_BRANDING;
-  const textWidth = ctx.measureText(credit).width;
-  const tile = Math.round(fontSize * 1.9);
-  const boxW = tile + 10 + textWidth + pad * 2;
+  const avatarImg = sharerName ? await loadSharerAvatar() : null;
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  const pillBg = (x, y, w, h, r) => {
+    const g = ctx.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, 'rgba(11,17,30,.88)'); g.addColorStop(1, 'rgba(8,10,16,.82)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = Math.max(1, fontSize / 14); ctx.stroke();
+  };
+  // Top-left: sharer chip (small, quiet).
+  if (sharerName) {
+    const small = Math.max(10, Math.round(fontSize * 0.62));
+    const handle = `@${sharerName}`;
+    ctx.font = `600 ${small}px system-ui, sans-serif`;
+    const avatarD = avatarImg ? Math.round(small * 1.7) : 0;
+    const chipH = Math.round(small * 1.9) + avatarD * 0.4;
+    const chipW = pad + avatarD + (avatarD ? pad * 0.55 : 0) + ctx.measureText(handle).width + pad;
+    pillBg(pad, pad, chipW, chipH, Math.round(chipH / 2));
+    let tx = pad + pad * 0.9;
+    if (avatarImg && avatarD > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pad + pad * 0.9 + avatarD / 2, pad + chipH / 2, avatarD / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(avatarImg, pad + pad * 0.9, pad + (chipH - avatarD) / 2, avatarD, avatarD);
+      ctx.restore();
+      tx += avatarD + pad * 0.55;
+    }
+    ctx.fillStyle = 'rgba(238,244,255,.92)';
+    ctx.fillText(handle, tx, pad + chipH / 2 + small * 0.04, Math.max(1, canvas.width - chipW - pad * 2));
+  }
+  // Bottom-left: brand tile + wordmark, symbol + timeframe beneath.
+  const tile = Math.round(fontSize * 2.1);
+  const marketLine = `${symbol} · ${String(interval).toUpperCase()}`;
+  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+  const brandW = ctx.measureText(SHARE_BRANDING).width;
+  ctx.font = `600 ${Math.round(fontSize * 0.78)}px system-ui, sans-serif`;
+  const marketW = ctx.measureText(marketLine).width;
+  const textW = Math.max(brandW, marketW);
+  const gap = Math.round(fontSize * 0.8);
+  const boxW = pad + tile + gap + textW + pad;
   const boxH = tile + pad;
   const bx = pad, by = canvas.height - boxH - pad;
-  const grad = ctx.createLinearGradient(bx, by, bx + boxW, by + boxH);
-  grad.addColorStop(0, 'rgba(13,21,38,.88)'); grad.addColorStop(1, 'rgba(9,11,16,.82)');
-  ctx.fillStyle = grad;
+  pillBg(bx, by, boxW, boxH, Math.round(boxH / 3));
+  const tileGrad = ctx.createLinearGradient(bx + pad, by, bx + pad + tile, by + boxH);
+  tileGrad.addColorStop(0, '#4d7dff'); tileGrad.addColorStop(1, '#1d47c9');
+  ctx.fillStyle = tileGrad;
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, Math.round(boxH / 3)); else ctx.rect(bx, by, boxW, boxH);
+  if (ctx.roundRect) ctx.roundRect(bx + pad, by + (boxH - tile) / 2, tile, tile, Math.round(tile / 3)); else ctx.rect(bx + pad, by + (boxH - tile) / 2, tile, tile);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(77,125,255,.55)'; ctx.lineWidth = Math.max(1, fontSize / 12); ctx.stroke();
-  ctx.textBaseline = 'middle';
-  const avatarImg = await loadSharerAvatar();
-  if (avatarImg) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(bx + pad + tile / 2, by + boxH / 2, tile / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(avatarImg, bx + pad, by + (boxH - tile) / 2, tile, tile);
-    ctx.restore();
-  } else {
-    const tileGrad = ctx.createLinearGradient(bx + pad, by, bx + pad + tile, by + boxH);
-    tileGrad.addColorStop(0, '#4d7dff'); tileGrad.addColorStop(1, '#1d47c9');
-    ctx.fillStyle = tileGrad;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx + pad, by + (boxH - tile) / 2, tile, tile, Math.round(tile / 3)); else ctx.rect(bx + pad, by + (boxH - tile) / 2, tile, tile);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.textAlign = 'center';
-    ctx.font = `800 ${Math.round(fontSize * 1.25)}px system-ui, sans-serif`;
-    ctx.fillText('A', bx + pad + tile / 2, by + boxH / 2 + fontSize * 0.06);
-    ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
-    ctx.textAlign = 'left';
-  }
-  ctx.fillStyle = '#dce8ff';
-  ctx.fillText(credit, bx + pad + tile + 10, by + boxH / 2 + fontSize * 0.04, Math.max(1, canvas.width - tile - pad * 3 - 10));
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = `800 ${Math.round(fontSize * 1.3)}px system-ui, sans-serif`;
+  ctx.fillText('A', bx + pad + tile / 2, by + boxH / 2 + fontSize * 0.06);
+  ctx.textAlign = 'left';
+  const textX = bx + pad + tile + gap;
+  const midY = by + boxH / 2;
+  ctx.font = `700 ${fontSize}px system-ui, sans-serif`;
+  ctx.fillStyle = '#f2f6ff';
+  ctx.fillText(SHARE_BRANDING, textX, midY - fontSize * 0.52, Math.max(1, canvas.width - textX - pad * 2));
+  ctx.font = `600 ${Math.round(fontSize * 0.78)}px system-ui, sans-serif`;
+  ctx.fillStyle = '#9db4dd';
+  ctx.fillText(marketLine, textX, midY + fontSize * 0.58, Math.max(1, canvas.width - textX - pad * 2));
 
   return canvas;
 }
@@ -2876,7 +2904,7 @@ function openChartShareDialog() {
         <label>Site<input id="share-site" maxlength="120" value="${escapeHTML(defaults.site)}"></label>
         <label>Tarih<input id="share-date" type="date" value="${escapeHTML(defaults.date)}"></label>
       </fieldset>
-      <div class="share-preview"><span aria-hidden="true">A</span><strong>${SHARE_BRANDING}</strong><span>· görüntünün sol alt köşesinde görünür</span></div>
+      <div class="share-preview"><span aria-hidden="true">A</span><strong>${SHARE_BRANDING}</strong><span>· paylaşan adı sol üstte, sembol sol altta görünür</span></div>
       <p id="share-error" class="share-error" role="alert"></p>
       <div class="settings-actions"><button id="share-cancel" type="button">Vazgeç</button><button id="share-create-link" class="apply" type="submit">Bağlantı oluştur ve kopyala</button></div>
     </form>
@@ -2950,6 +2978,7 @@ const SHARE_ACTIONS = {
   'share-image': () => shareChartImage(),
   'share-link': () => shareChartLink(),
   'copy-image': () => copyChartScreenshot(),
+  'image-link': () => shareImageLink(),
   'copy-link': () => copyChartLink(),
   'download-image': () => downloadChartScreenshot(),
   'dialog': () => openChartShareDialog()
@@ -2991,6 +3020,37 @@ async function shareChartImage() {
   await downloadChartScreenshot();
 }
 
+// Upload the current screenshot and copy a photo-specific link whose chat /
+// social preview (OpenGraph) is the photo itself, so pasting it into Telegram
+// shows the chart image, not just a URL.
+async function shareImageLink() {
+  const canvas = await buildChartScreenshotCanvas();
+  const maxEdge = 1920;
+  let out = canvas;
+  if (Math.max(canvas.width, canvas.height) > maxEdge) {
+    const scale = maxEdge / Math.max(canvas.width, canvas.height);
+    out = document.createElement('canvas');
+    out.width = Math.round(canvas.width * scale);
+    out.height = Math.round(canvas.height * scale);
+    out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
+  }
+  const blob = await new Promise(resolve => out.toBlob ? out.toBlob(resolve, 'image/jpeg', 0.85) : resolve(null));
+  if (!blob) throw new Error('no-blob');
+  const params = new URLSearchParams({ symbol: String(symbol), interval: String(interval) });
+  const sharer = shareDisplayName();
+  if (sharer) params.set('name', sharer);
+  const response = await fetch('/api/snap?' + params.toString(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg' },
+    body: blob
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data?.ok || !data?.url) throw new Error(data?.error || 'snap-failed');
+  await writeClipboardText(data.url);
+  connection('Fotoğraf bağlantısı kopyalandı', 'ok');
+  return data.url;
+}
+
 async function shareChartLink() {
   const share = await createChartShare();
   const shareData = { title: 'ALFA CHARTS', text: `${symbol} · ${interval}`, url: share.url };
@@ -3023,12 +3083,14 @@ $('shot-menu').addEventListener('click', async e => {
   try {
     if (action === 'download') await downloadChartScreenshot();
     else if (action === 'copy-image') await copyChartScreenshot();
+    else if (action === 'image-link') await shareImageLink();
     else if (action === 'copy-link') await copyChartLink();
     else if (action === 'dialog') openChartShareDialog();
   } catch (err) {
     console.error(err);
     const text = action === 'copy-image'
       ? 'Görüntü kopyalanamadı (tarayıcı izin vermiyor olabilir)'
+      : action === 'image-link' ? 'Fotoğraf bağlantısı oluşturulamadı'
       : action === 'copy-link' ? 'Bağlantı kopyalanamadı' : 'Grafik görüntüsü alınamadı';
     connection(text, 'error');
     showMessage(text);

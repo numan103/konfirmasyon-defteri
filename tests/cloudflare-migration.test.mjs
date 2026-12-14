@@ -27,12 +27,16 @@ test('legacy Vercel short links are mirrored by Cloudflare _redirects', () => {
 test('Cloudflare wrappers do not depend on Vercel runtime files', () => {
   const dir = path.join(root, 'functions', 'api');
   const wrappers = fs.readdirSync(dir).filter(name => name.endsWith('.js')).sort();
-  assert.equal(wrappers.length, 12, 'Hobby 12-function limit must stay exact');
+  // 12 legacy adapter wrappers + snap.js, a native Pages function backed by
+  // the SNAP_KV binding (Cloudflare Pages has no 12-function Hobby limit; the
+  // deploy path is wrangler pages, vercel.json only mirrors legacy redirects).
+  assert.equal(wrappers.length, 13, '12 adapter wrappers + native snap endpoint');
   for (const name of wrappers) {
     const source = fs.readFileSync(path.join(dir, name), 'utf8');
     assert.doesNotMatch(source, /@vercel|middleware\.js|vercel\.json/,
       `${name} hâlâ Vercel runtime'ına bağlı`);
     assert.match(source, /export async function onRequest/);
+    if (name === 'snap.js') continue; // native Pages function, no env-copy adapter pattern
     const envCopy = source.indexOf('process.env[k] = v;');
     const importAt = source.indexOf('await import(');
     assert.ok(envCopy > -1 && importAt > envCopy,

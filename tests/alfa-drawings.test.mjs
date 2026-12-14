@@ -156,7 +156,7 @@ for (const type of ['long', 'short']) {
 test('optional drawing styles and live position phases work without breaking legacy documents', () => {
   const longPos = makeDrawing('long', [a, { ...b, price: 59000 }]);
   assert.equal(longPos.lineStyle, 'solid');
-  assert.equal(longPos.fillColor, '#8ea7ff');
+  assert.equal(longPos.fillColor, '#2962ff');
   assert.equal(longPos.cornerRadius, 0);
   assert.equal(longPos.dynamicColors, true);
   assert.equal(positionStats(longPos, 62000).phase, 'profit');
