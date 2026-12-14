@@ -11,7 +11,9 @@ page.on('pageerror', error => errors.push(error.message));
 const base = arg('url') || 'http://127.0.0.1:4181';
 await page.route('**/multichart-test.html', route => route.fulfill({ contentType: 'text/html', body: `
   <nav id="chart-tabs"></nav><div id="chart-panel-single"></div>
-  <section id="multi-chart"><nav id="multi-tabs"></nav><div id="multi-grid"></div></section>
+  <link rel="stylesheet" href="/assets/alfa-charts.css">
+  <button data-layout-library>Kaydedilenler</button>
+  <section id="multi-chart"><nav id="multi-tabs"></nav><div id="multi-grid" class="multi-grid" style="height:460px"></div></section>
   <input type="checkbox" data-multi-sync="symbol"><input type="checkbox" data-multi-sync="crosshair">
   <input type="checkbox" data-multi-sync="range"><input type="checkbox" data-multi-sync="interval">
   <script type="module">
@@ -47,6 +49,16 @@ try {
   });
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every(f => f.contentWindow.log?.some(m => m.type === 'state')));
   await page.evaluate(() => document.querySelectorAll('iframe').forEach(f => { f.probe = true; }));
+  const firstPane = page.locator('.multi-cell').first();
+  const original = await firstPane.boundingBox();
+  await page.locator('.divider-x').press('ArrowRight');
+  assert.ok((await firstPane.boundingBox()).width > original.width);
+  await firstPane.locator('[data-expand-pane]').click();
+  assert.equal(await page.locator('.multi-cell:visible').count(), 1);
+  await firstPane.locator('[data-expand-pane]').click();
+  await page.locator('.divider-x').press('Home');
+  assert.equal(await page.locator('.multi-cell:visible').count(), 4);
+  assert.ok(await page.evaluate(() => [...document.querySelectorAll('iframe')].every(f => f.probe)));
   await page.check('[data-multi-sync="symbol"]');
   await page.evaluate(() => m.notifySymbol('ETHUSDT', '1h'));
   await page.waitForFunction(() => [...document.querySelectorAll('iframe')].every(f => f.contentWindow.context?.symbol === 'ETHUSDT'));
@@ -70,10 +82,24 @@ try {
   await frames[0].evaluate(() => gate.send('range', { logical: { from: 1, to: 20 } }));
   await page.waitForTimeout(200);
   assert.equal(await frames[1].evaluate(() => log.filter(m => m.type === 'range' || m.type === 'crosshair').length), 0);
+  const ids = await page.evaluate(() => m.state.panes.map(p => p.id));
+  const grip = firstPane.locator('[data-focus-pane]');
+  await grip.dragTo(page.locator('.multi-cell').nth(1), { targetPosition: { x: 80, y: 100 } });
+  assert.deepEqual(await page.evaluate(() => m.state.panes.map(p => p.id)), [ids[1], ids[0], ...ids.slice(2)]);
+  assert.equal(await firstPane.getAttribute('data-slot'), '1');
+  assert.equal(await page.evaluate(() => m.state.active), ids[0]);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('iframe')].every(f => f.probe)));
   const before = await page.evaluate(() => structuredClone(m.state));
+  await page.click('[data-layout-library]');
+  await page.fill('.layout-library input', 'Analiz');
+  await page.click('.layout-library [type=submit]');
+  await page.keyboard.press('Escape');
   await page.reload();
   await page.waitForFunction(() => window.m);
+  assert.deepEqual(await page.evaluate(() => m.state), before);
+  await page.evaluate(() => m.setSync('range', true));
+  await page.click('[data-layout-library]');
+  await page.click('.layout-library article button:first-child');
   assert.deepEqual(await page.evaluate(() => m.state), before);
   assert.deepEqual(errors, []);
   console.log('PASS: four timeframes preserved, active-pane routing, iframe focus, interval sync, sync-off isolation, no iframe rebuild, local persistence');

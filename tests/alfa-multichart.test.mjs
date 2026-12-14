@@ -88,6 +88,9 @@ test('late auth on a fresh device still restores remote workspace, not a boot-cr
 test('ui commands normalize to whitelisted pane-bar actions only', async () => {
   const { normalizePayload, readEnvelope } = await import('../assets/alfa-multichart-sync.mjs');
   assert.deepEqual(normalizePayload('ui', { action: 'indicators' }), { action: 'indicators' });
+  assert.deepEqual(normalizePayload('ui', { action: 'chartType', value: 'line' }), { action: 'chartType', value: 'line' });
+  assert.equal(normalizePayload('ui', { action: 'chartType', value: 'unknown' }), null);
+  assert.deepEqual(normalizePayload('ui', { action: 'reset-view' }), { action: 'reset-view' });
   assert.deepEqual(normalizePayload('ui', { action: 'tool', tool: 'rectangle' }), { action: 'tool', tool: 'rectangle' });
   assert.deepEqual(normalizePayload('ui', { action: 'tool', tool: 'anchoredVwap' }), { action: 'tool', tool: 'anchoredVwap' });
   assert.equal(normalizePayload('ui', { action: 'tool', tool: '../etc' }), null);

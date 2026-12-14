@@ -1,7 +1,7 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
-import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=3';
-import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
+import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=6';
+import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=17';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
 const $ = id => document.getElementById(id);
@@ -78,7 +78,7 @@ function watchlistSymbols(owner) {
   }).slice(0, 200);
 }
 
-export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, applyMainSync, getMainSyncState, getOwner = initialOwner, cloudStore, onWorkspaceStatus = onStatus } = {}) {
+export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChange, onStatus, applyMainSync, getMainSyncState, getOwner = initialOwner, cloudStore, onWorkspaceStatus = onStatus } = {}) {
   let owner = getOwner(), STORE = 'alfa-chart-tabs:v1:' + owner;
   const hasStored = () => { try { return !!localStorage.getItem(STORE); } catch { return false; } };
   const hadLocal = hasStored();
@@ -101,6 +101,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
   for (const pane of state.panes) pane.interval ||= getInterval();
   const capacity = () => CAPACITY[state.layout] || 1;
   const save = () => {
+    onActiveChange?.(state.open ? activePane() : null);
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch { onStatus?.('Grafik düzeni yerelde kaydedilemedi', 'error'); return; }
     if (!applyingWorkspace && persistence) { contextHadLocal = true; persistence.changed(state); }
@@ -153,7 +154,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
 
   // Parent-initiated symbol change for one pane: tell the pane first, then
   // run the shared bookkeeping (peers follow only when symbol sync is on).
-  function changePaneSymbol(paneId, rawSymbol) {
+  function changePaneSymbol(paneId, rawSymbol, all = false) {
     let key;
     try { key = parseMarketRef(String(rawSymbol).toUpperCase()).key; } catch { return false; }
     const pane = state.panes.find(p => p.id === paneId);
@@ -161,7 +162,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     targetOverride = paneId;
     try { gate.send('symbol', { symbol: key }, { force: true }); }
     finally { targetOverride = null; }
-    applyPaneSymbol(paneId, key);
+    applyPaneSymbol(paneId, key, all);
     return true;
   }
 
@@ -187,12 +188,12 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     if (state.open && state.sync[type]) broadcast(type, clean);
   }
 
-  function applyPaneSymbol(paneId, rawSymbol) {
+  function applyPaneSymbol(paneId, rawSymbol, all = false) {
     let key;
     try { key = parseMarketRef(String(rawSymbol).toUpperCase()).key; } catch { return; }
     const pane = state.panes.find(p => p.id === paneId);
     if (!pane) return;
-    if (state.sync.symbol) {
+    if (all || state.sync.symbol) {
       for (const peer of state.panes) {
         if (peer.id === paneId) continue;
         peer.symbol = key;
@@ -304,10 +305,151 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     return `/alfa-charts.html?embed=1&symbol=${encodeURIComponent(pane.symbol)}&interval=${encodeURIComponent(pane.interval || getInterval())}${debug}&mcid=${encodeURIComponent(session)}&pane=${pane.id}`;
   }
 
+  function setExpanded(grid, expanded) {
+    grid.classList.toggle('pane-expanded', expanded);
+    grid.querySelectorAll('[data-expand-pane]').forEach(button => {
+      const on = expanded && Number(button.dataset.expandPane) === state.active;
+      button.setAttribute('aria-pressed', String(on));
+      button.title = on ? 'Düzene dön' : 'Grafiği büyüt';
+      button.setAttribute('aria-label', button.title);
+    });
+  }
+
+  function setupDividers(grid) {
+    const storageKey = `alfa-grid-size:v1:${owner}:${state.layout}`;
+    let prefs = {};
+    try { prefs = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    if (typeof prefs !== 'object' || Array.isArray(prefs)) prefs = {};
+    const persist = () => { try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch {} };
+    const toggle = $('multi-orientation');
+    const pair = state.layout === 2;
+    const trio = $('multi-trio');
+    delete grid.dataset.trio;
+    if (trio) {
+      trio.hidden = state.layout !== 3;
+      trio.value = ['left', 'right', 'top'].includes(prefs.trio) ? prefs.trio : 'columns';
+      trio.onchange = () => { prefs.trio = trio.value; arrange(); persist(); };
+    }
+    if (toggle) toggle.hidden = !pair;
+    grid.style.removeProperty('grid-template-columns');
+    grid.style.removeProperty('grid-template-rows');
+    if (!pair && state.layout !== 4 && state.layout !== 3) return;
+
+    function divider(axis) {
+      const horizontal = axis === 'y';
+      const bar = document.createElement('div');
+      bar.className = `pane-divider divider-${axis}`;
+      bar.tabIndex = 0;
+      bar.setAttribute('role', 'separator');
+      bar.setAttribute('aria-orientation', horizontal ? 'horizontal' : 'vertical');
+      bar.setAttribute('aria-label', horizontal ? 'Grafik yüksekliği' : 'Grafik genişliği');
+      bar.title = 'Sürükle veya ok tuşlarını kullan · Çift tıklama: eşitle';
+      bar.setAttribute('aria-valuemin', '25');
+      bar.setAttribute('aria-valuemax', '75');
+      grid.append(bar);
+      const adjust = raw => {
+        const value = Math.min(75, Math.max(25, Math.round(raw)));
+        prefs[axis] = value;
+        const tracks = `minmax(0,${value}fr) minmax(0,${100 - value}fr)`;
+        grid.style[horizontal ? 'gridTemplateRows' : 'gridTemplateColumns'] = tracks;
+        bar.style[horizontal ? 'top' : 'left'] = `${value}%`;
+        grid.style.setProperty(`--split-${axis}`, `${value}%`);
+        bar.setAttribute('aria-valuenow', String(value));
+      };
+      adjust(Number.isFinite(prefs[axis]) ? prefs[axis] : 50);
+      bar.onpointerdown = e => {
+        if (e.button !== 0) return;
+        bar.setPointerCapture(e.pointerId);
+        grid.classList.add('resizing-panes');
+      };
+      bar.onpointermove = e => {
+        if (!bar.hasPointerCapture(e.pointerId)) return;
+        const r = grid.getBoundingClientRect();
+        adjust(100 * (horizontal ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width));
+      };
+      bar.onlostpointercapture = () => { grid.classList.remove('resizing-panes'); persist(); };
+      bar.ondblclick = () => { adjust(50); persist(); };
+      bar.onkeydown = e => {
+        const keys = horizontal ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
+        if (!keys.includes(e.key) && e.key !== 'Home') return;
+        e.preventDefault();
+        adjust(e.key === 'Home' ? 50 : prefs[axis] + (e.key === keys[0] ? -2 : 2));
+        persist();
+      };
+    }
+    function arrange() {
+      const stacked = pair && prefs.stacked === true;
+      grid.querySelectorAll('.pane-divider').forEach(el => el.remove());
+      if (state.layout === 3) {
+        grid.dataset.trio = trio?.value || 'columns';
+        if (grid.dataset.trio === 'columns') {
+          grid.style.removeProperty('grid-template-columns');
+          grid.style.removeProperty('grid-template-rows');
+          return;
+        }
+      }
+      grid.style.gridTemplateColumns = 'minmax(0,1fr)';
+      grid.style.gridTemplateRows = 'minmax(0,1fr)';
+      if (!stacked) divider('x');
+      if (stacked || !pair) divider('y');
+      if (pair && toggle) toggle.textContent = stacked ? 'Yan yana' : 'Alt alta';
+    }
+    if (pair && toggle) toggle.onclick = () => { prefs.stacked = !prefs.stacked; arrange(); persist(); };
+    arrange();
+  }
+
+  // Move cells visually without detaching their live iframe documents.
+  function setupPaneOrder(grid) {
+    const cells = [...grid.querySelectorAll('.multi-cell[data-pane-id]')];
+    const paint = () => {
+      for (const cell of cells) {
+        const index = state.panes.findIndex(p => p.id === Number(cell.dataset.paneId));
+        cell.style.order = index - cells.length;
+        cell.dataset.slot = index;
+      }
+    };
+    paint();
+    for (const cell of cells) {
+      const grip = cell.querySelector('[data-focus-pane]');
+      const id = Number(cell.dataset.paneId);
+      const swap = target => {
+        if (!target || target === cell) return;
+        const a = Number(cell.dataset.slot), b = Number(target.dataset.slot);
+        [state.panes[a], state.panes[b]] = [state.panes[b], state.panes[a]];
+        renderedKey = paneKey();
+        paint();
+        activate(id);
+      };
+      let over;
+      grip.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        grip.setPointerCapture(e.pointerId);
+      };
+      grip.onpointermove = e => {
+        if (!grip.hasPointerCapture(e.pointerId)) return;
+        over?.classList.remove('drop-pane');
+        over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.multi-cell[data-pane-id]');
+        if (over && over !== cell) over.classList.add('drop-pane');
+      };
+      grip.onpointerup = e => {
+        if (grip.hasPointerCapture(e.pointerId)) swap(over);
+      };
+      grip.onlostpointercapture = () => { over?.classList.remove('drop-pane'); over = null; };
+      grip.onkeydown = e => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const step = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1;
+        swap(cells.find(c => Number(c.dataset.slot) === Number(cell.dataset.slot) + step));
+        grip.focus();
+      };
+    }
+  }
+
   function gridActiveClasses() {
     const grid = $('multi-grid');
     if (!grid) return;
     grid.querySelectorAll('.multi-cell').forEach(cell => cell.classList.toggle('active', Number(cell.dataset.paneId) === state.active));
+    if (grid.classList.contains('pane-expanded')) setExpanded(grid, true);
   }
 
   function renderMulti(force = false) {
@@ -343,7 +485,14 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
         continue;
       }
       cells.push(`<div class="multi-cell${pane.id === state.active ? ' active' : ''}" data-pane-id="${pane.id}">
-        <div class="multi-cell-head"><button type="button" class="multi-pane-symbol" data-pane-symbol="${pane.id}" title="${esc(pane.symbol)} — sembolü değiştir"><span>${esc(pane.symbol)}</span></button><select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select><button type="button" data-pane-indicators="${pane.id}">İndikatörler</button><button type="button" data-pane-tools="${pane.id}" aria-expanded="false" aria-controls="pane-tools-${pane.id}">Çizimler</button><button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button></div>
+        <div class="multi-cell-head">
+          <button type="button" class="multi-pane-symbol" data-pane-symbol="${pane.id}" title="${esc(pane.symbol)} — sembolü değiştir"><span>${esc(pane.symbol)}</span></button>
+          <select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select>
+          <button type="button" data-pane-indicators="${pane.id}" title="İndikatörler" aria-label="İndikatörler">${icon('indicators')}</button>
+          <button type="button" data-pane-tools="${pane.id}" title="Çizimler" aria-label="Çizimler" aria-expanded="false" aria-controls="pane-tools-${pane.id}">${icon('brush')}</button>
+          <button type="button" data-focus-pane="${pane.id}" aria-label="Grafiği seç veya taşı" title="Seç · Sürükleyerek veya ok tuşlarıyla yer değiştir">⠿</button>
+          <button type="button" data-expand-pane="${pane.id}">${icon('fullscreen')}</button>
+        </div>
         <div class="multi-pane-tools" id="pane-tools-${pane.id}" data-pane-tools-row="${pane.id}" hidden role="toolbar" aria-label="${esc(pane.symbol)} çizim araçları">
           <button type="button" data-pane-tool="cursor" data-pane-tool-for="${pane.id}">İmleç</button>
           <button type="button" data-pane-tool="trend" data-pane-tool-for="${pane.id}">Trend</button>
@@ -364,6 +513,16 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
       </div>`);
     }
     grid.innerHTML = cells.join('');
+    setupPaneOrder(grid);
+    setupDividers(grid);
+    grid.querySelectorAll('[data-expand-pane]').forEach(expand => {
+      expand.onclick = () => {
+        const next = !grid.classList.contains('pane-expanded');
+        activate(Number(expand.dataset.expandPane));
+        setExpanded(grid, next);
+      };
+    });
+    setExpanded(grid, false);
     grid.querySelectorAll('.multi-cell[data-pane-id] iframe').forEach(el => {
       const paneId = Number(el.closest('.multi-cell').dataset.paneId);
       frames.set(paneId, { paneId, win: el.contentWindow, instance: '', lastSeq: 0, ready: false, synced: false });
@@ -385,6 +544,15 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
           const mark = () => { if (state.active !== paneId) activate(paneId); };
           win.addEventListener('focus', mark, true);
           win.document?.addEventListener('pointerdown', mark, true);
+          const observer = new MutationObserver(() => {
+            if (state.open && state.active === paneId) onActiveChange?.(activePane());
+          });
+          for (const id of ['chart', 'drawing-undo', 'drawing-redo', 'chart-type-button']) {
+            const node = win.document.getElementById(id);
+            if (node) observer.observe(node, { attributes: true, attributeFilter: ['disabled', 'data-drawing-tool', 'title'] });
+          }
+          win.addEventListener('pagehide', () => observer.disconnect(), { once: true });
+          if (state.open && state.active === paneId) onActiveChange?.(activePane());
         } catch {}
       });
     });
@@ -408,7 +576,11 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
       document.querySelectorAll(`[data-pane-tool-for="${id}"]`).forEach(x =>
         x.setAttribute('aria-pressed', String(x === b && b.dataset.paneTool !== 'cursor')));
     });
-    grid.querySelectorAll('[data-pane-interval]').forEach(select => select.onchange = () => setPaneInterval(Number(select.dataset.paneInterval), select.value));
+    grid.querySelectorAll('[data-pane-interval]').forEach(select => select.onchange = () => {
+      const id = Number(select.dataset.paneInterval);
+      if (state.active !== id) activate(id);
+      setPaneInterval(id, select.value);
+    });
     grid.querySelectorAll('[data-add-cell]').forEach(b => b.onclick = () => openAddDialog());
     grid.querySelectorAll('.multi-cell[data-pane-id]').forEach(cell => cell.onclick = () => activate(Number(cell.dataset.paneId)));
   }
@@ -682,6 +854,77 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     if (event.key === 'Escape') setLayoutMenu(false);
   });
   $('multi-exit')?.addEventListener('click', () => setOpen(false));
+  function openLayoutLibrary() {
+    setLayoutMenu(false);
+    const libraryOwner = owner;
+    const key = `alfa-layout-library:v1:${owner}`;
+    const sizeKey = layout => `alfa-grid-size:v1:${libraryOwner}:${layout}`;
+    const modal = chartDialog(`<div class="dialog-header"><h3>Kayıtlı düzenler</h3>
+      <button type="button" aria-label="Kapat">${icon('close')}</button></div>
+      <p>Bu tarayıcıda semboller, zaman dilimleri, panel boyutları ve senkronizasyon kaydedilir. Çizimler ve indikatörler panelde kalır.</p>
+      <form><input aria-label="Düzen adı" maxlength="48" placeholder="Örn. Sabah analizi" required>
+      <button type="submit">Kaydet</button></form>
+      <div role="status"></div><section></section>`, 'layout-library');
+    const box = modal.box, input = box.querySelector('input'), status = box.querySelector('[role=status]');
+    box.closest('dialog').setAttribute('aria-label', 'Kayıtlı düzenler');
+    box.querySelector('button').onclick = modal.close;
+    const read = () => JSON.parse(localStorage.getItem(key) || '[]');
+    function run(fn) {
+      if (owner !== libraryOwner) return modal.close();
+      try { fn(read()); }
+      catch { status.textContent = 'Düzen okunamadı veya kaydedilemedi. Tarayıcı depolamasını kontrol et.'; }
+    }
+    function render(list) {
+      const section = box.querySelector('section');
+      section.replaceChildren();
+      for (const item of list) {
+        const layout = normalizeWorkspace(item.layout);
+        if (!layout) continue;
+        const row = document.createElement('article');
+        const summary = layout.panes.slice(0, layout.layout).map(p => `${p.symbol} ${p.interval}`).join(' · ');
+        row.innerHTML = `<button type="button">${esc(item.name)}<small>${esc(summary)}</small></button><button type="button">Sil</button>`;
+        row.firstElementChild.onclick = () => run(() => {
+          const sizes = sizeKey(layout.layout);
+          const previous = localStorage.getItem(sizes);
+          const writeSize = value => value == null ? localStorage.removeItem(sizes) : localStorage.setItem(sizes, value);
+          writeSize(item.sizes);
+          try { applyWorkspace(layout); }
+          catch (error) { writeSize(previous); throw error; }
+          save();
+          modal.close();
+        });
+        row.lastElementChild.onclick = () => run(current => {
+          if (!confirm(`“${item.name}” düzeni silinsin mi?`)) return;
+          const remaining = current.filter(entry => entry.id !== item.id);
+          localStorage.setItem(key, JSON.stringify(remaining));
+          render(remaining);
+        });
+        section.append(row);
+      }
+    }
+    box.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      run(list => {
+        const name = input.value.trim();
+        if (!name) return input.focus();
+        const layout = normalizeWorkspace(state);
+        if (!layout?.open || layout.layout < 2) {
+          status.textContent = 'Kaydetmek için önce çoklu grafik düzeni aç.';
+          return;
+        }
+        const previous = list.find(entry => entry.name === name);
+        if (previous && !confirm(`“${name}” düzeni güncellensin mi?`)) return;
+        const entry = { id: localId('layout'), name, layout, sizes: localStorage.getItem(sizeKey(layout.layout)) };
+        const next = [entry, ...list.filter(item => item !== previous)];
+        localStorage.setItem(key, JSON.stringify(next));
+        input.value = '';
+        status.textContent = 'Düzen kaydedildi.';
+        render(next);
+      });
+    };
+    run(render);
+  }
+  document.querySelectorAll('[data-layout-library]').forEach(button => button.onclick = openLayoutLibrary);
   $('multi-add')?.addEventListener('click', () => openAddDialog());
   window.addEventListener('message', onPaneMessage);
   // Clicks inside iframe documents do not bubble into the parent.
@@ -721,6 +964,22 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     startPersistence(hadLocal);
   }
   return {
+    get active() { return state.open ? activePane() : null; },
+    get watchTargets() {
+      if (!state.open || state.layout < 2) return [];
+      const targets = state.sync.symbol ? [] : state.panes.slice(0, capacity()).map((p, i) => ({
+        id: p.id, label: `${i + 1}. grafik · ${p.symbol} · ${p.interval}`
+      }));
+      return [...targets, { id: 'all', label: 'Tüm grafiklerde aç' }];
+    },
+    openWatchTarget(id, ref) {
+      if (!state.open) return false;
+      if (id === 'all') return changePaneSymbol(activePane().id, ref, true);
+      if (state.sync.symbol || !state.panes.slice(0, capacity()).some(p => p.id === Number(id))) return false;
+      return changePaneSymbol(Number(id), ref);
+    },
+    sendActive(payload) { if (state.open) sendUiToPane(activePane().id, payload); },
+    sendAll(payload) { if (!state.open) return; for (const pane of state.panes.slice(0, capacity())) sendUiToPane(pane.id, payload); },
     addPane, removePane, activate, notifySymbol, setOpen, syncFromMain, setPaneInterval, setSync, account,
     get state() { return state; },
     get syncState() {

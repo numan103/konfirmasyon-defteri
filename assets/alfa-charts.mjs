@@ -3,10 +3,10 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=54';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=55';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=34';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=36';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=12';
@@ -20,10 +20,10 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=16';
+import { initMultiChart } from './alfa-multichart.mjs?v=23';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
-import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=3';
+import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
@@ -127,10 +127,8 @@ let alarms, alarmOwner, alarmLines, cloudAlarms;
 function setActiveSymbol(next) {
   if (!next) return false;
   // A watchlist row can match the hidden main chart but differ from the active pane.
-  if (next === symbol) {
-    if (multiChart?.state.open) multiChart.notifySymbol(next, interval);
-    return false;
-  }
+  if (multiChart?.active) multiChart.notifySymbol(next);
+  if (next === symbol) return false;
   rememberStudies();
   alarmPriceTracker.reset(next);
   symbol = next;
@@ -1093,6 +1091,10 @@ function applyChartType(next) {
   heikin.applyOptions({ visible: displayedType === 'heikin' });
   const sel = $('chart-type');
   if (sel) { sel.value = displayedType; sel.disabled = index; }
+  if (!multiChart?.active) paintTypeButton(displayedType, index);
+  syncAlarmLines();
+}
+function paintTypeButton(displayedType, index) {
   const typeButton = $('chart-type-button'), typeIcon = $('chart-type-icon');
   if (typeIcon) typeIcon.innerHTML = icon('type-' + displayedType);
   if (typeButton) {
@@ -1105,7 +1107,6 @@ function applyChartType(next) {
     b.setAttribute('aria-checked', String(active));
     b.querySelector('.chart-type-check')?.replaceChildren(document.createTextNode(active ? '✓' : ''));
   });
-  syncAlarmLines();
 }
 let symbol = 'BTCUSDT', interval = isMobile && !isEmbed ? '15m' : '1h', type = 'candles';
 let chartTimeZone = 'UTC', chartTimeFormats = createChartTimeFormatters('UTC');
@@ -1179,10 +1180,16 @@ let pendingViewport = isMobile ? readViewport() : null;
 let mobilePairReset = false;
 let pendingViewportContext = pendingViewport ? `${symbol}|${interval}` : null;
 let lastChartNavAt = 0, viewportSaveTimer = null, viewportNavKey = null;
-function viewportKey() { return `${VIEWPORT_KEY}:${currentUserKey()}:${symbol}:${interval}`; }
+function viewportKey() {
+  const scope = paneEmbed ? `:pane${syncPaneId}` : '';
+  return `${VIEWPORT_KEY}:${currentUserKey()}${scope}:${symbol}:${interval}`;
+}
 function readViewport() {
   try {
     const vp = JSON.parse(localStorage.getItem(viewportKey()) || 'null');
+    if (paneEmbed && Number.isFinite(vp?.right) && Number.isFinite(vp.span) && vp.span > 0) {
+      return { right: vp.right, span: vp.span };
+    }
     const from = Number(vp?.from), to = Number(vp?.to);
     const fromTime = Number(vp?.fromTime), toTime = Number(vp?.toTime);
     const times = Number.isFinite(fromTime) && Number.isFinite(toTime) && toTime > fromTime ? { fromTime, toTime } : {};
@@ -1199,7 +1206,7 @@ function clearViewport() {
   try { localStorage.removeItem(viewportKey()); } catch {}
 }
 function saveViewport(force = false, key = viewportKey()) {
-  if (!isMobile || replayMode || multiChart?.state?.open) return;
+  if ((!isMobile && !paneEmbed) || replayMode || multiChart?.state?.open) return;
   if (!force && Date.now() - lastChartNavAt > 900) return;
   if (key !== viewportKey()) return;
   try {
@@ -1210,6 +1217,8 @@ function saveViewport(force = false, key = viewportKey()) {
     const time = chart.timeScale().getVisibleRange();
     const fromTime = Number(time?.from), toTime = Number(time?.to);
     localStorage.setItem(key, JSON.stringify({ from: range.from, to: range.to,
+      ...(paneEmbed && range.to >= history.length - 1
+        ? { right: range.to - history.length, span: range.to - range.from } : {}),
       fromTime: Number.isFinite(fromTime) ? fromTime : null, toTime: Number.isFinite(toTime) ? toTime : null,
       at: Date.now() }));
   } catch {}
@@ -1218,8 +1227,14 @@ function saveViewport(force = false, key = viewportKey()) {
 function applyPendingViewport() {
   const vp = pendingViewport;
   if (!vp) return;
-  if (!isMobile || replayMode || !history.length || multiChart?.state?.open || pendingViewportContext !== `${symbol}|${interval}`) {
+  if ((!isMobile && !paneEmbed) || replayMode || !history.length || multiChart?.state?.open || pendingViewportContext !== `${symbol}|${interval}`) {
     pendingViewport = null; pendingViewportContext = null;
+    return;
+  }
+  if (paneEmbed && Number.isFinite(vp.right)) {
+    pendingViewport = null; pendingViewportContext = null;
+    const to = history.length + vp.right;
+    withSyncApply(() => chart.timeScale().setVisibleLogicalRange({ from: to - vp.span, to }));
     return;
   }
   const hasTimes = Number.isFinite(vp.fromTime) && Number.isFinite(vp.toTime) && vp.toTime > vp.fromTime;
@@ -1247,12 +1262,17 @@ function applyPendingViewport() {
   withSyncApply(() => { try { chart.timeScale().setVisibleLogicalRange({ from, to }); } catch {} });
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
-  if (!isMobile || replayMode || multiChart?.state?.open || Date.now() - lastChartNavAt > 900) return;
+  if ((!isMobile && !paneEmbed) || replayMode || multiChart?.state?.open || Date.now() - lastChartNavAt > 900) return;
   clearTimeout(viewportSaveTimer);
   viewportSaveTimer = setTimeout(() => saveViewport(true, viewportNavKey || viewportKey()), 220);
 });
-host.addEventListener('pointermove', () => { lastChartNavAt = Date.now(); viewportNavKey = viewportKey(); }, { passive: true });
-host.addEventListener('wheel', () => { lastChartNavAt = Date.now(); viewportNavKey = viewportKey(); }, { passive: true });
+function markNavigation(event) {
+  if (paneEmbed && event.type === 'pointermove' && !event.buttons) return;
+  lastChartNavAt = Date.now();
+  viewportNavKey = viewportKey();
+}
+host.addEventListener('pointermove', markNavigation, { passive: true });
+host.addEventListener('wheel', markNavigation, { passive: true, capture: true });
 function applyRangePayload(payload) {
   if (!payload) return;
   const ts = chart.timeScale();
@@ -1343,6 +1363,14 @@ function onSyncMessage(event) {
     if (message.type === 'ui') {
       const action = message.payload?.action;
       if (action === 'indicators') $('indicators-manage')?.click();
+      else if (action === 'reset-all-panes') resetAllPaneViews();
+      else if (PANE_VIEW_ACTIONS.includes(action)) handleChartAction(action);
+      else if (action === 'chartType' && !isMarketIndexRef(symbol)) {
+        applyChartType(message.payload.value);
+        saveLayout();
+      }
+      else if (action === 'settings') openChartSettingsModal();
+      else if (action === 'undo' || action === 'redo') $('drawing-' + action)?.click();
       else if (action === 'tool' && typeof message.payload.tool === 'string') drawings.setTool(message.payload.tool);
     }
     if (message.type === 'state' || message.type === 'range') {
@@ -1876,8 +1904,8 @@ function setData(data, resetView) {
   }
   // A pane can receive parent state before its first candles arrive. Restore the
   // last accepted remote view after the data is in place so sync survives boot.
-  reapplyLastSync();
   applyPendingViewport();
+  reapplyLastSync();
   if (isMobile && !isEmbed && mobilePairReset?.symbol === symbol && mobilePairReset.rangePending && history.length) {
     chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .22 } });
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - 65), to: history.length + 5 });
@@ -2045,9 +2073,8 @@ function updateUI() {
   const name = market && market.venue === 'BINANCE' && market.marketType === 'spot' && market.key === symbol ? symbol : market?.label || symbol;
   $('market-title').textContent = `${name} · ${label}`;
   $('market-title').title = market?.label || symbol;
-  for (const id of ['market-legend-badge', 'market-picker-badge']) {
-    const badge = $(id);
-    if (badge.dataset.ref === symbol) continue;
+  const badge = $('market-legend-badge');
+  if (badge.dataset.ref !== symbol) {
     badge.innerHTML = marketBadge(symbol, market);
     badge.dataset.ref = symbol;
   }
@@ -2059,15 +2086,9 @@ function updateUI() {
     venue.title = market?.feed === 'yahoo' ? `Yahoo · ${market.feedSymbol}` :
       market?.feed === 'tv' ? `${market.key} · yalnızca kaynak fiyatı; mum geçmişi yok` : market?.label || symbol;
   }
-  const pickerText = $('market-picker-text');
-  if (pickerText) {
-    pickerText.textContent = symbol.slice(symbol.indexOf(':') + 1);
-    $('market-picker').title = `${market?.label || symbol} · Sembol ara`;
-  }
   const dataInfo = $('data-info');
   if (dataInfo) dataInfo.textContent = `Kaynak: ${market?.feed === 'cmc-index' ? 'CoinMarketCap' : market?.venue || 'BINANCE'} · ${market?.marketType === 'perp' ? 'Vadeli' : market?.marketType === 'index' ? 'Endeks' : 'Spot'} · Zaman: ${CHART_TIME_ZONES[chartTimeZone]}`;
-  document.querySelectorAll('#timeframes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
-  document.querySelectorAll('.watch-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.symbol === symbol)));
+  paintActiveMarket(multiChart?.active);
   syncMobileShell();
   syncAlarmLines();
   try {
@@ -2091,6 +2112,10 @@ async function loadMarket() {
     }
   } else if (pendingHistoricalView?.symbol !== symbol) pendingHistoricalView = null;
   clearTimeout(viewportSaveTimer); viewportSaveTimer = null; lastChartNavAt = 0; viewportNavKey = null;
+  if (paneEmbed) {
+    pendingViewport = readViewport();
+    pendingViewportContext = pendingViewport ? `${symbol}|${interval}` : null;
+  }
   if(replayMode&&!paper.canLeave()){
     symbol=paper.context.symbol;interval=paper.context.timeframe;updateUI();return;
   }
@@ -2132,7 +2157,7 @@ async function loadMarket() {
   updateUI();
   applyChartType(type);
   drawings.series = isMarketIndexRef(symbol) ? line : candles;
-  try { multiChart?.notifySymbol(symbol, interval); } catch {}
+  try { if (!multiChart?.active) multiChart?.notifySymbol(symbol, interval); } catch {}
   if (syncGate && syncReady && !syncApplyDepth) syncGate.send('interval', { interval });
   try { publicStudies?.setContext(symbol, interval); } catch {}
   drawings.openMarket(symbol, false, !!carryStudies);
@@ -2315,14 +2340,49 @@ function loadTfFavs() {
 function saveTfFavs(favs) { try { localStorage.setItem(TF_FAV_KEY, JSON.stringify(favs)); } catch {} }
 let tfFavs = loadTfFavs();
 function tfLabel(value) { return Object.keys(TIMEFRAMES).find(k => TIMEFRAMES[k] === value) || value.toUpperCase(); }
+function watchSelection(ref) {
+  const symbols = watchlist?.symbols;
+  if (!symbols || symbols.includes(ref)) return ref;
+  // Bare pairs are Binance spot only. Never match a perpetual or another venue.
+  const alias = ref.startsWith('BINANCE:') ? ref.slice(8) : `BINANCE:${ref}`;
+  return /^[A-Z0-9]+$/.test(ref.startsWith('BINANCE:') ? alias : ref) && symbols.includes(alias) ? alias : ref;
+}
+function paintActiveMarket(pane) {
+  const ref = pane?.symbol || symbol, tf = pane?.interval || interval;
+  const badge = $('market-picker-badge');
+  if (badge.dataset.ref !== ref) {
+    let market;
+    try { market = parseMarketRef(ref); } catch {}
+    $('market-picker-text').textContent = ref.slice(ref.indexOf(':') + 1);
+    $('market-picker').title = `${market?.label || ref} · Sembol ara`;
+    badge.innerHTML = marketBadge(ref, market);
+    badge.dataset.ref = ref;
+  }
+  document.querySelectorAll('#timeframes [data-interval]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.interval === tf));
+    b.hidden = b.dataset.interval !== tf && !tfFavs.includes(b.dataset.interval);
+  });
+  const selectedRef = watchSelection(ref);
+  document.querySelectorAll('.watch-row').forEach(b => {
+    const selected = b.dataset.symbol === selectedRef;
+    b.classList.toggle('watch-row-active', selected);
+    b.setAttribute('aria-pressed', String(selected));
+  });
+}
+function chooseInterval(value) {
+  const pane = multiChart?.active;
+  if (pane) return multiChart.setPaneInterval(pane.id, value);
+  if (interval !== value) { interval = value; loadMarket(); }
+}
 function renderTimeframes() {
   const wrap = $('timeframes'); wrap.innerHTML = '';
   const all = Object.values(TIMEFRAMES);
-  const show = all.filter(v => tfFavs.includes(v));
+  const show = all;
   for (const v of show) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = tfLabel(v);
-    b.dataset.interval = v; b.setAttribute('aria-pressed', String(v === interval));
-    b.addEventListener('click', () => { if (interval !== v) { interval = v; loadMarket(); } });
+    b.dataset.interval = v; b.setAttribute('aria-pressed', String(v === (multiChart?.active?.interval || interval)));
+    b.hidden = !tfFavs.includes(v) && b.getAttribute('aria-pressed') !== 'true';
+    b.addEventListener('click', () => chooseInterval(v));
     b.addEventListener('contextmenu', e => { e.preventDefault(); toggleTfFav(v); });
     b.title = 'Sağ tık: favorilerden çıkar/ekle';
     wrap.append(b);
@@ -2341,20 +2401,25 @@ function openTfPicker() {
   const all = Object.entries(TIMEFRAMES);
   const rows = all.map(([label, value]) => {
     const on = tfFavs.includes(value);
-    return `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #242f42;"><input type="checkbox" data-tf="${value}" ${on?'checked':''}> <span style="min-width:48px;font-weight:600">${label}</span><span style="color:#8e9eb6">${value}</span></label>`;
+    return `<div class="tf-choice"><button type="button" data-pick-tf="${value}" aria-pressed="${value === (multiChart?.active?.interval || interval)}">${label}</button><input type="checkbox" aria-label="${label} favorisi" data-tf="${value}" ${on?'checked':''}></div>`;
   }).join('');
-  const m = openModal(`<h3 style="margin:0 0 8px;">Zaman Dilimleri</h3><div style="color:#8e9eb6;font-size:12px;margin-bottom:10px;">Favorilere eklediklerin araç çubuğunda görünür. Sağ tıkla da hızlı çıkar/ekle.</div><div>${rows}</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;"><button id="tf-close" style="padding:8px 12px;border-radius:8px;border:1px solid #30394b;background:#151b26;color:#d7e0ee;">Kapat</button></div>`);
+  const m = openModal(`<div class="dialog-header"><h3>Zaman dilimleri</h3><button id="tf-close" aria-label="Kapat">${icon('close')}</button></div><p>Grafiğe uygulamak için süreyi seç. İşaretli süreler üst çubukta kalır.</p><div class="tf-choices">${rows}</div>`);
+  m.box.querySelectorAll('[data-pick-tf]').forEach(b => b.onclick = () => {
+    chooseInterval(b.dataset.pickTf);
+    m.close();
+  });
   m.box.querySelectorAll('input[data-tf]').forEach(cb => cb.addEventListener('change', () => {
     const v = cb.dataset.tf;
     if (cb.checked) { if (!tfFavs.includes(v)) tfFavs.push(v); }
     else if (tfFavs.length > 1) tfFavs = tfFavs.filter(x => x !== v);
+    cb.checked = tfFavs.includes(v);
     tfFavs = Object.values(TIMEFRAMES).filter(x => tfFavs.includes(x));
     saveTfFavs(tfFavs); renderTimeframes(); syncMobileShell(); updateUI();
   }));
   m.box.querySelector('#tf-close').addEventListener('click', m.close);
 }
 renderTimeframes();
-watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => symbol,
+watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => watchSelection(multiChart?.active?.symbol || symbol),
   // Phones return to the chart after a pick; the timeframe is untouched.
   onSelect: next => {
     setActiveSymbol(next);
@@ -2365,13 +2430,17 @@ watchlist = new ChartWatchlist({ getOwner: currentUserKey, getSelected: () => sy
   getLegacyCloud: owner => { try { return cloudSettings?.legacyWatchlist(owner) || null; } catch { return null; } },
   onSplit: ref => {
     if (!multiChart) { setActiveSymbol(ref); return; }
-    multiChart.setOpen(true);
-    if (!multiChart.addPane(ref, interval)) multiChart.notifySymbol(ref, interval);
+    if (!multiChart.active) multiChart.setOpen(true);
+    multiChart.addPane(ref, multiChart.active?.interval || interval);
+  },
+  getTargets: () => multiChart?.watchTargets,
+  onTarget: (id, ref) => {
+    if (multiChart?.openWatchTarget(id, ref) && isMobile) toggleList(false);
   },
   onTransfer: ref => {
     if (!multiChart) { setActiveSymbol(ref); return; }
-    multiChart.setOpen(true);
-    multiChart.notifySymbol(ref, interval);
+    if (!multiChart.active) multiChart.setOpen(true);
+    multiChart.notifySymbol(ref);
   },
   // Watchlist row "Alarm kur" selects the pair first because alarms bind to
   // the active chart symbol.
@@ -2418,8 +2487,8 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
     const option = event.target.closest?.('[data-chart-type]');
     if (!option) return;
     event.stopPropagation();
-    applyChartType(option.dataset.chartType);
-    saveLayout();
+    if (multiChart?.active) multiChart.sendActive({ action: 'chartType', value: option.dataset.chartType });
+    else { applyChartType(option.dataset.chartType); saveLayout(); }
     closeTypePanel();
     typeButton?.focus();
   });
@@ -3100,6 +3169,7 @@ function toggleList(show) {
   $('menu-watchlist')?.setAttribute('aria-pressed', String(show));
   $('mobile-watchlist-open')?.setAttribute('aria-expanded', String(show));
 }
+$('multi-watch-open')?.addEventListener('click', () => toggleList(true));
 $('mobile-watchlist-open')?.addEventListener('click', event => {
   event.stopPropagation(); closeMobileSheets();
   toggleList(workspace.classList.contains('no-list'));
@@ -3983,6 +4053,22 @@ $('goto-date-btn').addEventListener('click', async () => {
   if(replayMode){connection('Önce mevcut replay oturumunu durdurun','error');return;}
   await navigateHistory({ target: Date.parse(v + 'Z') / 1000 });
 });
+$('range-apply')?.addEventListener('click', async () => {
+  const from = $('range-from')?.value || '';
+  const to = $('range-to')?.value || '';
+  if (!from && !to) return;
+  if (replayMode) { connection('?nce mevcut replay oturumunu durdurun', 'error'); return; }
+  if (from) await navigateHistory({ target: Date.parse(from + 'T00:00:00Z') / 1000 });
+  if (!history.length) return;
+  const fromTs = from ? Date.parse(from + 'T00:00:00Z') / 1000 : history[0]?.time;
+  const toTs = to ? Date.parse(to + 'T23:59:59Z') / 1000 : history.at(-1)?.time;
+  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs) || toTs <= fromTs) { connection('Ge?erli bir tarih aral??? se?in', 'error'); return; }
+  withSyncApply(() => chart.timeScale().setVisibleRange({ from: fromTs, to: toTs }));
+  document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  saveViewport(true);
+  connection('Tarih aral??? uyguland?', 'live');
+});
+
 
 async function navigateHistory({ target = null, duration = null, all = false } = {}) {
   if (replayMode || !history.length || (target != null && !Number.isFinite(target))) return false;
@@ -4161,13 +4247,19 @@ function onChartTimeZoneStorage(event) {
   if (event.key === chartTimeZoneKey(currentUserKey())) applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
 }
 window.addEventListener('storage', onChartTimeZoneStorage);
+function paneViewKey(owner) { return `alfa-pane-view:v1:${owner}:${paneStudyRef}`; }
 function saveLayout() {
   if (replayMode) return; // Replay has its own session; never overwrite the live layout.
   rememberStudies();
-  // Pane embeds persist only their pane-keyed study bundle (above). Writing
-  // the per-symbol layout key / scheduling a cloud save from a pane used to
-  // clobber the main chart's layout with whichever pane saved last.
-  if (paneStudyRef) return;
+  // View preferences follow the pane, even when its symbol or interval changes.
+  if (isEmbed && paneStudyRef) {
+    try {
+      localStorage.setItem(paneViewKey(currentUserKey()), JSON.stringify({
+        chartType: type, logScale, autoScale, view: viewConfig
+      }));
+    } catch { $('drawing-status').textContent = 'Panel görünümü kaydedilemedi'; }
+    return;
+  }
   const settings = layoutSettings();
   try {
     localStorage.setItem(layoutKey(), JSON.stringify(settings));
@@ -4245,6 +4337,14 @@ async function loadLayout(reuseWorkspace = false) {
     sharedStudiesApplied = true;
   } else {
     applyStudiesBundle(bundle, requestOwner, symbol);
+  }
+  if (isEmbed && paneStudyRef) {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(paneViewKey(requestOwner))); } catch {}
+    if (typeof saved?.chartType === 'string') applyChartType(saved.chartType);
+    if (typeof saved?.logScale === 'boolean') setLogScale(saved.logScale, false);
+    if (typeof saved?.autoScale === 'boolean') setAutoScale(saved.autoScale, false);
+    if (saved?.view) applyViewSettings(saved.view);
   }
   if (sharedChartSnapshot && !sharedStateApplied) {
     applyChartType(sharedChartSnapshot.chartType);
@@ -4355,6 +4455,7 @@ function openModal(html, className = '') {
 }
 
 function openIndicatorManager() {
+  if (multiChart?.active) return multiChart.sendActive({ action: 'indicators' });
   studiesUI.open();
 }
 
@@ -4423,6 +4524,7 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   }
 }));
 function persistViewConfig() {
+  if (isEmbed && paneStudyRef) return;
   try { localStorage.setItem('alfa-chart-view:v1', JSON.stringify(viewConfig)); } catch {}
 }
 function applyViewConfig() {
@@ -4488,6 +4590,7 @@ function makeSettingsTabs(container) {
   container.prepend(nav);
 }
 function openChartSettingsModal() {
+  if (multiChart?.active) return multiChart.sendActive({ action: 'settings' });
   const owner = currentUserKey();
   const intervalOptions = Object.entries(TIMEFRAMES).map(([label, value]) =>
     `<option value="${value}" ${value === interval ? 'selected' : ''}>${label} · ${value}</option>`).join('');
@@ -4629,6 +4732,7 @@ function openCandleSettingsModal() {
   });
 }
 function handleChartAction(action) {
+  if (multiChart?.active && PANE_VIEW_ACTIONS.includes(action)) return multiChart.sendActive({ action });
   switch (action) {
     case 'watch-add': watchlist?.add(symbol); break;
     case 'reset-view': resetChartView(); break;
@@ -4686,6 +4790,7 @@ const TF_SHORTCUTS = Object.freeze({ 1: '1m', 2: '2h', 3: '3m', 4: '4h', 5: '5m'
 let tfDigitBuffer = '', tfDigitTimer = null;
 function setTimeframeFromShortcut(value) {
   tfDigitBuffer = '';
+  if (multiChart?.active) return chooseInterval(value);
   if (!Object.values(TIMEFRAMES).includes(value) || value === interval) return;
   interval = value; loadMarket(); saveLayout();
 }
@@ -4711,9 +4816,35 @@ applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTi
 if (!isEmbed) {
   try {
     multiChart = initMultiChart({ getSymbol: () => symbol, getInterval: () => interval,
+      onActiveChange: pane => {
+        paintActiveMarket(pane);
+        const doc = pane && document.querySelector(`.multi-cell[data-pane-id="${pane.id}"] iframe`)?.contentDocument;
+        const index = isMarketIndexRef(pane?.symbol || symbol);
+        paintTypeButton(index ? 'line' : pane ? doc?.getElementById('chart-type')?.value || 'candles' : type, index);
+        const tool = pane ? doc?.getElementById('chart')?.dataset.drawingTool || 'cursor' : drawings.tool;
+        drawings.toolButtons().forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === tool)));
+        for (const action of ['undo', 'redo']) {
+          const id = 'drawing-' + action;
+          $(id).disabled = pane ? doc?.getElementById(id)?.disabled !== false :
+            !drawings.ready || !drawings.history[action === 'undo' ? 'past' : 'future'].length;
+        }
+      },
       setSymbol: next => setActiveSymbol(next), onStatus: connection,
       applyMainSync, getMainSyncState, getOwner: currentUserKey, cloudStore: cloudSettings,
       onWorkspaceStatus: msg => { $('drawing-status').textContent = msg; } });
+    const route = payload => {
+      if (!multiChart.active) return false;
+      multiChart.sendActive(payload);
+      return true;
+    };
+    drawings.hasActivePane = () => !!multiChart.active;
+    drawings.routeTool = tool => route({ action: 'tool', tool });
+    drawings.routeHistory = action => route({ action });
+    for (const action of ['undo', 'redo']) {
+      $('drawing-' + action).addEventListener('click', e => {
+        if (route({ action })) e.stopImmediatePropagation();
+      }, true);
+    }
   } catch {}
 }
 if (syncGate) syncGate.send('hello', { symbol, interval }, { force: true });

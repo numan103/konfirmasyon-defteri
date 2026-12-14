@@ -71,7 +71,7 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 
 ## Ranges and explorer
 
-- Range presets are exposed in the range menu with a subheading.
+- Range presets are exposed in the range menu with a subheading. The menu also supports a custom from/to date range that loads history as needed and applies the visible window.
 - Tests must target the visible range menu buttons (`#menu-range-1d`, `#range-menu [data-range=...]`) instead of the first hidden `[data-range]` match.
 - The pair explorer searches the available catalog and supports add / favorite / open. Search inputs disable browser autocomplete and omit saved-symbol and suggestion sections; matching rows are shown in the results.
 - The explorer opens from the top-left `BTCUSDT` control. Desktop rows open directly without separate add/star/open buttons; phone list actions remain available. The explorer is a centered modal (`max-height:min(78dvh,660px)`, results scroll internally, 60-row render cap with honest status text); typing letters after clicking the chart plot opens it seeded with that query (`openExplorer(query)`, capture-phase, chart-pointerdown-armed so F/L/S shortcuts elsewhere still work) (revised 2026-12-12).
@@ -96,6 +96,18 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 - Previous production rollback target after `f4deca3` is deployment `72ec943e-860a-411c-ad07-afca134af765` (`2069e94`).
 
 ## Known traps from past bugs
+
+- CSS 135, charts 186, watchlist 36, multichart 23, multichart-sync 6. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
+
+- Watchlist header sorting: CSS 133, charts 184, watchlist 35, watchlist-model 17, multichart 21. Third click restores custom order. Missing quotes sort last.
+
+- Layout library: CSS 132, charts 183, multichart 20. Named multi-chart presets are browser-local per owner, including order, symbols, intervals, active pane, sync and split geometry. Drawing and study documents stay live, not snapshotted.
+
+- Morning check-in JS v8: automatic prompt only on the first top-level Charts visit from 06:00 to before 12:00 local time, once per browser per day.
+
+- Charts JS 182 supersedes 181. Split-pane chart type, scale and view flags follow the pane ID per owner (`alfa-pane-view:v1`); never write them to the shared view preference.
+
+- Active pane update (supersedes the earlier version list): CSS 131, charts 181, drawings 55, multichart 19, multichart-sync 4. In split view the shared picker, timeframe and watchlist reflect pane focus. Shared drawing tools, undo/redo, indicators and chart settings target that pane. A background market reload must not change the pane. Expanding/restoring a pane, reordering by grip, changing pair/trio orientation and resizing 2/3/4 pane grids must preserve iframe identity. Desktop split ratios are local per owner and layout.
 
 - Hidden duplicate selectors: always scope to the visible menu/panel.
 - Palette drift came from per-symbol/per-interval storage; keep it global.

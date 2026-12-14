@@ -1,6 +1,7 @@
 // Pure message protocol for multi-chart panes. No DOM or network access here so
 // the echo-suppression rules can be unit tested independently of the charts.
 export const SYNC_CHANNEL = 'alfa-multichart:sync:v1';
+export const PANE_VIEW_ACTIONS = Object.freeze(['reset-view', 'zoom-in', 'zoom-out', 'fit', 'realtime', 'grid', 'clean', 'logScale', 'autoScale']);
 
 const MESSAGE_TYPES = new Set(['hello', 'state', 'crosshair', 'range', 'symbol', 'interval', 'ui']);
 const MAX_PANE_ID = 1000000;
@@ -68,7 +69,11 @@ export function normalizePayload(type, payload) {
   // Parent-bar UI commands into one pane: open its indicators dialog or arm
   // a drawing tool. Whitelisted actions only; tool names are plain identifiers.
   if (type === 'ui') {
-    if (payload.action === 'indicators') return { action: 'indicators' };
+    if (['indicators', 'settings', 'undo', 'redo'].includes(payload.action)) return { action: payload.action };
+    if (PANE_VIEW_ACTIONS.includes(payload.action)) return { action: payload.action };
+    if (payload.action === 'chartType' && ['candles', 'bars', 'line', 'area', 'heikin'].includes(payload.value)) {
+      return { action: 'chartType', value: payload.value };
+    }
     if (payload.action === 'tool' && typeof payload.tool === 'string' &&
       /^[A-Za-z]{1,24}$/.test(payload.tool)) return { action: 'tool', tool: payload.tool };
     return null;

@@ -579,6 +579,12 @@ try {
       assert.equal(changed.probe, first.id);
       assert.equal(untouched.symbol, 'SOLUSDT');
       assert.equal(untouched.probe, second.id);
+      await page.click(`[data-focus-pane="${second.id}"]`);
+      assert.equal(await page.locator('#market-picker-text').textContent(), 'SOLUSDT');
+      await page.click(`[data-focus-pane="${first.id}"]`);
+      assert.equal(await page.locator('#market-picker-text').textContent(), 'ETHUSDT');
+      assert.equal(await page.locator('#timeframes [aria-pressed=true]').getAttribute('data-interval'),
+        await page.locator(`[data-pane-interval="${first.id}"]`).inputValue());
       f2 = frameOf(second.id);
       await page.waitForTimeout(250);
       assert.equal(await f2.evaluate(() => window.__paneLog.filter(m => m.type === 'symbol').length), 0);

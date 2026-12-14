@@ -3,10 +3,15 @@ const KEY = 'alfa-morning-checkin-v1';
 const CFG_KEY = 'alfa-morning-checkin-config-v1';
 const SEEN_KEY = 'alfa-morning-checkin-seen-v1';
 let seenToday = '';
-try { seenToday = localStorage.getItem(SEEN_KEY) || ''; } catch {}
+function alreadySeen(today) {
+  try { if (localStorage.getItem(SEEN_KEY) === today) return true; } catch {}
+  try { if (sessionStorage.getItem(SEEN_KEY) === today) return true; } catch {}
+  return seenToday === today;
+}
 function markSeen() {
   seenToday = localDate();
   try { localStorage.setItem(SEEN_KEY, seenToday); } catch {}
+  try { sessionStorage.setItem(SEEN_KEY, seenToday); } catch {}
 }
 const GROUPS = ['Uyku', 'Duygu', 'Odak', 'Genel'];
 
@@ -145,7 +150,8 @@ if (root) {
 
   function maybeShow() {
     // Sabah kartı yalnızca Alfa Charts yüzeyinde sorulur.
-    if (!isChartsSurface) {
+    const hour = new Date().getHours();
+    if (!isChartsSurface || window.top !== window.self || hour < 6 || hour >= 12) {
       root.classList.add('hidden');
       hideAll();
       return;
@@ -153,7 +159,7 @@ if (root) {
     const record = read();
     const today = localDate();
     const doneOrDismissed = !!(record && record.date === today && (record.done || record.dismissed));
-    if (seenToday !== today && !doneOrDismissed) {
+    if (!alreadySeen(today) && !doneOrDismissed) {
       root.classList.remove('hidden');
       showCard();
       return;

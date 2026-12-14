@@ -134,12 +134,18 @@ test('classification is display-only and grouped by venue/market without forcing
   assert.deepEqual(sortWatchlistRefs(refs, { sort: 'change', direction: 'desc' }, quotes).slice(0, 2), ['FX:EURUSD', 'BTCUSDT']);
   assert.deepEqual(sortWatchlistRefs(refs, { sort: 'custom' }), refs);
 });
+test('absolute change uses the displayed fallback and keeps missing data last', () => {
+  const refs = ['SOLUSDT', 'BTCUSDT', 'ETHUSDT'];
+  const quotes = { BTCUSDT: { price: 110, change: 10 }, ETHUSDT: { changeAbs: -1 } };
+  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'changeAbs', direction: 'asc' }, quotes), ['ETHUSDT', 'BTCUSDT', 'SOLUSDT']);
+  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'changeAbs', direction: 'desc' }, quotes), ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
+});
 
 test('volume sort ranks known 24h volume first and unknown quotes last', () => {
   const refs = ['ETHUSDT', 'BTCUSDT', 'SOLUSDT'];
   const quotes = new Map([['BTCUSDT', { volume: 3e9 }], ['ETHUSDT', { volume: 9e8 }]]);
   assert.deepEqual(sortWatchlistRefs(refs, { sort: 'volume', direction: 'desc' }, quotes), ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']);
-  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'volume', direction: 'asc' }, quotes), ['SOLUSDT', 'ETHUSDT', 'BTCUSDT']);
+  assert.deepEqual(sortWatchlistRefs(refs, { sort: 'volume', direction: 'asc' }, quotes), ['ETHUSDT', 'BTCUSDT', 'SOLUSDT']);
 });
 
 test('sparkline and volume row settings default on and survive normalisation', () => {

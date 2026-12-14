@@ -729,6 +729,7 @@ export class DrawingEngine {
   }
   closeContextMenu() { if (this.menu) { this.menu.remove(); this.menu = null; } }
   setTool(tool) {
+    if (this.routeTool?.(tool)) { this.closeToolMenu(); return; }
     if (!this.ready) return;
     this.cancel(); this.tool = tool;
     this.renderToolbars();
@@ -1065,6 +1066,7 @@ export class DrawingEngine {
       return;
     }
     if ((e.ctrlKey || e.metaKey) && ['z', 'y'].includes(e.key.toLowerCase())) {
+      if (this.routeHistory?.(e.shiftKey || e.key.toLowerCase() === 'y' ? 'redo' : 'undo')) { e.preventDefault(); return; }
       e.preventDefault(); this.cancel();
       if (this.ready && ((e.shiftKey || e.key.toLowerCase() === 'y') ? this.history.redo() : this.history.undo())) this.changed();
     } else if (e.key === 'Delete' || e.key === 'Backspace') { if (this.selected) { e.preventDefault(); this.action('remove'); } }
@@ -1176,8 +1178,10 @@ export class DrawingEngine {
   }
   refresh() {
     this.toolButtons().forEach(b => { b.disabled = !this.ready; });
-    $('drawing-undo').disabled = !this.ready || !this.history.past.length;
-    $('drawing-redo').disabled = !this.ready || !this.history.future.length;
+    if (!this.hasActivePane?.()) {
+      $('drawing-undo').disabled = !this.ready || !this.history.past.length;
+      $('drawing-redo').disabled = !this.ready || !this.history.future.length;
+    }
     $('drawing-cloud-retry').disabled = !this.ready || !this.context?.remote;
     this.render(); this.updatePanel();
     const selection = $('drawing-selection'), d = this.current();
