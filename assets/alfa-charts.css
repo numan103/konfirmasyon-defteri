@@ -247,6 +247,7 @@ body.multi-open .drawing-space,body.multi-open #chart-panel-single{display:none}
 /* Embedded panes show only the chart itself. */
 body.embed-chart .toolbar,body.embed-chart .drawing-space,body.embed-chart #watchlist,body.embed-chart #chart-tabs,body.embed-chart #multi-chart,body.embed-chart #replay-bar{display:none!important}
 body.embed-chart .mobile-market-strip,body.embed-chart #mobile-swipe-overlay{display:none!important}
+body.embed-chart #mobile-draw-fab,body.embed-chart #mobile-draw-actions{display:none!important}
 body.embed-chart #study-legend{flex-direction:column;align-items:flex-start;height:auto;max-height:min(18vh,112px);overflow-y:auto;overflow-x:hidden}
 body.embed-chart .workspace{grid-template-rows:minmax(0,1fr)}
 body.embed-chart .workarea{grid-template-columns:minmax(0,1fr)}
@@ -1765,17 +1766,21 @@ body.chart-first .multi-sync-side[open]>summary{background:#2e3442;color:#eef2f9
 body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-level="1"]{color:#7d8aa5;background:#232833;background-image:none}
 body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-level="2"]{color:#fff;background:#39414f;background-image:none;box-shadow:inset 0 0 0 1px #5b6a84}
 /* Multi-chart pane embeds (owner, 2026-12-14): each split pane is a fully
-   independent chart — own symbol picker, timeframes and indicators — and
-   the legend starts below the pane bar instead of stacking over it. */
+   independent chart. The parent cell bar is the single control surface
+   (symbol, timeframe, indicators, drawing tools); the in-pane strip is
+   gone. Pane legends keep names only — params/values overflowed narrow
+   cells and clipped the indicator names. */
 #pane-controls{display:none}
-body.multi-pane .chart-panel{position:relative}
-body.multi-pane #pane-controls{display:flex;align-items:center;gap:4px;position:absolute;top:0;left:0;right:0;z-index:40;height:32px;padding:3px 6px;background:linear-gradient(180deg,#000000d9,#00000000);overflow-x:auto;scrollbar-width:none}
-#pane-controls>button,#pane-timeframes>button{flex:0 0 auto;border:1px solid #2b3247;background:#141926;color:#c8d3e6;border-radius:6px;font-size:11px;padding:3px 8px;cursor:pointer}
-#pane-controls>button:hover,#pane-timeframes>button:hover{background:#1d2637;color:#fff}
-#pane-timeframes{display:flex;gap:2px}
-#pane-timeframes>button[aria-pressed=true]{background:#2e3442;color:#fff;border-color:#4a5468}
-body.multi-pane .legend{padding-top:34px}
-body.multi-pane #study-legend{max-height:min(14vh,88px)}
+body.multi-pane #study-legend{max-height:min(24vh,160px)}
+body.multi-pane .study-chip-params,body.multi-pane .study-chip-values,body.multi-pane .study-chip-meta{display:none}
+body.multi-pane .study-chip{max-width:100%}
+.multi-pane-symbol{background:transparent;border:0;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left}
+.multi-pane-symbol:hover{color:#fff;text-decoration:underline}
+.multi-pane-tools{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 6px;background:#0d1322;border-bottom:1px solid #1b2331}
+.multi-pane-tools[hidden]{display:none}
+.multi-pane-tools button{flex:0 0 auto;border:1px solid #2b3247;background:#141926;color:#c8d3e6;border-radius:6px;font-size:10px;padding:3px 8px;cursor:pointer}
+.multi-pane-tools button:hover{background:#1d2637;color:#fff}
+.multi-pane-tools button[aria-pressed=true]{background:#2962ff;border-color:#2962ff;color:#fff}
 .session-remove{margin-left:8px;padding:2px 8px;font-size:11px;border-radius:6px;border:1px solid #4a3a3f;background:#261d22;color:#ef9aa8;cursor:pointer}
 .session-remove:hover{background:#3a232c;color:#ffb9c5}
 [data-session-add]{padding:6px 12px;border-radius:8px;border:1px solid #2c3a52;background:#1d2637;color:#dbe6f7;cursor:pointer}

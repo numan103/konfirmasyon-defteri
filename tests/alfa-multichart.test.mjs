@@ -84,3 +84,24 @@ test('late auth on a fresh device still restores remote workspace, not a boot-cr
   assert.ok(storage.has('alfa-chart-tabs:v1:alice'));
   assert.equal(storage.has('alfa-chart-tabs:v1:guest'), false);
 });
+
+test('ui commands normalize to whitelisted pane-bar actions only', async () => {
+  const { normalizePayload, readEnvelope } = await import('../assets/alfa-multichart-sync.mjs');
+  assert.deepEqual(normalizePayload('ui', { action: 'indicators' }), { action: 'indicators' });
+  assert.deepEqual(normalizePayload('ui', { action: 'tool', tool: 'rectangle' }), { action: 'tool', tool: 'rectangle' });
+  assert.deepEqual(normalizePayload('ui', { action: 'tool', tool: 'anchoredVwap' }), { action: 'tool', tool: 'anchoredVwap' });
+  assert.equal(normalizePayload('ui', { action: 'tool', tool: '../etc' }), null);
+  assert.equal(normalizePayload('ui', { action: 'exec', code: 'x' }), null);
+  assert.equal(normalizePayload('ui', {}), null);
+  const envelope = readEnvelope(
+    { channel: 'alfa-multichart:sync:v1', session: 's1', instance: 'parent', paneId: 0, seq: 3, replyTo: 0, type: 'ui', payload: { action: 'tool', tool: 'trend' } },
+    { origin: 'https://alfa.test', expectedOrigin: 'https://alfa.test', allowedSources: new Set([{}]), source: {}, session: 's1' });
+  // source is not in allowedSources by identity here, so this must reject;
+  // a matching source reference proves the ui type passes the whitelist.
+  assert.equal(envelope, null);
+  const src = {};
+  const ok = readEnvelope(
+    { channel: 'alfa-multichart:sync:v1', session: 's1', instance: 'parent', paneId: 0, seq: 3, replyTo: 0, type: 'ui', payload: { action: 'tool', tool: 'trend' } },
+    { origin: 'https://alfa.test', expectedOrigin: 'https://alfa.test', allowedSources: new Set([src]), source: src, session: 's1' });
+  assert.deepEqual(ok.payload, { action: 'tool', tool: 'trend' });
+});

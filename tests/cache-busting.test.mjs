@@ -24,12 +24,12 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 127, 'alfa-charts.mjs': 177, 'alfa-charts-mobile.css': 19,
+  'alfa-charts.html': { 'alfa-charts.css': 128, 'alfa-charts.mjs': 178, 'alfa-charts-mobile.css': 19,
     'alfa-chart-trade-tools.css': 3 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 5,
     'alfa-charts-data.mjs': 22,
-    'alfa-drawings.mjs': 53,
+    'alfa-drawings.mjs': 54,
     'alfa-alerts.mjs': 4,
     'alfa-cloud-alarms.mjs': 3,
     'alfa-drawings-model.mjs': 19,
@@ -44,14 +44,15 @@ const expected = {
     'alfa-mtf.mjs': 7,
     'alfa-replay-data.mjs': 6,
     'alfa-public-studies.mjs': 15,
-    'alfa-multichart.mjs': 15,
+    'alfa-multichart.mjs': 16,
+    'alfa-multichart-sync.mjs': 3,
     'alfa-paper.mjs': 10,
     'alfa-research.mjs': 10,
     'alfa-research-model.mjs': 8
   },
   'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 21, 'alfa-chart-ui.mjs': 12 },
   'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 21 },
-  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 4, 'alfa-chart-ui.mjs': 12, 'alfa-drawings-model.mjs': 19, 'alfa-drawings-render.mjs': 22, 'alfa-drawings-store.mjs': 7 },
+  'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 4, 'alfa-chart-ui.mjs': 12, 'alfa-drawings-model.mjs': 19, 'alfa-drawings-render.mjs': 22, 'alfa-drawings-store.mjs': 8 },
   'assets/alfa-drawings-render.mjs': { 'alfa-drawings-model.mjs': 19 },
   'assets/alfa-drawings-store.mjs': { 'alfa-drawings-model.mjs': 19 },
   'assets/alfa-chart-news.mjs': { 'economic-news-model.mjs': 1 },
@@ -68,7 +69,8 @@ const expected = {
   'assets/alfa-multichart.mjs': {
     'alfa-charts-data.mjs': 21,
     'alfa-watchlist-model.mjs': 16,
-    'alfa-chart-ui.mjs': 12
+    'alfa-chart-ui.mjs': 12,
+    'alfa-multichart-sync.mjs': 3
   },
   'assets/alfa-lab.mjs': { 'alfa-excursions.mjs': 6 },
   'assets/alfa-paper.mjs': { 'alfa-lab.mjs': 7 },
@@ -88,6 +90,7 @@ const expected = {
 };
 
 const stale = [
+  'alfa-charts.css?v=127', 'alfa-charts.mjs?v=177', 'alfa-drawings.mjs?v=53', 'alfa-multichart.mjs?v=15', 'alfa-drawings-store.mjs?v=7', 'alfa-multichart-sync.mjs?v=2',
   'alfa-charts.css?v=126', 'alfa-charts.mjs?v=176', 'alfa-drawings.mjs?v=52',
   'alfa-drawings-model.mjs?v=18', 'alfa-session-boxes.mjs?v=11', 'alfa-charts.mjs?v=175', 'alfa-charts.css?v=125', 'alfa-charts.mjs?v=174', 'alfa-chart-ui.mjs?v=11', 'alfa-indicators.mjs?v=14',
   'alfa-session-boxes.mjs?v=10', 'alfa-chart-studies.mjs?v=26', 'alfa-multichart.mjs?v=14',

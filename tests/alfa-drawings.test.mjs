@@ -281,6 +281,26 @@ test('guest persistence survives reload and is isolated by account and symbol', 
   assert.equal(await store.load('BTCUSDT'), btc, 'same context reused to avoid revision races');
   store.dispose(); reloaded.dispose();
 });
+test('pane-scoped contexts seed from the symbol document then diverge locally', async () => {
+  const memory = new Map();
+  globalThis.localStorage = { getItem: k => memory.get(k) || null, setItem: (k, v) => memory.set(k, v) };
+  const store = new DrawingStore(() => {}, () => {});
+  const main = await store.load('BTCUSDT');
+  store.save(main, docWith(makeDrawing('horizontal', [a])));
+  const pane = await store.load('BTCUSDT', 'pane2');
+  assert.equal(pane.scope, 'pane2');
+  assert.equal(pane.remote, false, 'scoped contexts never write the shared cloud row');
+  assert.equal(pane.doc.drawings.length, 1, 'seeded from the symbol document');
+  store.save(pane, docWith(makeDrawing('rectangle', [a, b])));
+  const reloaded = new DrawingStore(() => {}, () => {});
+  const paneAgain = await reloaded.load('BTCUSDT', 'pane2');
+  assert.equal(paneAgain.doc.drawings[0].type, 'rectangle', 'pane edits persist under the pane scope');
+  const mainAgain = await reloaded.load('BTCUSDT');
+  assert.equal(mainAgain.doc.drawings[0].type, 'horizontal', 'main document untouched by pane edits');
+  const otherPane = await reloaded.load('BTCUSDT', 'pane3');
+  assert.equal(otherPane.doc.drawings[0].type, 'horizontal', 'a different pane seeds independently');
+  store.dispose(); reloaded.dispose();
+});
 test('cloud adapter uses authenticated row filters, optimistic revisions and refuses overwrite on conflict', async () => {
   const memory = new Map(); globalThis.localStorage = { getItem: k => memory.get(k) || null, setItem: (k, v) => memory.set(k, v) };
   const calls = [], statuses = [];

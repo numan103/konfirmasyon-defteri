@@ -1,6 +1,6 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=19';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
-import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
+import { DrawingStore } from './alfa-drawings-store.mjs?v=8';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 
@@ -88,8 +88,8 @@ const toolNames = { cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yat
   text: 'Metin', label: 'Etiket', long: 'Long pozisyon', short: 'Short pozisyon', ruler: 'Ölçüm cetveli', delete: 'Çizim sil',
   profile: 'Sabit aralıklı hacim profili', anchoredVwap: 'Sabitlenmiş VWAP' };
 export class DrawingEngine {
-  constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false }) {
-    Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone });
+  constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false, drawingScope = '' }) {
+    Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone, drawingScope: drawingScope || '' });
     this.market = 'BTCUSDT'; this.tool = 'cursor'; this.selected = null; this.history = new DrawingHistory();
     this.magnet = false; this.magnetLevel = 0; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
@@ -290,7 +290,7 @@ export class DrawingEngine {
     this.status.textContent = 'Çizimler yükleniyor…';
     this.ready = false; this.context = null; this.selected = null;
     this.history = new DrawingHistory(emptyDocument()); this.refresh();
-    const ctx = await this.store.load(symbol);
+    const ctx = await this.store.load(symbol, this.drawingScope || '');
     if (epoch !== this.epoch) return;
     this.context = ctx; this.history = this.histories.get(ctx.owner + ':' + symbol) || new DrawingHistory(ctx.doc);
     this.mergeDocTemplates(this.history.doc);

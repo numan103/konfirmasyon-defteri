@@ -2,7 +2,7 @@
 // the echo-suppression rules can be unit tested independently of the charts.
 export const SYNC_CHANNEL = 'alfa-multichart:sync:v1';
 
-const MESSAGE_TYPES = new Set(['hello', 'state', 'crosshair', 'range', 'symbol', 'interval']);
+const MESSAGE_TYPES = new Set(['hello', 'state', 'crosshair', 'range', 'symbol', 'interval', 'ui']);
 const MAX_PANE_ID = 1000000;
 const MAX_TEXT = 120;
 const SYMBOL_RE = /^[A-Z0-9:._+^=-]{1,120}$/;
@@ -64,6 +64,14 @@ export function normalizePayload(type, payload) {
   if (type === 'interval') {
     const interval = textOrNull(payload.interval, INTERVAL_RE, 8);
     return interval ? { interval } : null;
+  }
+  // Parent-bar UI commands into one pane: open its indicators dialog or arm
+  // a drawing tool. Whitelisted actions only; tool names are plain identifiers.
+  if (type === 'ui') {
+    if (payload.action === 'indicators') return { action: 'indicators' };
+    if (payload.action === 'tool' && typeof payload.tool === 'string' &&
+      /^[A-Za-z]{1,24}$/.test(payload.tool)) return { action: 'tool', tool: payload.tool };
+    return null;
   }
   if (type === 'crosshair') return crosshairOrNull(payload);
   if (type === 'range') {

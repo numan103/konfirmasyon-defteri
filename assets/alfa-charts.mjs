@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=53';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=54';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=34';
@@ -20,10 +20,10 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=15';
+import { initMultiChart } from './alfa-multichart.mjs?v=16';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
-import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=2';
+import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=3';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
@@ -46,6 +46,11 @@ const isEmbed = search.has('embed');
 const MOBILE_SHELL_QUERY = '(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape)';
 const mobileShellQuery = matchMedia(MOBILE_SHELL_QUERY);
 let isMobile = mobileShellQuery.matches;
+// Multi-chart panes are desktop charts squeezed into cells: a pane narrower
+// than the phone breakpoint must not flip into the phone shell (FAB, compact
+// legend, tap-placement drawings). Pane embeds always run the desktop shell.
+const paneEmbed = isEmbed && search.has('pane');
+if (paneEmbed) isMobile = false;
 const syncMobileShellMode = () => {
   document.body.classList.toggle('mobile-shell', isMobile);
   document.body.classList.toggle('mobile-landscape', isMobile && matchMedia('(orientation:landscape)').matches);
@@ -59,45 +64,14 @@ const syncMobileShellMode = () => {
   if (select) select.tabIndex = isMobile ? 0 : -1;
 };
 syncMobileShellMode();
-mobileShellQuery.addEventListener('change', event => { isMobile = event.matches; syncMobileShellMode(); });
+mobileShellQuery.addEventListener('change', event => { if (!paneEmbed) isMobile = event.matches; syncMobileShellMode(); });
 matchMedia('(orientation:landscape)').addEventListener('change', syncMobileShellMode);
 if (isEmbed) document.body.classList.add('embed-chart');
-// Split-view panes are independent charts (owner, 2026-12-14): give each
-// embed its own symbol picker, timeframe strip and indicators entry point.
-// Sync with sibling panes stays opt-in via the parent's sync settings.
-if (isEmbed && new URLSearchParams(location.search).has('pane')) {
-  document.body.classList.add('multi-pane');
-  const initPaneControls = () => {
-    const wrap = $('pane-controls'); if (!wrap) return;
-    wrap.hidden = false;
-    const symBtn = $('pane-symbol');
-    const paintSymbol = () => {
-      const raw = ($('market-title')?.textContent || '').trim();
-      symBtn.textContent = raw.split('·')[0].trim() || symBtn.textContent;
-    };
-    paintSymbol();
-    const titleEl = $('market-title');
-    if (titleEl) new MutationObserver(paintSymbol).observe(titleEl, { childList: true, characterData: true, subtree: true });
-    symBtn.onclick = () => $('market-title')?.click();
-    const tfWrap = $('pane-timeframes');
-    const paintTf = () => tfWrap.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.interval === interval)));
-    for (const [label, value] of Object.entries(TIMEFRAMES)) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.textContent = label; b.dataset.interval = value;
-      b.title = `Zaman dilimi: ${value}`;
-      b.onclick = () => { if (interval !== value) { interval = value; loadMarket(); saveLayout(); } paintTf(); };
-      tfWrap.append(b);
-    }
-    paintTf();
-    const mainTf = $('timeframes');
-    if (mainTf) new MutationObserver(paintTf).observe(mainTf, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
-    $('pane-indicators').onclick = () => $('indicators-manage')?.click();
-  };
-  // `interval` is a module-level `let` further down: defer until evaluation
-  // has finished (DOMContentLoaded / microtask) to avoid the TDZ ReferenceError.
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPaneControls, { once: true });
-  else queueMicrotask(initPaneControls);
-}
+// Split-view panes are independent charts (owner, 2026-12-14; revised
+// 2026-12-14): the PARENT cell bar owns symbol/timeframe/indicators/drawing
+// controls — an in-pane strip duplicated them and ate plot height. The pane
+// document only flags the compact legend shell via body.multi-pane.
+if (paneEmbed) document.body.classList.add('multi-pane');
 // FAZ 5: register the existing site service worker on the chart page too.
 // The SW source is untouched; this only makes offline shell/install support
 // available where the browser already permits it.
@@ -110,6 +84,10 @@ if (window.isSecureContext && 'serviceWorker' in navigator) {
 // hub; panes never message each other directly.
 const syncSession = search.get('mcid') || '';
 const syncPaneId = Math.max(0, Math.min(1000000, Number(search.get('pane')) || 0));
+// Each split pane remembers its OWN indicators/settings (keyed by pane id),
+// not the shared per-symbol bundle: two panes on the same symbol used to
+// overwrite each other's studies on every save.
+const paneStudyRef = syncPaneId ? `PANE${syncPaneId}` : null;
 const syncInstance = (() => {
   let token;
   try { token = crypto?.randomUUID?.(); } catch {}
@@ -1359,6 +1337,13 @@ function onSyncMessage(event) {
       if (Object.values(TIMEFRAMES).includes(next) && next !== interval) {
         interval = next; loadMarket();
       }
+    }
+    // Parent pane-bar commands (indicators dialog, drawing tools). The pane
+    // bar is the single control surface; these run the in-pane engines.
+    if (message.type === 'ui') {
+      const action = message.payload?.action;
+      if (action === 'indicators') $('indicators-manage')?.click();
+      else if (action === 'tool' && typeof message.payload.tool === 'string') drawings.setTool(message.payload.tool);
     }
     if (message.type === 'state' || message.type === 'range') {
       applyRangePayload(message.type === 'range' ? message.payload : message.payload.range);
@@ -3253,7 +3238,8 @@ const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () =
   onChartAction: action => handleChartAction(action),
   getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode,
     inWatchlist: watchlist?.symbols.includes(symbol) }),
-  getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell') });
+  getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell'),
+  drawingScope: syncPaneId ? 'pane' + syncPaneId : '' });
 initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
   isMobile: () => isMobile && !isEmbed, onAlarm: price => openAlarmManager(null, { price }) });
 // Desktop tool rail: vertical, grip-draggable and position-persistent.
@@ -4072,7 +4058,7 @@ function currentStudyBundle() {
 }
 function rememberStudies() {
   if (replayMode || !studyContext?.loaded || !studiesUI) return;
-  writeStudyBundle(localStorage, studyContext.owner, isEmbed ? studyContext.symbol : WORKSPACE_STUDIES, currentStudyBundle());
+  writeStudyBundle(localStorage, studyContext.owner, isEmbed ? (paneStudyRef || studyContext.symbol) : WORKSPACE_STUDIES, currentStudyBundle());
 }
 function storedLayout(key) {
   try {
@@ -4103,8 +4089,11 @@ function loadStudiesFor(owner, ref, layouts = legacyLayoutsFor(ref, interval), f
     const workspace = readStudyBundle(localStorage, owner, WORKSPACE_STUDIES, allowed);
     if (workspace.found) return workspace.bundle;
   }
+  // Panes read their own pane-keyed bundle first; the per-symbol bundle only
+  // seeds a pane that has never saved (existing setups keep their studies).
+  const paneBundle = paneStudyRef ? readStudyBundle(localStorage, owner, paneStudyRef, allowed) : null;
   return resolveStudyBundle({
-    current: readStudyBundle(localStorage, owner, ref, allowed),
+    current: paneBundle?.found ? paneBundle : readStudyBundle(localStorage, owner, ref, allowed),
     legacyLayouts: layouts,
     defaults: { indicators: [], overlays: initial },
     allowedOverlays: allowed
@@ -4175,6 +4164,10 @@ window.addEventListener('storage', onChartTimeZoneStorage);
 function saveLayout() {
   if (replayMode) return; // Replay has its own session; never overwrite the live layout.
   rememberStudies();
+  // Pane embeds persist only their pane-keyed study bundle (above). Writing
+  // the per-symbol layout key / scheduling a cloud save from a pane used to
+  // clobber the main chart's layout with whichever pane saved last.
+  if (paneStudyRef) return;
   const settings = layoutSettings();
   try {
     localStorage.setItem(layoutKey(), JSON.stringify(settings));
@@ -4293,7 +4286,7 @@ function openSettingsConflict() {
     apply: settings => {
       // An explicit conflict resolution also updates the workspace preference.
       localStorage.setItem(layoutKey(), JSON.stringify(settings));
-      if (!writeStudyBundle(localStorage, owner, isEmbed ? ref : WORKSPACE_STUDIES, {
+      if (!writeStudyBundle(localStorage, owner, isEmbed ? (paneStudyRef || ref) : WORKSPACE_STUDIES, {
         version: 1, indicators: settings.indicators || [], overlays: settings.studies || defaultStudyState(),
         configs: isEmbed ? undefined : settings
       })) {
