@@ -6,7 +6,7 @@ import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, 
 import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=55';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=34';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=35';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
 import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=12';
@@ -20,7 +20,7 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=20';
+import { initMultiChart } from './alfa-multichart.mjs?v=21';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=4';

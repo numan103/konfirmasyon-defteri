@@ -13,7 +13,7 @@ export const LEGACY_WATCHLIST_KEY = 'alfa-watchlist';
 export const LEGACY_FAV_KEY = 'alfa-watchlist-favs';
 export const WATCHLIST_MIGRATION_PREFIX = 'alfa-watchlist:tv-migrated:v1:';
 export const FLAG_COLORS = Object.freeze(['', '#ef6677', '#e8a33d', '#68bba1', '#5d94e6', '#a98ce0']);
-export const SORT_MODES = Object.freeze(['custom', 'name', 'venue', 'type', 'change', 'price', 'volume']);
+export const SORT_MODES = Object.freeze(['custom', 'name', 'venue', 'type', 'change', 'changeAbs', 'price', 'volume']);
 export const GROUP_MODES = Object.freeze(['none', 'type', 'venue', 'quote']);
 const DEFAULT_SETTINGS = Object.freeze({ sort: 'custom', direction: 'asc', groupBy: 'none', compact: false, showFlags: true, showQuotes: true, showSparkline: true, showVolume: true, collapsedGroups: {} });
 const DEFAULT_LIST_COLOR = '#7da4ff';
@@ -179,6 +179,11 @@ export function filteredWatchlistRefs(refs, query = '') {
       || String(info.label).toUpperCase().includes(q);
   });
 }
+export function absoluteChange(q) {
+  if (Number.isFinite(q?.changeAbs)) return q.changeAbs;
+  return Number.isFinite(q?.price) && Number.isFinite(q.change) && q.change > -100
+    ? q.price * q.change / (100 + q.change) : null;
+}
 export function sortWatchlistRefs(refs, settings = {}, quotes = new Map()) {
   const { sort, direction } = normalizeSettings(settings);
   const out = [...refs];
@@ -187,6 +192,7 @@ export function sortWatchlistRefs(refs, settings = {}, quotes = new Map()) {
     try { info = parseMarketRef(ref); } catch { return ref; }
     const quote = quotes instanceof Map ? quotes.get(ref) : quotes?.[ref];
     if (sort === 'name') return info.base || ref;
+    if (sort === 'changeAbs') return absoluteChange(quote) ?? -Infinity;
     if (sort === 'venue') return info.venue;
     if (sort === 'type') return info.marketType || 'spot';
     if (sort === 'change') return Number.isFinite(quote?.change) ? quote.change : -Infinity;
@@ -195,9 +201,16 @@ export function sortWatchlistRefs(refs, settings = {}, quotes = new Map()) {
     return null;
   };
   if (sort !== 'custom') {
-    const numeric = sort === 'change' || sort === 'price' || sort === 'volume';
-    out.sort((a, b) => numeric ? (value(a) - value(b) || a.localeCompare(b, 'tr'))
-      : String(value(a)).localeCompare(String(value(b)), 'tr', { numeric: true }) || a.localeCompare(b, 'tr'));
+    const numeric = ['change', 'changeAbs', 'price', 'volume'].includes(sort);
+    if (numeric) {
+      const values = new Map(out.map(ref => [ref, value(ref)]));
+      return out.sort((a, b) => {
+        const x = values.get(a), y = values.get(b);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return Number(Number.isFinite(y)) - Number(Number.isFinite(x));
+        return direction === 'desc' ? y - x : x - y;
+      });
+    }
+    out.sort((a, b) => String(value(a)).localeCompare(String(value(b)), 'tr', { numeric: true }) || a.localeCompare(b, 'tr'));
   }
   if (direction === 'desc' && sort !== 'custom') out.reverse();
   return out;

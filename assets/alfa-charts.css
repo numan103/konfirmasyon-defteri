@@ -444,7 +444,11 @@ body.replay-mode #right-panel{padding-bottom:calc(96px + env(safe-area-inset-bot
 .watch-head{position:relative;display:flex;justify-content:space-between;align-items:center;padding:18px 14px 16px}
 .watch-head h2{font-size:14px;font-weight:600;margin:0}
 .watch-columns{display:grid;grid-template-columns:minmax(0,1fr) 78px 66px 56px;gap:8px;padding:9px 14px;color:#71819b;font-size:9px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.watch-columns span:nth-child(n+2){text-align:right}
+.watch-columns button{min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.watch-columns button:nth-child(n+2){text-align:right}
+.watch-columns button:hover,.watch-columns button[aria-pressed=true]{color:var(--accent)}
+.watch-columns [data-order=asc]::after{content:" ↑"}
+.watch-columns [data-order=desc]::after{content:" ↓"}
 .watch-row{width:100%;display:flex;align-items:center;gap:9px;border:0;border-radius:0;border-bottom:1px solid #202837;background:transparent;padding:13px 14px;text-align:left}
 .watch-row>span:nth-child(2){display:flex;flex-direction:column;gap:4px}
 .watch-row strong{font-size:12px;font-weight:600}
@@ -1165,7 +1169,12 @@ body.mobile-shell .drawing-favs,body.embed-chart .drawing-favs{display:none!impo
   .mobile-swipe-overlay span{font-size:9px;color:#8fa3c2}
   body.strip-preview .mobile-swipe-overlay{opacity:1}
   body.strip-preview .legend,body.strip-preview .chart-navigation{opacity:.35}
-  #watchlist .watch-columns,#watchlist .quote,#watchlist .workspace-tip,#watchlist .scope{display:none}
+  #watchlist .quote,#watchlist .workspace-tip,#watchlist .scope{display:none}
+  body.mobile-shell #watchlist :is(.watch-columns,.watch-item .watch-row:has(.watch-quote)){display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,.9fr);gap:3px;padding:0 46px 0 10px;font-size:11px;width:100%}
+  body.mobile-shell #watchlist .watch-quote{display:contents}
+  body.mobile-shell #watchlist .watch-quote>*{align-self:center;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;padding:0;margin:0}
+  body.mobile-shell #watchlist .watch-symbol{min-width:0;overflow:hidden}
+  #watchlist .watch-columns button{min-height:40px}
   #watchlist .watch-head{padding:10px 12px}
   #watchlist .watch-lists{display:flex;gap:8px;padding:0 12px 10px;border-bottom:1px solid var(--line)}
   #watchlist .watch-lists>select,#watchlist .watch-filter,#watchlist #watch-filter{height:44px;min-height:44px;font-size:12px;border-radius:10px;padding:0 10px}

@@ -97,6 +97,8 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
+- Watchlist header sorting: CSS 133, charts 184, watchlist 35, watchlist-model 17, multichart 21. Third click restores custom order. Missing quotes sort last.
+
 - Layout library: CSS 132, charts 183, multichart 20. Named multi-chart presets are browser-local per owner, including order, symbols, intervals, active pane, sync and split geometry. Drawing and study documents stay live, not snapshotted.
 
 - Morning check-in JS v8: automatic prompt only on the first top-level Charts visit from 06:00 to before 12:00 local time, once per browser per day.

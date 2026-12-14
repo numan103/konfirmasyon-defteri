@@ -2,7 +2,7 @@ import { SYMBOLS, REST_ORIGINS, isSpotSymbol, isFreeMarketRef, parseMarketRef, f
 import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, tradingViewSymbolURL, foreignMarkets, WATCHLIST_LIMIT, IMPORT_BYTES,
   LEGACY_TV_LIST, FLAG_COLORS, GROUP_MODES, SORT_MODES, activeList, allWatchlistRefs, classifyWatchlistRef, filteredWatchlistRefs,
   groupWatchlistRefs, legacyWatchlistKeys, mergeLegacyWatchlist, migrateWatchlistDocument, normalizeWatchlistDocument,
-  sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=16';
+  absoluteChange, sortWatchlistRefs, watchlistGroupKey, watchlistKey, watchlistMigrationKey } from './alfa-watchlist-model.mjs?v=17';
 // UX Polish 3 keeps the curated catalog and filter engine; only the search surface changes.
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 const $ = id => document.getElementById(id);
@@ -71,6 +71,18 @@ export class ChartWatchlist {
     $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
     $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
+    document.querySelectorAll('[data-watch-sort]').forEach(button => button.onclick = () => {
+      const key = button.dataset.watchSort;
+      const first = key === 'name' ? 'asc' : 'desc';
+      const same = this.settings.sort === key;
+      if (same && this.settings.direction !== first) this.settings.sort = 'custom';
+      else {
+        this.settings.sort = key;
+        this.settings.direction = same ? (first === 'asc' ? 'desc' : 'asc') : first;
+      }
+      this.save();
+      this.render();
+    });
     $('symbol').onchange = e => this.select(e.target.value);
     document.addEventListener('pointerdown', event => {
       if (!$('watch-overflow')?.hidden && !event.target.closest?.('#watch-overflow, #watch-more')) this.closeWatchOverflow();
@@ -308,6 +320,12 @@ export class ChartWatchlist {
       <button type="button" class="watch-remove" data-watch-remove="${esc(ref)}" aria-label="${esc(ref)} listeden sil" title="Listeden sil">${icon('delete')}</button></div>`;
   }
   render() {
+    document.querySelectorAll('[data-watch-sort]').forEach(button => {
+      const active = this.settings.sort === button.dataset.watchSort;
+      button.dataset.order = active ? this.settings.direction : '';
+      button.setAttribute('aria-pressed', String(active));
+      button.title = active ? (this.settings.direction === 'asc' ? 'Artan sıra' : 'Azalan sıra') : 'Sırala';
+    });
     const selected = this.getSelected();
     const select = $('symbol'); select.replaceChildren();
     for (const ref of [...new Set([selected, ...this.allSymbols()])]) {
@@ -532,8 +550,7 @@ export class ChartWatchlist {
       }
       const absChange = document.querySelector(`[data-watch-abschange="${symbol}"]`);
       if (absChange) {
-        const abs = Number.isFinite(q.changeAbs) ? q.changeAbs
-          : (Number.isFinite(q.change) && q.change > -100 ? q.price * q.change / (100 + q.change) : null);
+        const abs = absoluteChange(q);
         if (abs != null && Number.isFinite(abs)) {
           const full = `${abs >= 0 ? '+' : ''}${formatMarketPrice(abs, info.precision)}`;
           absChange.textContent = Math.abs(abs) >= 1e7 ? `${abs < 0 ? '−' : '+'}${formatCompactVolume(Math.abs(abs))}` : full;
@@ -586,7 +603,12 @@ export class ChartWatchlist {
         }
       }));
     } catch { /* Token/network failure never clears the last known quotes. */ }
-    finally { if (controller === this.quoteController) this.quoteRefreshing = false; this.paintQuotes(); }
+    finally {
+      if (controller === this.quoteController) this.quoteRefreshing = false;
+      if (!signal.aborted && !this.dragSymbol && ['change', 'changeAbs', 'price', 'volume'].includes(this.doc?.settings?.sort)
+        && !$('watch-rows').matches(':hover,:focus-within')) this.render();
+      else this.paintQuotes();
+    }
   }
   closeRowMenu() {
     document.getElementById('watch-context-menu')?.remove();
@@ -923,7 +945,7 @@ export class ChartWatchlist {
       if (this.modal === modal) this.openSettingsIfOpen = null;
     }, { once: true });
     let note = '', selectedId = null;
-    const sortLabels = { custom: 'Özel sıra', name: 'Sembol adı', venue: 'Borsa', type: 'Piyasa türü', change: '24s değişim', price: 'Fiyat', volume: '24s hacim' };
+    const sortLabels = { custom: 'Özel sıra', name: 'Sembol adı', venue: 'Borsa', type: 'Piyasa türü', change: '24s değişim %', changeAbs: '24s değişim', price: 'Fiyat', volume: '24s hacim' };
     const groupLabels = { none: 'Gruplama yok', type: 'TV sınıflandırması', venue: 'Borsa', quote: 'Karşılık' };
     const options = (labels, selected) => Object.entries(labels).map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
     const render = () => {
