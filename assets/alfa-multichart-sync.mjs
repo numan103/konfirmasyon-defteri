@@ -68,7 +68,7 @@ export function normalizePayload(type, payload) {
   // Parent-bar UI commands into one pane: open its indicators dialog or arm
   // a drawing tool. Whitelisted actions only; tool names are plain identifiers.
   if (type === 'ui') {
-    if (payload.action === 'indicators') return { action: 'indicators' };
+    if (['indicators', 'settings', 'undo', 'redo'].includes(payload.action)) return { action: payload.action };
     if (payload.action === 'tool' && typeof payload.tool === 'string' &&
       /^[A-Za-z]{1,24}$/.test(payload.tool)) return { action: 'tool', tool: payload.tool };
     return null;

@@ -1,6 +1,6 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
-import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=3';
+import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=4';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
@@ -78,7 +78,7 @@ function watchlistSymbols(owner) {
   }).slice(0, 200);
 }
 
-export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, applyMainSync, getMainSyncState, getOwner = initialOwner, cloudStore, onWorkspaceStatus = onStatus } = {}) {
+export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChange, onStatus, applyMainSync, getMainSyncState, getOwner = initialOwner, cloudStore, onWorkspaceStatus = onStatus } = {}) {
   let owner = getOwner(), STORE = 'alfa-chart-tabs:v1:' + owner;
   const hasStored = () => { try { return !!localStorage.getItem(STORE); } catch { return false; } };
   const hadLocal = hasStored();
@@ -101,6 +101,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
   for (const pane of state.panes) pane.interval ||= getInterval();
   const capacity = () => CAPACITY[state.layout] || 1;
   const save = () => {
+    onActiveChange?.(state.open ? activePane() : null);
     try { localStorage.setItem(STORE, JSON.stringify(state)); }
     catch { onStatus?.('Grafik düzeni yerelde kaydedilemedi', 'error'); return; }
     if (!applyingWorkspace && persistence) { contextHadLocal = true; persistence.changed(state); }
@@ -385,6 +386,15 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
           const mark = () => { if (state.active !== paneId) activate(paneId); };
           win.addEventListener('focus', mark, true);
           win.document?.addEventListener('pointerdown', mark, true);
+          const observer = new MutationObserver(() => {
+            if (state.open && state.active === paneId) onActiveChange?.(activePane());
+          });
+          for (const id of ['chart', 'drawing-undo', 'drawing-redo']) {
+            const node = win.document.getElementById(id);
+            if (node) observer.observe(node, { attributes: true, attributeFilter: ['disabled', 'data-drawing-tool'] });
+          }
+          win.addEventListener('pagehide', () => observer.disconnect(), { once: true });
+          if (state.open && state.active === paneId) onActiveChange?.(activePane());
         } catch {}
       });
     });
@@ -408,7 +418,11 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
       document.querySelectorAll(`[data-pane-tool-for="${id}"]`).forEach(x =>
         x.setAttribute('aria-pressed', String(x === b && b.dataset.paneTool !== 'cursor')));
     });
-    grid.querySelectorAll('[data-pane-interval]').forEach(select => select.onchange = () => setPaneInterval(Number(select.dataset.paneInterval), select.value));
+    grid.querySelectorAll('[data-pane-interval]').forEach(select => select.onchange = () => {
+      const id = Number(select.dataset.paneInterval);
+      if (state.active !== id) activate(id);
+      setPaneInterval(id, select.value);
+    });
     grid.querySelectorAll('[data-add-cell]').forEach(b => b.onclick = () => openAddDialog());
     grid.querySelectorAll('.multi-cell[data-pane-id]').forEach(cell => cell.onclick = () => activate(Number(cell.dataset.paneId)));
   }
@@ -721,6 +735,8 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     startPersistence(hadLocal);
   }
   return {
+    get active() { return state.open ? activePane() : null; },
+    sendActive(payload) { if (state.open) sendUiToPane(activePane().id, payload); },
     addPane, removePane, activate, notifySymbol, setOpen, syncFromMain, setPaneInterval, setSync, account,
     get state() { return state; },
     get syncState() {
