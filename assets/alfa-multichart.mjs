@@ -1,6 +1,6 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
-import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=5';
+import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=6';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=17';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
@@ -979,6 +979,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
       return changePaneSymbol(Number(id), ref);
     },
     sendActive(payload) { if (state.open) sendUiToPane(activePane().id, payload); },
+    sendAll(payload) { if (!state.open) return; for (const pane of state.panes.slice(0, capacity())) sendUiToPane(pane.id, payload); },
     addPane, removePane, activate, notifySymbol, setOpen, syncFromMain, setPaneInterval, setSync, account,
     get state() { return state; },
     get syncState() {

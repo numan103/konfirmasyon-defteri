@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=134">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=135">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -103,6 +103,7 @@
             <details class="workspace-menu nested-menu" id="range-menu">
               <summary title="Zaman aralığı" aria-label="Zaman aralığı menüsü"><span data-icon="clock"></span><span class="button-label">Zaman aralığı</span><span data-icon="down"></span></summary>
               <div class="menu-heading">ZAMAN ARALIĞI</div>
+              <div class="menu-date menu-date-range"><label>?zel aral?k</label><div><input id="range-from" type="date" aria-label="Ba?lang?? tarihi"><input id="range-to" type="date" aria-label="Biti? tarihi"><button id="range-apply" type="button">Uygula</button></div></div>
               <button class="range-option" data-range="86400" type="button" aria-pressed="false">1G · Son 1 gün</button>
               <button class="range-option" data-range="432000" type="button" aria-pressed="false">5G · Son 5 gün</button>
               <button class="range-option" data-range="2592000" type="button" aria-pressed="false">1A · Son 1 ay</button>
@@ -599,7 +600,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=185"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=186"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=8"></script>
 </body>
 </html>

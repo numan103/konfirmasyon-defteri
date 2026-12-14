@@ -71,7 +71,7 @@ These are the behaviors agents must protect. If a test contradicts this file, de
 
 ## Ranges and explorer
 
-- Range presets are exposed in the range menu with a subheading.
+- Range presets are exposed in the range menu with a subheading. The menu also supports a custom from/to date range that loads history as needed and applies the visible window.
 - Tests must target the visible range menu buttons (`#menu-range-1d`, `#range-menu [data-range=...]`) instead of the first hidden `[data-range]` match.
 - The pair explorer searches the available catalog and supports add / favorite / open. Search inputs disable browser autocomplete and omit saved-symbol and suggestion sections; matching rows are shown in the results.
 - The explorer opens from the top-left `BTCUSDT` control. Desktop rows open directly without separate add/star/open buttons; phone list actions remain available. The explorer is a centered modal (`max-height:min(78dvh,660px)`, results scroll internally, 60-row render cap with honest status text); typing letters after clicking the chart plot opens it seeded with that query (`openExplorer(query)`, capture-phase, chart-pointerdown-armed so F/L/S shortcuts elsewhere still work) (revised 2026-12-12).
@@ -97,7 +97,7 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
-- CSS 134, charts 185, watchlist 36, multichart 22, multichart-sync 5. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
+- CSS 135, charts 186, watchlist 36, multichart 23, multichart-sync 6. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
 
 - Watchlist header sorting: CSS 133, charts 184, watchlist 35, watchlist-model 17, multichart 21. Third click restores custom order. Missing quotes sort last.
 

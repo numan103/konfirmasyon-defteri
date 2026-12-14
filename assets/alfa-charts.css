@@ -1,4 +1,4 @@
-:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;color:#e6e6e6;background:#000000;font-size:12px}
+﻿:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;color:#e6e6e6;background:#000000;font-size:12px}
 *{box-sizing:border-box}
 body{margin:0}
 #research-panel{position:fixed;left:16px;bottom:70px;width:min(620px,calc(100vw - 32px));max-height:65dvh;overflow:auto;background:#101010;border:1px solid #4a4a4a;border-radius:10px;padding:12px;z-index:65;box-shadow:0 12px 40px #0008}
@@ -75,7 +75,7 @@ body{margin:0}
 #replay-info{font-size:11px;color:#8e9eb6;white-space:nowrap;flex:none}
 #replay-more{display:none}
 #replay-bar #replay-exit{background:#ef5350;border-color:#ef5350;color:#fff;font-weight:700}
-.replay-mode #market-title::before{content:"REPLAY · ";color:#ffb74d}
+.replay-mode #market-title::before{content:"REPLAY Â· ";color:#ffb74d}
 #replay-saved{display:flex;flex-direction:column;gap:6px;margin:10px 0}
 #replay-date{color:inherit;background:#000000;border:1px solid #4a4a4a;padding:8px;margin:8px}
 :root{--watch-w:300px;--panel:#0a0a0a;--surface:#141414;--line:#262626;--muted:#9a9a9a;--accent:#2962ff;--green:#26a69a;--red:#ef5350}
@@ -447,8 +447,8 @@ body.replay-mode #right-panel{padding-bottom:calc(96px + env(safe-area-inset-bot
 .watch-columns button{min-width:0;padding:0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .watch-columns button:nth-child(n+2){text-align:right}
 .watch-columns button:hover,.watch-columns button[aria-pressed=true]{color:var(--accent)}
-.watch-columns [data-order=asc]::after{content:" ↑"}
-.watch-columns [data-order=desc]::after{content:" ↓"}
+.watch-columns [data-order=asc]::after{content:" â†‘"}
+.watch-columns [data-order=desc]::after{content:" â†“"}
 .watch-row{width:100%;display:flex;align-items:center;gap:9px;border:0;border-radius:0;border-bottom:1px solid #202837;background:transparent;padding:13px 14px;text-align:left}
 .watch-row>span:nth-child(2){display:flex;flex-direction:column;gap:4px}
 .watch-row strong{font-size:12px;font-weight:600}
@@ -1772,7 +1772,7 @@ body.chart-first .watch-quote :is(.watch-price,.watch-abschange) { font-size: 10
 
 /* UI refresh (2026-12-13, product owner request): card-style pair explorer and
    indicator catalogue, tiled drawing-tool icons, a permanently visible
-   bottom-left Alfa Charts badge, and ★★★ news bubbles on the time axis.
+   bottom-left Alfa Charts badge, and â˜…â˜…â˜… news bubbles on the time axis.
    Layout, hit targets and every behaviour stay exactly as before. */
 .chart-brand-bl{gap:8px;padding:5px 12px 5px 5px;border:1px solid #2b4a8a;border-radius:999px;background:linear-gradient(135deg,#0d1526,#090b10 70%);box-shadow:0 6px 18px #000a,inset 0 0 0 1px #2962ff26;color:#dce8ff}
 .chart-brand-bl .brand-mark{width:26px;height:26px;border-radius:9px;border:0;background:linear-gradient(145deg,#4d7dff,#1d47c9);font-size:15px;color:#fff;box-shadow:0 3px 10px #2962ff66}
@@ -1821,7 +1821,7 @@ body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button[aria-pressed=true],
 body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions) > button[aria-expanded=true]{background:linear-gradient(145deg,#2b5bd7,#1d47c9);color:#fff;box-shadow:inset 0 0 0 1px #7ea2ff55,0 3px 10px #2962ff44}
 /* Rail-bottom cluster (owner, 2026-12-14): favorite/magnet/eye/sync stay
-   neutral gray — no blue — and only lift gently on hover/pressed. */
+   neutral gray â€” no blue â€” and only lift gently on hover/pressed. */
 body.chart-first .drawing-space .rail-actions>button:is(#drawing-favorites-edit,#magnet-toggle,#drawings-toggle)[aria-pressed=true],
 body.chart-first .drawing-space .rail-actions>button:is(#drawing-favorites-edit,#magnet-toggle,#drawings-toggle)[aria-expanded=true]{background:#2e3442;background-image:none;color:#eef2f9;box-shadow:inset 0 0 0 1px #4a5468}
 .rail-actions>button[aria-pressed=true]{color:#d7e0ee}
@@ -1845,7 +1845,7 @@ body.chart-first .drawing-space .rail-actions>button#magnet-toggle[data-magnet-l
 /* Multi-chart pane embeds (owner, 2026-12-14): each split pane is a fully
    independent chart. The parent cell bar is the single control surface
    (symbol, timeframe, indicators, drawing tools); the in-pane strip is
-   gone. Pane legends keep names only — params/values overflowed narrow
+   gone. Pane legends keep names only â€” params/values overflowed narrow
    cells and clipped the indicator names. */
 #pane-controls{display:none}
 body.multi-pane .chart-panel{grid-template-rows:minmax(0,1fr);padding-bottom:0}
@@ -1884,7 +1884,7 @@ body.multi-pane .study-chip{max-width:100%}
 .tool-flyout .tool-row>[data-tool]:is(:hover,:focus-visible):not([aria-pressed="true"]){background:#1d2436;box-shadow:inset 0 0 0 1px #3d5c9955}
 .tool-flyout .tool-row>[data-tool]:focus-visible .ui-icon{background:#22345e;color:#fff;border-color:#3d5c99}
 
-/* ★★★ news bubbles above the time-axis numbers. */
+/* â˜…â˜…â˜… news bubbles above the time-axis numbers. */
 .chart-news-layer{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:visible}
 .chart-news-bubble{position:absolute;bottom:32px;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;border:1px solid #ffb84d66;background:radial-gradient(circle at 35% 30%,#ffcf5c,#e08a00 70%);color:#2b1c00;font-size:13px;line-height:1;display:grid;place-items:center;pointer-events:auto;cursor:pointer;box-shadow:0 3px 10px #000b,inset 0 1px 2px #ffffff66;transition:transform .15s ease}
 .chart-news-bubble:hover,.chart-news-bubble:focus-visible,.chart-news-bubble.is-open{transform:translateX(-50%) scale(1.18);outline:2px solid #ffd58a;outline-offset:1px}
@@ -1905,7 +1905,7 @@ body.multi-pane .study-chip{max-width:100%}
   .chart-news-bubble{width:24px;height:24px;bottom:30px;font-size:12px}
   .chart-news-pop{bottom:60px}
 }
-/* Sabah ruh hali check-in'i — Charts yüzeyi: günde bir kez, sol alt kart. */
+/* Sabah ruh hali check-in'i â€” Charts yÃ¼zeyi: gÃ¼nde bir kez, sol alt kart. */
 #morning-checkin[data-surface=charts] .mc-card{position:fixed;left:56px;bottom:52px;top:auto;right:auto;width:336px;max-width:calc(100vw - 24px);max-height:min(70dvh,540px);overflow:auto;z-index:400;margin:0;box-shadow:0 18px 44px rgba(0,0,0,.42)}
 #morning-checkin[data-surface=charts] .mc-compact-toggle{display:none}
 #morning-checkin[data-surface=charts] .mc-edit{display:inline-flex;align-items:center;gap:5px}
@@ -1915,3 +1915,7 @@ body.multi-pane .study-chip{max-width:100%}
   #morning-checkin[data-surface=charts] .mc-card{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:min(62dvh,480px)}
   #morning-checkin[data-surface=charts] .mc-chip-btn{left:12px;top:auto;bottom:calc(84px + env(safe-area-inset-bottom))}
 }
+
+.menu-date-range div{grid-template-columns:1fr 1fr auto}
+.menu-date-range input[type=date]{min-width:0}
+@media (max-width:640px){.menu-date-range div{grid-template-columns:1fr} .menu-date-range button{width:100%}}

@@ -20,10 +20,10 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=22';
+import { initMultiChart } from './alfa-multichart.mjs?v=23';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
-import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=5';
+import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
@@ -1363,6 +1363,7 @@ function onSyncMessage(event) {
     if (message.type === 'ui') {
       const action = message.payload?.action;
       if (action === 'indicators') $('indicators-manage')?.click();
+      else if (action === 'reset-all-panes') resetAllPaneViews();
       else if (PANE_VIEW_ACTIONS.includes(action)) handleChartAction(action);
       else if (action === 'chartType' && !isMarketIndexRef(symbol)) {
         applyChartType(message.payload.value);
@@ -4052,6 +4053,22 @@ $('goto-date-btn').addEventListener('click', async () => {
   if(replayMode){connection('Önce mevcut replay oturumunu durdurun','error');return;}
   await navigateHistory({ target: Date.parse(v + 'Z') / 1000 });
 });
+$('range-apply')?.addEventListener('click', async () => {
+  const from = $('range-from')?.value || '';
+  const to = $('range-to')?.value || '';
+  if (!from && !to) return;
+  if (replayMode) { connection('?nce mevcut replay oturumunu durdurun', 'error'); return; }
+  if (from) await navigateHistory({ target: Date.parse(from + 'T00:00:00Z') / 1000 });
+  if (!history.length) return;
+  const fromTs = from ? Date.parse(from + 'T00:00:00Z') / 1000 : history[0]?.time;
+  const toTs = to ? Date.parse(to + 'T23:59:59Z') / 1000 : history.at(-1)?.time;
+  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs) || toTs <= fromTs) { connection('Ge?erli bir tarih aral??? se?in', 'error'); return; }
+  withSyncApply(() => chart.timeScale().setVisibleRange({ from: fromTs, to: toTs }));
+  document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  saveViewport(true);
+  connection('Tarih aral??? uyguland?', 'live');
+});
+
 
 async function navigateHistory({ target = null, duration = null, all = false } = {}) {
   if (replayMode || !history.length || (target != null && !Number.isFinite(target))) return false;
