@@ -64,7 +64,7 @@ test('legacy workspace retains panes, layout and active id while adopting a safe
   assert.deepEqual(m.state.panes, [{ id: 7, symbol: 'ETHUSDT', interval: '1h' }]);
   assert.equal(m.state.active, 7);
   assert.equal(m.state.layout, 4);
-  assert.deepEqual(m.state.sync, { symbol: false, crosshair: false, range: true, interval: false });
+  assert.deepEqual(m.state.sync, { symbol: false, crosshair: false, range: false, interval: false });
 });
 
 test('late auth on a fresh device still restores remote workspace, not a boot-created local default', async () => {

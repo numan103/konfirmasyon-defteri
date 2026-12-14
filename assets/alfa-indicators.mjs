@@ -1,4 +1,4 @@
-import { sma, ema, wma, vwma, rsi, macd, atr, bollinger, vwap, stochastic, stochRsi, adx, supertrend, obv, paneIndicatorLabel } from './alfa-indicators-model.mjs?v=4';
+import { sma, ema, wma, vwma, rsi, macd, atr, bollinger, vwap, vwapBands, stochastic, stochRsi, adx, adxAll, supertrend, obv, paneIndicatorLabel } from './alfa-indicators-model.mjs?v=5';
 import { setPaneLabel, clearPaneLabel, refreshPaneStretch } from './alfa-pane-labels.mjs?v=5';
 
 
@@ -23,20 +23,20 @@ export const INDICATOR_CATALOG = [
 ];
 
 const DEFAULTS = {
-  sma: { period: 20, source: 'close', color: '#f5a623' },
-  ema: { period: 20, source: 'close', color: '#2962ff' },
-  wma: { period: 20, source: 'close', color: '#9c27b0' },
-  vwma: { period: 20, source: 'close', color: '#00bcd4' },
-  vwap: { source: 'hlc3', color: '#ff9800' },
-  bollinger: { period: 20, mult: 2, source: 'close', color: '#4caf50' },
-  supertrend: { period: 10, mult: 3, color: '#26a69a' },
-  rsi: { period: 14, source: 'close', color: '#7e57c2' },
-  macd: { fast: 12, slow: 26, signal: 9, source: 'close', color: '#2962ff' },
-  stochastic: { k: 14, d: 3, smooth: 3, source: 'close', color: '#2962ff' },
-  stochrsi: { rsiPeriod: 14, stochPeriod: 14, kSmooth: 3, dSmooth: 3, source: 'close', color: '#2962ff' },
-  atr: { period: 14, color: '#ff5722' },
-  adx: { period: 14, color: '#e91e63' },
-  obv: { color: '#607d8b' },
+  sma: { period: 20, source: 'close', color: '#f5a623', width: 1, offset: 0 },
+  ema: { period: 20, source: 'close', color: '#2962ff', width: 1, offset: 0 },
+  wma: { period: 20, source: 'close', color: '#9c27b0', width: 1, offset: 0 },
+  vwma: { period: 20, source: 'close', color: '#00bcd4', width: 1, offset: 0 },
+  vwap: { source: 'hlc3', color: '#ff9800', showBands: false, bandMult: 2, bandColor: '#7e57c2', width: 1, offset: 0 },
+  bollinger: { period: 20, mult: 2, source: 'close', color: '#4caf50', upperColor: '#4caf50', lowerColor: '#4caf50', width: 1, offset: 0 },
+  supertrend: { period: 10, mult: 3, color: '#26a69a', upColor: '#26a69a', downColor: '#ef5350', width: 1, offset: 0 },
+  rsi: { period: 14, source: 'close', color: '#7e57c2', upperLevel: 70, lowerLevel: 30, bandColor: '#53617a', showBands: true, width: 1, offset: 0 },
+  macd: { fast: 12, slow: 26, signal: 9, source: 'close', color: '#2962ff', signalColor: '#ff6d00', histUpColor: '#26c89c', histDownColor: '#ef5350', width: 1, offset: 0 },
+  stochastic: { k: 14, d: 3, smooth: 3, source: 'close', color: '#2962ff', dColor: '#ff6d00', width: 1, offset: 0 },
+  stochrsi: { rsiPeriod: 14, stochPeriod: 14, kSmooth: 3, dSmooth: 3, source: 'close', color: '#2962ff', dColor: '#ff6d00', width: 1, offset: 0 },
+  atr: { period: 14, color: '#ff5722', width: 1, offset: 0 },
+  adx: { period: 14, color: '#e91e63', showDi: true, plusDiColor: '#26a69a', minusDiColor: '#ef5350', width: 1, offset: 0 },
+  obv: { color: '#607d8b', width: 1, offset: 0 },
 };
 
 function uid() { return 'ind-' + Math.random().toString(36).slice(2, 9); }
@@ -125,7 +125,15 @@ export class IndicatorManager {
       case 'ema': return [{ key: 'value', data: ema(bars, p.period, p.source).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
       case 'wma': return [{ key: 'value', data: wma(bars, p.period, p.source).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
       case 'vwma': return [{ key: 'value', data: vwma(bars, p.period, p.source).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
-      case 'vwap': return [{ key: 'value', data: vwap(bars, p.source).map((v, i) => ({ time: bars[i].time, value: v })) }];
+      case 'vwap': {
+        const lines = [{ key: 'value', data: vwap(bars, p.source).map((v, i) => ({ time: bars[i].time, value: v })) }];
+        if (p.showBands) {
+          const b = vwapBands(bars, p.source, p.bandMult || 2);
+          lines.push({ key: 'vwapUpper', data: b.upper.map((v, i) => ({ time: bars[i].time, value: v })) });
+          lines.push({ key: 'vwapLower', data: b.lower.map((v, i) => ({ time: bars[i].time, value: v })) });
+        }
+        return lines;
+      }
       case 'bollinger': {
         const b = bollinger(bars, p.period, p.mult, p.source);
         return [
@@ -136,7 +144,8 @@ export class IndicatorManager {
       }
       case 'supertrend': {
         const s = supertrend(bars, p.period, p.mult);
-        return [{ key: 'value', data: s.value.map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
+        const up = p.upColor || p.color, down = p.downColor || '#ef5350';
+        return [{ key: 'value', data: s.value.map((v, i) => v == null ? null : { time: bars[i].time, value: v, color: s.trend[i] === 1 ? up : down }) }];
       }
       case 'rsi': return [{ key: 'value', data: rsi(bars, p.period, p.source).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
       case 'macd': {
@@ -162,10 +171,39 @@ export class IndicatorManager {
         ];
       }
       case 'atr': return [{ key: 'value', data: atr(bars, p.period).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
-      case 'adx': return [{ key: 'value', data: adx(bars, p.period).map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
+      case 'adx': {
+        const a = adxAll(bars, p.period);
+        const lines = [{ key: 'value', data: a.adx.map((v, i) => v == null ? null : { time: bars[i].time, value: v }) }];
+        if (p.showDi !== false) {
+          lines.push({ key: 'plusDi', data: a.plusDi.map((v, i) => v == null ? null : { time: bars[i].time, value: v }) });
+          lines.push({ key: 'minusDi', data: a.minusDi.map((v, i) => v == null ? null : { time: bars[i].time, value: v }) });
+        }
+        return lines;
+      }
       case 'obv': return [{ key: 'value', data: obv(bars).map((v, i) => ({ time: bars[i].time, value: v })) }];
       default: return [];
     }
+  }
+  lineColorFor(item, line, idx) {
+    const p = item.params;
+    const byKey = { upper: p.upperColor, lower: p.lowerColor, signal: p.signalColor, d: p.dColor,
+      vwapUpper: p.bandColor, vwapLower: p.bandColor, plusDi: p.plusDiColor, minusDi: p.minusDiColor };
+    if (byKey[line.key]) return byKey[line.key];
+    if (idx === 0) return p.color;
+    return ['#2962ff', '#ff6d00', '#00c853', '#aa00ff', '#ff1744'][idx % 5];
+  }
+  linePoints(item, line, bars) {
+    const off = Math.round(Number(item.params.offset) || 0);
+    const shifted = line.data.map((p, i) => {
+      if (p == null) return null;
+      if (!off) return p;
+      const j = i + off;
+      return (j < 0 || j >= bars.length) ? null : { ...p, time: bars[j].time };
+    });
+    const p = item.params;
+    const withAlpha = hex => (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex)) ? hex + '8c' : hex;
+    return shifted.filter(Boolean).map(pt => line.key === 'hist'
+      ? { ...pt, color: withAlpha(pt.value >= 0 ? (p.histUpColor || '#26c89c') : (p.histDownColor || '#ef5350')) } : pt);
   }
   render(item) {
     this.detach(item);
@@ -174,16 +212,15 @@ export class IndicatorManager {
     const lines = this.compute(item, bars);
     const isOsc = item.def.pane === 'oscillator';
     const paneIndex = isOsc ? this.chart.panes().length : 0;
-    const colors = ['#2962ff', '#ff6d00', '#00c853', '#aa00ff', '#ff1744'];
     for (const [idx, line] of lines.entries()) {
       const histogram = line.key === 'hist';
-      const opts = { color: idx === 0 ? item.params.color : colors[idx % colors.length], lineWidth: 1,
+      const width = Math.max(1, Math.min(5, Math.round(Number(item.params.width) || 1)));
+      const opts = { color: this.lineColorFor(item, line, idx), lineWidth: histogram ? 1 : width,
         title: item.def.name, priceLineVisible: false, lastValueVisible: this.axisLabels,
         crosshairMarkerRadius: 0 };
       if (isOsc) opts.priceFormat = { type: 'price', precision: 2, minMove: .01 };
       const series = this.chart.addSeries(histogram ? LWC.HistogramSeries : LWC.LineSeries, opts, paneIndex);
-      const clean = line.data.filter(Boolean).map(p => histogram ? { ...p, color: p.value >= 0 ? '#26c89c88' : '#ef667788' } : p);
-      series.setData(clean);
+      series.setData(this.linePoints(item, line, bars));
       item.series.push(series);
     }
     if (isOsc) {
@@ -191,8 +228,11 @@ export class IndicatorManager {
       const height = indicatorPaneHeight(this.chart.chartElement().clientHeight, item.collapsed);
       if (item.pane.setHeight) item.pane.setHeight(height);
       setPaneLabel(item.pane, item.id, paneIndicatorLabel(item.def.name, item.params), item.params.color);
-      const guides = item.type === 'rsi' ? [30, 70] : ['stochastic', 'stochrsi'].includes(item.type) ? [20, 80] : item.type === 'macd' ? [0] : [];
-      for (const price of guides) item.series[0].createPriceLine({ price, color: '#53617a66', lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
+      const p = item.params;
+      const guides = item.type === 'rsi' ? (p.showBands === false ? [] : [p.lowerLevel ?? 30, p.upperLevel ?? 70])
+        : ['stochastic', 'stochrsi'].includes(item.type) ? [20, 80] : item.type === 'macd' ? [0] : [];
+      const guideColor = item.type === 'rsi' ? (p.bandColor || '#53617a66') : '#53617a66';
+      for (const price of guides) item.series[0].createPriceLine({ price, color: guideColor, lineWidth: 1, lineStyle: 2, axisLabelVisible: false, title: '' });
     }
     this.refreshPaneLabels();
   }
@@ -201,7 +241,7 @@ export class IndicatorManager {
       const lines = this.compute(item, bars);
       for (const [idx, line] of lines.entries()) {
         const s = item.series[idx];
-        if (s) s.setData(line.data.filter(Boolean).map(p => line.key === 'hist' ? { ...p, color: p.value >= 0 ? '#26c89c88' : '#ef667788' } : p));
+        if (s) s.setData(this.linePoints(item, line, bars));
       }
     }
   }

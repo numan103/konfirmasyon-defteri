@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sma, ema, rsi, atr, bollinger, macd, vwap, obv, supertrend } from '../assets/alfa-indicators-model.mjs';
+import { sma, ema, rsi, atr, bollinger, macd, vwap, vwapBands, adx, adxAll, obv, supertrend } from '../assets/alfa-indicators-model.mjs';
 
 const candles = [
   { time: 1, open: 10, high: 12, low: 9, close: 11, volume: 100 },
@@ -68,4 +68,25 @@ test('supertrend returns value and trend arrays', () => {
   const s = supertrend(candles, 2, 2);
   assert.equal(s.value.length, candles.length);
   assert.equal(s.trend.length, candles.length);
+});
+
+test('vwap bands bracket the vwap line and widen with the multiplier', () => {
+  const one = vwapBands(candles, 'hlc3', 1);
+  const two = vwapBands(candles, 'hlc3', 2);
+  const base = vwap(candles, 'hlc3');
+  for (let i = 0; i < candles.length; i++) {
+    assert.ok(one.upper[i] >= base[i] - 1e-9 && one.lower[i] <= base[i] + 1e-9);
+    assert.ok(two.upper[i] >= one.upper[i] - 1e-9 && two.lower[i] <= one.lower[i] + 1e-9);
+  }
+});
+
+test('adxAll exposes +DI/-DI alongside the legacy adx array', () => {
+  const up = Array.from({ length: 40 }, (_, i) => ({
+    time: i + 1, open: 10 + i, high: 12 + i, low: 9 + i, close: 11 + i, volume: 100,
+  }));
+  const all = adxAll(up, 14);
+  assert.deepEqual(all.adx, adx(up, 14));
+  const last = up.length - 1;
+  assert.ok(all.plusDi[last] > 20 && all.minusDi[last] < all.plusDi[last]);
+  assert.ok(all.adx[last] != null && all.adx[last] >= 0 && all.adx[last] <= 100);
 });

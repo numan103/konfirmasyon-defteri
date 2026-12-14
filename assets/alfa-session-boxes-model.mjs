@@ -45,12 +45,12 @@ export function sessionBoxWindowTs(ts, tz, start, end) {
 // session windows that actually contain bars. Windows are deduplicated by start.
 // `utcOverrides` ({asia:{start:'HH:MM',end:'HH:MM'},...}) pins a session to UTC
 // hours instead of its exchange-local schedule.
-export function computeSessionBoxes(bars, enabled, days = 5, utcOverrides = null) {
+export function computeSessionBoxes(bars, enabled, days = 5, utcOverrides = null, defs = SESSION_BOX_DEFS) {
   const boxes = [];
   if (!Array.isArray(bars) || !bars.length) return boxes;
   const lastTs = bars[bars.length - 1].time;
   const span = Math.max(1, Math.min(30, Math.floor(days) || 5));
-  for (const def of SESSION_BOX_DEFS) {
+  for (const def of defs) {
     if (enabled && enabled[def.id] === false) continue;
     const ov = utcOverrides && utcOverrides[def.id];
     const ovStart = ov && parseHM(ov.start), ovEnd = ov && parseHM(ov.end);

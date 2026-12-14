@@ -1,7 +1,7 @@
 import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=18';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
-import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=11';
+import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 
 const DRAWING_COLORS = [
