@@ -66,16 +66,16 @@ test('browser shared-document cache isolates owners, deduplicates, validates RLS
   assert.equal((await cache.read(client, 'a', 1)).data, null, 'deleted source must not resurrect cached data');
   await assert.rejects(cache.read(client, 'a', 999));
 });
-test('inactive News/Mentoring sections do not query Supabase at boot', async () => {
+test('inactive Mentoring section does not query Supabase at boot (News removed)', async () => {
   const html = read('index.html');
-  for (const [name, end] of [['loadNews', 'function magAuthor'], ['loadMentor', 'async function saveMentor']]) {
+  for (const [name, end] of [['loadMentor', 'async function saveMentor']]) {
     const start = html.indexOf('async function ' + name + '('), stop = html.indexOf(end, start);
     let calls = 0;
     const context = vm.createContext({ currentPage: 'home', AUTH: { client: { from() { calls++; throw new Error('should not query'); } } } });
     vm.runInContext(html.slice(start, stop), context);
     assert.equal(await context[name](), false); assert.equal(calls, 0);
   }
-  assert.match(html, /if \(name === 'news'\) openSharedPage/);
+  assert.ok(!html.includes('async function loadNews('), 'removed magazine loader must stay gone');
   assert.match(html, /if \(name === 'mentoring'\) openSharedPage/);
   assert.match(html, /if \(!beacon && document\.hidden\) return/);
   assert.match(html, /var ANA_FLUSH_MS = 60000/);

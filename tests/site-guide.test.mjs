@@ -13,10 +13,10 @@ const sw = read('sw.js');
 const pkg = JSON.parse(read('package.json'));
 
 const pageMatches = [...html.matchAll(/const pages = \[([^\]]+)\]/g)];
-const pageMatch = pageMatches.find(m => ([...m[1].matchAll(/'([^']+)'/g)].length === 35));
-assert.ok(pageMatch, 'showPage 35 sayfa listesi bulunamadı');
+const pageMatch = pageMatches.find(m => ([...m[1].matchAll(/'([^']+)'/g)].length === 34));
+assert.ok(pageMatch, 'showPage 34 sayfa listesi bulunamadı');
 const canonicalPages = [...pageMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
-assert.equal(canonicalPages.length, 35);
+assert.equal(canonicalPages.length, 34);
 
 function collectSources(dir) {
   let out = '';
@@ -32,7 +32,7 @@ const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
   assert.ok(html.includes('/assets/site-guide.css?v=6'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=9'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=10'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));
@@ -54,7 +54,7 @@ test('rehber aç/kapat düğmeleri masaüstü ve mobil menüde', () => {
   assert.ok(guideCss.includes('@media (max-width: 680px)'));
 });
 
-test('35 sayfanın tamamı ayrıntılı tanıtımla tanımlı', () => {
+test('sayfaların tamamı ayrıntılı tanıtımla tanımlı', () => {
   const pageIds = [...moduleSrc.matchAll(/^  '?([a-z-]+)'?: p\(/gm)].map(m => m[1]);
   assert.deepEqual(pageIds, canonicalPages, 'sayfa kimlikleri showPage sırasıyla aynı olmalı');
   const block = moduleSrc.slice(moduleSrc.indexOf('const PAGES = {'), moduleSrc.indexOf('function readPref()'));
@@ -74,7 +74,7 @@ test('her sayfa paneli intro, maddeler ve alt not içeriyor', () => {
   // chat-admin anahtarı JavaScript'te tireli olduğu için tırnak içinde yazılır.
   assert.ok(moduleSrc.includes("  'chat-admin': p('Canlı Destek'"));
   assert.ok(!moduleSrc.includes('chat_admin'));
-  assert.equal(canonicalPages.length, 35);
+  assert.equal(canonicalPages.length, 34);
   assert.ok(moduleSrc.includes('sg-intro-kicker'));
   assert.ok(moduleSrc.includes('sg-intro-foot'));
   assert.ok(moduleSrc.includes('def.points'));

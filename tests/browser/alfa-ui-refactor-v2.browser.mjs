@@ -201,7 +201,7 @@ for (const [label, width, height] of VIEWPORTS) {
     const visible = window.__v2Visible;
     const rect = sel => document.querySelector(sel)?.getBoundingClientRect();
     const nav = rect('.navbar'), focus = rect('#home-focus');
-    const podcast = rect('.ap-podcast'), magazine = rect('#home-mag-reader');
+    const podcast = rect('.ap-podcast');
     const checkin = document.querySelector('#morning-checkin');
     const card = document.querySelector('#morning-checkin .mc-card');
     const checkinVisible = visible(checkin) && visible(card);
@@ -210,8 +210,8 @@ for (const [label, width, height] of VIEWPORTS) {
     return {
       badgeVisible: visible(document.querySelector('.home-status .hs-badge')),
       heroFont: parseFloat(getComputedStyle(document.querySelector('.home-hero h1')).fontSize),
-      order: [focus?.top, podcast?.top, magazine?.top].filter(Number.isFinite),
-      missing: ['#home-focus', '.ap-podcast', '#home-mag-reader'].filter(sel => !document.querySelector(sel)),
+      order: [focus?.top, podcast?.top].filter(Number.isFinite),
+      missing: ['#home-focus', '.ap-podcast'].filter(sel => !document.querySelector(sel)),
       podcastModuleReady: !!window.AlfaPodcast,
       checkinOverlapsNav: checkinVisible && cardRect && nav && cardRect.top < nav.bottom,
       checkinToggle: !!document.querySelector('#morning-checkin .mc-compact-toggle'),
@@ -224,7 +224,7 @@ for (const [label, width, height] of VIEWPORTS) {
   });
   assert.equal(home.badgeVisible, true, `${label}: logged-in workspace badge is not visible`);
   assert.ok(home.heroFont <= 28, `${label}: repeated home logo/hero still oversized (${home.heroFont}px)`);
-  assert.equal(home.order.length, 3, `${label}: home focus/podcast/content hierarchy is missing: ${JSON.stringify({ missing: home.missing, podcastModuleReady: home.podcastModuleReady, errors })}`);
+  assert.equal(home.order.length, 2, `${label}: home focus/podcast hierarchy is missing: ${JSON.stringify({ missing: home.missing, podcastModuleReady: home.podcastModuleReady, errors })}`);
   assert.deepEqual(home.order, [...home.order].sort((a, b) => a - b), `${label}: home focus/podcast/content are out of order`);
   assert.equal(home.checkinOverlapsNav, false, `${label}: morning check-in covers the nav`);
   assert.equal(home.checkinToggle, true, `${label}: mobile prep has no compact toggle`);

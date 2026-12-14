@@ -37,7 +37,6 @@ const GLOBAL = [
   c('#lang-btn-app', 'Site dilini Türkçe / İngilizce arasında değiştirir.', 'left'),
   c('#nav-live', 'Şu an sitede kaç kişi olduğunu gösterir.', 'right'),
   c('#economic-news-trigger', 'Ekonomik takvim ve yüksek etkili haberleri açar.', 'right'),
-  c('#home-magazine-link', 'Haftalık dergiyi Telegram kanalında açar.', 'right'),
   c('#tab-portfoy', 'Portföy menüsünü açar: Alfa Portföy ve kendi Portföyüm.', 'left'),
   c('#tab-alfacharts', 'Grafikler, pariteye bağlı hesaplayıcı ve kişisel checklist.', 'left'),
   c('#tab-ek', 'Diğer modüllere giden kısayol kartları.', 'left'),
@@ -85,9 +84,9 @@ const PAGES = {
       c('.eduplans-faq-title', 'Sık sorulan sorular bölümünün başlığıdır.')
     ]),
   home: p('Ana Menü',
-    'Günlük kontrol panelin. Sabah kartı, haberler, haftalık dergi, eğitim, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
+    'Günlük kontrol panelin. Sabah kartı, haberler, eğitim, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
     ['Sabah kartı ruh halini ve günlük kriterlerini kaydeder.',
-     'Ekonomik haberler ve dergi akışı buradan okunur.',
+     'Ekonomik haberler buradan okunur.',
      'Günlük görevler XP ve seri biriktirir.',
      'Paylaşılan portföy özeti ve hızlı erişim kartları altta yer alır.'],
     'Yöneticiye özel Ayna ve veri kartları erişim seviyesine göre gizlenir.',
@@ -97,9 +96,6 @@ const PAGES = {
       c('#mc-chip', 'Küçük sabah kartını tekrar gösterir.'),
       c('#hf-news', 'Günün haber ve özetlerini popover içinde açar.'),
       c('#hf-cta', 'Erişim durumuna göre portföyü veya borsa bağlamayı açar.'),
-      c('#hmr-collapse', 'Haftalık dergi okuyucusunu daraltır veya genişletir.'),
-      c('#hmr-prev', 'Haftalık dergide önceki haftaya geçer.'),
-      c('#hmr-next', 'Haftalık dergide sonraki haftaya geçer.'),
       c('#daily-tasks-panel', 'Günlük görevleri, XP ve seri durumunu gösterir.'),
       c('#dt-remind', 'Görev hatırlatıcısını ayarlar.'),
       c('#dt-add', 'Kendi görevine yeni bir satır ekler.'),
@@ -357,24 +353,6 @@ const PAGES = {
       c('#kr-ai-btn', 'Koç yorumunu oluşturur.'),
       c('#bd-life-save', 'Yaşam dengesi kaydını kaydeder.'),
       c('#kr-hist-list', 'Son 30 günün geçmişini listeler.')
-    ]),
-  news: p('Alfa Dergi / AlfaNews',
-    'Haftalık dergi, makro ve yüksek zaman dilimi yazıları; yönetici düzenleme araçlarıyla.',
-    ['Haftalık yazı listesi ve dergi okuyucu bulunur.',
-     'Yönetici modunda yazı ekleme ve önizleme araçları açılır.',
-     'Görseller büyütülebilir ve kart olarak indirilebilir.'],
-    'Okuma herkese açıktır; düzenleme yöneticiye özeldir.',
-    [
-      c('#news-weekly-list', 'Haftalık yazıları listeler.'),
-      c('#mag-tools', 'Yönetici düzenleme araçlarını açar.'),
-      c('#mag-preview', 'Yayın öncesi önizlemeyi gösterir.'),
-      c('#mag-addupdate', 'Yeni güncelleme ekler.'),
-      c('#mag-addentry', 'Dergiye yeni yazı ekler.'),
-      c('#mag-prev', 'Önceki sayfaya geçer.'),
-      c('#mag-next', 'Sonraki sayfaya geçer.'),
-      c('#mag-preview-exit', 'Önizleme modundan çıkar.'),
-      c('#mag-zoom', 'Yazı görselini büyütür.'),
-      c('#mag-cardview-dl', 'Paylaşım kartını indirir.')
     ]),
   ek: p('Ek Sayfalar',
     'Diğer modüllere kart bazlı kısayollar ve kilit durumlarının görünümü.',
@@ -666,8 +644,6 @@ d('#mc-edit', 'Sabah kartını düzenle', 'Karttaki soruları ve seçenekleri de
 d('#mc-chip', 'Küçük kartı geri getir', 'Sabah kartını kapattıysan küçük hatırlatıcıyı tekrar gösterir.', []);
 d('#hf-news', 'Günün haberi', 'Ekonomik gündemin kısa özetini popover içinde açar; ekonomik takvim tetikleyicisiyle aynı veriyi kullanır.', []);
 d('#hf-cta', 'Odak kartının aksiyonu', 'Erişim durumuna göre portföyü açar veya borsa bağlama sayfasına yönlendirir.', []);
-d('#hmr-prev', 'Önceki hafta', 'Haftalık dergide bir önceki haftanın yazılarına geçer.', []);
-d('#hmr-next', 'Sonraki hafta', 'Haftalık dergide bir sonraki haftanın yazılarına geçer.', []);
 d('#daily-tasks-panel', 'Günlük görevler', 'Gün içi alışkanlıkları takip eder. Bitirdikçe XP ve seri kazanırsın; veri bu cihazda tutulur.', [
   'Bugünün görevlerini oku.',
   'Tamamladıklarını işaretle.',
@@ -834,8 +810,6 @@ d('#ap2-gate-verify', 'Premium kodu doğrula', 'Alfa Portföy detayını açan e
 d('#mp-new', 'Yeni portföy', 'Kişisel portföylerinden bir yenisini oluşturur.', []);
 d('#mp-add', 'Pozisyon ekle', 'Seçili kişisel portföye yeni pozisyon ekler.', []);
 d('#mp-delete', 'Portföyü sil', 'Seçili kişisel portföyü cihazdan kaldırır; onay ister.', []);
-d('#home-magazine-link', 'Derginin tamamı', 'Haftalık dergiyi okumak için Telegram kanalına götürür.', []);
-d('#hmr-collapse', 'Dergi okuyucusunu katla', 'Önizleme alanını daraltıp genişletir; sayfada daha az yer kaplar.', []);
 d('#dt-add', 'Görev ekle', 'Kendi günlük görevini listeye ekler; tamamlayınca XP kazanırsın.', []);
 d('#ht-cta', 'Portföy özeti', 'Ana sayfadaki kısa portföy kartından ilgili detay sayfasına geçer.', []);
 d('.edu-card[data-course]', 'Kurs kartı', 'Eğitmen, seviye ve açılış durumunu gösterir; oynat düğmesiyle derse girilir.', [

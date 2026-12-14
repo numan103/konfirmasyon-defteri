@@ -14,25 +14,18 @@ test('removed home promotions and old channel previews are absent from markup', 
   assert.ok(!home.includes('home-daily-notes'), 'günlük notlar ana sayfadan kaldırılmalı');
 });
 
-test('new cover and journal illustration are local assets; reader filters never overwrite raw editor history', () => {
-  for (const asset of ['alfa-dergi-cover.svg']) {
-    const svg = fs.readFileSync(new URL('../assets/' + asset, import.meta.url), 'utf8');
-    assert.match(svg, /^<svg/);
-    assert.ok(html.includes('/assets/' + asset + '?v=1'));
-  }
+test('removed magazine cover asset is gone; daily-notes cover stays absent', () => {
+  assert.equal(fs.existsSync(new URL('../assets/alfa-dergi-cover.svg', import.meta.url)), false, 'dergi kapak asseti kaldırılmalı');
+  assert.ok(!html.includes('/assets/alfa-dergi-cover.svg'));
   assert.ok(!html.includes('/assets/daily-notes-cover.svg'));
   assert.ok(fs.existsSync(new URL('../assets/daily-notes-cover.svg', import.meta.url)) === false);
-  assert.ok(html.includes('if (!rawAdmin) magApplyWeek(magData)'));
-  assert.ok(html.includes('magMainList().forEach(en =>'));
   assert.ok(api.includes('Number(e.sourceThread) === 977'));
   assert.ok(api.includes("e.type !== 'update'"));
 });
 
-test('original book styling is restored and the rejected reader modules are not loaded', () => {
+test('magazine reader surfaces and rejected reader modules are not present', () => {
   assert.doesNotMatch(html,/href="\/assets\/magazine-(?:layout|fit)\.css/);
   assert.doesNotMatch(html,/src="\/assets\/magazine-fit\.mjs/);
-  assert.match(html,/container-type:size/);
-  assert.match(html,/#home-mag-reader \.hmr-sec-item img\s*\{[^}]*max-height:clamp\(180px,\s*60cqh,\s*520px\)/);
-  assert.match(html,/let hmrIndex = 0/);
-  assert.match(html,/id="mag-update-section"|select\.id = 'mag-update-section'/);
+  assert.doesNotMatch(html, /id="home-mag-reader"/);
+  assert.doesNotMatch(html, /id="page-news"/);
 });

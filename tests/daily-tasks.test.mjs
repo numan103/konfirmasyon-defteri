@@ -37,7 +37,7 @@ function boot(user, store = new Map()) {
 
 test('günlük görev paneli ana sayfada, yerel ve hesaba özel kurulu', () => {
   assert.ok(html.includes('/assets/daily-tasks.css?v=2'));
-  assert.ok(html.includes('/assets/daily-tasks.mjs?v=2'));
+  assert.ok(html.includes('/assets/daily-tasks.mjs?v=3'));
   assert.ok(html.includes('id="daily-tasks-panel"'));
   for (const id of ['dt-remind', 'dt-list', 'dt-count', 'dt-streak', 'dt-new', 'dt-time', 'dt-add', 'dt-badges', 'dt-toast']) {
     assert.ok(html.includes('id="' + id + '"'), id + ' eksik');
@@ -58,12 +58,12 @@ test('görev tamamlama XP, rozet ve günlük bonus verir', () => {
   assert.equal(api.state().xp, 20);
   assert.equal(api.state().done.calendar > 0, true);
   assert.ok(api.state().badges.includes('first'));
-  ['checkin', 'note', 'lesson', 'dergi'].forEach(id => api.toggle(id));
-  assert.equal(api.state().xp, 175, '125 görev XP + 50 tamamlama bonusu');
+  ['checkin', 'note', 'lesson'].forEach(id => api.toggle(id));
+  assert.equal(api.state().xp, 155, '105 görev XP + 50 tamamlama bonusu');
   assert.ok(api.state().badges.includes('all'));
   api.toggle('calendar');
   assert.equal(api.state().done.calendar, undefined);
-  assert.equal(api.state().xp, 105, 'bonus geri alınır, yanlış XP birikmez');
+  assert.equal(api.state().xp, 85, 'bonus geri alınır, yanlış XP birikmez');
 });
 
 test('gün değişince görevler sıfırlanır, seri korunur', () => {

@@ -14,10 +14,8 @@
   <g font-family="Segoe UI, Arial" font-size="18" font-weight="600" fill="#dedaf9">
     <rect x="80" y="442" width="132" height="42" rx="21" fill="#9b8dff" fill-opacity=".12" stroke="#9b8dff" stroke-opacity=".25"/>
     <text x="106" y="470">Alfa Edu</text>
-    <rect x="224" y="442" width="150" height="42" rx="21" fill="#9b8dff" fill-opacity=".12" stroke="#9b8dff" stroke-opacity=".25"/>
-    <text x="250" y="470">Alfa Dergi</text>
-    <rect x="386" y="442" width="172" height="42" rx="21" fill="#9b8dff" fill-opacity=".12" stroke="#9b8dff" stroke-opacity=".25"/>
-    <text x="412" y="470">Mentorluk</text>
+    <rect x="224" y="442" width="172" height="42" rx="21" fill="#9b8dff" fill-opacity=".12" stroke="#9b8dff" stroke-opacity=".25"/>
+    <text x="250" y="470">Mentorluk</text>
   </g>
   <path d="M80 529H1120" stroke="#ffffff" stroke-opacity=".12"/>
   <text x="80" y="565" font-family="Segoe UI, Arial" font-size="18" fill="#9da5bd">EĞİTİM · ANALİZ · TOPLULUK</text>
