@@ -14,8 +14,8 @@ export const FEATURES = [
   { id: 'review', label: 'Haftalık Değerlendirme', desc: 'Haftalık RR, eğri ve retrospektif.', url: '?page=review', page: 'review', icon: '📊', since: '2026-11-01' },
   { id: 'pano', label: 'Çalışma Panosu', desc: 'Kişisel beyaz tahta ve not alanı.', url: '?page=pano', page: 'pano', icon: '🛠️', since: '2026-11-01' },
   // 20 Kasım'da eklenenler: yayın başlangıcından itibaren 48 saat "YENİ".
-  { id: 'morning-checkin', label: 'Sabah Kartı', desc: 'Açılışta ruh halini 10 saniyede işaretle.', url: '?page=home', page: 'home', icon: '☀️', since: '2026-11-20' },
-  { id: 'checkin-config', label: 'Kendi kriterini ekle', desc: 'Karta istediğin soruyu ekle veya çıkar; sorular sana özel kalır.', url: '?page=home', page: 'home', icon: '✎', since: '2026-11-20' },
+  { id: 'morning-checkin', label: 'Sabah Kartı', desc: 'Alfa Charts açılışında ruh halini 10 saniyede işaretle.', url: '/alfa-charts.html', page: 'alfacharts', icon: '☀️', since: '2026-11-20' },
+  { id: 'checkin-config', label: 'Kendi kriterini ekle', desc: 'Karta istediğin soruyu ekle veya çıkar; sorular sana özel kalır.', url: '/alfa-charts.html', page: 'alfacharts', icon: '✎', since: '2026-11-20' },
   { id: 'ayna-sync', label: "Ayna'ya otomatik kayıt", desc: 'Sabah işaretlerin günlük olarak kişisel günlük asistanına işlenir.', url: '?page=ayna', page: 'ayna', icon: '📓', since: '2026-11-20' },
   // 21 Kasım'da eklenenler: Portföyüm kopyası ve günlük görevler.
   { id: 'portfoy-clone', label: 'Portföyüm', desc: "Alfa Portföy'ün hesabına özel kopyası; çoklu portföy, pozisyonlar ve notlar.", url: '?page=portfoy&portfoyTab=mine', page: 'portfoy', icon: '💼', since: '2026-11-21' },

@@ -84,16 +84,13 @@ const PAGES = {
       c('.eduplans-faq-title', 'Sık sorulan sorular bölümünün başlığıdır.')
     ]),
   home: p('Ana Menü',
-    'Günlük kontrol panelin. Sabah kartı, haberler, eğitim, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
-    ['Sabah kartı ruh halini ve günlük kriterlerini kaydeder.',
+    'Günlük kontrol panelin. Haberler, eğitim, görevler, paylaşılan portföy özeti ve hızlı arama tek ekranda toplanır.',
+    ['Günlük görevler ve haber özetleri buradan takip edilir.',
      'Ekonomik haberler buradan okunur.',
      'Günlük görevler XP ve seri biriktirir.',
      'Paylaşılan portföy özeti ve hızlı erişim kartları altta yer alır.'],
     'Yöneticiye özel Ayna ve veri kartları erişim seviyesine göre gizlenir.',
     [
-      c('#mc-card', 'Sabah ruh hali kontrolünü açar; günlük soruları yanıtlatır.'),
-      c('#mc-edit', 'Sabah kartındaki soruları düzenler.'),
-      c('#mc-chip', 'Küçük sabah kartını tekrar gösterir.'),
       c('#hf-news', 'Günün haber ve özetlerini popover içinde açar.'),
       c('#hf-cta', 'Erişim durumuna göre portföyü veya borsa bağlamayı açar.'),
       c('#daily-tasks-panel', 'Günlük görevleri, XP ve seri durumunu gösterir.'),
@@ -619,7 +616,7 @@ const DETAILS = {};
 function d(selector, title, body, steps) { DETAILS[selector] = { title, body, steps: steps || [] }; }
 
 /* Ortak kontroller */
-d('#nav-home', 'Ana menüye dön', 'Günlük kontrol panelini açar. Sabah kartı, haberler, görevler ve hızlı kartlar buradadır.', [
+d('#nav-home', 'Ana menüye dön', 'Günlük kontrol panelini açar. Haberler, görevler ve hızlı kartlar buradadır.', [
   'Başka bir sayfadayken bile bu düğme ana ekrana döndürür.',
   'Ana sayfadaki adımları tamamlayarak siteyi tanımaya devam et.'
 ]);
@@ -635,8 +632,8 @@ d('.edu-partner-logo.bybit', 'Bybit referans linki', 'Bybit’e referans kodunla
 d('.edu-partner-logo.breakout', 'Breakout partner linki', 'Breakout resmî sitesine ALFA partner koduyla gider; hesap uygunluğu ayrıca incelenir.', []);
 
 /* Ana sayfa */
-d('#mc-card', 'Sabah kartı', 'Günlük ruh halini ve işlem öncesi kriterlerini kaydeder. Seri ve günlük puan buradan beslenir.', [
-  'Sabah kartını aç.',
+d('#mc-card', 'Sabah kartı (Alfa Charts)', 'Günlük ruh halini ve işlem öncesi kriterlerini kaydeder. Artık ana sayfada değil, Alfa Charts açılışında günde bir kez sorulur; seri ve günlük puan buradan beslenir.', [
+  'Alfa Charts\'ı aç.',
   'Ruh halini ve hazır olup olmadığını işaretle.',
   'Kaydettiğinde günlük seriye ve karneye işlenir.'
 ]);

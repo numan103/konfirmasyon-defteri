@@ -34,7 +34,11 @@ the main chat).
   top-toolbar polish (`fb59ada`), and the Charts morning mood check-in +
   alarm row/toast close X (`d384b63`) were presented and approved by the
   owner on 2026-12-13 ("tamam yayınla").
-- Pending approval: none.
+- Pending approval: `03812be` — Left rail polish round 2: flyout panel
+  chrome (gradient surface, 12px radius, chrome border, layered shadow) and
+  lifted non-selected row hover/focus; CSS `?v=123`. Preview deployment
+  `b5df7673` (https://work-other-tasks.alfa-traders.pages.dev), shipped
+  2026-12-14, awaiting owner review in main chat.
 
 ## Ground rules
 
@@ -75,9 +79,18 @@ Verify current behavior first — some items may already be done.
   timeframe, chart-type, range and alarm buttons; keep the chart-type
   panel unclipped and the wordy select hidden (invariants). Done
   2026-12-13, commit `fb59ada`, preview deployment `20c9cb25`.
-- [ ] **Left rail polish round 2:** optical icon sizing, hover/active
+- [x] **Left rail polish round 2:** optical icon sizing, hover/active
   consistency, flyout panel border/shadow/radius. The rail stays fixed
-  flush-left and is never draggable (invariant).
+  flush-left and is never draggable (invariant). Done 2026-12-14, commit
+  `03812be`, preview deployment `b5df7673`: rail buttons/icons/gradient
+  active state verified already polished in browser; the provable gap was
+  the flat flyout chrome (#141414, 9px radius, #2e2e2e border) and a row
+  hover only ~8 grey levels above the panel — flyouts now share the
+  explorer/study card chrome and non-selected rows lift on hover/focus
+  (before/after screenshots + computed styles in `.qa-reports/tv-parity/`).
+  Owning suites (`alfa-drawing-ux`, `alfa-drawings`) show identical
+  pre-existing failures with and without the change; full unit suite
+  1425/1427 (1 pre-existing unrelated failure, verified before/after).
 - [ ] **Watchlist polish:** row hover and active-symbol highlight, tabular
   figures for Son/Değ/Değ%, header/separator styling. Preserve the
   hover-reveal delete button and the no-star/no-sparkline invariants.

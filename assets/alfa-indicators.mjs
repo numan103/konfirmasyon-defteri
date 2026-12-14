@@ -1,5 +1,5 @@
 import { sma, ema, wma, vwma, rsi, macd, atr, bollinger, vwap, stochastic, stochRsi, adx, supertrend, obv, paneIndicatorLabel } from './alfa-indicators-model.mjs?v=4';
-import { setPaneLabel, clearPaneLabel } from './alfa-pane-labels.mjs?v=4';
+import { setPaneLabel, clearPaneLabel, refreshPaneStretch } from './alfa-pane-labels.mjs?v=5';
 
 
 
@@ -75,6 +75,7 @@ export class IndicatorManager {
     const item = this.items[idx];
     this.detach(item);
     this.items.splice(idx, 1);
+    refreshPaneStretch(this.chart);
     this.refreshPaneLabels();
     this.onChange?.();
   }
@@ -86,7 +87,9 @@ export class IndicatorManager {
   }
   setVisible(id, visible) {
     const item = this.items.find(i => i.id === id); if (!item) return;
-    item.visible = !!visible; this.render(item); this.onChange?.();
+    item.visible = !!visible; this.render(item);
+    if (!item.visible) refreshPaneStretch(this.chart);
+    this.onChange?.();
   }
   setCollapsed(id, collapsed) {
     const item = this.items.find(i => i.id === id); if (!item) return;

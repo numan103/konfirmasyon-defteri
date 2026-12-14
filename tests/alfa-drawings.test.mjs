@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice, positionStats, makeDrawing, validDrawing, validateDocument, DrawingHistory,
-  emptyDocument, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, clone } from '../assets/alfa-drawings-model.mjs';
+  emptyDocument, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, clone, templateType, drawingStyleOf, applyTemplateStyle } from '../assets/alfa-drawings-model.mjs';
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
 import { DrawingEngine } from '../assets/alfa-drawings.mjs';
 
@@ -244,6 +244,29 @@ test('Fibonacci templates survive document serialization, styles and reversal in
   const loaded = validateDocument(JSON.parse(JSON.stringify(doc)));
   const second = makeDrawing('fibonacci', [a, b], loaded.templates[0].style);
   assert.equal(second.reversed, true); assert.equal(second.width, 3); assert.equal(second.levels[1], .382);
+});
+test('drawing templates carry type and style for every tool, legacy fib included', () => {
+  assert.equal(templateType({ name: 'x', style: {} }), 'fibonacci');
+  assert.equal(templateType({ name: 'x', type: 'rectangle', style: {} }), 'rectangle');
+  const box = makeDrawing('rectangle', [a, b]);
+  box.color = '#2962ff'; box.width = 3; box.fillColor = '#26a69a'; box.fillOpacity = .3; box.cornerRadius = 8;
+  const doc = docWith(box);
+  doc.templates.push({ name: 'Mavi kutu', type: 'rectangle', style: drawingStyleOf(box) });
+  doc.templates.push({ name: 'Eski fib', style: { levels: [0, .5, 1], color: '#ffffff' } });
+  doc.templates.push({ name: 'Uzun', type: 'long', style: { color: '#00ff00', width: 2 } });
+  doc.templates.push({ name: 'Metin', type: 'text', style: { color: '#ff0000', fontSize: 20, textColor: '#00ff00' } });
+  const loaded = validateDocument(JSON.parse(JSON.stringify(doc)));
+  assert.equal(loaded.templates.length, 4);
+  const plain = makeDrawing('rectangle', [a, b]);
+  const styled = applyTemplateStyle(plain, loaded.templates[0].style);
+  assert.equal(styled.color, '#2962ff'); assert.equal(styled.width, 3);
+  assert.equal(styled.fillColor, '#26a69a'); assert.equal(styled.cornerRadius, 8);
+  assert.equal(validDrawing(styled), true);
+  // fib-only keys never leak onto other tools, geometry never travels.
+  const leaked = applyTemplateStyle(plain, { levels: [0, 1], reversed: true, points: [{ time: 9, price: 9 }] });
+  assert.equal(leaked.levels, undefined); assert.deepEqual(leaked.points, plain.points);
+  assert.throws(() => validateDocument({ ...doc, templates: [{ name: 'bad', type: 'rectangle', style: { color: 'red' } }] }));
+  assert.throws(() => validateDocument({ ...doc, templates: [{ name: 'bad', type: 'nope', style: {} }] }));
 });
 test('guest persistence survives reload and is isolated by account and symbol', async () => {
   const memory = new Map();

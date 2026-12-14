@@ -246,6 +246,8 @@ h1 span{display:block;font-size:8px;letter-spacing:2.6px;color:#99a7c2;margin-to
 body.multi-open .drawing-space,body.multi-open #chart-panel-single{display:none}
 /* Embedded panes show only the chart itself. */
 body.embed-chart .toolbar,body.embed-chart .drawing-space,body.embed-chart #watchlist,body.embed-chart #chart-tabs,body.embed-chart #multi-chart,body.embed-chart #replay-bar{display:none!important}
+body.embed-chart .mobile-market-strip,body.embed-chart #mobile-swipe-overlay{display:none!important}
+body.embed-chart #study-legend{flex-direction:column;align-items:flex-start;height:auto;max-height:min(18vh,112px);overflow-y:auto;overflow-x:hidden}
 body.embed-chart .workspace{grid-template-rows:minmax(0,1fr)}
 body.embed-chart .workarea{grid-template-columns:minmax(0,1fr)}
 body.embed-chart .chart-panel{height:100dvh}
@@ -755,6 +757,23 @@ body.mobile-shell .watch-group-remove{width:44px;min-height:44px;opacity:1}
 .drawing-line-menu>div{left:auto;right:0;min-width:140px}
 .drawing-line-menu button{width:100%;padding:5px 7px;border-radius:4px}
 .drawing-line-menu button:is(:hover,[aria-pressed=true]),.drawing-line-menu[open] summary{background:var(--surface)}
+.drawing-template-menu{position:relative}
+.drawing-template-menu>summary{display:grid;place-items:center;width:27px;height:28px;cursor:pointer;list-style:none;color:inherit}
+.drawing-template-menu>summary::-webkit-details-marker{display:none}
+.drawing-template-menu>div{position:absolute;top:100%;left:0;min-width:232px;padding:8px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 4px 16px #0008;z-index:30}
+.drawing-menu-up .drawing-template-menu>div{top:auto;bottom:100%}
+.drawing-template-head{font-size:12px;font-weight:600;color:var(--muted);padding:2px 4px 6px}
+.drawing-template-empty{margin:0 4px 6px;font-size:12px;color:var(--muted)}
+.drawing-template-row{display:flex;align-items:center;gap:7px}
+.drawing-template-row>button{background:none;border:0;color:inherit;cursor:pointer;border-radius:4px;padding:5px 7px;font:inherit}
+.drawing-template-row>button:hover:not(:disabled){background:var(--surface)}
+.drawing-template-row>button:disabled{opacity:.45;cursor:default}
+.drawing-template-dot{width:12px;height:12px;flex:none;border-radius:50%;border:1px solid #ffffff59;background:transparent}
+.drawing-template-apply{flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawing-template-delete{flex:none;font-size:15px;line-height:1;color:var(--muted)}
+.drawing-template-save{display:flex;gap:6px;margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.drawing-template-save input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:4px;color:inherit;padding:5px 7px;font-size:12px}
+.drawing-template-save>button{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:5px 10px;font-size:12px;cursor:pointer}
 .drawing-line-sample{display:block;width:23px;flex:none;border-top:1px solid currentColor}
 .drawing-settings-dialog label[hidden],.drawing-settings-dialog fieldset[hidden],#drawing-settings label[hidden]{display:none}
 #drawing-tools>button:is(:hover,:focus-visible),.tool-flyout button:is(:hover,:focus-visible){background:var(--surface);color:inherit}
@@ -1381,7 +1400,7 @@ body.chart-first .workspace.no-list #right-panel{display:none}
 body.chart-first .chart-panel{height:100%;min-height:0;grid-template-rows:minmax(0,1fr) 36px;z-index:0;margin-left:48px}
 body.chart-first .legend{position:absolute;top:0;left:0;right:0;z-index:10;pointer-events:none;min-height:0;padding:8px 12px 4px;border:0;background:linear-gradient(180deg,#000000e6,#00000000)}
 body.chart-first .legend #market-title,body.chart-first .legend #study-legend{pointer-events:auto}
-body.chart-first .multi-chart{grid-column:1;grid-row:1}
+body.chart-first .multi-chart{grid-column:1;grid-row:1;margin-left:48px}
 body.chart-first #watchlist{grid-column:2;grid-row:1}
 body.chart-first.no-list .multi-chart{grid-column:1}
 body.chart-first footer{position:absolute;left:0;right:0;bottom:0;z-index:30;min-height:0;padding:0;border:0;background:transparent;overflow:visible}
@@ -1728,6 +1747,17 @@ body.chart-first .drawing-space :is(#drawing-tools,.rail-favorites,.rail-actions
 .tool-flyout .tool-row>[data-tool]:hover .ui-icon{background:#22345e;color:#fff;border-color:#3d5c99}
 .tool-flyout .tool-row>[data-tool][aria-pressed=true]{background:#17284a;box-shadow:inset 3px 0 0 var(--accent)}
 .tool-flyout.favorites-flyout .tool-row>[data-tool] .ui-icon{width:24px;height:24px;padding:4px}
+
+/* TV-parity rail polish round 2 (2026-12-14): flyout panels share the
+   explorer/study card chrome (gradient surface, 12px radius, chrome
+   border, inset top highlight, deeper shadow) instead of the flat
+   #141414/9px box, and non-selected rows lift visibly on hover/focus
+   (the previous hover sat only ~8 grey levels above the panel).
+   Layout, hit targets and behaviour unchanged. */
+.tool-flyout:not(.favorites-flyout),.tool-flyout.favorites-flyout{background:linear-gradient(180deg,#15171c,#101114);border-color:var(--chrome-border);border-radius:12px;box-shadow:inset 0 1px 0 #ffffff14,0 18px 48px #000c,0 4px 14px #000a}
+.tool-flyout .tool-row>[data-tool]{transition:background .15s ease,box-shadow .15s ease}
+.tool-flyout .tool-row>[data-tool]:is(:hover,:focus-visible):not([aria-pressed="true"]){background:#1d2436;box-shadow:inset 0 0 0 1px #3d5c9955}
+.tool-flyout .tool-row>[data-tool]:focus-visible .ui-icon{background:#22345e;color:#fff;border-color:#3d5c99}
 
 /* ★★★ news bubbles above the time-axis numbers. */
 .chart-news-layer{position:absolute;inset:0;z-index:15;pointer-events:none;overflow:visible}
