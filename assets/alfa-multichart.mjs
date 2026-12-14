@@ -12,7 +12,7 @@ const LAYOUT_GRID = {
 };
 const CAPACITY = Object.fromEntries(LAYOUTS.map(count => [count, count]));
 const validInterval = value => Object.values(TIMEFRAMES).includes(value);
-const syncDefaults = { symbol: false, crosshair: false, range: false, interval: false };
+const syncDefaults = { symbol: false, crosshair: false, range: false, interval: false, chartType: false, view: false };
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
 const LEGACY_AUTH_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
 function initialOwner() { try {

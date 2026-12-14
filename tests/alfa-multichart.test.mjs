@@ -57,6 +57,20 @@ test('interval sync is opt-in; invalid intervals cannot overwrite persisted stat
   assert.equal(storage.get(key), before);
 });
 
+test('chart type and view sync are opt-in and persist with the workspace', () => {
+  storage.clear();
+  const m = init();
+  m.addPane('ETHUSDT', '15m');
+  assert.equal(m.setSync('chartType', true), true);
+  assert.equal(m.setSync('view', true), true);
+  assert.equal(m.state.sync.chartType, true);
+  assert.equal(m.state.sync.view, true);
+  const restored = init();
+  assert.equal(restored.state.sync.chartType, true);
+  assert.equal(restored.state.sync.view, true);
+  assert.equal(m.setSync('unknown', true), false);
+});
+
 test('legacy workspace retains panes, layout and active id while adopting a safe interval', () => {
   storage.clear();
   storage.set(key, JSON.stringify({ panes: [{ id: 7, symbol: 'ETHUSDT' }], active: 7, layout: 4, open: false }));
@@ -64,13 +78,13 @@ test('legacy workspace retains panes, layout and active id while adopting a safe
   assert.deepEqual(m.state.panes, [{ id: 7, symbol: 'ETHUSDT', interval: '1h' }]);
   assert.equal(m.state.active, 7);
   assert.equal(m.state.layout, 4);
-  assert.deepEqual(m.state.sync, { symbol: false, crosshair: false, range: false, interval: false });
+  assert.deepEqual(m.state.sync, { symbol: false, crosshair: false, range: false, interval: false, chartType: false, view: false });
 });
 
 test('late auth on a fresh device still restores remote workspace, not a boot-created local default', async () => {
   storage.clear();
   const remote = { panes: [{ id: 8, symbol: 'ETHUSDT', interval: '15m' }], active: 8, layout: 1, open: false,
-    sync: { symbol: true, crosshair: false, range: false, interval: false } };
+    sync: { symbol: true, crosshair: false, range: false, interval: false, chartType: false, view: false } };
   const store = {
     user: null,
     loadWorkspace: async () => ({ ok: true, workspace: remote, revision: 5 }),

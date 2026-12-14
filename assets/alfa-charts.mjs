@@ -20,7 +20,7 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=23';
+import { initMultiChart } from './alfa-multichart.mjs?v=24';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
@@ -1363,7 +1363,6 @@ function onSyncMessage(event) {
     if (message.type === 'ui') {
       const action = message.payload?.action;
       if (action === 'indicators') $('indicators-manage')?.click();
-      else if (action === 'reset-all-panes') resetAllPaneViews();
       else if (PANE_VIEW_ACTIONS.includes(action)) handleChartAction(action);
       else if (action === 'chartType' && !isMarketIndexRef(symbol)) {
         applyChartType(message.payload.value);
@@ -2487,8 +2486,11 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
     const option = event.target.closest?.('[data-chart-type]');
     if (!option) return;
     event.stopPropagation();
-    if (multiChart?.active) multiChart.sendActive({ action: 'chartType', value: option.dataset.chartType });
-    else { applyChartType(option.dataset.chartType); saveLayout(); }
+    if (multiChart?.active) {
+      const payload = { action: 'chartType', value: option.dataset.chartType };
+      if (multiChart.state.sync?.chartType) multiChart.sendAll(payload);
+      else multiChart.sendActive(payload);
+    } else { applyChartType(option.dataset.chartType); saveLayout(); }
     closeTypePanel();
     typeButton?.focus();
   });
@@ -4732,7 +4734,10 @@ function openCandleSettingsModal() {
   });
 }
 function handleChartAction(action) {
-  if (multiChart?.active && PANE_VIEW_ACTIONS.includes(action)) return multiChart.sendActive({ action });
+  if (multiChart?.active && PANE_VIEW_ACTIONS.includes(action)) {
+    if (multiChart.state.sync?.view) return multiChart.sendAll({ action });
+    return multiChart.sendActive({ action });
+  }
   switch (action) {
     case 'watch-add': watchlist?.add(symbol); break;
     case 'reset-view': resetChartView(); break;

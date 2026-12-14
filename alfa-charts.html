@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=135">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=136">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -159,6 +159,8 @@
               <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
               <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
               <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
+              <label><input type="checkbox" data-multi-sync="chartType"> Grafik t?r?</label>
+              <label><input type="checkbox" data-multi-sync="view"> G?r?n?m ve ?l?ek</label>
             </div>
           </details>
           <button id="drawing-manage" class="icon-button" type="button" title="Nesne ağacı ve çizim ayarları" aria-label="Nesne ağacı ve çizim ayarları"><span data-icon="layers"></span></button>
@@ -277,6 +279,8 @@
               <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
               <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
               <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
+              <label><input type="checkbox" data-multi-sync="chartType"> Grafik t?r?</label>
+              <label><input type="checkbox" data-multi-sync="view"> G?r?n?m ve ?l?ek</label>
             </div></details>
             <button type="button" data-layout-library title="Düzen kaydet veya aç" aria-label="Kayıtlı düzenler"><span data-icon="layers"></span></button>
             <button type="button" id="multi-watch-open" aria-label="İzleme listesi"><span data-icon="list"></span></button>
@@ -600,7 +604,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=186"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=187"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=8"></script>
 </body>
 </html>
