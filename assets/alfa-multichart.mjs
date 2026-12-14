@@ -1,4 +1,4 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=10';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=11';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
@@ -12,7 +12,7 @@ const LAYOUT_GRID = {
 };
 const CAPACITY = Object.fromEntries(LAYOUTS.map(count => [count, count]));
 const validInterval = value => Object.values(TIMEFRAMES).includes(value);
-const syncDefaults = { symbol: false, crosshair: true, range: true, interval: false };
+const syncDefaults = { symbol: false, crosshair: false, range: true, interval: false };
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
 const LEGACY_AUTH_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
 function initialOwner() { try {
@@ -556,6 +556,14 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
   function applyLayout(count) {
     if (!CAPACITY[count]) return;
     state.layout = count;
+    // Splitting the view duplicates the current charts into the new cells so
+    // the user immediately sees side-by-side charts instead of empty slots.
+    const seeds = [...state.panes];
+    while (seeds.length && state.panes.length < count) {
+      const src = seeds[state.panes.length % seeds.length];
+      state.panes.push({ id: nextId++, symbol: src.symbol, interval: src.interval });
+    }
+    if (seeds.length !== state.panes.length) save();
     paintLayoutButtons();
     setLayoutMenu(false);
     if (count === 1) {

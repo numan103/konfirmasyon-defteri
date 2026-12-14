@@ -40,8 +40,9 @@ test('her YENİ rozeti özellik kayıt defterindeki bir kimliğe bağlı', () =>
   assert.deepEqual([...new Set(tags)], ['charts-members', 'defter', 'review', 'pano', "' + c.page + '"]);
   assert.ok(html.includes('/assets/site-features.mjs'), '1 haftalık ömür kayıt defteri yüklenmeli');
   const corners = [...html.matchAll(/<span class="new-corner[^"]*" data-new-feature="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(corners, ['morning-checkin', 'checkin-config', 'daily-tasks', 'ayna-sync']);
-  assert.ok(html.includes('/assets/site-new.css?v=7') && html.includes('/assets/site-new.mjs?v=5'));
+  // Morning check-in corners live on Alfa Charts now (owner, 2026-12-14).
+  assert.deepEqual(corners, ['daily-tasks', 'ayna-sync']);
+  assert.ok(html.includes('/assets/site-new.css?v=7') && html.includes('/assets/site-new.mjs?v=6'));
 });
 
 test('rozet stili ve çeviri anahtarları tanımlı', () => {

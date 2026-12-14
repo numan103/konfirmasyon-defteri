@@ -117,8 +117,8 @@ document.addEventListener('keydown', event => {
 
 openCheckin?.addEventListener('click', () => {
   setOpen(false);
-  if (document.body.dataset.page === 'home') window.AlfaMorningCheckin?.maybeShow?.();
-  else window.location.href = '?page=home';
+  // Sabah kartı yalnızca Alfa Charts'ta sorulur (ana sayfadan kaldırıldı).
+  window.location.href = '/alfa-charts.html';
 });
 
 // Yeni özellik listesi değiştiğinde sunucuya haber ver; sunucu Telegram'a tek mesaj atar.

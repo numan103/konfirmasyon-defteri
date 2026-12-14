@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const read = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
 const html = read('../index.html');
+const chartsHtml = read('../alfa-charts.html');
 const checkinCss = read('../assets/morning-checkin.css');
 const podcastCss = read('../assets/alfa-podcast.css');
 const eduCss = read('../assets/edu-plans.css');
@@ -12,7 +13,11 @@ const qaRunner = read('../scripts/alfa-qa-run.ps1');
 test('F0: desktop/tablet check-in is in document flow, not a floating overlay', () => {
   assert.match(checkinCss, /@media\s*\(min-width:\s*681px\)[\s\S]*#morning-checkin\s+\.mc-card\s*\{[^}]*position:\s*relative/);
   assert.match(checkinCss, /@media\s*\(min-width:\s*681px\)[\s\S]*#morning-checkin\s+\.mc-card\s*\{[^}]*top:\s*auto/);
-  assert.match(html, /\/assets\/morning-checkin\.css\?v=4/);
+  // Owner decision (2026-12-14): the morning card lives only on Alfa Charts,
+  // never on the homepage.
+  assert.match(chartsHtml, /\/assets\/morning-checkin\.css\?v=4/);
+  assert.match(chartsHtml, /id="morning-checkin"[^>]*data-surface="charts"/);
+  assert.ok(!html.includes('morning-checkin'), 'homepage must not mount the morning check-in');
 });
 
 test('F0: mobile portfolio KPIs keep two readable columns', () => {

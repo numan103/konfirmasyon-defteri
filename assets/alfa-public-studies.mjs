@@ -8,7 +8,7 @@ import {
   cvdFromFlow, deltaFromFlow, footprintFromFlow, intervalToPeriod,
   PUBLIC_MARKET_SOURCES, PUBLIC_STUDY_DETAILS, FUTURES_STAT_PERIODS
 } from './alfa-market-data-public.mjs?v=4';
-import { setPaneLabel, clearPaneLabel } from './alfa-pane-labels.mjs?v=4';
+import { setPaneLabel, clearPaneLabel, refreshPaneStretch } from './alfa-pane-labels.mjs?v=5';
 
 const LWC = await import('./vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs');
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -164,6 +164,7 @@ export class PublicStudiesManager {
   detach(id) {
     this.abort(id);
     this.clearSeries(id);
+    refreshPaneStretch(this.chart);
   }
   clearSeries(id) {
     clearPaneLabel(this.paneById[id], id);

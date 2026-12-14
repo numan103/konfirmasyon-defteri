@@ -1,7 +1,7 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection } from './alfa-drawings-model.mjs?v=17';
+import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=18';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=7';
-import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=10';
+import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=11';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 
 const DRAWING_COLORS = [
@@ -1167,6 +1167,10 @@ export class DrawingEngine {
       selection.replaceChildren();
       if (d) {
         if (!this.isPhone()) selection.append(this.actionBarGrip(selection));
+        // TradingView-style templates: the icon sits right of the grip so the
+        // selected drawing's saved colours/settings can be re-applied or a new
+        // preset captured from the current style in one click.
+        if (!this.isPhone() && this.selection.size === 1) selection.append(this.templateMenu(d));
         const name = document.createElement('small'); name.textContent = this.selection.size > 1 ? `${this.selection.size} seçili` : d.name || toolNames[d.type]; selection.append(name);
         if (!this.isPhone() && this.selection.size === 1 && !d.locked) {
           const applyStyle = (key, value) => {
@@ -1467,10 +1471,13 @@ export class DrawingEngine {
       const hasAdvanced = EXTENSION_LEVELS.every(n => d.levels.includes(n));
       $('fib-advanced-toggle').textContent = hasAdvanced ? 'Gelişmiş seviyeleri kaldır' : 'Gelişmiş seviyeleri ekle';
       $('fib-templates').replaceChildren();
+      let fibTemplateCount = 0;
       this.history.doc.templates.forEach((t, i) => {
+        if (templateType(t) !== 'fibonacci') return;
+        fibTemplateCount += 1;
         const option = document.createElement('option'); option.value = i; option.textContent = t.name; $('fib-templates').append(option);
       });
-      $('fib-template-load').disabled = d.locked || !this.history.doc.templates.length;
+      $('fib-template-load').disabled = d.locked || !fibTemplateCount;
     }
     if (isPosition(d)) this.showLiveStats(d);
     form.querySelectorAll('[data-edit], .drawing-swatches button').forEach(el => { el.disabled = d.locked; });
@@ -1568,19 +1575,99 @@ export class DrawingEngine {
     $('fib-advanced-toggle').textContent = hasAdvanced ? 'Gelişmiş seviyeleri ekle' : 'Gelişmiş seviyeleri kaldır';
     this.applySettings();
   }
+  templateMenu(d) {
+    const menu = document.createElement('details');
+    menu.className = 'drawing-template-menu'; menu.name = 'drawing-toolbar-style';
+    const summary = document.createElement('summary');
+    summary.title = 'Şablonlar'; summary.setAttribute('aria-label', 'Şablonlar');
+    summary.innerHTML = icon('template');
+    const panel = document.createElement('div');
+    panel.className = 'drawing-template-panel';
+    const head = document.createElement('div');
+    head.className = 'drawing-template-head'; head.textContent = 'Şablonlar';
+    panel.append(head);
+    const mine = this.history.doc.templates.map((t, i) => [t, i]).filter(([t]) => templateType(t) === d.type);
+    if (!mine.length) {
+      const empty = document.createElement('p');
+      empty.className = 'drawing-template-empty';
+      empty.textContent = 'Bu araç için kayıtlı şablon yok.';
+      panel.append(empty);
+    }
+    for (const [t, index] of mine) {
+      const row = document.createElement('div');
+      row.className = 'drawing-template-row';
+      const dot = document.createElement('span');
+      dot.className = 'drawing-template-dot';
+      if (t.style.color) dot.style.background = t.style.color;
+      const applyButton = document.createElement('button');
+      applyButton.type = 'button'; applyButton.className = 'drawing-template-apply';
+      applyButton.textContent = t.name; applyButton.title = 'Şablonu uygula';
+      applyButton.disabled = d.locked;
+      applyButton.onclick = () => { menu.open = false; this.applyDrawingTemplate(index); };
+      const erase = document.createElement('button');
+      erase.type = 'button'; erase.className = 'drawing-template-delete';
+      erase.textContent = '×'; erase.title = 'Şablonu sil'; erase.setAttribute('aria-label', t.name + ' şablonunu sil');
+      erase.onclick = () => this.deleteDrawingTemplate(index);
+      row.append(dot, applyButton, erase);
+      panel.append(row);
+    }
+    const saveRow = document.createElement('div');
+    saveRow.className = 'drawing-template-save';
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text'; nameInput.maxLength = 60; nameInput.placeholder = 'Yeni şablon adı';
+    nameInput.setAttribute('aria-label', 'Yeni şablon adı');
+    const saveButton = document.createElement('button');
+    saveButton.type = 'button'; saveButton.textContent = 'Kaydet'; saveButton.title = 'Seçili çizimin stilini şablon olarak kaydet';
+    saveButton.onclick = () => {
+      const name = nameInput.value.trim();
+      if (!name) { this.status.textContent = 'Şablon adı girin'; nameInput.focus(); return; }
+      menu.open = false;
+      this.saveDrawingTemplate(name);
+    };
+    nameInput.onkeydown = event => { if (event.key === 'Enter') { event.preventDefault(); saveButton.click(); } };
+    saveRow.append(nameInput, saveButton);
+    panel.append(saveRow);
+    menu.append(summary, panel);
+    return menu;
+  }
+  saveDrawingTemplate(name) {
+    const d = this.current(); if (!d || this.selection.size !== 1) return false;
+    const next = clone(this.history.doc);
+    const style = drawingStyleOf(d);
+    const existing = next.templates.find(t => templateType(t) === d.type && t.name === name);
+    if (existing) existing.style = style;
+    else if (next.templates.length >= 30) { this.status.textContent = 'Şablon sınırına ulaşıldı (30)'; return false; }
+    else next.templates.push({ name, type: d.type, style });
+    if (this.commit(next)) this.status.textContent = `Şablon kaydedildi: ${name}`;
+    return true;
+  }
+  applyDrawingTemplate(index) {
+    const next = clone(this.history.doc);
+    const drawing = next.drawings.find(x => x.id === this.selected);
+    const template = next.templates[index];
+    if (!drawing || drawing.locked || !template || templateType(template) !== drawing.type) return;
+    const styled = applyTemplateStyle(drawing, template.style);
+    next.drawings[next.drawings.indexOf(drawing)] = styled;
+    if (this.commit(next)) { this.rememberStyle(styled, Object.keys(template.style)); this.status.textContent = `Şablon uygulandı: ${template.name}`; }
+  }
+  deleteDrawingTemplate(index) {
+    const next = clone(this.history.doc);
+    const [removed] = next.templates.splice(index, 1);
+    if (removed && this.commit(next)) this.status.textContent = `Şablon silindi: ${removed.name}`;
+  }
   saveTemplate() {
     const d = this.current(); if (d?.type !== 'fibonacci' || d.locked) return;
     const name = $('fib-template-name').value.trim();
     if (!name) { this.status.textContent = 'Şablon adı girin'; return; }
-    const style = Object.fromEntries([...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].filter(key => d[key] != null).map(key => [key, clone(d[key])]));
-    const next = clone(this.history.doc), existing = next.templates.find(t => t.name === name);
-    if (existing) existing.style = style; else next.templates.push({ name, style });
-    this.commit(next);
+    this.saveDrawingTemplate(name);
   }
   loadTemplate() {
     const next = clone(this.history.doc), d = next.drawings.find(x => x.id === this.selected);
     const template = next.templates[Number($('fib-templates').value)];
-    if (d?.type === 'fibonacci' && !d.locked && template) { Object.assign(d, clone(template.style)); this.commit(next); }
+    if (d?.type === 'fibonacci' && !d.locked && template && templateType(template) === 'fibonacci') {
+      next.drawings[next.drawings.indexOf(d)] = applyTemplateStyle(d, template.style);
+      this.commit(next);
+    }
   }
   dispose() {
     this.disposed = true;

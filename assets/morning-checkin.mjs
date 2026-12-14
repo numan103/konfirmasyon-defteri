@@ -144,7 +144,8 @@ if (root) {
   };
 
   function maybeShow() {
-    if (!isChartsSurface && document.body.dataset.page !== 'home') {
+    // Sabah kartı yalnızca Alfa Charts yüzeyinde sorulur.
+    if (!isChartsSurface) {
       root.classList.add('hidden');
       hideAll();
       return;

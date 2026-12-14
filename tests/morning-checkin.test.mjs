@@ -34,7 +34,7 @@ function makeEl(id = '') {
   };
 }
 
-function load(store, page = 'home', surface = '') {
+function load(store, page = 'home', surface = 'charts') {
   const ids = [
     'morning-checkin', 'mc-card', 'mc-chip', 'mc-chip-label', 'mc-form', 'mc-groups',
     'mc-close', 'mc-later', 'mc-reset', 'mc-edit', 'mc-editor', 'mc-editor-list',
@@ -71,14 +71,18 @@ function load(store, page = 'home', surface = '') {
 }
 
 test('morning check-in markup is local-only and editable by the trader', () => {
-  const start = html.indexOf('<div id="morning-checkin"');
-  const section = html.slice(start, html.indexOf('<script>', start));
+  // Owner decision 2026-12-14: the card lives only on Alfa Charts.
+  assert.ok(!html.includes('id="morning-checkin"'), 'homepage must not mount the check-in');
+  assert.ok(!html.includes('/assets/morning-checkin.mjs'), 'homepage must not load the check-in script');
+  const chartsHtml = fs.readFileSync(new URL('../alfa-charts.html', import.meta.url), 'utf8');
+  const start = chartsHtml.indexOf('<div id="morning-checkin"');
+  const section = chartsHtml.slice(start, chartsHtml.indexOf('<script>', start));
   for (const id of ['mc-groups', 'mc-edit', 'mc-editor', 'mc-editor-list', 'mc-add-item', 'mc-editor-done', 'mc-config-reset', 'mc-chip']) {
     assert.ok(section.includes(`id="${id}"`), id);
   }
   assert.ok(section.includes('class="mc-edit"') && section.includes('Düzenle'));
-  assert.ok(html.includes('/assets/morning-checkin.css?v=4'));
-  assert.ok(html.includes('/assets/morning-checkin.mjs?v=6'));
+  assert.ok(chartsHtml.includes('/assets/morning-checkin.css?v=4'));
+  assert.ok(chartsHtml.includes('/assets/morning-checkin.mjs?v=7'));
   assert.ok(css.includes('.mc-edit-row'));
   assert.ok(css.includes('max-width: calc(100vw - 32px)'));
   assert.ok(/@media \(max-width: 640px\)/.test(css));
@@ -213,7 +217,7 @@ test('charts surface asks once per day and shares the same local record', () => 
   first.els['mc-close'].fire('click');
   assert.equal(JSON.parse(store[KEY]).dismissed, true);
   assert.equal(first.els['morning-checkin'].classes.has('hidden'), true);
-  // Same day reload stays hidden in Charts and on the homepage.
+  // Same day reload stays hidden in Charts; the homepage has no surface at all.
   assert.equal(load(store, 'charts', 'charts').els['morning-checkin'].classes.has('hidden'), true);
   assert.equal(load(store).els['morning-checkin'].classes.has('hidden'), true);
 });
@@ -222,7 +226,7 @@ test('alfa-charts page carries the check-in card and the right-panel alarm list'
   const chartsHtml = fs.readFileSync(new URL('../alfa-charts.html', import.meta.url), 'utf8');
   assert.ok(chartsHtml.includes('id="morning-checkin" class="hidden" data-surface="charts"'));
   assert.ok(chartsHtml.includes('Bugün nasıl hissediyorsun?'));
-  assert.ok(chartsHtml.includes('/assets/morning-checkin.mjs?v=6'));
+  assert.ok(chartsHtml.includes('/assets/morning-checkin.mjs?v=7'));
   assert.ok(chartsHtml.includes('id="right-alarm-list"'));
   const panelJs = fs.readFileSync(new URL('../assets/alfa-right-panel.mjs', import.meta.url), 'utf8');
   assert.ok(panelJs.includes('data-remove-alarm'));
@@ -232,14 +236,13 @@ test('alfa-charts page carries the check-in card and the right-panel alarm list'
   assert.ok(chartsJs.includes('chart-alarm-toast-close'));
 });
 
-test('card stays closed outside home and follows data-page changes', () => {
-  const app = load({}, 'defter');
+test('card never shows outside the charts surface, whatever data-page says', () => {
+  const app = load({}, 'home', '');
   assert.equal(app.els['morning-checkin'].classes.has('hidden'), true);
-  app.document.body.dataset.page = 'home';
-  app.observerCb();
-  assert.equal(app.els['morning-checkin'].classes.has('hidden'), false);
-  assert.equal(app.els['mc-card'].classes.has('hidden'), false);
-  app.document.body.dataset.page = 'ayna';
+  assert.equal(app.els['mc-card'].classes.has('hidden'), true);
+  app.document.body.dataset.page = 'defter';
   app.observerCb();
   assert.equal(app.els['morning-checkin'].classes.has('hidden'), true);
+  const charts = load({}, 'home', 'charts');
+  assert.equal(charts.els['mc-card'].classes.has('hidden'), false);
 });

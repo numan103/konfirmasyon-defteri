@@ -65,6 +65,18 @@ export function setPaneLabel(pane, key, text, color = '', attempt = 0) {
   }
 }
 
+// Removing a pane's last series leaves the survivors at their old pixel
+// heights (dead space at the bottom) until their stretch factors are
+// re-applied. Call after a detach that can leave a pane empty.
+export function refreshPaneStretch(chart) {
+  try {
+    for (const pane of chart?.panes?.() || []) {
+      const stretch = pane?.getStretchFactor?.();
+      if (Number.isFinite(stretch) && stretch > 0) pane.setStretchFactor(stretch);
+    }
+  } catch { /* chart gone */ }
+}
+
 export function clearPaneLabel(pane, key) {
   if (!pane) return;
   const jobs = pending.get(pane);

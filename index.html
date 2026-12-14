@@ -61,17 +61,15 @@
 <link rel="stylesheet" href="/assets/edu-feedback.css?v=4">
 <link rel="stylesheet" href="/assets/economic-news.css?v=3">
 <script type="module" src="/assets/economic-news.mjs?v=3"></script>
-  <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <script type="module" src="/assets/morning-checkin.mjs?v=6"></script>
   <link rel="stylesheet" href="/assets/daily-tasks.css?v=2">
   <script type="module" src="/assets/daily-tasks.mjs?v=3"></script>
   <link rel="stylesheet" href="/assets/site-new.css?v=7">
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=6">
-  <script type="module" src="/assets/site-guide.mjs?v=10"></script>
-  <script type="module" src="/assets/site-features.mjs?v=5"></script>
-  <script type="module" src="/assets/site-new.mjs?v=5"></script>
+  <script type="module" src="/assets/site-guide.mjs?v=11"></script>
+  <script type="module" src="/assets/site-features.mjs?v=6"></script>
+  <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
 <script defer src="/assets/edu-feedback.js?v=4"></script>
 <link rel="stylesheet" href="/assets/edu-learning-rewards.css?v=2">
@@ -5864,39 +5862,6 @@
   </div>
   <!-- ECONOMIC_NEWS_PANEL_END -->
   <div id="page-home" class="hidden">
-    <div id="morning-checkin" class="hidden">
-      <section class="mc-card" id="mc-card" role="dialog" aria-modal="false" aria-labelledby="mc-title">
-        <span class="new-corner" data-new-feature="morning-checkin" hidden>YENİ</span>
-        <div class="mc-head">
-          <span class="mc-sun" aria-hidden="true">☀️</span>
-          <span class="mc-head-txt"><strong id="mc-title">Günaydın kanka</strong><span>Bugün nasıl hissediyorsun?</span></span>
-          <span class="mc-edit-wrap">
-            <span class="new-corner new-corner--inline" data-new-feature="checkin-config" hidden>YENİ</span>
-            <button type="button" class="mc-edit" id="mc-edit" title="Kriterleri düzenle"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4-1 11-11-3-3L5 16zM14 6l3 3"/></svg><span>Düzenle</span></button>
-          </span>
-          <button type="button" class="mc-compact-toggle" id="mc-compact-toggle" aria-expanded="true" aria-label="Hazırlık kriterlerini katla">⌄</button>
-          <button type="button" class="mc-close" id="mc-close" aria-label="Kapat">×</button>
-        </div>
-        <form id="mc-form">
-          <div id="mc-groups"></div>
-          <div class="mc-actions">
-            <button type="submit" class="mc-save">Kaydet</button>
-            <button type="button" class="mc-later" id="mc-later">Sonra</button>
-            <button type="button" class="mc-reset" id="mc-reset" title="Tekrar göster" aria-label="Tekrar göster">↺</button>
-          </div>
-        </form>
-        <div class="mc-editor hidden" id="mc-editor">
-          <p class="mc-editor-hint" id="mc-editor-hint">Sorularını düzenle</p>
-          <div class="mc-editor-list" id="mc-editor-list"></div>
-          <div class="mc-editor-actions">
-            <button type="button" class="mc-add" id="mc-add-item">+ Soru ekle</button>
-            <button type="button" class="mc-config-reset" id="mc-config-reset">Varsayılan</button>
-            <button type="button" class="mc-editor-done" id="mc-editor-done">Bitti</button>
-          </div>
-        </div>
-      </section>
-      <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
-    </div>
     <script>
     (function () {
       function num(s) { var v = parseFloat(s); return isNaN(v) ? null : v; }
@@ -34738,7 +34703,7 @@ document.addEventListener('input', function (e) {
     <ul class="wn-list" id="wn-list"></ul>
     
     <div class="wn-actions">
-      <button type="button" id="wn-open-checkin">Sabah Kartı'nı aç</button>
+      <button type="button" id="wn-open-checkin">Sabah Kartı Charts'ta →</button>
       <a href="?page=ayna">Ayna'ya git →</a>
     </div>
   </div>

@@ -120,15 +120,40 @@ export function validDrawing(d) {
   }
   return true;
 }
+// Drawing templates carry the source tool in `type` (legacy Fibonacci
+// templates have no type and stay Fibonacci). Only style keys travel in a
+// template — never geometry, points or text content.
+export const templateType = t => t?.type ?? 'fibonacci';
+const TEMPLATE_TEXT_TYPES = ['text', 'label', 'rectangle', 'trend', 'ray', 'horizontal', 'vertical', 'arrow'];
+export function drawingStyleOf(d) {
+  const keys = [...STYLE_FIELDS];
+  if (d.type === 'fibonacci') keys.push('levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground');
+  if (TEMPLATE_TEXT_TYPES.includes(d.type)) keys.push('fontSize', 'textColor');
+  return Object.fromEntries(keys.filter(k => d[k] != null).map(k => [k, clone(d[k])]));
+}
+export function applyTemplateStyle(d, style = {}) {
+  const next = clone(d);
+  for (const [key, value] of Object.entries(clone(style))) {
+    if (STYLE_FIELDS.includes(key)) next[key] = value;
+    else if (d.type === 'fibonacci' && ['levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].includes(key)) next[key] = value;
+    else if (TEMPLATE_TEXT_TYPES.includes(d.type) && ['fontSize', 'textColor'].includes(key)) next[key] = value;
+  }
+  return next;
+}
 export function validateDocument(doc) {
   if (!doc || doc.version !== 1 || !Array.isArray(doc.drawings) || doc.drawings.length > 300 ||
     !doc.drawings.every(validDrawing) || new Set(doc.drawings.map(d => d.id)).size !== doc.drawings.length ||
     !Array.isArray(doc.templates) || doc.templates.length > 30) throw new Error('Çizim belgesi doğrulanamadı');
   for (const t of doc.templates) {
-    if (!t || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60 || !t.style || typeof t.style !== 'object' ||
-      Object.keys(t.style).some(k => ![...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].includes(k)) ||
-      !validDrawing({ ...makeDrawing('fibonacci', [{ time: 1, price: 1 }, { time: 2, price: 2 }]), ...t.style })) {
-      throw new Error('Geçersiz Fibonacci şablonu');
+    const type = templateType(t);
+    const probePoints = ['horizontal', 'vertical', 'text', 'label', 'anchoredVwap'].includes(type)
+      ? [{ time: 1, price: 10 }]
+      : ['long', 'short'].includes(type) ? [{ time: 1, price: 10 }, { time: 2, price: 9 }]
+      : [{ time: 1, price: 10 }, { time: 2, price: 12 }];
+    if (!t || !TYPES.includes(type) || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60 || !t.style || typeof t.style !== 'object' ||
+      Object.keys(t.style).some(k => ![...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground', 'fontSize', 'textColor'].includes(k)) ||
+      !validDrawing(applyTemplateStyle(makeDrawing(type, probePoints), t.style))) {
+      throw new Error('Geçersiz çizim şablonu');
     }
   }
   return clone(doc);

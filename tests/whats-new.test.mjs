@@ -112,8 +112,8 @@ test('üst rozet kayıt defterinden beslenir, sabit içerik değildir', () => {
   assert.ok(landing.includes('id="whats-new-btn"'));
   assert.ok(appNav.includes('id="whats-new-btn-app"'));
   assert.ok(!/class="new-badge"/.test(landing));
-   assert.ok(html.includes('/assets/site-features.mjs?v=5'));
-   assert.ok(html.includes('/assets/site-new.mjs?v=5'));
+   assert.ok(html.includes('/assets/site-features.mjs?v=6'));
+   assert.ok(html.includes('/assets/site-new.mjs?v=6'));
   assert.ok(html.includes('id="wn-list"') && html.includes('id="wn-sub"'));
   assert.ok(!html.includes('Sabah Kartı</b>'), 'panel sabit satır içermemeli');
   assert.ok(html.includes('<span class="wn-count"></span>'));
@@ -196,14 +196,15 @@ test('Escape / dış tıklama kapatır, Sabah Kartı aksiyonu doğru yere götü
   assert.equal(app.panel.classes.has('hidden'), true);
   assert.equal(app.buttons[0].focused, true);
 
+  // The morning card lives only on Alfa Charts now — the action always goes there.
   app.api.open();
   app.openCheckin.fire('click');
-  assert.equal(app.win.AlfaMorningCheckin.opened, true);
+  assert.equal(app.win.location.href, '/alfa-charts.html');
 
   const away = load({ page: 'defter' });
   away.api.open();
   away.openCheckin.fire('click');
-  assert.equal(away.win.location.href, '?page=home');
+  assert.equal(away.win.location.href, '/alfa-charts.html');
 });
 
 test('yeni özellik listesi değişince oturumla sunucuya tek bildirim gider', async () => {
@@ -228,13 +229,13 @@ test('oturum yoksa özellik bildirimi isteği atılmaz', async () => {
 
 test('tüm rozet ve köşe etiketleri kayıt defterindeki bir kimliğe bağlı', () => {
   const tags = [...html.matchAll(/data-new-feature="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(tags.length, 10, 'six retired primary-nav badges moved out with their links');
+  assert.equal(tags.length, 8, 'morning check-in corners moved to Alfa Charts with the card');
   for (const id of tags) {
     const clean = id.includes('c.page') ? 'review' : id;
     assert.ok(registry.findFeature(clean), 'kimlik kayıtlı olmalı: ' + id);
   }
   const corners = [...html.matchAll(/<span class="new-corner[^"]*" data-new-feature="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(corners, ['morning-checkin', 'checkin-config', 'daily-tasks', 'ayna-sync']);
+  assert.deepEqual(corners, ['daily-tasks', 'ayna-sync']);
   const dynamic = /data-new-feature="' \+ c\.page \+ '"/.test(html);
   assert.ok(dynamic, 'ek kartları dinamik kimlik taşımalı');
 });
