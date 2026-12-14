@@ -4185,13 +4185,19 @@ function onChartTimeZoneStorage(event) {
   if (event.key === chartTimeZoneKey(currentUserKey())) applyChartTimeZone(readChartTimeZone(currentUserKey(), undefined, defaultChartTimeZone()));
 }
 window.addEventListener('storage', onChartTimeZoneStorage);
+function paneViewKey(owner) { return `alfa-pane-view:v1:${owner}:${paneStudyRef}`; }
 function saveLayout() {
   if (replayMode) return; // Replay has its own session; never overwrite the live layout.
   rememberStudies();
-  // Pane embeds persist only their pane-keyed study bundle (above). Writing
-  // the per-symbol layout key / scheduling a cloud save from a pane used to
-  // clobber the main chart's layout with whichever pane saved last.
-  if (paneStudyRef) return;
+  // View preferences follow the pane, even when its symbol or interval changes.
+  if (paneStudyRef) {
+    try {
+      localStorage.setItem(paneViewKey(currentUserKey()), JSON.stringify({
+        chartType: type, logScale, autoScale, view: viewConfig
+      }));
+    } catch { $('drawing-status').textContent = 'Panel görünümü kaydedilemedi'; }
+    return;
+  }
   const settings = layoutSettings();
   try {
     localStorage.setItem(layoutKey(), JSON.stringify(settings));
@@ -4269,6 +4275,14 @@ async function loadLayout(reuseWorkspace = false) {
     sharedStudiesApplied = true;
   } else {
     applyStudiesBundle(bundle, requestOwner, symbol);
+  }
+  if (paneStudyRef) {
+    let saved;
+    try { saved = JSON.parse(localStorage.getItem(paneViewKey(requestOwner))); } catch {}
+    if (typeof saved?.chartType === 'string') applyChartType(saved.chartType);
+    if (typeof saved?.logScale === 'boolean') setLogScale(saved.logScale, false);
+    if (typeof saved?.autoScale === 'boolean') setAutoScale(saved.autoScale, false);
+    if (saved?.view) applyViewSettings(saved.view);
   }
   if (sharedChartSnapshot && !sharedStateApplied) {
     applyChartType(sharedChartSnapshot.chartType);
@@ -4448,6 +4462,7 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   }
 }));
 function persistViewConfig() {
+  if (paneStudyRef) return;
   try { localStorage.setItem('alfa-chart-view:v1', JSON.stringify(viewConfig)); } catch {}
 }
 function applyViewConfig() {
