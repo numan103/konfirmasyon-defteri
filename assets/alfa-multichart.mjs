@@ -1,6 +1,6 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
-import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=4';
+import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=5';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=17';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
@@ -154,7 +154,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
 
   // Parent-initiated symbol change for one pane: tell the pane first, then
   // run the shared bookkeeping (peers follow only when symbol sync is on).
-  function changePaneSymbol(paneId, rawSymbol) {
+  function changePaneSymbol(paneId, rawSymbol, all = false) {
     let key;
     try { key = parseMarketRef(String(rawSymbol).toUpperCase()).key; } catch { return false; }
     const pane = state.panes.find(p => p.id === paneId);
@@ -162,7 +162,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     targetOverride = paneId;
     try { gate.send('symbol', { symbol: key }, { force: true }); }
     finally { targetOverride = null; }
-    applyPaneSymbol(paneId, key);
+    applyPaneSymbol(paneId, key, all);
     return true;
   }
 
@@ -188,12 +188,12 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     if (state.open && state.sync[type]) broadcast(type, clean);
   }
 
-  function applyPaneSymbol(paneId, rawSymbol) {
+  function applyPaneSymbol(paneId, rawSymbol, all = false) {
     let key;
     try { key = parseMarketRef(String(rawSymbol).toUpperCase()).key; } catch { return; }
     const pane = state.panes.find(p => p.id === paneId);
     if (!pane) return;
-    if (state.sync.symbol) {
+    if (all || state.sync.symbol) {
       for (const peer of state.panes) {
         if (peer.id === paneId) continue;
         peer.symbol = key;
@@ -547,9 +547,9 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
           const observer = new MutationObserver(() => {
             if (state.open && state.active === paneId) onActiveChange?.(activePane());
           });
-          for (const id of ['chart', 'drawing-undo', 'drawing-redo']) {
+          for (const id of ['chart', 'drawing-undo', 'drawing-redo', 'chart-type-button']) {
             const node = win.document.getElementById(id);
-            if (node) observer.observe(node, { attributes: true, attributeFilter: ['disabled', 'data-drawing-tool'] });
+            if (node) observer.observe(node, { attributes: true, attributeFilter: ['disabled', 'data-drawing-tool', 'title'] });
           }
           win.addEventListener('pagehide', () => observer.disconnect(), { once: true });
           if (state.open && state.active === paneId) onActiveChange?.(activePane());
@@ -965,6 +965,19 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
   }
   return {
     get active() { return state.open ? activePane() : null; },
+    get watchTargets() {
+      if (!state.open || state.layout < 2) return [];
+      const targets = state.sync.symbol ? [] : state.panes.slice(0, capacity()).map((p, i) => ({
+        id: p.id, label: `${i + 1}. grafik · ${p.symbol} · ${p.interval}`
+      }));
+      return [...targets, { id: 'all', label: 'Tüm grafiklerde aç' }];
+    },
+    openWatchTarget(id, ref) {
+      if (!state.open) return false;
+      if (id === 'all') return changePaneSymbol(activePane().id, ref, true);
+      if (state.sync.symbol || !state.panes.slice(0, capacity()).some(p => p.id === Number(id))) return false;
+      return changePaneSymbol(Number(id), ref);
+    },
     sendActive(payload) { if (state.open) sendUiToPane(activePane().id, payload); },
     addPane, removePane, activate, notifySymbol, setOpen, syncFromMain, setPaneInterval, setSync, account,
     get state() { return state; },

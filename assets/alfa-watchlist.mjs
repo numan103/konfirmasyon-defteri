@@ -53,7 +53,9 @@ export function sparklinePoints(values, width = 64, height = 20, pad = 1.5) {
   return { points, up: series[series.length - 1] >= series[0] };
 }
 export class ChartWatchlist {
-  constructor({ getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer, onAlarm }) {
+  constructor({ getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer, onAlarm, getTargets, onTarget }) {
+    this.getTargets = getTargets;
+    this.onTarget = onTarget;
     Object.assign(this, { getOwner, getSelected, onSelect, onHover, getAccessToken, onStatus, getLegacyCloud, onSplit, onTransfer, onAlarm });
     this.abort = new AbortController(); this.quotes = new Map();
     this.sparks = new Map(); this.sparkFetchedAt = new Map();
@@ -71,6 +73,11 @@ export class ChartWatchlist {
     $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
     $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
+    const scope = $('watch-scope');
+    if (scope) {
+      ['Kırmızı', 'Turuncu', 'Yeşil', 'Mavi', 'Mor'].forEach((name, i) => scope.add(new Option(name, FLAG_COLORS[i + 1])));
+      scope.onchange = () => this.render();
+    }
     document.querySelectorAll('[data-watch-sort]').forEach(button => button.onclick = () => {
       const key = button.dataset.watchSort;
       const first = key === 'name' ? 'asc' : 'desc';
@@ -344,7 +351,16 @@ export class ChartWatchlist {
       }
       listSelect.value = this.doc.activeListId;
     }
-    const visible = sortWatchlistRefs(filteredWatchlistRefs(this.symbols, this.search), this.settings, this.quotes);
+    const filter = $('watch-scope')?.value;
+    const visible = sortWatchlistRefs(filteredWatchlistRefs(this.symbols, this.search), this.settings, this.quotes).filter(ref => {
+      if (!filter) return true;
+      const flag = this.doc.flags[ref];
+      if (filter === 'stars') return flag?.starred;
+      if (filter === 'flags') return flag?.color;
+      if (filter === 'up') return this.quotes.get(ref)?.change > 0;
+      if (filter === 'down') return this.quotes.get(ref)?.change < 0;
+      return flag?.color === filter;
+    });
     const sections = activeList(this.doc)?.sections || [];
     const groupedRefs = new Set(sections.flatMap(section => section.symbols));
     const groups = sections.length ? [
@@ -352,13 +368,20 @@ export class ChartWatchlist {
       { id: 'unassigned', name: 'Diğer', refs: visible.filter(ref => !groupedRefs.has(ref)) }
     ].filter(group => group.refs.length || group.id !== 'unassigned') :
       this.settings.groupBy === 'none' ? [{ id: 'all', name: '', refs: visible }] : groupWatchlistRefs(visible, this.settings.groupBy);
-    $('watch-rows').innerHTML = groups.map(group => {
+    $('watch-rows').innerHTML = groups.filter(group => !filter || group.refs.length).map(group => {
       const key = watchlistGroupKey(group.id), collapsed = !!this.settings.collapsedGroups[key];
       const remove = group.sectionId ? `<button type="button" class="watch-group-remove" data-watch-remove-section="${esc(group.sectionId)}" aria-label="${esc(group.name)} bölümünü sil" title="Bölümü sil">${icon('delete')}</button>` : '';
       const head = key === 'all' ? '' : `<div class="watch-group-toolbar"><button type="button" class="watch-group-head" data-watch-group="${esc(key)}" aria-expanded="${!collapsed}">${icon('chevron')}<strong>${esc(group.name)}</strong></button>${remove}</div>`;
       const rows = collapsed ? '' : group.refs.map(ref => this.rowHTML(ref, selected)).join('');
       return `<section class="watch-group${collapsed ? ' collapsed' : ''}" data-watch-group-section="${esc(key)}" data-watch-section="${esc(key)}">${head}${rows}</section>`;
     }).join('') || '<p class="watch-empty">Bu listede eşleşen sembol yok.<br>+ ile sembol ekle veya liste içe aktar.</p>';
+    if (filter && !visible.length) {
+      const clear = document.createElement('button');
+      clear.className = 'watch-clear-scope';
+      clear.textContent = 'Eşleşme yok · Tümünü göster';
+      clear.onclick = () => { $('watch-scope').value = ''; this.render(); };
+      $('watch-rows').replaceChildren(clear);
+    }
     $('watch-rows').querySelectorAll('[data-symbol]').forEach(b => {
       b.onclick = () => { if (this._suppressRowClick) return; this.select(b.dataset.symbol); };
       // Double-click opens the pair in its own pane, like TradingView.
@@ -462,6 +485,13 @@ export class ChartWatchlist {
         if (drag.item) drag.item.style.touchAction = '';
         try { if (drag.row.hasPointerCapture(event.pointerId)) drag.row.releasePointerCapture(event.pointerId); } catch {}
         rowsHost.querySelectorAll('.drag-target').forEach(node => node.classList.remove('drag-target'));
+        if (event.type === 'pointerup' && drag.pointerType === 'touch' && !drag.target &&
+            Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 8) {
+          this._suppressRowClick = true;
+          setTimeout(() => { this._suppressRowClick = false; }, 0);
+          this.openRowMenu(drag.ref, event.clientX, event.clientY);
+          return;
+        }
         this._suppressRowClick = true;
         setTimeout(() => { this._suppressRowClick = false; }, 0);
         if (drag.target) this.moveToSection(drag.ref, drag.sectionKey, { target: drag.target, position: drag.position });
@@ -518,10 +548,10 @@ export class ChartWatchlist {
     if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(at) || at <= 0) return;
     const previous = this.quotes.get(symbol);
     if (previous?.at > at) return;
-    this.quotes.set(symbol, { ...previous, price, at, receivedAt: Date.now() }); this.paintQuotes();
+    this.quotes.set(symbol, { ...previous, price, at, receivedAt: Date.now() }); this.paintQuotes([symbol]);
   }
-  paintQuotes() {
-    for (const symbol of this.allSymbols()) {
+  paintQuotes(symbols = this.allSymbols()) {
+    for (const symbol of symbols) {
       const q = this.quotes.get(symbol), price = document.querySelector(`[data-watch-price="${symbol}"]`), change = document.querySelector(`[data-watch-change="${symbol}"]`);
       if (!q || !price) continue;
       const info = this.info(symbol);
@@ -598,14 +628,14 @@ export class ChartWatchlist {
               const previous = this.quotes.get(ref);
               if (Number.isFinite(quote.price) && quote.price > 0 && !(previous?.at && quote.at && previous.at > quote.at)) this.quotes.set(ref, quote);
             }
-            this.paintQuotes();
+            this.paintQuotes(Object.keys(quotes));
           } catch { /* Preserve other batches and stale values; freshness stays honest. */ }
         }
       }));
     } catch { /* Token/network failure never clears the last known quotes. */ }
     finally {
       if (controller === this.quoteController) this.quoteRefreshing = false;
-      if (!signal.aborted && !this.dragSymbol && ['change', 'changeAbs', 'price', 'volume'].includes(this.doc?.settings?.sort)
+      if (!signal.aborted && !this.dragSymbol && this.doc && (['change', 'changeAbs', 'price', 'volume'].includes(this.doc.settings.sort) || ['up','down'].includes($('watch-scope')?.value))
         && !$('watch-rows').matches(':hover,:focus-within')) this.render();
       else this.paintQuotes();
     }
@@ -623,15 +653,16 @@ export class ChartWatchlist {
     menu.setAttribute('role', 'menu');
     const sections = activeList(this.doc)?.sections || [];
     menu.innerHTML = `<strong>${esc(ref)}</strong>
+      ${(this.getTargets?.() || []).map(target => `<button type="button" role="menuitem" data-watch-action="pane:${esc(target.id)}">${esc(target.label)}</button>`).join('')}
       <button type="button" data-watch-action="section-add" role="menuitem">Bölüm ekle…</button>
       ${sections.map(section => `<button type="button" data-watch-action="section:${esc(section.id)}" role="menuitem">${esc(section.name)} bölümüne taşı</button>`).join('')}
       ${sections.length ? '<button type="button" data-watch-action="section:none" role="menuitem">Bölümden çıkar</button>' : ''}
       <button type="button" data-watch-action="open" role="menuitem">Bu grafikte aç</button>
       <button type="button" data-watch-action="alarm" role="menuitem">Alarm kur</button>
-      <button type="button" data-watch-action="split" role="menuitem">Yeni panede böl</button>
-      <button type="button" data-watch-action="transfer" role="menuitem">Aktif pane aktar</button>
+      <button type="button" data-watch-action="split" role="menuitem">Yeni grafikte aç</button>
+      <button type="button" data-watch-action="transfer" role="menuitem">Aktif grafiğe aktar</button>
       <button type="button" data-watch-action="star" role="menuitem">Favoriyi aç / kapat</button>
-      <button type="button" data-watch-action="flag" role="menuitem">Renk bayrağı</button>
+      <div class="watch-colors">${FLAG_COLORS.map((color,i) => `<button type="button" data-watch-action="color:${i}" aria-label="${['Etiketi kaldır','Kırmızı','Turuncu','Yeşil','Mavi','Mor'][i]}" aria-pressed="${(this.doc.flags[ref]?.color || '') === color}" style="--chip:${color || 'transparent'}">${color ? '' : '×'}</button>`).join('')}</div>
       <button type="button" data-watch-action="remove" role="menuitem">Listeden çıkar</button>`;
     document.body.append(menu);
     const x = Math.min(clientX, window.innerWidth - menu.offsetWidth - 8);
@@ -642,6 +673,7 @@ export class ChartWatchlist {
       const action = button.dataset.watchAction;
       this.closeRowMenu();
       if (action === 'open') this.select(ref);
+      else if (action.startsWith('pane:')) this.onTarget?.(action.slice(5), ref);
       else if (action === 'alarm') { if (this.onAlarm) this.onAlarm(ref); else this.select(ref); }
       else if (action === 'section-add') this.openSectionEditor(ref);
       else if (action.startsWith('section:')) {
@@ -655,7 +687,13 @@ export class ChartWatchlist {
       else if (action === 'split') this.onSplit?.(ref);
       else if (action === 'transfer') this.onTransfer?.(ref);
       else if (action === 'star') this.toggleStar(ref);
-      else if (action === 'flag') this.cycleFlag(ref);
+      else if (action.startsWith('color:')) {
+        const color = FLAG_COLORS[Number(action.slice(6))];
+        const flag = this.doc.flags[ref] ||= {};
+        if (color) flag.color = color; else delete flag.color;
+        if (!Object.keys(flag).length) delete this.doc.flags[ref];
+        this.save(); this.render();
+      }
       else if (action === 'remove') this.remove(ref);
     });
     const outside = event => { if (!menu.contains(event.target)) this.closeRowMenu(); };

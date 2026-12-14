@@ -97,6 +97,8 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
+- CSS 134, charts 185, watchlist 36, multichart 22, multichart-sync 5. Watchlist row actions can target a specific visible pane with symbol sync off, or all panes once without changing sync. Chart type and time interval picker act on the focused chart.
+
 - Watchlist header sorting: CSS 133, charts 184, watchlist 35, watchlist-model 17, multichart 21. Third click restores custom order. Missing quotes sort last.
 
 - Layout library: CSS 132, charts 183, multichart 20. Named multi-chart presets are browser-local per owner, including order, symbols, intervals, active pane, sync and split geometry. Drawing and study documents stay live, not snapshotted.
