@@ -777,16 +777,24 @@ try {
   }, width, height);
   for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await check(`terminal chrome fits and opens a symbol at ${width}x${height}`, async page => {
-      const phone = width < 1000;
+      const phone = width < 1000, landscape = width > height;
       const title = page.locator('#market-title');
       assert.equal(await title.isVisible(), true);
       assert.equal(await page.locator('#market-legend-badge .market-badge-btc').isVisible(), true);
       if (phone) {
-        const header = await page.locator('#mobile-chart-header').boundingBox();
-        const chart = await page.locator('#chart').boundingBox();
-        assert.ok(chart.y >= header.y + header.height - 1, 'mobile chrome must not cover the plot');
-        for (const selector of ['#chart-home', '#chart-trade-tools-entry', '#mobile-menu-open', '#mobile-timeframe',
-          '#mobile-watchlist-open', '#mobile-draw-fab-button', '[data-mobile-quick-tf="5m"]', '[data-mobile-quick-tf="4h"]']) {
+        if (landscape) {
+          assert.equal(await page.locator('#mobile-chart-header').isVisible(), true, 'landscape Home pill must stay reachable');
+          const home = await page.locator('#chart-home').boundingBox();
+          const titleBox = await title.boundingBox();
+          assert.ok(home.x > titleBox.x + titleBox.width - 1, 'landscape Home pill must stay clear of the pair title');
+        } else {
+          const header = await page.locator('#mobile-chart-header').boundingBox();
+          const chart = await page.locator('#chart').boundingBox();
+          assert.ok(chart.y >= header.y + header.height - 1, 'mobile chrome must not cover the plot');
+        }
+        const targets = ['#chart-home', '#chart-trade-tools-entry', '#mobile-menu-open', '#mobile-timeframe',
+          '#mobile-watchlist-open', '#mobile-draw-fab-button', '[data-mobile-quick-tf="5m"]', '[data-mobile-quick-tf="4h"]'];
+        for (const selector of targets) {
           const { height, hit } = await page.locator(selector).evaluate(el => {
             const r = el.getBoundingClientRect();
             return { height: r.height, hit: el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) };
