@@ -20,7 +20,7 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=19';
+import { initMultiChart } from './alfa-multichart.mjs?v=20';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize } from './alfa-multichart-sync.mjs?v=4';
@@ -4190,7 +4190,7 @@ function saveLayout() {
   if (replayMode) return; // Replay has its own session; never overwrite the live layout.
   rememberStudies();
   // View preferences follow the pane, even when its symbol or interval changes.
-  if (paneStudyRef) {
+  if (isEmbed && paneStudyRef) {
     try {
       localStorage.setItem(paneViewKey(currentUserKey()), JSON.stringify({
         chartType: type, logScale, autoScale, view: viewConfig
@@ -4276,7 +4276,7 @@ async function loadLayout(reuseWorkspace = false) {
   } else {
     applyStudiesBundle(bundle, requestOwner, symbol);
   }
-  if (paneStudyRef) {
+  if (isEmbed && paneStudyRef) {
     let saved;
     try { saved = JSON.parse(localStorage.getItem(paneViewKey(requestOwner))); } catch {}
     if (typeof saved?.chartType === 'string') applyChartType(saved.chartType);
@@ -4462,7 +4462,7 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   }
 }));
 function persistViewConfig() {
-  if (paneStudyRef) return;
+  if (isEmbed && paneStudyRef) return;
   try { localStorage.setItem('alfa-chart-view:v1', JSON.stringify(viewConfig)); } catch {}
 }
 function applyViewConfig() {

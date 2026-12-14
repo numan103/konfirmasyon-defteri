@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=131">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=132">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -135,7 +135,7 @@
           <button id="multi-toggle" class="icon-button" type="button" aria-label="Grafik düzeni seç" title="Grafik düzeni (1–16)" aria-pressed="false" aria-haspopup="true" aria-expanded="false" aria-controls="multi-layout-menu"><span data-icon="layers"></span></button>
           <div id="multi-layout-menu" class="workspace-popover multi-layout-popover" role="dialog" aria-label="Grafik düzeni seç" hidden>
             <div class="menu-heading">GRAFİK DÜZENİ SEÇ</div>
-            <p class="multi-layout-hint">Kaç grafik açmak istediğini seç. Boş hücreye <strong>+ Grafik</strong> ile yeni sembol ekleyebilirsin.</p>
+            <button type="button" data-layout-library>Kayıtlı düzenler</button>
             <div class="layout-buttons" role="group" aria-label="Grafik düzeni"></div>
           </div>
         </div>
@@ -277,6 +277,7 @@
               <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
               <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
             </div></details>
+            <button type="button" data-layout-library title="Düzen kaydet veya aç" aria-label="Kayıtlı düzenler"><span data-icon="layers"></span></button>
             <button id="multi-add" type="button">+ Grafik</button>
             <button id="multi-exit" type="button">Tek grafiğe dön</button>
           </div>
@@ -591,7 +592,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=182"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=183"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=8"></script>
 </body>
 </html>

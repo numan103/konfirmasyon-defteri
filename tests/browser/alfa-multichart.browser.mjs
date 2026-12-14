@@ -12,6 +12,7 @@ const base = arg('url') || 'http://127.0.0.1:4181';
 await page.route('**/multichart-test.html', route => route.fulfill({ contentType: 'text/html', body: `
   <nav id="chart-tabs"></nav><div id="chart-panel-single"></div>
   <link rel="stylesheet" href="/assets/alfa-charts.css">
+  <button data-layout-library>Kaydedilenler</button>
   <section id="multi-chart"><nav id="multi-tabs"></nav><div id="multi-grid" class="multi-grid" style="height:460px"></div></section>
   <input type="checkbox" data-multi-sync="symbol"><input type="checkbox" data-multi-sync="crosshair">
   <input type="checkbox" data-multi-sync="range"><input type="checkbox" data-multi-sync="interval">
@@ -89,8 +90,16 @@ try {
   assert.equal(await page.evaluate(() => m.state.active), ids[0]);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('iframe')].every(f => f.probe)));
   const before = await page.evaluate(() => structuredClone(m.state));
+  await page.click('[data-layout-library]');
+  await page.fill('.layout-library input', 'Analiz');
+  await page.click('.layout-library [type=submit]');
+  await page.keyboard.press('Escape');
   await page.reload();
   await page.waitForFunction(() => window.m);
+  assert.deepEqual(await page.evaluate(() => m.state), before);
+  await page.evaluate(() => m.setSync('range', true));
+  await page.click('[data-layout-library]');
+  await page.click('.layout-library article button:first-child');
   assert.deepEqual(await page.evaluate(() => m.state), before);
   assert.deepEqual(errors, []);
   console.log('PASS: four timeframes preserved, active-pane routing, iframe focus, interval sync, sync-off isolation, no iframe rebuild, local persistence');

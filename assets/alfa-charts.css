@@ -256,6 +256,18 @@ body.embed-chart .chart-panel{height:100dvh}
 .multi-head{display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line);min-width:0}
 #multi-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}
 .multi-head-actions{display:flex;gap:6px;flex:none}
+.multi-head-actions [data-layout-library]{display:grid;place-items:center;padding:4px}
+[data-layout-library] .ui-icon{width:16px;height:16px}
+#multi-layout-menu [data-layout-library]{width:100%;padding:8px;margin:6px 0;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.layout-library .dialog-content{width:min(440px,90vw);max-height:72dvh;overflow:auto}
+.layout-library form,.layout-library article{display:flex;align-items:center;gap:6px;padding:8px 0}
+.layout-library article{border-top:1px solid var(--line)}
+.layout-library :is(input,button){padding:8px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit}
+.layout-library button:hover{background:#2962ff30}
+.layout-library input,.layout-library article button:first-child{min-width:0;flex:1;text-align:left;overflow-wrap:anywhere}
+.layout-library input{font-size:16px}
+.layout-library small{display:block;margin-top:4px;color:#9199ab}
+.layout-library [type=submit]{background:var(--accent);color:white}
 .multi-head-actions details{position:relative;font-size:11px;color:#c2d0e6}
 .multi-head-actions summary{cursor:pointer;padding:5px}
 .multi-head-actions details>div{position:absolute;right:0;top:100%;z-index:30;display:grid;gap:8px;min-width:150px;padding:12px;background:#172033;border:1px solid #333333;border-radius:6px}

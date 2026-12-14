@@ -854,6 +854,77 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     if (event.key === 'Escape') setLayoutMenu(false);
   });
   $('multi-exit')?.addEventListener('click', () => setOpen(false));
+  function openLayoutLibrary() {
+    setLayoutMenu(false);
+    const libraryOwner = owner;
+    const key = `alfa-layout-library:v1:${owner}`;
+    const sizeKey = layout => `alfa-grid-size:v1:${libraryOwner}:${layout}`;
+    const modal = chartDialog(`<div class="dialog-header"><h3>Kayıtlı düzenler</h3>
+      <button type="button" aria-label="Kapat">${icon('close')}</button></div>
+      <p>Bu tarayıcıda semboller, zaman dilimleri, panel boyutları ve senkronizasyon kaydedilir. Çizimler ve indikatörler panelde kalır.</p>
+      <form><input aria-label="Düzen adı" maxlength="48" placeholder="Örn. Sabah analizi" required>
+      <button type="submit">Kaydet</button></form>
+      <div role="status"></div><section></section>`, 'layout-library');
+    const box = modal.box, input = box.querySelector('input'), status = box.querySelector('[role=status]');
+    box.closest('dialog').setAttribute('aria-label', 'Kayıtlı düzenler');
+    box.querySelector('button').onclick = modal.close;
+    const read = () => JSON.parse(localStorage.getItem(key) || '[]');
+    function run(fn) {
+      if (owner !== libraryOwner) return modal.close();
+      try { fn(read()); }
+      catch { status.textContent = 'Düzen okunamadı veya kaydedilemedi. Tarayıcı depolamasını kontrol et.'; }
+    }
+    function render(list) {
+      const section = box.querySelector('section');
+      section.replaceChildren();
+      for (const item of list) {
+        const layout = normalizeWorkspace(item.layout);
+        if (!layout) continue;
+        const row = document.createElement('article');
+        const summary = layout.panes.slice(0, layout.layout).map(p => `${p.symbol} ${p.interval}`).join(' · ');
+        row.innerHTML = `<button type="button">${esc(item.name)}<small>${esc(summary)}</small></button><button type="button">Sil</button>`;
+        row.firstElementChild.onclick = () => run(() => {
+          const sizes = sizeKey(layout.layout);
+          const previous = localStorage.getItem(sizes);
+          const writeSize = value => value == null ? localStorage.removeItem(sizes) : localStorage.setItem(sizes, value);
+          writeSize(item.sizes);
+          try { applyWorkspace(layout); }
+          catch (error) { writeSize(previous); throw error; }
+          save();
+          modal.close();
+        });
+        row.lastElementChild.onclick = () => run(current => {
+          if (!confirm(`“${item.name}” düzeni silinsin mi?`)) return;
+          const remaining = current.filter(entry => entry.id !== item.id);
+          localStorage.setItem(key, JSON.stringify(remaining));
+          render(remaining);
+        });
+        section.append(row);
+      }
+    }
+    box.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      run(list => {
+        const name = input.value.trim();
+        if (!name) return input.focus();
+        const layout = normalizeWorkspace(state);
+        if (!layout?.open || layout.layout < 2) {
+          status.textContent = 'Kaydetmek için önce çoklu grafik düzeni aç.';
+          return;
+        }
+        const previous = list.find(entry => entry.name === name);
+        if (previous && !confirm(`“${name}” düzeni güncellensin mi?`)) return;
+        const entry = { id: localId('layout'), name, layout, sizes: localStorage.getItem(sizeKey(layout.layout)) };
+        const next = [entry, ...list.filter(item => item !== previous)];
+        localStorage.setItem(key, JSON.stringify(next));
+        input.value = '';
+        status.textContent = 'Düzen kaydedildi.';
+        render(next);
+      });
+    };
+    run(render);
+  }
+  document.querySelectorAll('[data-layout-library]').forEach(button => button.onclick = openLayoutLibrary);
   $('multi-add')?.addEventListener('click', () => openAddDialog());
   window.addEventListener('message', onPaneMessage);
   // Clicks inside iframe documents do not bubble into the parent.

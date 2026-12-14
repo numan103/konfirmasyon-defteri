@@ -97,6 +97,8 @@ Trust-required alarm/study scope text inside dialogs is intentionally kept and m
 
 ## Known traps from past bugs
 
+- Layout library: CSS 132, charts 183, multichart 20. Named multi-chart presets are browser-local per owner, including order, symbols, intervals, active pane, sync and split geometry. Drawing and study documents stay live, not snapshotted.
+
 - Morning check-in JS v8: automatic prompt only on the first top-level Charts visit from 06:00 to before 12:00 local time, once per browser per day.
 
 - Charts JS 182 supersedes 181. Split-pane chart type, scale and view flags follow the pane ID per owner (`alfa-pane-view:v1`); never write them to the shared view preference.
