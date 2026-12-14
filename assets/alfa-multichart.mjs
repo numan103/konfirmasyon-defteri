@@ -1,6 +1,6 @@
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
-import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=2';
+import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=3';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=16';
 import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
 
@@ -142,6 +142,27 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     targetOverride = id;
     try { return gate.send('state', currentStatePayload(id), { replyTo, force: true }); }
     finally { targetOverride = null; }
+  }
+
+  // Parent-bar commands into one pane (indicators dialog, drawing tools).
+  function sendUiToPane(id, payload) {
+    targetOverride = id;
+    try { return gate.send('ui', payload, { force: true }); }
+    finally { targetOverride = null; }
+  }
+
+  // Parent-initiated symbol change for one pane: tell the pane first, then
+  // run the shared bookkeeping (peers follow only when symbol sync is on).
+  function changePaneSymbol(paneId, rawSymbol) {
+    let key;
+    try { key = parseMarketRef(String(rawSymbol).toUpperCase()).key; } catch { return false; }
+    const pane = state.panes.find(p => p.id === paneId);
+    if (!pane) return false;
+    targetOverride = paneId;
+    try { gate.send('symbol', { symbol: key }, { force: true }); }
+    finally { targetOverride = null; }
+    applyPaneSymbol(paneId, key);
+    return true;
   }
 
   function broadcast(type, payload, { exclude = null, replyTo = 0 } = {}) {
@@ -322,7 +343,23 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
         continue;
       }
       cells.push(`<div class="multi-cell${pane.id === state.active ? ' active' : ''}" data-pane-id="${pane.id}">
-        <div class="multi-cell-head"><span>${esc(pane.symbol)}</span><select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select><button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button></div>
+        <div class="multi-cell-head"><button type="button" class="multi-pane-symbol" data-pane-symbol="${pane.id}" title="${esc(pane.symbol)} — sembolü değiştir"><span>${esc(pane.symbol)}</span></button><select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select><button type="button" data-pane-indicators="${pane.id}">İndikatörler</button><button type="button" data-pane-tools="${pane.id}" aria-expanded="false" aria-controls="pane-tools-${pane.id}">Çizimler</button><button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button></div>
+        <div class="multi-pane-tools" id="pane-tools-${pane.id}" data-pane-tools-row="${pane.id}" hidden role="toolbar" aria-label="${esc(pane.symbol)} çizim araçları">
+          <button type="button" data-pane-tool="cursor" data-pane-tool-for="${pane.id}">İmleç</button>
+          <button type="button" data-pane-tool="trend" data-pane-tool-for="${pane.id}">Trend</button>
+          <button type="button" data-pane-tool="ray" data-pane-tool-for="${pane.id}">Işın</button>
+          <button type="button" data-pane-tool="horizontal" data-pane-tool-for="${pane.id}">Yatay</button>
+          <button type="button" data-pane-tool="vertical" data-pane-tool-for="${pane.id}">Dikey</button>
+          <button type="button" data-pane-tool="rectangle" data-pane-tool-for="${pane.id}">Dikdörtgen</button>
+          <button type="button" data-pane-tool="fibonacci" data-pane-tool-for="${pane.id}">Fib</button>
+          <button type="button" data-pane-tool="long" data-pane-tool-for="${pane.id}">Long</button>
+          <button type="button" data-pane-tool="short" data-pane-tool-for="${pane.id}">Short</button>
+          <button type="button" data-pane-tool="text" data-pane-tool-for="${pane.id}">Metin</button>
+          <button type="button" data-pane-tool="arrow" data-pane-tool-for="${pane.id}">Ok</button>
+          <button type="button" data-pane-tool="brush" data-pane-tool-for="${pane.id}">Fırça</button>
+          <button type="button" data-pane-tool="ruler" data-pane-tool-for="${pane.id}">Cetvel</button>
+          <button type="button" data-pane-tool="delete" data-pane-tool-for="${pane.id}">Sil</button>
+        </div>
         <iframe title="${esc(pane.symbol)} grafiği" src="${esc(iframeURL(pane))}" loading="lazy" referrerpolicy="no-referrer"></iframe>
       </div>`);
     }
@@ -339,9 +376,38 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
         // seq ledger cannot silence its hello, then seed it with current state.
         rec.instance = ''; rec.lastSeq = 0; rec.ready = false; rec.synced = false;
         sendStateToPane(paneId);
+        // Track the active pane from inside the iframe too: parent window
+        // blur only fires when focus enters the FIRST iframe, so moving
+        // between panes used to leave "active" on the wrong chart and
+        // symbol/timeframe changes landed on a sibling pane.
+        try {
+          const win = el.contentWindow;
+          const mark = () => { if (state.active !== paneId) activate(paneId); };
+          win.addEventListener('focus', mark, true);
+          win.document?.addEventListener('pointerdown', mark, true);
+        } catch {}
       });
     });
     grid.querySelectorAll('[data-focus-pane]').forEach(b => b.onclick = () => activate(Number(b.dataset.focusPane)));
+    grid.querySelectorAll('[data-pane-symbol]').forEach(b => b.onclick = () => openPaneSymbolDialog(Number(b.dataset.paneSymbol)));
+    grid.querySelectorAll('[data-pane-indicators]').forEach(b => b.onclick = () => {
+      const id = Number(b.dataset.paneIndicators);
+      activate(id);
+      sendUiToPane(id, { action: 'indicators' });
+    });
+    grid.querySelectorAll('[data-pane-tools]').forEach(b => b.onclick = () => {
+      const row = document.getElementById('pane-tools-' + b.dataset.paneTools);
+      if (!row) return;
+      row.hidden = !row.hidden;
+      b.setAttribute('aria-expanded', String(!row.hidden));
+    });
+    grid.querySelectorAll('[data-pane-tool]').forEach(b => b.onclick = () => {
+      const id = Number(b.dataset.paneToolFor);
+      activate(id);
+      sendUiToPane(id, { action: 'tool', tool: b.dataset.paneTool });
+      document.querySelectorAll(`[data-pane-tool-for="${id}"]`).forEach(x =>
+        x.setAttribute('aria-pressed', String(x === b && b.dataset.paneTool !== 'cursor')));
+    });
     grid.querySelectorAll('[data-pane-interval]').forEach(select => select.onchange = () => setPaneInterval(Number(select.dataset.paneInterval), select.value));
     grid.querySelectorAll('[data-add-cell]').forEach(b => b.onclick = () => openAddDialog());
     grid.querySelectorAll('.multi-cell[data-pane-id]').forEach(cell => cell.onclick = () => activate(Number(cell.dataset.paneId)));
@@ -381,6 +447,32 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     state.panes.push(pane); state.active = pane.id; save(); renderTabs(); renderMulti(true);
     onStatus?.(`${ref.key} grafiği eklendi`, 'ok');
     return true;
+  }
+
+  function openPaneSymbolDialog(paneId) {
+    const pane = state.panes.find(p => p.id === paneId);
+    if (!pane) return;
+    const symbols = [...new Set([getSymbol(), ...watchlistSymbols(owner)])].slice(0, 60);
+    const modal = chartDialog(`<div class="dialog-header"><div><h3>${esc(pane.symbol)} grafiğini değiştir</h3><p>Yalnızca bu panel değişir; diğerleri aynı kalır</p></div><button id="pane-symbol-close" class="icon-button" aria-label="Kapat">${icon('close')}</button></div>
+      <form id="pane-symbol-form" class="multi-add-form">
+        <label>Sembol <input id="pane-symbol-input" name="symbol" list="pane-symbols" maxlength="100" autocomplete="off" required></label>
+        <datalist id="pane-symbols">${symbols.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist>
+        <div class="multi-add-quick">${symbols.slice(0, 12).map(s => `<button type="button" data-quick-pane-symbol="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+        <p class="settings-error" id="pane-symbol-error" role="alert"></p>
+        <div class="settings-actions"><button id="pane-symbol-cancel" type="button">Vazgeç</button><button class="apply" type="submit">Bu paneli aç</button></div>
+      </form>`);
+    modal.box.querySelector('#pane-symbol-close').onclick = modal.close;
+    modal.box.querySelector('#pane-symbol-cancel').onclick = modal.close;
+    modal.box.querySelectorAll('[data-quick-pane-symbol]').forEach(b => b.onclick = () => {
+      modal.box.querySelector('#pane-symbol-input').value = b.dataset.quickPaneSymbol;
+    });
+    modal.box.querySelector('#pane-symbol-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const raw = String(new FormData(event.currentTarget).get('symbol') || '').toUpperCase().trim();
+      if (changePaneSymbol(paneId, raw)) modal.close();
+      else modal.box.querySelector('#pane-symbol-error').textContent = 'Geçerli bir piyasa sembolü gir (örn. ETHUSDT veya OKX:BTCUSDT.P).';
+    });
+    modal.box.querySelector('#pane-symbol-input').focus();
   }
 
   function openAddDialog() {
@@ -602,6 +694,18 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onStatus, ap
     input.checked = state.sync[input.dataset.multiSync];
     input.onchange = () => setSync(input.dataset.multiSync, input.checked);
   });
+  // Boot with a restored open layout: the main chart behind the panes adopts
+  // the ACTIVE pane's symbol. Without this, the main chart's boot loadMarket
+  // (default symbol) fired notifySymbol and overwrote the active pane's
+  // remembered symbol with the default (e.g. ETH pane reverted to BTCUSDT
+  // on every reload).
+  if (state.open) {
+    const ap = activePane();
+    if (ap && ap.symbol !== getSymbol()) {
+      suppressNotify++;
+      try { setSymbol?.(ap.symbol); } finally { suppressNotify--; }
+    }
+  }
   setOpen(state.open);
   renderTabs();
   if (cloudStore) {

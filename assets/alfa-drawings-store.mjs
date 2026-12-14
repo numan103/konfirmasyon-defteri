@@ -48,7 +48,10 @@ export class DrawingStore {
     this.initialized = true; this.user = user;
     this.onAccount(user);
   }
-  key(ctx) { return prefix + ctx.owner + ':' + ctx.symbol; }
+  // A scope (multi-chart pane) gets its own local document per symbol, seeded
+  // once from the unscoped symbol document. Scoped contexts stay local-only:
+  // they must never overwrite the shared cloud row for the symbol.
+  key(ctx) { return prefix + ctx.owner + ':' + (ctx.scope ? ctx.scope + ':' : '') + ctx.symbol; }
   read(ctx) {
     try {
       const raw = JSON.parse(localStorage.getItem(this.key(ctx)) || 'null');
@@ -60,23 +63,30 @@ export class DrawingStore {
     try { localStorage.setItem(this.key(ctx), JSON.stringify({ doc, dirty, revision: ctx.revision })); return true; }
     catch { this.onStatus(ctx, 'Tarayıcı kaydı başarısız · depolama dolu/kapalı'); return false; }
   }
-  async load(symbol) {
-    const key = (this.user?.id || 'guest') + ':' + symbol;
+  async load(symbol, scope = '') {
+    const key = (this.user?.id || 'guest') + ':' + (scope || '') + ':' + symbol;
     if (this.loads.has(key)) return this.loads.get(key);
-    const pending = this.loadContext(symbol); this.loads.set(key, pending);
+    const pending = this.loadContext(symbol, scope); this.loads.set(key, pending);
     try { return await pending; } finally { this.loads.delete(key); }
   }
-  async loadContext(symbol) {
-    const existing = [...this.contexts].find(c => c.owner === (this.user?.id || 'guest') && c.symbol === symbol && c.loaded);
+  async loadContext(symbol, scope = '') {
+    const existing = [...this.contexts].find(c => c.owner === (this.user?.id || 'guest') && c.symbol === symbol && (c.scope || '') === (scope || '') && c.loaded);
     if (existing) {
       this.onStatus(existing, existing.blocked ? 'Bulut erişilemiyor/çakıştı · yerel yedek korunuyor' : existing.remote ? 'Hesap çizimleri · yerel çalışma kopyası' : 'Misafir · bu tarayıcıdaki çizimler');
       return existing;
     }
-    const ctx = { symbol, owner: this.user?.id || 'guest', revision: 0, blocked: false, remote: !!this.user, timer: null };
+    const ctx = { symbol, scope: scope || '', owner: this.user?.id || 'guest', revision: 0, blocked: false, remote: !!this.user && !scope, timer: null };
     this.contexts.add(ctx);
     const local = this.read(ctx);
     ctx.revision = local?.revision || 0;
     ctx.doc = local?.doc || emptyDocument();
+    if (scope && !local?.doc) {
+      // First visit for this pane+symbol: seed from the shared symbol
+      // document (local or cloud) so existing drawings show up, then diverge.
+      const base = await this.loadContext(symbol, '');
+      if (base?.doc?.drawings?.length) ctx.doc = clone(base.doc);
+      ctx.revision = base?.revision || 0;
+    }
     if (!ctx.remote) {
       ctx.loaded = true;
       this.onStatus(ctx, 'Misafir · yalnızca bu tarayıcıda kayıt. Hesap için siteden giriş yapın.');
