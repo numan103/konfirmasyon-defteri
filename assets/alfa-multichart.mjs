@@ -319,13 +319,21 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     const storageKey = `alfa-grid-size:v1:${owner}:${state.layout}`;
     let prefs = {};
     try { prefs = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    if (typeof prefs !== 'object' || Array.isArray(prefs)) prefs = {};
     const persist = () => { try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch {} };
     const toggle = $('multi-orientation');
     const pair = state.layout === 2;
+    const trio = $('multi-trio');
+    delete grid.dataset.trio;
+    if (trio) {
+      trio.hidden = state.layout !== 3;
+      trio.value = ['left', 'right', 'top'].includes(prefs.trio) ? prefs.trio : 'columns';
+      trio.onchange = () => { prefs.trio = trio.value; arrange(); persist(); };
+    }
     if (toggle) toggle.hidden = !pair;
     grid.style.removeProperty('grid-template-columns');
     grid.style.removeProperty('grid-template-rows');
-    if (!pair && state.layout !== 4) return;
+    if (!pair && state.layout !== 4 && state.layout !== 3) return;
 
     function divider(axis) {
       const horizontal = axis === 'y';
@@ -345,6 +353,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
         const tracks = `minmax(0,${value}fr) minmax(0,${100 - value}fr)`;
         grid.style[horizontal ? 'gridTemplateRows' : 'gridTemplateColumns'] = tracks;
         bar.style[horizontal ? 'top' : 'left'] = `${value}%`;
+        grid.style.setProperty(`--split-${axis}`, `${value}%`);
         bar.setAttribute('aria-valuenow', String(value));
       };
       adjust(Number.isFinite(prefs[axis]) ? prefs[axis] : 50);
@@ -371,6 +380,14 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     function arrange() {
       const stacked = pair && prefs.stacked === true;
       grid.querySelectorAll('.pane-divider').forEach(el => el.remove());
+      if (state.layout === 3) {
+        grid.dataset.trio = trio?.value || 'columns';
+        if (grid.dataset.trio === 'columns') {
+          grid.style.removeProperty('grid-template-columns');
+          grid.style.removeProperty('grid-template-rows');
+          return;
+        }
+      }
       grid.style.gridTemplateColumns = 'minmax(0,1fr)';
       grid.style.gridTemplateRows = 'minmax(0,1fr)';
       if (!stacked) divider('x');
@@ -379,6 +396,53 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
     }
     if (pair && toggle) toggle.onclick = () => { prefs.stacked = !prefs.stacked; arrange(); persist(); };
     arrange();
+  }
+
+  // Move cells visually without detaching their live iframe documents.
+  function setupPaneOrder(grid) {
+    const cells = [...grid.querySelectorAll('.multi-cell[data-pane-id]')];
+    const paint = () => {
+      for (const cell of cells) {
+        const index = state.panes.findIndex(p => p.id === Number(cell.dataset.paneId));
+        cell.style.order = index - cells.length;
+        cell.dataset.slot = index;
+      }
+    };
+    paint();
+    for (const cell of cells) {
+      const grip = cell.querySelector('[data-focus-pane]');
+      const id = Number(cell.dataset.paneId);
+      const swap = target => {
+        if (!target || target === cell) return;
+        const a = Number(cell.dataset.slot), b = Number(target.dataset.slot);
+        [state.panes[a], state.panes[b]] = [state.panes[b], state.panes[a]];
+        renderedKey = paneKey();
+        paint();
+        activate(id);
+      };
+      let over;
+      grip.onpointerdown = e => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        grip.setPointerCapture(e.pointerId);
+      };
+      grip.onpointermove = e => {
+        if (!grip.hasPointerCapture(e.pointerId)) return;
+        over?.classList.remove('drop-pane');
+        over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.multi-cell[data-pane-id]');
+        if (over && over !== cell) over.classList.add('drop-pane');
+      };
+      grip.onpointerup = e => {
+        if (grip.hasPointerCapture(e.pointerId)) swap(over);
+      };
+      grip.onlostpointercapture = () => { over?.classList.remove('drop-pane'); over = null; };
+      grip.onkeydown = e => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        e.preventDefault();
+        const step = ['ArrowLeft', 'ArrowUp'].includes(e.key) ? -1 : 1;
+        swap(cells.find(c => Number(c.dataset.slot) === Number(cell.dataset.slot) + step));
+        grip.focus();
+      };
+    }
   }
 
   function gridActiveClasses() {
@@ -426,7 +490,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
           <select data-pane-interval="${pane.id}" aria-label="${esc(pane.symbol)} zaman dilimi">${Object.entries(TIMEFRAMES).map(([label, value]) => `<option value="${value}"${value === pane.interval ? ' selected' : ''}>${label}</option>`).join('')}</select>
           <button type="button" data-pane-indicators="${pane.id}" title="İndikatörler" aria-label="İndikatörler">${icon('indicators')}</button>
           <button type="button" data-pane-tools="${pane.id}" title="Çizimler" aria-label="Çizimler" aria-expanded="false" aria-controls="pane-tools-${pane.id}">${icon('brush')}</button>
-          <button type="button" data-focus-pane="${pane.id}" aria-label="Bu grafiğe geç">Odakla</button>
+          <button type="button" data-focus-pane="${pane.id}" aria-label="Grafiği seç veya taşı" title="Seç · Sürükleyerek veya ok tuşlarıyla yer değiştir">⠿</button>
           <button type="button" data-expand-pane="${pane.id}">${icon('fullscreen')}</button>
         </div>
         <div class="multi-pane-tools" id="pane-tools-${pane.id}" data-pane-tools-row="${pane.id}" hidden role="toolbar" aria-label="${esc(pane.symbol)} çizim araçları">
@@ -449,6 +513,7 @@ export function initMultiChart({ getSymbol, getInterval, setSymbol, onActiveChan
       </div>`);
     }
     grid.innerHTML = cells.join('');
+    setupPaneOrder(grid);
     setupDividers(grid);
     grid.querySelectorAll('[data-expand-pane]').forEach(expand => {
       expand.onclick = () => {

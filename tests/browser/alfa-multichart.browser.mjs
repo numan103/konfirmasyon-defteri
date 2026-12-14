@@ -81,6 +81,12 @@ try {
   await frames[0].evaluate(() => gate.send('range', { logical: { from: 1, to: 20 } }));
   await page.waitForTimeout(200);
   assert.equal(await frames[1].evaluate(() => log.filter(m => m.type === 'range' || m.type === 'crosshair').length), 0);
+  const ids = await page.evaluate(() => m.state.panes.map(p => p.id));
+  const grip = firstPane.locator('[data-focus-pane]');
+  await grip.dragTo(page.locator('.multi-cell').nth(1), { targetPosition: { x: 80, y: 100 } });
+  assert.deepEqual(await page.evaluate(() => m.state.panes.map(p => p.id)), [ids[1], ids[0], ...ids.slice(2)]);
+  assert.equal(await firstPane.getAttribute('data-slot'), '1');
+  assert.equal(await page.evaluate(() => m.state.active), ids[0]);
   assert.ok(await page.evaluate(() => [...document.querySelectorAll('iframe')].every(f => f.probe)));
   const before = await page.evaluate(() => structuredClone(m.state));
   await page.reload();
