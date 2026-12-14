@@ -67,6 +67,7 @@ try {
     window.__alfaDebug.chart.timeScale().setVisibleLogicalRange({ from: 12, to: 48 });
   });
   await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('alfa-chart-viewport:v1')), null, { timeout: 6000 });
+  await page.evaluate(() => { if (document.querySelector('#mc-later')?.offsetParent) document.querySelector('#mc-later').click(); });
   await page.click('#mobile-menu-open');
   await page.waitForFunction(() => document.body.classList.contains('menu-open'), null, { timeout: 5000 });
   await page.click('#menu-reset');
