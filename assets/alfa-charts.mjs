@@ -1426,6 +1426,7 @@ function setChartDataState(state, text) {
 }
 function connection(text, state = 'waiting') {
   $('connection').textContent = text; $('connection').dataset.state = state;
+  document.body.dataset.connState = state;
   if (!isMobile) return;
   const hasData = Array.isArray(history) && history.length > 0;
   document.body.classList.toggle('live-ticks', state === 'live');
@@ -2149,9 +2150,9 @@ async function loadMarket() {
   history = []; seriesBars = [];
   if (!cached) {
     // Keep the previous chart painted until the first new candle arrives.
-    $('last-price').textContent = '—'; $('price-time').textContent = 'Henüz veri yok';
-    const ohlc = $('ohlc'); ohlc.textContent = 'Gerçek piyasa verisi bekleniyor'; ohlc.style.color = '';
-    setChartLoading(true, `${symbol} yükleniyor`, `${interval} · canlı akış bağlanıyor`);
+    $('last-price').textContent = '?'; $('price-time').textContent = '?';
+    const ohlc = $('ohlc'); ohlc.textContent = ''; ohlc.style.color = '';
+    setChartLoading(true, `${symbol} y?kleniyor`, `${interval} ? ba?lan?yor?`);
     setChartDataState('waiting', 'YÜKLENİYOR');
   } else {
     setChartLoading(false);
@@ -2286,7 +2287,7 @@ function connect(id, resetView = false) {
         buffered = []; ready = true;
         showMessage('');
         if (streamFailure) reconnect(streamFailure);
-        else connection(opened ? 'Canlı' : 'Veri hazır · canlı akış bekleniyor', opened ? 'live' : 'waiting');
+        else connection(opened ? 'Canl?' : 'Ba?lan?yor?', opened ? 'live' : 'waiting');
         return;
       } catch (error) {
         if (id !== generation || ended) return;

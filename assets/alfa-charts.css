@@ -330,7 +330,11 @@ body.embed-chart .chart-panel{height:100dvh}
 #market-title{font-size:13px;color:#e6ebf5;flex-shrink:0;cursor:pointer;border-radius:3px}
 #market-title:hover,#market-title:focus-visible{color:#bcd2ff;outline:1px solid #4a4a4a;outline-offset:2px}
 .venue-tag{display:inline-flex;gap:6px;align-items:center;font-size:9px;letter-spacing:.6px;color:#7e8da6}
-.live-dot{display:inline-block;width:5px;height:5px;background:var(--green);border-radius:50%;box-shadow:0 0 6px #26a69a33}
+.live-dot{display:inline-block;width:5px;height:5px;background:#6f7d93;border-radius:50%;box-shadow:0 0 0 #0000;transition:background .2s ease,box-shadow .2s ease}
+body[data-conn-state=live] .live-dot,body.live-ticks .live-dot{background:var(--green);box-shadow:0 0 8px #26a69a66}
+body[data-conn-state=error] .live-dot{background:#ef9a5a;box-shadow:0 0 8px #ef9a5a66}
+body[data-conn-state=waiting] .live-dot,body[data-conn-state=quote] .live-dot{background:#8db8ff;box-shadow:0 0 8px #8db8ff55}
+body[data-conn-state=replay] .live-dot{background:#ffb74d;box-shadow:0 0 8px #ffb74d66}
 #ohlc:empty{display:none}
 #ohlc{font-size:10px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#99a9c2;margin-top:1px}
 #study-legend{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:0;max-height:min(18vh,112px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;min-height:14px;max-width:min(100%,420px);padding-right:2px}
