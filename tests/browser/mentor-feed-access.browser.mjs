@@ -24,6 +24,7 @@ try {
         assert.equal(mode, 'member', 'free client must not request protected media');
         return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1sAAAAASUVORK5CYII=', 'base64') });
       }
+      if (mode === 'daily' && !u.searchParams.get('results') && !u.searchParams.get('image')) return route.fulfill({ json: { ok: true, access: 'daily', funded: false, dailyLimit: 1, records: [records[2]], summary, more: false, month: '2026-11', months: ['2026-11'] } });
       if (mode === 'free' || u.searchParams.get('results')) return route.fulfill({ json: { ok: true, access: mode === 'free' ? 'results' : 'member', records: safe, summary, more: false } });
       const category = u.searchParams.get('category');
       return route.fulfill({ json: { ok: true, access: 'member', records: !category || category === 'all' ? records : records.filter(r => r.category === category), summary, more: false, counts: { trade: 1, bias: 1, result: 1, post: 0 } } });
@@ -64,6 +65,17 @@ try {
   assert.equal(await root.locator('a[href*="t.me"]').count(), 0);
   assert.ok(!(await root.innerText()).includes('SECRET'));
   assert.equal(await root.getByRole('button', { name: /^Bias/ }).isDisabled(), true);
+  mode = 'daily';
+  await page.evaluate(() => { SITE.tier = 'daily-fixture'; AlfaMentorTrades.refreshContext(); });
+  await page.waitForFunction(() => document.body.dataset.mentorAccess === 'daily');
+  assert.equal(await root.locator('[data-mentor-trade]').count(), 1, 'daily view shows exactly one trade');
+  assert.match(await root.innerText(), /Günde ücretsiz 1 işlem/, 'daily limit is explained');
+  assert.match(await root.innerText(), /10K ve üzeri fon/, 'funded full access is offered');
+  assert.ok((await root.innerText()).includes('NZDCAD long entry'), 'daily trade shows its full text');
+  assert.equal(await root.locator('input[placeholder="Sembol ara"]').count(), 0, 'daily view has no symbol search');
+  assert.equal(await root.getByRole('button', { name: /^Bias/ }).isDisabled(), true, 'daily categories stay locked');
+  assert.doesNotMatch(await root.innerText(), /Liste sayfası/, 'daily view has no pager');
+  mode = 'free';
   // Home uses the same daily renderer: reproduce two separate same-day BTC results.
   safe.splice(0, safe.length,
     { id: 'mentortrade_' + 'e'.repeat(64), coin: 'BTC', r: 1.001, date: 1796029200 },
