@@ -186,6 +186,8 @@ test('actual auth callback preserves form/data on tab-focus reauthentication and
   callback('SIGNED_OUT', null);
   assert.equal(closes, 1); assert.equal(capturedWithData, true);
   assert.equal(Object.keys(state.channelsData.traders).length, 0); assert.equal(state.chStudioWorkspace, null);
+  // Düşen oturum eski kullanıcıyı bırakmaz; yoksa istekler token'sız 401 alır.
+  assert.equal(state.AUTH.user, null);
 });
 test('daily journal authoring path is removed with daily notes', () => {
   assert.doesNotMatch(html, /chJournalSetup|chQuickJournal|chEnsureJournal|journalSetup/);

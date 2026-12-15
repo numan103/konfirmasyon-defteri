@@ -244,8 +244,10 @@ async function load(force = false) {
       root.appendChild(curve);
     }
     lastLoad = Date.now();
-  } catch {
-    if (valid()) status.textContent = 'Mentorship akışı alınamadı. Girişini kontrol edip tekrar dene.';
+  } catch (error) {
+    if (valid()) status.textContent = /\(401\)/.test(String(error?.message || ''))
+      ? 'Oturumun süresi dolmuş görünüyor. Çıkış yapıp aynı hesapla tekrar giriş dene.'
+      : 'Mentorship akışı alınamadı. Girişini kontrol edip tekrar dene.';
   } finally { if (run === generation) loading = false; }
 }
 function context() {
