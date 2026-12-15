@@ -23,7 +23,7 @@ if (slot) {
     slot.dataset.contentPublishedAt = video.publishedAt;
     const head = element('div', undefined, 'member-video-head');
     head.append(element('span', video.stale ? tr('YOUTUBE · SON DOĞRULANAN VİDEO', 'YOUTUBE · LAST VERIFIED VIDEO') : tr('YOUTUBE · SON VİDEO', 'YOUTUBE · LATEST VIDEO'), 'member-video-kicker'),
-      element('span', tr('Ücretsiz üyeliğine dahil · Podcast + video', 'Included with your free account · Podcast + video'), 'member-video-perk'));
+      element('span', tr('?cretsiz ?yeli?ine dahil', 'Included with your free account'), 'member-video-perk'));
     const title = element('h2', video.title);
     const date = element('div', new Date(video.publishedAt).toLocaleDateString(window.LANG === 'en' ? 'en-GB' : 'tr-TR') + ' · Crypto Ahmet', 'member-video-meta');
     const frame = element('div', undefined, 'member-video-frame');

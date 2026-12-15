@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="/assets/alfa-podcast.css?v=3">
 <link rel="stylesheet" href="/assets/member-video.css?v=2">
 <script type="module" src="/assets/member-video.mjs?v=4"></script>
+<script type="module" src="/assets/alfa-podcast.mjs?v=8"></script>
 <link rel="stylesheet" href="/assets/edu-plans.css?v=11">
 <link rel="stylesheet" href="/assets/site-partners.css?v=4">
 <script type="module" src="/assets/site-partners.mjs?v=3"></script>
@@ -79,7 +80,6 @@
 <script type="module" src="/assets/edu-learning-rewards.mjs?v=2"></script>
 <link rel="stylesheet" href="/assets/magazine-reading.css?v=1">
 <script type="module" src="/assets/magazine-reading.mjs?v=5"></script>
-<script type="module" src="/assets/alfa-podcast.mjs?v=8"></script>
 
 <!-- AYNA:BASLA -->
 <link rel="stylesheet" href="/ayna/ayna-core.css?v=10">
@@ -5323,6 +5323,21 @@
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=4">
 <link rel="stylesheet" href="/assets/edu-simple.css?v=4">
+
+<style id="home-simplify">
+  /* Homepage simplification: only video + taken trades/results + education */
+  body[data-page="home"] #home-focus,
+  body[data-page="home"] #home-guide,
+  body[data-page="home"] #daily-tasks-panel,
+  body[data-page="home"] #home-diary-link,
+  body[data-page="home"] #home-teaser,
+  body[data-page="home"] #home-dash,
+  body[data-page="home"] #home-community-slot,
+  body[data-page="home"] .home-channel,
+  body[data-page="home"] #home-channel,
+  body[data-page="home"] .home-tg-join,
+  body[data-page="home"] #home-tg-join { display: none !important; }
+</style>
 </head>
 <body data-page="home">
 <button id="themeToggle" class="theme-toggle" type="button" role="switch" aria-label="Gündüz / Gece modu"><span class="tt-thumb"></span></button>
@@ -6021,7 +6036,6 @@
            <button type="button" class="hf-btn solid" id="hf-cta" data-i18n="home.focus.cta">Borsanı bağla →</button>
          </div>
        </section>
-       <div id="home-podcast-slot" hidden></div>
        <section id="home-member-video" class="member-video" aria-label="Son YouTube videosu" hidden></section>
       <section class="home-guide" id="home-guide" aria-label="Başlangıç rehberi">
         <div class="hg-head"><h2 data-i18n="home.guide.title">🚀 Başlangıç rehberi</h2><span class="hg-count" id="hg-count">0 / 4</span></div>
@@ -14645,7 +14659,7 @@ function showPage(name, skipAnim) {
   const shown = document.getElementById('page-' + name);
   if (shown && !skipAnim) { shown.classList.remove('page-anim'); void shown.offsetWidth; shown.classList.add('page-anim'); }
   try { localStorage.setItem('df-last-page', name); } catch (e) {}
-  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} try { window.AlfaPodcast?.refreshContext(); } catch (e) {} }
+  if (name === 'home') { try { renderHomeDash(); } catch (e) {} try { initHomeExtras(); } catch (e) {} try { renderHomeTeaser(); } catch (e) {} try { renderHomeChannel(); } catch (e) {} try { renderHomeEdu(); } catch (e) {} }
   document.getElementById('home-ticker').style.display = name === 'home' ? '' : 'none';
   const tvBar = document.querySelector('.tv-bar');
   if (tvBar) tvBar.style.display = name === 'home' ? '' : 'none';
