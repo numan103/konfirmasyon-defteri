@@ -1,5 +1,5 @@
 import { previewRequest, resultProjection } from './admin-preview-policy.mjs?v=4';
-const labels = { landing:'Giriş sayfası', free:'Yeni kayıt', premium:'Premium üye', admin:'Yönetici' };
+const labels = { landing:'Giriş sayfası', free:'Yeni kayıt', premium:'Kayıtlı üye', admin:'Yönetici' };
 const icons = { landing:'⌂', free:'＋', premium:'★', admin:'⚙' };
 const el = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
 function admin() {
@@ -54,7 +54,7 @@ function buildDocument(html, config) {
   csp.content = `default-src 'none'; connect-src 'none'; script-src 'unsafe-inline' ${location.origin} https://cdn.jsdelivr.net https://s3.tradingview.com; style-src 'unsafe-inline' ${location.origin} https://fonts.googleapis.com; font-src ${location.origin} https://fonts.gstatic.com data:; img-src ${location.origin} https: data: blob:; media-src ${location.origin} https: blob: data:; frame-src https://*.tradingview.com; worker-src 'none'; form-action 'none'; base-uri ${location.origin}`;
   const setup = doc.createElement('script');
   setup.textContent = 'Object.defineProperty(window,"ALFA_PREVIEW_CONFIG",{value:Object.freeze(' + JSON.stringify(config).replace(/</g,'\\u003c') + ')});';
-  const runtime = doc.createElement('script'); runtime.src = location.origin + '/assets/admin-preview-runtime.js?v=2';
+  const runtime = doc.createElement('script'); runtime.src = location.origin + '/assets/admin-preview-runtime.js?v=3';
   doc.head.prepend(csp, base, setup, runtime);
   doc.documentElement.setAttribute('data-theme', config.theme);
   return '<!doctype html>' + doc.documentElement.outerHTML;

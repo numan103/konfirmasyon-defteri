@@ -39,7 +39,7 @@ test('API returns only the authenticated member grant, privately, without a memb
     assert.deepEqual(status.body.features, { alfacharts: true });
     assert.equal(status.body.user_id, member.id);
     assert.equal(status.body.admin, false);
-    assert.equal(status.body.tier, 'free');
+    assert.equal(status.body.tier, 'ref', 'every signed-in account is a member tier');
     assert.equal(status.body.status, 'none');
     assert.equal(status.headers['Cache-Control'], 'private, no-store');
     assert.equal(status.headers.Vary, 'Authorization');
@@ -76,7 +76,8 @@ test('every signed-in account sees Charts but no admin products are granted', ()
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
   ctx.siteApplyAccess({ user_id: member.id, tier: 'free', features: { alfacharts: true } });
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
-  for (const page of ['trading', 'edustudio', 'ek', 'pano']) assert.equal(ctx.siteCanOpen(page), false, page);
+  for (const page of ['trading', 'edustudio', 'ek']) assert.equal(ctx.siteCanOpen(page), false, page);
+  assert.equal(ctx.siteCanOpen('pano'), true, 'signed-in member opens pano without exchange verification');
   ctx.AUTH.user = { id: 'someone-else', email: 'someone@example.test' };
   assert.equal(ctx.siteCanOpen('alfacharts'), true, 'new member also receives Charts access');
   ctx.siteApplyAccess({ user_id: member.id, features: { alfacharts: true } });
@@ -84,6 +85,7 @@ test('every signed-in account sees Charts but no admin products are granted', ()
   assert.equal(ctx.SITE.features.alfacharts, false, 'stale responses still cannot mutate another account grant');
   ctx.AUTH.user = null;
   assert.equal(ctx.siteCanOpen('alfacharts'), false);
+  assert.equal(ctx.siteCanOpen('pano'), false, 'guests stay out of pano');
 });
 test('site admin list covers the requested and live Fjor accounts', () => {
   const ctx = client();
@@ -125,6 +127,7 @@ test('failed lookups clear cached grants without removing member navigation; sig
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
   ctx.AUTH.user = null;
   assert.equal(ctx.siteCanOpen('alfacharts'), false);
+  assert.equal(ctx.siteCanOpen('pano'), false, 'guests stay out of pano');
 });
 test('desktop and mobile navigation use the scoped decision, including Trader parent visibility', () => {
   const ui = functionSource('applyTierUi');

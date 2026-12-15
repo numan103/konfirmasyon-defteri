@@ -37,7 +37,7 @@ function renderEducation() {
   root.appendChild(hero);
 
   const free = section('education-free', text('Ücretsiz Eğitim', 'Free Education'), 'eduplans-free');
-  free.append(el('p', text('Yeni kayıt ve premium üyeler için aynı ücretsiz erişim. Bu dersleri izlemek için eğitim paketi satın alman gerekmez.', 'The same free access for new and premium members. No education purchase is required for these lessons.')));
+  free.append(el('p', text('Tüm kayıtlı üyeler için aynı ücretsiz erişim. Bu dersleri izlemek için eğitim paketi satın alman gerekmez.', 'The same free access for every registered member. No education purchase is required for these lessons.')));
   const topics = el('div', undefined, 'eduplans-free-topics');
   const marks = { teknik:'01', temel:'02', psikoloji:'03', onchain:'04' };
   for (const [id, tr, en, descTr, descEn] of [['teknik', 'Teknik Analiz', 'Technical Analysis', 'Grafik okuma, yapı ve seviyeler.', 'Chart reading, structure and levels.'], ['temel', 'Temel Analiz', 'Fundamental Analysis', 'Makro veri ve haber akışı.', 'Macro data and news flow.'],

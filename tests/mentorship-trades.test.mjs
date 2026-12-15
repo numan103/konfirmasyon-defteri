@@ -301,16 +301,17 @@ test('database failure and CAS conflict are retryable; they never acknowledge a 
   f.outage(false); await ingestMentorUpdate({ message: msg() }); f.conflict(true);
   await assert.rejects(ingestMentorUpdate({ edited_message: msg({ text: 'BTC -1R', edit_date: 1795019300 }) }), /conflict/);
 });
-test('anonymous requests cannot read results; free members cannot read originals or import', async t => {
+test('anonymous requests cannot read results; signed-in members cannot import', async t => {
   const f = fixture(t);
   assert.equal((await f.request()).status, 401);
   f.verified(false);
   const safe = await f.request('member');
-  assert.equal(safe.status, 200); assert.equal(safe.data.access, 'results');
-  assert.equal((await f.request('member', { image: resultRecords(msg())[0].id })).status, 403);
+  assert.equal(safe.status, 200); assert.equal(safe.data.access, 'member');
+  // An unsaved record has no image to serve; members get a clean 404, never a guess.
+  assert.equal((await f.request('member', { image: resultRecords(msg())[0].id })).status, 404);
   assert.equal((await f.request('member', {}, { op: 'import', ids: [946] })).status, 403);
   f.outage(true);
-  assert.equal((await f.request('member', { image: resultRecords(msg())[0].id })).status, 403, 'missing table must never grant original photo access');
+  assert.equal((await f.request('member', { image: resultRecords(msg())[0].id })).status, 502, 'missing table must fail closed, not grant photo access');
 });
 test('authorized feed is private/no-store and never leaks Telegram file identifiers', async t => {
   const f = fixture(t); await ingestMentorUpdate({ message: msg() });
@@ -320,7 +321,7 @@ test('authorized feed is private/no-store and never leaks Telegram file identifi
   assert.equal(Object.hasOwn(out.data.records[0], 'originalPhotoId'), false);
   assert.equal(out.headers['Cache-Control'], 'private, no-store');
 });
-test('free members get before/after bytes only for confirmed results with two safe images', async t => {
+test('signed-in members get before/after bytes only where a safe image exists', async t => {
   const f = fixture(t); f.verified(false);
   const jpeg = 'data:image/jpeg;base64,' + Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]).toString('base64');
   const pair = resultRecords(msg({ photo: [{ file_id: 'after', file_size: 1000 }] }))[0];
@@ -340,7 +341,7 @@ test('free members get before/after bytes only for confirmed results with two sa
     assert.equal(image.headers['Content-Type'], 'image/jpeg');
     assert.equal(image.headers['X-Content-Type-Options'], 'nosniff');
   }
-  assert.equal((await f.request('member', { image: single.id, index: '1' })).status, 403);
+  assert.equal((await f.request('member', { image: single.id, index: '1' })).status, 404);
   const lone = resultRecords(msg({ message_id: 950, text: 'SOL -1R', reply_to_message: undefined,
     photo: [{ file_id: 'lone-after', file_size: 1000 }] }))[0];
   lone.images = [jpeg];
@@ -351,10 +352,10 @@ test('free members get before/after bytes only for confirmed results with two sa
   assert.equal(lonePublic.needsReview, true);
   assert.equal(lonePublic.imageCount, 1);
   assert.equal((await f.request('member', { image: lone.id, index: '0' })).status, 200);
-  assert.equal((await f.request('member', { image: lone.id, index: '1' })).status, 403);
+  assert.equal((await f.request('member', { image: lone.id, index: '1' })).status, 404);
   const unknown = resultRecords(msg({ message_id: 949, text: 'ADA +1R', photo: [{ file_id: 'ada', file_size: 1000 }],
     reply_to_message: { message_id: 890, from: { id: 12345, username: 'traderahmetd' }, text: 'ADA işlem' } }))[0];
-  assert.equal((await f.request('member', { image: unknown.id })).status, 403);
+  assert.equal((await f.request('member', { image: unknown.id })).status, 404);
   assert.ok(!JSON.stringify(refreshed.data).includes('t.me'));
 });
 test('widget imports require exact author provenance and parse only chart images, not avatars', () => {
@@ -434,15 +435,16 @@ test('public feed shows a lone after photo but keeps it out of the confirmed cur
   assert.equal(summary.count, 1); assert.equal(summary.netR, 2.3);
   assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.3]);
 });
-test('free member API responses contain no text, links, images, active trades or bias', async t => {
+test('signed-in member API returns the full feed without Telegram file identifiers', async t => {
   const f = fixture(t);
   await ingestMentorUpdate({ message: msg() });
   await ingestMentorUpdate({ message: msg({ message_id: 1000, text: 'BTC bias yukarı SECRET', reply_to_message: undefined, photo: [{ file_id: 'bias-chart', file_size: 1000 }] }) });
   f.verified(false);
   const out = await f.request('member');
-  assert.equal(out.status, 200); assert.equal(out.data.records.length, 1);
-  assert.deepEqual(Object.keys(out.data.records[0]).sort(), ['coin','date','id','imageCount','r']);
-  assert.ok(!JSON.stringify(out.data).includes('SECRET'));
+  assert.equal(out.status, 200); assert.equal(out.data.access, 'member'); assert.equal(out.data.records.length, 2);
+  const result = out.data.records.find(record => record.category === 'result') || out.data.records[0];
+  assert.ok(!Object.hasOwn(result, 'photoId') && !Object.hasOwn(result, 'originalPhotoId'));
+  assert.ok(!JSON.stringify(out.data).includes('bias-chart'));
   const aggregate = await f.request('', { summary: '1' });
   assert.equal(aggregate.status, 200); assert.equal(aggregate.data.summary.count, 1);
   assert.equal(Object.hasOwn(aggregate.data, 'records'), false);
@@ -450,12 +452,12 @@ test('free member API responses contain no text, links, images, active trades or
   const stored = f.rows.get('mentor_results_public');
   assert.equal(stored.data.enc, 'mt1', 'projection is encrypted at rest too');
 });
-test('premium lists use small encrypted metadata, not image-heavy source rows', async t => {
+test('member lists use small encrypted metadata, not image-heavy source rows', async t => {
   const f = fixture(t);
   await ingestMentorUpdate({ message: msg() });
   const start = f.calls.length;
   const out = await f.request('member');
-  assert.equal(out.status, 200); assert.equal(out.data.access, 'premium');
+  assert.equal(out.status, 200); assert.equal(out.data.access, 'member');
   assert.ok(!f.calls.slice(start).some(call => call.url.includes('id=like.mentortrade_')));
 });
 test('a closing result removes its original trade from active lists and a loss updates the public curve', async t => {

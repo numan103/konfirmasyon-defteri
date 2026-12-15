@@ -114,7 +114,7 @@ test('çalışma panosu her üye için ayrı satırda tutulur ve oda adı yok sa
   assert.deepEqual(b4.body.data, [{ id: 'shape-b2' }]);
 });
 
-test('pano oturum ve premium üyelik ister', async () => {
+test('pano oturum ister, kayıtlı üye premium olmadan erişir', async () => {
   const state = makeState();
   globalThis.fetch = fetchStub(state);
   const handler = await loadHandler();
@@ -124,11 +124,10 @@ test('pano oturum ve premium üyelik ister', async () => {
 
   state.tier = 'free';
   const free = await call(handler, 'jwt-a', { data: [] });
-  assert.equal(free.statusCode, 403);
-  assert.equal(free.body.error, 'referral_required');
+  assert.equal(free.statusCode, 200, 'kayıtlı üye pano verisini okuyabilir');
 });
 
-test('defter, haftalık değerlendirme ve çalışma panosu premium üyelere açık', () => {
+test('defter, haftalık değerlendirme ve çalışma panosu kayıtlı üyelere açık', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const tier = html.slice(html.indexOf('const PAGE_TIER'), html.indexOf('const SITE_REF_LINKS'));
   assert.match(tier, /defter:\s*'ref'/);

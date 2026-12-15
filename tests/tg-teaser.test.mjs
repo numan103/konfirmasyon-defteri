@@ -47,7 +47,7 @@ function run(handler, body, user) {
   return handler(req, res).then(() => res);
 }
 
-test('public channel gets only the teaser while premium channel gets full detail', async () => {
+test('public channel gets only the teaser while admin channel gets full detail', async () => {
   const { calls, fetchStub } = telegramCalls({ email: 'admin@test.dev' });
   globalThis.fetch = fetchStub;
   const handler = await loadHandler({
@@ -63,13 +63,13 @@ test('public channel gets only the teaser while premium channel gets full detail
   assert.equal(calls[0].body.chat_id, '@public');
   assert.equal(calls[0].body.text, teaser);
   assert.ok(!calls[0].body.text.includes('4.250'));
-  assert.match(calls[0].body.reply_markup.inline_keyboard[0][0].url, /page=erisim/);
+  assert.equal(calls[0].body.reply_markup.inline_keyboard[0][0].url, 'https://alfa-trader.com');
   assert.equal(calls[1].body.chat_id, '-100999');
   assert.equal(calls[1].body.text, flow);
   assert.equal(res.body.premium.ok, true);
 });
 
-test('portfolio updates go to Website, never Public Charts, and keep premium details private', async () => {
+test('portfolio updates go to Website, never Public Charts, and keep admin details private', async () => {
   const { calls, fetchStub } = telegramCalls({ email: 'admin@test.dev' });
   globalThis.fetch = fetchStub;
   const handler = await loadHandler({
@@ -114,7 +114,7 @@ test('without a publicMessage the public channel still never receives the full d
   assert.equal(res.statusCode, 200);
   assert.equal(calls.length, 2);
   assert.ok(!calls[0].body.text.includes('Gizli miktar'));
-  assert.ok(calls[0].body.text.includes('premium'));
+  assert.ok(calls[0].body.text.includes('Giriş yap'));
   assert.equal(calls[1].body.text, 'Gizli miktar: 42 adet, kâr 1.300 $');
 });
 
@@ -170,8 +170,8 @@ test('teaser names the market in plain language instead of the exact numbers', (
 
   const text = c.ap2TgTeaser('yeni bir hamle yapıldı', 'XAUUSD');
   assert.match(text, /Altın tarafında yeni bir hamle yapıldı/);
-  assert.match(text, /premium/i);
-  assert.match(text, /page=erisim/);
+  assert.match(text, /giriş yapan üyeler/i);
+  assert.ok(!text.includes('page=erisim'));
   assert.ok(!text.includes('🔒'));
   assert.ok(!text.includes('harcandı'));
 });

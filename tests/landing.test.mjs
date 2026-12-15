@@ -12,7 +12,7 @@ test('landing excludes sample performance, social invitations and admin-only ben
   }
 });
 
-test('landing keeps registration hooks and accurate premium descriptions', () => {
+test('landing keeps registration hooks and accurate member descriptions', () => {
   for (const id of ['nav-login', 'hero-register', 'hero-login', 'cta-register']) {
     assert.ok(landing.includes(`id="${id}"`), id);
   }
@@ -71,8 +71,9 @@ test('hero uses real public projections instead of sample financial figures', ()
   assert.ok(hero.includes('id="lp-live-bias"'));
   assert.ok(hero.includes('src="/assets/landing-telegram.svg"'));
   assert.ok(!hero.includes('href="https://t.me/'));
-  assert.ok(hero.includes('href="#lp-premium-card"'));
-  assert.ok(landing.includes('id="lp-premium-card"'));
+  assert.ok(hero.includes('href="?page=erisim"'));
+  assert.ok(landing.includes('id="lp-access-card"'));
+  assert.ok(!landing.includes('lp-premium-card'));
 });
 
 test('hero preview explains access and supports keyboard navigation and actions', () => {
@@ -112,7 +113,8 @@ test('hero preview explains access and supports keyboard navigation and actions'
   assert.equal(jumped, true);
   assert.equal(opened, true);
   assert.equal((landing.match(/class="lp-preview-summary"/g) || []).length, 4);
-  assert.ok(landing.includes('ÖZET ÜCRETSİZ · DETAYLAR PREMIUM'));
+  assert.ok(landing.includes('kayıtlı üyeler için görünür'));
+  assert.ok(!landing.includes('DETAYLAR PREMIUM'));
 });
 
 test('story scenes are local, lazy loaded and have alternative text', () => {

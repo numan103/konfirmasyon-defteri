@@ -14,7 +14,7 @@ import influencerContent from '../lib/influencer-content.mjs';
 import { sendTelegram } from '../lib/telegram.mjs';
 import { websiteNotifyTarget } from '../lib/website-notify.mjs';
 import { FEATURES, isNew } from '../assets/site-features.mjs';
-import { bearer, requestUser, requestTier } from '../lib/auth.mjs';
+import { bearer, requestUser } from '../lib/auth.mjs';
 import { sealChannels, openChannels } from '../lib/edu-channel-storage.mjs';
 import { PAID_PLAN_IDS, isPaidItem, itemPlans, verifiedEduPlans, projectChannels, channelEditor } from '../lib/edu-access.mjs';
 import eduTelegramInbox from '../lib/edu-telegram-inbox.mjs';
@@ -424,9 +424,10 @@ export default async function handler(req, res) {
       if (cur.warn) return res.status(503).json({ ok: false, error: 'channel_storage_unavailable' });
       const base = cur.data && cur.data.traders ? cur.data : emptyChannels();
       const user = bearer(req) ? await requestUser(req) : null;
-      const tier = user ? await requestTier(user) : null;
-      const privileged = !!(user && (user.admin || tier === 'admin' || tier === 'ref'));
-      const plans = privileged ? new Set(PAID_PLAN_IDS) : (user ? await verifiedEduPlans(user) : new Set());
+      // Site sections are open to every registered account. Paid EDU packages
+      // remain tied to their own verified purchase; only admins see them all.
+      const privileged = !!(user && user.admin);
+      const plans = privileged ? PAID_PLAN_IDS : (user ? await verifiedEduPlans(user) : new Set());
       res.setHeader('Cache-Control', 'private, no-store');
       return res.status(200).json({ ok: true, data: projectChannels(base, { privileged, plans, user }), _warn: cur.warn || undefined });
     }

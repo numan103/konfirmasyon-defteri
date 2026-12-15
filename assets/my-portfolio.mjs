@@ -606,7 +606,7 @@ function activate(which) {
   $('ap2-panel-mine')?.classList.toggle('hidden', !mine);
   markActive(mine ? 'mine' : 'alpha');
   if (mine) {
-    // Kişisel panel premium kilidinden etkilenmez; eski gating stillerini temizle.
+    // Kişisel panel misafir kilidinden etkilenmez; eski gating stillerini temizle.
     const page = $('page-portfoy'); if (page) page.classList.remove('ap2-viewer');
     const layout = $('mp-layout'); if (layout) layout.style.display = '';
     const actions = $('mp-app')?.querySelector('.ap2-hd-actions'); if (actions) actions.style.display = '';

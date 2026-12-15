@@ -5,7 +5,7 @@
   const errors = {
     macro_storage_unavailable: 'Kalıcı kayıt tabloları hazır değil. supabase/site/002_macro.sql kurulmalı.',
     telegram_target_unavailable: 'Mevcut botun hedefi doğrulanamadı. Telegram sunucu ayarlarını kontrol et.',
-    macro_target_ambiguous: 'Birden fazla hedef var. MACRO_TARGET ile yalnızca public veya premium seçilmeli.',
+    macro_target_ambiguous: 'Birden fazla hedef var. MACRO_TARGET ile yalnızca public veya özel kanal seçilmeli.',
     macro_thread_not_supported: 'Bu hedef, ayarlardaki Telegram konusunu desteklemiyor. MACRO_TARGET_THREAD ayarı doğrulanmalı.',
     macro_busy: 'Araştırma zaten devam ediyor; paralel işlem başlatılmadı.',
     macro_attempt_limit: 'Bugünün araştırma deneme sınırına ulaşıldı.',

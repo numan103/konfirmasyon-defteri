@@ -90,7 +90,7 @@
     return chain;
   }
   const user = config.role === 'landing' ? null : { id:'preview-' + config.role, email:config.role + '@preview.invalid',
-    user_metadata:{ name:config.role === 'premium' ? 'Örnek premium üye' : 'Örnek yeni üye' } };
+    user_metadata:{ name:'Örnek kayıtlı üye' } };
   const session = user ? { user, access_token:'preview-no-authority', expires_at:4102444800 } : null;
   const fakeAuth = {
     getSession:async () => ({ data:{session}, error:null }), refreshSession:async () => ({ data:{session}, error:null }),
@@ -171,7 +171,7 @@
     for (const id of ['nav-login','nav-login-app','hero-login','tab-login']) document.getElementById(id)?.addEventListener('click',() => mode(false));
     for (const id of ['hero-register','cta-register','tab-register']) document.getElementById(id)?.addEventListener('click',() => mode(true));
     document.getElementById('auth-close')?.addEventListener('click',hideGate);
-    document.getElementById('auth-form')?.addEventListener('submit',event => { event.preventDefault(); notice('Bu bir test görünümü. Üstteki Yeni kayıt / Premium butonuyla devam et; gerçek hesap oluşturulmaz.'); });
+    document.getElementById('auth-form')?.addEventListener('submit',event => { event.preventDefault(); notice('Bu bir test görünümü. Üstteki Yeni kayıt / Kayıtlı üye butonuyla devam et; gerçek hesap oluşturulmaz.'); });
     document.getElementById('btn-logout')?.addEventListener('click',() => send({type:'preview:logout'}));
     new MutationObserver(() => send({type:'preview:page',page:document.body.dataset.page || 'home'}))
       .observe(document.body,{attributes:true,attributeFilter:['data-page']});

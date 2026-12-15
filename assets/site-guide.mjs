@@ -40,7 +40,7 @@ const GLOBAL = [
   c('#tab-portfoy', 'Portföy menüsünü açar: Alfa Portföy ve kendi Portföyüm.', 'left'),
   c('#tab-alfacharts', 'Grafikler, pariteye bağlı hesaplayıcı ve kişisel checklist.', 'left'),
   c('#tab-ek', 'Diğer modüllere giden kısayol kartları.', 'left'),
-  c('#tab-erisim', 'Borsa bağlama, UID doğrulama ve premium durumu.', 'left'),
+  c('#tab-erisim', 'Kayıt durumu, mentorship daveti ve yönetici onay paneli.', 'left'),
   c('#tab-analitik', 'Ziyaretçi ve ürün metrikleri; yöneticiye açıktır.', 'left'),
   c('.edu-partners button', 'Partner akışının otomatik geçişini duraklatır/sürdürür.', 'block'),
   c('.edu-partner-logo.okx', 'OKX referans linkiyle kayıt olur.', 'block'),
@@ -259,7 +259,7 @@ const PAGES = {
     ['Üstte Alfa Portföy ile Portföyüm sekmeleri bulunur.',
      'Enstrüman arama, grafik aralığı ve dağılım grafikleri özeti oluşturur.',
      'Kişisel pozisyonlar, satışlar ve fikirler cihazda tutulur; sunucuya yazılmaz.'],
-    'Özet herkese açıktır; Alfa Portföy pozisyon detayı premium kapısının arkasındadır.',
+    'Özet herkese açıktır; Alfa Portföy pozisyon detayı kayıtlı üyelere açıktır.',
     [
       c('#ap2-tab-alpha', 'Paylaşılan Alfa Portföy sekmesini açar.'),
       c('#ap2-tab-mine', 'Kendi Portföyüm sekmesini açar.'),
@@ -268,8 +268,7 @@ const PAGES = {
       c('#ap2-reset', 'Portföy görünümünü sıfırlar.'),
       c('#ap2-idea-add', 'Portföy notu ekler.'),
       c('#ap2-chart-range [data-ap2r]', 'Getiri grafiğinin zaman aralığını seçer.'),
-      c('#ap2-gate-verify', 'Premium erişim kodunu doğrular.'),
-      c('#ap2-gate-cta', 'Erişim/premium sayfasına yönlendirir.'),
+      c('#ap2-gate-cta', 'Ücretsiz kayıt penceresini açar.'),
       c('#ap2-f-save', 'Alfa Portföy enstrüman formunu kaydeder.'),
       c('#mp-new', 'Yeni kişisel portföy oluşturur.'),
       c('#mp-rename', 'Portföy adını değiştirir.'),
@@ -576,7 +575,7 @@ const PAGES = {
       c('#ayna-flash', 'Kısa sistem bildirimini gösterir.')
     ]),
   erisim: p('Erişim / Borsanı Bağla',
-    'Bybit/OKX referans akışı, UID doğrulama, premium durumu ve yönetici onay paneli.',
+    'Kayıt durumu, isteğe bağlı UID doğrulama, mentorship daveti ve yönetici onay paneli.',
     ['Üç adımlı akış borsa seçimi, UID ve onaydır.',
      'Doğrulanmış referans üyeler için mentorship daveti görünür.',
      'Yönetici onayları ayrı panelde listelenir.'],
@@ -754,7 +753,7 @@ d('#edu-browse', 'Kurs kataloğu', 'Tüm kursları ve konu başlıklarını list
   'Kursu açıp konuları sırayla ilerlet.'
 ]);
 d('#edu-continue', 'Kaldığın dersler', 'Yarım kalan konulara hızlı dönüş sağlar.', []);
-d('#edu-access-tabs [data-access]', 'Erişim filtresi', 'Ücretsiz, referans veya premium gibi seviyelere göre içerik gösterir.', []);
+d('#edu-access-tabs [data-access]', 'Erişim filtresi', 'Ücretsiz ve pakete özel içeriklere göre gösterir.', []);
 d('#edu-search', 'Eğitimde ara', 'Kurs ve konu içeriklerinde arar.', []);
 d('#eg-done', 'Konuyu tamamla', 'Açık konuyu tamamlandı olarak işaretler; ilerleme takibine eklenir.', []);
 
@@ -800,10 +799,10 @@ d('#resStandardLot', 'Standart lot', 'Girdiğin riske göre hesaplanan lot büy�
 d('#resPipValue', 'Pip değeri', 'Seçili enstrümanda bir pip’in parasal karşılığını gösterir.', []);
 
 /* Portföy */
-d('#ap2-tab-alpha', 'Alfa Portföy', 'Paylaşılan örnek portföyün özetini açar; pozisyon detayı premium kapısının arkasındadır.', []);
+d('#ap2-tab-alpha', 'Alfa Portföy', 'Paylaşılan örnek portföyün özetini açar; pozisyon detayı kayıtlı üyelere açıktır.', []);
 d('#ap2-tab-mine', 'Portföyüm', 'Yalnızca bu cihazda saklanan kişisel portföyünü açar.', []);
 d('#ap2-add', 'Enstrüman ekle', 'Takip edilecek yeni enstrümanı portföye ekler.', []);
-d('#ap2-gate-verify', 'Premium kodu doğrula', 'Alfa Portföy detayını açan erişim kodunu kontrol eder.', []);
+d('#ap2-gate-cta', 'Kayıt ol', 'Misafiri ücretsiz kayıt penceresine yönlendirir.', []);
 d('#mp-new', 'Yeni portföy', 'Kişisel portföylerinden bir yenisini oluşturur.', []);
 d('#mp-add', 'Pozisyon ekle', 'Seçili kişisel portföye yeni pozisyon ekler.', []);
 d('#mp-delete', 'Portföyü sil', 'Seçili kişisel portföyü cihazdan kaldırır; onay ister.', []);

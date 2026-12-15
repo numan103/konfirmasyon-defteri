@@ -41,7 +41,7 @@ test('gold positions are valued with a live ounce quote in the shared summary', 
     global.fetch = original;
   }
 });
-test('new members receive aggregates, never portfolio details; writes remain forbidden', async () => {
+test('signed-in members receive full portfolio reads; summary view strips details and writes remain forbidden', async () => {
   const original = global.fetch, oldKey = process.env.SUPABASE_SERVICE_ROLE;
   process.env.SUPABASE_SERVICE_ROLE = 'sb_secret_test';
   const privateData = { positions: [], cash: 1200, startBalance: 1000, sells: [{ symbol: 'PRIVATE', note: 'private note' }], ideas: ['private idea'], history: [{v:1111}], secret: 'private token' };
@@ -61,16 +61,17 @@ test('new members receive aggregates, never portfolio details; writes remain for
     assert.ok(!JSON.stringify(read.body).includes('private'));
     assert.equal(read.body.data, undefined);
     assert.equal(read.body.revision, undefined);
-    for (const [method, query] of [['GET', {}], ['POST', { view: 'summary' }]]) {
-      const denied = res(); await portfolio({ ...req, method, query }, denied);
-      assert.equal(denied.code, 403);
-    }
+    const full = res(); await portfolio({ ...req, method: 'GET', query: {} }, full);
+    assert.equal(full.code, 200, 'exchange verification no longer gates signed-in reads');
+    assert.equal(full.body.data.cash, 1200);
+    const denied = res(); await portfolio({ ...req, method: 'POST', query: { view: 'summary' } }, denied);
+    assert.equal(denied.code, 403, 'non-admin writes stay forbidden');
   } finally {
     global.fetch = original;
     if (oldKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE; else process.env.SUPABASE_SERVICE_ROLE = oldKey;
   }
 });
-test('free home and portfolio previews fetch only the summary and retain the premium invitation', () => {
+test('guest home and portfolio previews fetch only the summary and retain the login invitation', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const home = html.slice(html.indexOf('async function renderHomeTeaser()'), html.indexOf("window.addEventListener('popstate'"));
   assert.ok(home.includes('ap2FetchSummary()'));
@@ -78,6 +79,6 @@ test('free home and portfolio previews fetch only the summary and retain the pre
   const gate = html.slice(html.indexOf('function ap2ShowGate()'), html.indexOf('function ap2RenderPublicTeaser()'));
   assert.ok(gate.includes('ap2FetchSummary()'));
   assert.ok(!gate.includes('ap2Load()'));
-  assert.ok(gate.includes('premium erişimini aç'));
+  assert.ok(gate.includes('Giriş yap, portföyü aç →'));
   assert.ok(html.includes("if (page === 'portfoy') return true"));
 });
