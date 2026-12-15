@@ -331,7 +331,7 @@ test('DM /start: karşılama ve borsa butonları gönderilir', async () => {
     const msgs = stub.sentMessages();
     assert.equal(msgs.length, 1);
     assert.equal(String(msgs[0].chat_id), '42');
-    assert.match(msgs[0].text, /premium doğrulama/i);
+    assert.match(msgs[0].text, /mentorluk doğrulama/i);
     const callbacks = msgs[0].reply_markup.inline_keyboard.flat().map((b) => b.callback_data);
     assert.ok(callbacks.includes('ex:bybit'));
     assert.ok(callbacks.includes('ex:okx'));

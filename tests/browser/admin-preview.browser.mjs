@@ -27,7 +27,7 @@ try {
       if (q.has('image')) return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1sAAAAASUVORK5CYII=','base64')});
       if (q.get('summary') === '1') return route.fulfill({json:{ok:true,summary:{count:3,netR:1.8,wins:2,losses:1,flat:0,series:[
         {day:'2026-10-20',cumulativeR:0.5},{day:'2026-11-18',cumulativeR:2.8},{day:'2026-11-19',cumulativeR:1.8}],from:'2026-10-20',to:'2026-11-19'}}});
-      return route.fulfill({json:{ok:true,access:'premium',records,more:false,counts:{all:3,result:3},summary:{count:3,netR:1.8,wins:2,losses:1,flat:0,series:[]}}});
+      return route.fulfill({json:{ok:true,access:'member',records,more:false,counts:{all:3,result:3},summary:{count:3,netR:1.8,wins:2,losses:1,flat:0,series:[]}}});
     }
     if (url.pathname === '/api/access') return route.fulfill({json:{ok:true,admin:false,tier:'free'}});
     if (url.pathname === '/api/edu-shared' && q.get('kind') === 'youtube')
@@ -56,7 +56,7 @@ try {
   });
   const bar = page.locator('#admin-view-switch');
   await bar.waitFor({state:'visible'});
-  for (const label of ['Giriş sayfası','Yeni kayıt','Premium üye','Yönetici']) assert.equal(await bar.getByRole('button',{name:label,exact:true}).count(),1);
+  for (const label of ['Giriş sayfası','Yeni kayıt','Kayıtlı üye','Yönetici']) assert.equal(await bar.getByRole('button',{name:label,exact:true}).count(),1);
   assert.equal((await bar.locator('[data-preview-role="free"]').innerText()).trim(),'＋');
   assert.equal(await bar.evaluate(n => n.getBoundingClientRect().height <= 36),true);
   await bar.getByRole('button',{name:'Yeni kayıt',exact:true}).click();
@@ -69,10 +69,10 @@ try {
   assert.equal(await preview.evaluate(() => localStorage.getItem('preview-parent-sentinel')),null);
   await preview.locator('#home-results-slot > #home-results-panel .mentor-evaluation').waitFor();
   const evaluation = await preview.locator('#home-results-slot > #home-results-panel .mentor-evaluation').innerText();
-  assert.match(evaluation,/1 KASIM/);
+  assert.match(evaluation,/TÜM GEÇMİŞ/);
   assert.match(evaluation,/GOLD/);
   assert.match(evaluation,/2,3R/);
-  assert.doesNotMatch(evaluation,/ETH/,'October result stays out of the November cumulative view');
+  assert.doesNotMatch(evaluation,/ETH/,'October result stays out of the recent-results list while all-time cumulative R is preserved');
   // The old #hc2-list teaser was removed; the landing live card now carries
   // the positive cumulative summary through the same mentor projection.
   await preview.locator('#lp-live-trades .mentor-curve-headline strong.positive').waitFor({ state:'attached' });
@@ -87,24 +87,16 @@ try {
   assert.doesNotMatch(await preview.locator('.mentor-trades').innerText(),/PRIVATE_DESCRIPTION/);
   assert.equal(await preview.locator('.mentor-trade img').count(),0);
   assert.equal(await preview.evaluate(() => siteCanOpen('egitim')),true,'Alfa Edu catalog is free for signed-in members');
-  assert.equal(await preview.evaluate(() => siteCanOpen('alfacharts')),false);
-  assert.equal(await preview.evaluate(() => siteCanOpen('news')),true);
+  assert.equal(await preview.evaluate(() => siteCanOpen('alfacharts')),true,'signed-in preview member can open Alfa Charts (login-only gate, not a tier gate)');
   await preview.evaluate(() => showPage('home'));
-  await preview.locator('#hmr-stage .mag-page').first().waitFor({state:'attached'});
-  assert.equal(await preview.locator('#mag-tools:visible').count(),0,'embedded home flipbook stays read-only in preview');
-  assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage .mag-cover3').length),1,'preview embedded flipbook has a real cover');
-  assert.equal(await preview.evaluate(() => document.querySelectorAll('#hmr-stage input, #hmr-stage textarea').length),0,'preview embedded flipbook has no editor fields');
-  assert.equal(await preview.evaluate(() => getComputedStyle(document.getElementById('hmr-book')).display), 'none', 'preview readers do not get the site flipbook');
-  assert.equal(await preview.locator('#home-magazine-link').getAttribute('href'), 'https://t.me/alfatraderspublic', 'home magazine link goes to Telegram');
+  // Alfa Dergi surfaces were removed from the site (owner decision
+  // 2026-12-14; see tests/site-ia.test.mjs): no home flipbook, no news page.
+  for (const gone of ['#home-mag-reader','#hmr-book','#page-news','#news-weekly-list'])
+    assert.equal(await preview.locator(gone).count(),0,'removed magazine surface stays absent: ' + gone);
+  assert.equal(await preview.locator('#mag-tools:visible').count(),0,'no magazine editor tools in preview');
   await preview.evaluate(() => showPage('news'));
-  await preview.waitForFunction(() => document.body.dataset.page === 'news');
-  await preview.locator('#news-weekly-list .nw-card').first().waitFor();
-  assert.equal(await preview.locator('#mag-tools:visible').count(),0,'preview roles read the weekly magazine without editor tools');
-  assert.equal(requests.some(r => /telesco|telegram\.org|telegram\.me/.test(r.url)),false,'magazine never hotlinks Telegram CDN');
-  // The embedded read-only flipbook uses plain <img> in section pages; the
-  // full magazine editor uses .e-img. Both must stay on the same-origin proxy.
-  const photoSrcs = await preview.evaluate(() => [...document.querySelectorAll('#hmr-stage .hmr-sec-item img, #mag-stage .e-img')].map(img => img.getAttribute('src')));
-  assert.ok(photoSrcs.length >= 1 && photoSrcs.every(src => src.startsWith('/api/tg?magPhoto=')),'magazine photos use only the same-origin allowlisted proxy');
+  await preview.waitForFunction(() => document.body.dataset.page === 'home','legacy news deep link falls back to home');
+  assert.equal(requests.some(r => /telesco|telegram\.org|telegram\.me/.test(r.url)),false,'site never hotlinks Telegram CDN');
   await preview.evaluate(() => showPage('home'));
   // The parent page keeps loading its own allowlisted daily notes in the
   // background; only preview-frame traffic is subject to the read-only broker.
@@ -115,7 +107,7 @@ try {
   assert.equal(await preview.evaluate(async () => (await fetch('/api/access?op=list')).status),403);
   assert.equal(await preview.evaluate(async () => (await fetch('/api/analytics?education=1&mine=1')).json()).then(x => x.applications.length),0);
   assert.equal(frameCount(),start,'writes and personal/admin reads never leave the broker');
-  await bar.getByRole('button',{name:'Premium üye',exact:true}).click();
+  await bar.getByRole('button',{name:'Kayıtlı üye',exact:true}).click();
   preview = await getFrame();
   await preview.waitForFunction(() => typeof SITE !== 'undefined' && SITE.tier === 'ref' && !!document.getElementById('user-name').textContent);
   assert.equal(await preview.evaluate(() => document.documentElement.getAttribute('data-theme')),'dark');
@@ -125,18 +117,19 @@ try {
   await preview.locator('.mentor-trades').waitFor({state:'attached'});
   await preview.locator('.mentor-trade-text').filter({hasText:'PRIVATE_DESCRIPTION'}).waitFor();
   await preview.locator('.mentor-trade img').first().waitFor();
-  assert.equal(await preview.locator('.mentor-trades-head:visible').count(),0,'premium preview hides the detailed flow header and pager');
-  assert.equal(await preview.locator('.mentor-trades-filters:visible').count(),0,'premium preview hides the detailed flow controls');
+  assert.equal(await preview.locator('.mentor-trades-head:visible').count(),0,'member preview hides the detailed flow header and pager');
+  assert.equal(await preview.locator('.mentor-trades-filters:visible').count(),0,'member preview hides the detailed flow controls');
   assert.equal(await preview.evaluate(() => siteCanOpen('egitim')),true);
   assert.equal(await preview.evaluate(() => siteCanOpen('trading')),false);
   // A non-home page stays navigable across role changes, and catalog JS renders.
   await preview.locator('#tab-eduplans').click();
-  await preview.locator('article[data-plan="video"]').waitFor();
-  await preview.locator('.eduplan-cover').first().scrollIntoViewIfNeeded();
-  await preview.waitForFunction(() => [...document.querySelectorAll('.eduplan-cover img')].every(img => img.complete && img.naturalWidth > 0));
-  await preview.locator('article[data-plan="video"] button').first().click();
-  await preview.locator('dialog.edu-checkout').waitFor();
-  await preview.getByRole('button',{name:'Kapat',exact:true}).last().click();
+  await preview.locator('article[data-plan="mentorship"]').waitFor();
+  assert.equal(await preview.locator('article[data-plan="coaching"]').count(),0,'coaching is no longer advertised');
+  assert.equal(await preview.locator('article[data-plan="video"]').count(),0,'only the Mentorship offer is rendered');
+  await preview.locator('article[data-plan="mentorship"] .eduplan-cta').click();
+  await preview.locator('.eduplans-route-selector').waitFor();
+  await preview.locator('.eduplans-route-selector').getByRole('button',{name:'Kapat',exact:true}).click();
+  await preview.waitForFunction(() => !document.querySelector('.eduplans-route-selector'));
   await preview.evaluate(() => localStorage.setItem('preview-only','temporary'));
   const realState = await page.evaluate(() => ({id:AUTH.user.id,tier:SITE.tier,admin:SITE.admin,sentinel:localStorage.getItem('preview-parent-sentinel'),leak:localStorage.getItem('preview-only')}));
   assert.deepEqual(realState,{id:'real-admin-fixture',tier:'admin',admin:true,sentinel:'do-not-change',leak:null});
@@ -168,7 +161,9 @@ try {
   assert.equal(await page.locator('#admin-preview-frame').count(),0);
   assert.equal(await page.evaluate(() => AUTH.user.id),'real-admin-fixture');
   const apiReads = requests.slice(trafficStart);
-  assert.equal(apiReads.every(r => r.method === 'GET'),true);
+  // The parent page may POST its own /api/analytics pageview beacon; the
+  // preview frame itself must never send a non-GET or native API request.
+  assert.equal(apiReads.filter(r => r.frame === 'preview').every(r => r.method === 'GET'),true,'preview-frame API requests must be GET: ' + JSON.stringify(apiReads.filter(r => r.frame === 'preview' && r.method !== 'GET')));
   assert.equal(apiReads.filter(r => !r.url.includes('/api/tg?magPhoto=')).every(r => r.frame === 'parent'),true,'preview cannot send native API requests');
   assert.equal(apiReads.filter(r => r.url.includes('/api/tg?magPhoto=')).every(r => r.frame === 'preview'),true,'magazine proxy images are same-origin GETs');
   await bar.getByRole('button',{name:'Yeni kayıt',exact:true}).click();
@@ -177,5 +172,5 @@ try {
   assert.equal(await bar.isVisible(),false);
   const appErrors = errors.filter(error => !/youtube\.com|ytembeds|Uncaught undefined|writeEmbed/.test(error));
   assert.deepEqual(appErrors,[]);
-  console.log(JSON.stringify({passed:true,liveNavigation:true,liveModules:true,isolatedStorage:true,noServerWrites:true,roles:4,lightLandingAndNewMember:true,lightweightSwitch:true,videoPoster:true,novemberEvaluation:true,mobile:true,appErrors,externalMediaWarnings:errors.length - appErrors.length}));
+  console.log(JSON.stringify({passed:true,liveNavigation:true,liveModules:true,isolatedStorage:true,noServerWrites:true,roles:4,lightLandingAndNewMember:true,lightweightSwitch:true,videoPoster:true,allTimeEvaluation:true,mobile:true,appErrors,externalMediaWarnings:errors.length - appErrors.length}));
 } finally { await browser.close(); }

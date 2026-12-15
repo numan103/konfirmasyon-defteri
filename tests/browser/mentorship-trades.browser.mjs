@@ -39,7 +39,7 @@ try {
       }
       const m = url.searchParams.get('month');
       const scoped = m === '2026-11' ? [novRecord] : m === 'all' ? [decRecord, novRecord] : [decRecord];
-      return route.fulfill({ json: { ok: true, access: 'premium', more: false, month: m === '2026-11' ? '2026-11' : m === 'all' ? 'all' : '2026-12', months: ['2026-12', '2026-11'], summary: m === '2026-11' ? summaryNov : m === 'all' ? summaryAll : summaryDec, allTimeSummary: summaryAll, records: scoped, counts: { trade: 0, bias: 0, result: scoped.length, post: 0 } } });
+      return route.fulfill({ json: { ok: true, access: 'member', more: false, month: m === '2026-11' ? '2026-11' : m === 'all' ? 'all' : '2026-12', months: ['2026-12', '2026-11'], summary: m === '2026-11' ? summaryNov : m === 'all' ? summaryAll : summaryDec, allTimeSummary: summaryAll, records: scoped, counts: { trade: 0, bias: 0, result: scoped.length, post: 0 } } });
     }
     if (url.pathname === '/api/contrib') return route.fulfill({ json: { posts: [] } });
     return route.fulfill({ json: { ok: true, admin: false, tier: 'free', episode: null } });
@@ -57,7 +57,7 @@ try {
   assert.match(await page.locator('.mentor-trade-title').innerText(), /BTC[\s\S]*Sonuç[\s\S]*\+1R/);
   assert.doesNotMatch(await page.locator('.mentor-trade-title').innerText(), /1,001R/);
   const cumulative = page.locator('.mentor-trades-cumulative');
-  assert.equal(await cumulative.count(), 1, 'premium trade feed shows the cumulative result');
+  assert.equal(await cumulative.count(), 1, 'member trade feed shows the cumulative result');
   assert.equal(await page.locator('[data-mentor-trade]').count(), 1, 'default view lists only the current month');
   assert.match(await page.locator('.mentor-trades').innerText(), /Aralık 2026 gösteriliyor; eğri bu ay 0R/);
   assert.match(await cumulative.innerText(), /\+1R/, 'December curve starts from zero');

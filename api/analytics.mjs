@@ -817,7 +817,7 @@ export function summarizeSessions(rows, opts) {
   };
 }
 
-// Yonetici paneli icin sade "kayit -> premium -> kullanım -> ilgi" ozeti.
+// Yonetici paneli icin sade "kayit -> onay -> kullanım -> ilgi" ozeti.
 // Ham kimlik tasimaz; yalnizca sayi/sinyal ve oneriler uretir.
 export function buildGrowthSummary(summary, interest, access) {
   const FUNNEL_STEPS = [
@@ -909,16 +909,16 @@ export function buildGrowthSummary(summary, interest, access) {
   const totalSignups = (access && Number(access.total)) || 0;
   const conversion = totalSignups > 0 ? Math.round((verified / totalSignups) * 100) : 0;
   const recommendations = [];
-  if (pending > 0) recommendations.push(pending + ' bekleyen erişim başvurusu var; onaylamak üyeyi anında premium yapar.');
+  if (pending > 0) recommendations.push(pending + ' bekleyen erişim başvurusu var; onaylamak mentorship davetini açar.');
   if (funnelFresh) recommendations.push('Kayıt hunisi ölçümü yeni başladı (' + funnelEvents + ' olay); oranlar için birkaç gün veri biriksin.');
   else {
     if (rate(signupStart, signupDone) < 60) recommendations.push('Kayıt formuna giriş oranı düşük (' + rate(signupStart, signupDone) + '%); CTA metnini sadeleştir.');
     if (rate(signupDone, confirm) < 60) recommendations.push('Kayıt sonrası onay bağlantısına dönüş zayıf (' + rate(signupDone, confirm) + '%); e-posta akışını kontrol et.');
   }
-  if (totalSignups >= 5 && conversion < 25) recommendations.push('Başvuru → premium dönüşümü düşük (%' + conversion + '); referans akışını ve ret sebeplerini gözden geçir.');
+  if (totalSignups >= 5 && conversion < 25) recommendations.push('Başvuru → onay dönüşümü düşük (%' + conversion + '); referans akışını ve ret sebeplerini gözden geçir.');
   if (pages.length && pages[0].medianMs > 0) recommendations.push('Oturum başına en fazla vakit ' + pages[0].label + ' sayfasında geçiyor; burayı teşvik/topluluk girişi için kullan.');
-  if (eduPlans.length) recommendations.push('Eğitim ilgisi öne çıkıyor (' + eduPlans[0].label + '); premium yerine eğitim paketi hatırlatması dene.');
-  if (verified === 0 && signupDone > 0) recommendations.push('Kayıt var ama premium Onay yok; referans/erişim akışını kontrol et.');
+  if (eduPlans.length) recommendations.push('Eğitim ilgisi öne çıkıyor (' + eduPlans[0].label + '); eğitim paketi hatırlatması dene.');
+  if (verified === 0 && signupDone > 0) recommendations.push('Kayıt var ama onaylanmış başvuru yok; mentorship davet akışını kontrol et.');
   if (!recommendations.length) recommendations.push('Şu an kritik bir sinyal yok; mevcut akışı izlemeye devam et.');
 
   return {

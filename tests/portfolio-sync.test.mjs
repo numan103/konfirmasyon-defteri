@@ -216,7 +216,7 @@ test('unauthenticated portfolio writes are denied without touching storage', asy
   await portfolio({ method: 'POST', headers: {} }, res);
   assert.equal(res.code, 401);
 });
-test('premium can read but cannot write; free users cannot read positions', async () => {
+test('signed-in members can read but cannot write the shared portfolio', async () => {
   const original = global.fetch;
   const oldKey = process.env.SUPABASE_SERVICE_ROLE;
   process.env.SUPABASE_SERVICE_ROLE = 'test-key';
@@ -235,7 +235,8 @@ test('premium can read but cannot write; free users cannot read positions', asyn
     assert.equal(write.code, 403); assert.equal(writes, 0);
     verified = false;
     const free = response(); await portfolio({ ...req, method: 'GET' }, free);
-    assert.equal(free.code, 403);
+    assert.equal(free.code, 200, 'exchange verification no longer gates signed-in reads');
+    assert.equal(free.body.data.positions[0].id, 'current');
   } finally {
     global.fetch = original;
     if (oldKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE; else process.env.SUPABASE_SERVICE_ROLE = oldKey;

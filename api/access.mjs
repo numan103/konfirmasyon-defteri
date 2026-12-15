@@ -17,7 +17,7 @@
 // 'pending' olarak kaydedilir ve elle onaylanabilir. Yanlis sonuc uretilmez.
 //
 // Mentorship: dogrulanan uye icin Telegram botu tek kullanimlik davet linki
-// uretir (TG_MENTORSHIP_CHAT_ID). Link uretilemezse premium erisim yine acilir;
+// uretir (TG_MENTORSHIP_CHAT_ID). Link uretilemezse site erisimi yine acikir;
 // yalnizca davet adimi "hazir degil" olarak gorunur.
 
 import { verifyExchange, isConfigured, submitStatusFor } from '../lib/exchanges.mjs';
@@ -552,7 +552,6 @@ async function listHandler(req, res, user) {
     monthly: Object.keys(monthly).sort().map((k) => monthly[k]),
     archive: wantArchive,
     archive_enabled: !!caps.archive,
-    open: process.env.SITE_ACCESS_OPEN === '1',
     byMonth: monthList,
     mentor_configured: mentorshipConfigured() && caps.mentor,
     schema: { volume: caps.volume, mentor: caps.mentor, telegram: true, history: hist.enabled, archive: !!caps.archive }
@@ -616,7 +615,7 @@ async function adminOpHandler(res, user, body) {
     const got = await ensureMentorInvite(userId, row, caps);
     row = got.row;
     await notifyAdmin(
-      '🎉 Yeni bir üye premium\'a katıldı.\n\n' +
+      '🎉 Yeni bir üye kayıt oldu.\n\n' +
       (row.exchange ? String(row.exchange).toUpperCase() + ' · UID ' + (row.exchange_uid || '—') + '\n' : '') +
       'Mentorship daveti: ' + (got.created ? 'hazır' : (mentorView(caps, row).invite ? 'hazır' : 'bekliyor')) +
       '\n\nhttps://alfa-trader.com/?page=erisim'
@@ -682,20 +681,17 @@ async function statusHandler(res, user, jwt) {
     }
   }
 
-  const open = process.env.SITE_ACCESS_OPEN === '1';
-
-  // Tablo kurulmamis ise kapi devre disidir: kimseyi yanlislikla kilitlemeyiz.
-  // (Kurulum yapilinca kapi otomatik olarak devreye girer.)
-  const tier = missing ? 'ref' : (open ? 'ref' : tierOf(user, status));
+  // Site sections are open to every registered account. Exchange verification
+  // still controls the optional Telegram mentorship invite, not page access.
+  const tier = admin ? 'admin' : 'ref';
 
   return send(res, 200, {
     ok: true,
     ...featureAccess(user),
     tier,
     admin,
-    gate_active: !missing,
-    status: open ? 'verified' : status,
-    note: (!open && status === 'rejected' && row) ? (row.note || null) : null,
+    status,
+    note: (status === 'rejected' && row) ? (row.note || null) : null,
     exchange: row ? row.exchange : null,
     exchange_uid: row ? row.exchange_uid : null,
     verified_at: row ? row.verified_at : null,

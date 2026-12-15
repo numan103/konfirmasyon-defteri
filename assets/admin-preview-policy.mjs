@@ -79,7 +79,7 @@ export function previewRequest(raw, method, role, origin) {
   }
   if (u.pathname === '/api/ai' && q.get('influencer') === '1') {
     if (q.get('op') === 'prices') return { url:'/api/ai?influencer=1&op=prices', authenticated:false };
-    return deny(); // Premium is not an Influencer subscription.
+    return deny(); // Site membership is not an Influencer subscription.
   }
   if (u.pathname === '/api/contrib' && member(role) && ['pano','alfatrading'].includes(q.get('store')))
     return { status:200, json:{ ok:true, entries:[], preview:true } };

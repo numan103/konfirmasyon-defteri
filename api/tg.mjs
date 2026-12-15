@@ -3,7 +3,7 @@
 // Ayrıca ?notify=1 (veya POST {message, publicMessage}) ile Alfa Portföy bildirimleri
 // Bot API'den gönderilir (Cloudflare Pages Hobby 12 fonksiyon limiti nedeniyle ayrı endpoint açılmadı).
 // Herkese açık kanal (TG_CHAT_ID) yalnızca genel/davet edici metni alır; ayrıntılı metin
-// varsa ve TG_PREMIUM_CHAT_ID tanımlıysa sadece premium kanalına gider.
+// varsa ve TG_PREMIUM_CHAT_ID tanımlıysa sadece yönetici kanalına gider.
 import { requestUser, requestTier, throttle } from '../lib/auth.mjs';
 import { sendTelegram } from '../lib/telegram.mjs';
 import { magazinePublicPhoto } from '../lib/telegram-magazine-source.mjs';
@@ -13,15 +13,15 @@ const CHANNEL = process.env.TG_CHANNEL || 'alfatraderspublic';
 const MAX_POSTS = Number(process.env.TG_MAX_POSTS || 12);
 const TG_TOKEN = (process.env.TG_BOT_TOKEN || '').trim();
 const TG_CHAT = (process.env.TG_CHAT_ID || '').trim();
-// Premium uyelerin detayli bildirim aldigi ozel kanal/grup (opsiyonel).
-// Tanimli degilse ayrintili mesaj Telegram'a gitmez; premium uyeler detayi
+// Yöneticinin detaylı bildirim gönderdiği özel kanal/grup (opsiyonel).
+// Tanimli degilse ayrintili mesaj Telegram'a gitmez; uyeler detayi
 // sitedeki canli portfoyden gorur. Boylece herkese acik kanalda yalnizca
-// premium'a tesvik eden genel mesaj kalir.
+// katilima davet eden genel mesaj kalir.
 const TG_PREMIUM_CHAT = (process.env.TG_PREMIUM_CHAT_ID || '').trim();
 const TG_PREMIUM_THREAD = process.env.TG_PREMIUM_THREAD ? Number(String(process.env.TG_PREMIUM_THREAD).trim()) : null;
 
-const PUBLIC_FALLBACK = '🔔 Portföyde yeni bir hamle yapıldı.\n\nAyrıntılar ve canlı portföy premium üyeler için açık.\nPremium\'a geç → https://alfa-trader.com/?page=erisim';
-const PUBLIC_BUTTON = { inline_keyboard: [[{ text: 'Premium\'a geç →', url: 'https://alfa-trader.com/?page=erisim' }]] };
+const PUBLIC_FALLBACK = '🔔 Portföyde yeni bir hamle yapıldı.\n\nAyrıntılar ve canlı portföy giriş yapan üyeler için açık.\nGiriş yap → https://alfa-trader.com';
+const PUBLIC_BUTTON = { inline_keyboard: [[{ text: 'Giriş yap →', url: 'https://alfa-trader.com' }]] };
 const MAGAZINE_PUBLIC_MESSAGE = '📰 Alfa Dergi yayında!\n\nBu haftanın yeni sayısı hazır. Okumak için tıklayın.';
 const MAGAZINE_PUBLIC_BUTTON = { inline_keyboard: [[{ text: 'Dergiyi oku →', url: 'https://alfa-trader.com/?page=haberler' }]] };
 
@@ -90,13 +90,13 @@ async function handleNotify(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!TG_TOKEN || !TG_CHAT) return res.status(503).json({ ok: false, error: 'Telegram için Cloudflare Pages env gerekli: TG_BOT_TOKEN ve TG_CHAT_ID.' });
 
-  // Bu uç resmi Telegram kanalına mesaj atıyor: yalnızca referansı doğrulanmış
+  // Bu uç resmi Telegram kanalına mesaj atıyor: yalnızca giriş yapmış
   // üye veya yönetici kullanabilir. Anonim spam'i burada kesiyoruz.
   const user = await requestUser(req);
   if (!user) return res.status(401).json({ ok: false, error: 'unauthorized' });
   const tier = await requestTier(user);
   if (tier !== 'ref' && tier !== 'admin') {
-    return res.status(403).json({ ok: false, error: 'referral_required' });
+    return res.status(403).json({ ok: false, error: 'login_required' });
   }
   if (!throttle('tg:' + user.id, 3000)) {
     return res.status(429).json({ ok: false, error: 'too_many_requests' });
@@ -120,10 +120,10 @@ async function handleNotify(req, res) {
   if (!message && !teaser) return res.status(400).json({ error: 'message gerekli' });
 
   // Herkese acik kanal yalnizca genel/davet edici metni alir. Ayrintili metin
-  // (miktar, fiyat, kâr/zarar) sadece premium kanalina gider. publicMessage
+  // (miktar, fiyat, kâr/zarar) sadece yönetici kanalina gider. publicMessage
   // gelmezse guvenli tarafta kalip genel metni yollariz; ayrinti asla sizmaz.
   // Portfolio and magazine updates belong to Website, not Public Charts.
-  // Keep the premium destination and the shared trade topic untouched.
+  // Keep the private destination and the shared trade topic untouched.
   const websiteTarget = websiteNotifyTarget();
   const targetChat = websiteTarget.chat;
   const targetThread = websiteTarget.thread;

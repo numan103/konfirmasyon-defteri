@@ -22,7 +22,6 @@
     write: ['Puan ver', 'Rate'], later: ['Sonra', 'Later'],
     start: ['İlk izlenim', 'First impression'], middle: ['Eğitimin ortasında', 'During the course'], end: ['Eğitim tamamlandı', 'Course completed'], manual: ['Öğrenci yorumu', 'Student review'],
     login_required: ['Paylaşım için giriş yap.', 'Sign in to participate.'],
-    premium_required: ['Bu alan premium öğrencilere açık.', 'This area is for premium students.'],
     setup_required: ['Bu alan henüz hazır değil.', 'This area is not ready yet.'],
     service_unavailable: ['Şu an yüklenemedi.', 'Could not load right now.'],
     invalid_content: ['Adı ve metni kontrol et.', 'Check the name and message.'],

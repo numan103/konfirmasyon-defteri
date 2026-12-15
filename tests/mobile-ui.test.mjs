@@ -10,18 +10,19 @@ test('mobile navigation gates links without ids through data-mnav', () => {
   assert.ok(tierUi.includes("['tab-', 'mnav-']"));
 });
 
-test('premium pitch is hidden from premium and admin members', () => {
-  assert.ok(tierUi.includes("premiumBand.style.display = (ref || isAdmin) ? 'none' : ''"));
+test('signed-in members see member cards without a premium pitch', () => {
+  assert.ok(tierUi.includes("#page-home .home-card[data-ref-only]"));
+  assert.ok(!tierUi.includes('premiumBand'));
   assert.ok(!tierUi.includes('Moduller - tum avantajlar acik'));
 });
 
-test('free members see the shared summary without premium-only detail cards', () => {
+test('guests see the shared summary without member-only detail cards', () => {
   assert.ok(html.includes('id="home-teaser"'));
   assert.ok(html.includes('Açık pozisyonlar, emirler ve işlem detayları için'));
   assert.ok(!html.includes('Tüm portföy, açık pozisyonlar ve detaylar için'));
   const gate = html.slice(html.indexOf('function ap2ShowGate()'), html.indexOf('function ap2RenderPublicTeaser()'));
   assert.ok(gate.includes("target.classList.add('ap2-summary-only')"));
-  assert.ok(gate.includes('premium erişimini aç'));
+  assert.ok(gate.includes('Giriş yap, portföyü aç →'));
 });
 
 test('free summary is left aligned and shows the active position count', () => {

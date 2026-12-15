@@ -77,7 +77,7 @@ test('Eğitim sayfası poster yerine okunabilir müfredat ve kompakt görsel kur
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=11/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=17/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=18/);
 });
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');

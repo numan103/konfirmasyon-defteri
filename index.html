@@ -47,14 +47,14 @@
 <link rel="stylesheet" href="/assets/site-partners.css?v=4">
 <script type="module" src="/assets/site-partners.mjs?v=3"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
-<script type="module" src="/assets/admin-preview.mjs?v=5"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=17"></script>
+<script type="module" src="/assets/admin-preview.mjs?v=6"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=18"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
 <script type="module" src="/assets/education-crm.mjs?v=6"></script>
 <script type="module" src="/assets/edu-application.mjs?v=7"></script>
 <link rel="stylesheet" href="/assets/mentorship-trades.css?v=6">
-<script type="module" src="/assets/mentorship-trades.mjs?v=12"></script>
-<script type="module" src="/assets/mentor-results-preview.mjs?v=11"></script>
+<script type="module" src="/assets/mentorship-trades.mjs?v=13"></script>
+<script type="module" src="/assets/mentor-results-preview.mjs?v=12"></script>
 <link rel="stylesheet" href="/assets/mentor-before-after.css?v=4">
 <script type="module" src="/assets/mentor-before-after.mjs?v=8"></script>
 <link rel="stylesheet" href="/assets/chart-checklist-embed.css?v=1">
@@ -68,11 +68,11 @@
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=6">
-  <script type="module" src="/assets/site-guide.mjs?v=11"></script>
-  <script type="module" src="/assets/site-features.mjs?v=6"></script>
+  <script type="module" src="/assets/site-guide.mjs?v=12"></script>
+  <script type="module" src="/assets/site-features.mjs?v=7"></script>
   <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
-<script defer src="/assets/edu-feedback.js?v=4"></script>
+<script defer src="/assets/edu-feedback.js?v=5"></script>
 <link rel="stylesheet" href="/assets/edu-learning-rewards.css?v=2">
 <link rel="stylesheet" href="/assets/edu-certificate.css?v=1">
 <script type="module" src="/assets/edu-progress.mjs?v=2"></script>
@@ -500,7 +500,7 @@
   .home-status { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 14px 0 0; }
   .home-status .hs-badge { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg2); color: var(--text-2); }
   .home-status .hs-badge.admin { color: var(--pc); border-color: rgba(123,120,245,.35); background: rgba(123,120,245,.1); }
-  .home-status .hs-badge.premium { color: var(--green); border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.1); }
+  .home-status .hs-badge.member { color: var(--green); border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.1); }
   .home-status .hs-badge.free { color: #f59e0b; border-color: rgba(245,158,11,.35); background: rgba(245,158,11,.1); }
   .home-status .hs-link { background: var(--pc); color: #fff; border: none; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
   .home-status .hs-link:hover { background: #4c4cc4; }
@@ -1301,7 +1301,7 @@
   /* --- Tanıtım (landing) sayfası --- */
   body.landed .wrap, body.landed .chat-bubble, body.landed .chat-popup, body.landed .theme-toggle { display: none; }
   #landing { display: none; position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  /* ===== Premium hero band ===== */
+  /* ===== Member hero band ===== */
   .lp-hero-band { position: relative; overflow: hidden; background: radial-gradient(1100px 560px at 50% -8%, #20223f 0%, #12132530 0%, transparent 60%), linear-gradient(180deg, #0d0e1c 0%, #0b0c17 60%, #0a0b14 100%); padding-bottom: 30px; }
   .lp-grid-bg { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 46px 46px; -webkit-mask-image: radial-gradient(ellipse 78% 62% at 50% 2%, #000 38%, transparent 74%); mask-image: radial-gradient(ellipse 78% 62% at 50% 2%, #000 38%, transparent 74%); pointer-events: none; }
   .lp-orb { position: absolute; border-radius: 50%; filter: blur(78px); pointer-events: none; }
@@ -5041,8 +5041,8 @@
   .lp-preview-dialog-viewport { flex: 1; min-height: 0; overflow: auto; background: #080d18; border: 1px solid #2f3b56; border-radius: 10px; touch-action: pan-x pan-y pinch-zoom; }
   .lp-preview-dialog-viewport img { display: block; max-width: none; object-fit: contain; filter: none; }
   .lp-preview-dialog [hidden] { display: none !important; }
-  #landing #lp-premium-card { scroll-margin-top: 100px; }
-  #landing #lp-premium-card:target { box-shadow: 0 0 0 2px var(--lp-accent), 0 12px 48px #8b7cf62a; }
+  #landing #lp-access-card { scroll-margin-top: 100px; }
+  #landing #lp-access-card:target { box-shadow: 0 0 0 2px var(--lp-accent), 0 12px 48px #8b7cf62a; }
   #landing .lp-telegram-scene { display: block; width: 100%; height: auto; max-height: 190px; margin: 12px 0; object-fit: contain; }
   #landing .lp-telegram-link { background: linear-gradient(120deg, #18547b, #164361); border-color: #327eaa; color: #e4f5ff; }
   #landing .lp-telegram-link:hover { background: #21668e; border-color: #6ecbff; }
@@ -5371,12 +5371,12 @@
     <div class="lp-hero-copy">
     <span class="lp-badge">İŞLEM · BİAS · PORTFÖY · TOPLULUK</span>
     <h2>İşlemini planla.<br><span class="grad">Sürecini yönet.</span></h2>
-    <p>İşlemleri gerekçesiyle oku, biasını veriyle takip et, toplulukla birlikte tartış. Premium, borsanı bağlayınca ücretsiz.</p>
+    <p>İşlemleri gerekçesiyle oku, biasını veriyle takip et, toplulukla birlikte tartış. Ücretsiz kayıt ol, ilgili bölümlerin tamamını gör.</p>
     <div class="lp-cta">
       <button class="primary" id="hero-register" type="button" data-i18n="hero.register">Ücretsiz kayıt ol →</button>
       <button class="ghost" id="hero-login" type="button" data-i18n="nav.login">Giriş yap</button>
     </div>
-    <div class="lp-assurance">Kredi kartı yok · Aidat yok · Borsanı bağla, premium ücretsiz</div>
+    <div class="lp-assurance">Kredi kartı yok · Aidat yok · Kayıt ol, hemen kullan</div>
     <div class="lp-hero-video">
       <div class="lp-video-frame" id="lp-hero-video-frame">
         <iframe src="https://www.youtube.com/embed/MOKNqsj6WfU" title="Alfa Traders tanıtım videosu" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>
@@ -5418,17 +5418,17 @@
         </div>
         <div class="lp-sig-panel" id="lp-sig-panel-trade" role="tabpanel" aria-labelledby="lp-sig-tab-trade" data-lp-hero-panel="trade" hidden>
           <article class="lp-signal-card lp-live-card" id="lp-live-trades" aria-live="polite"><p class="lp-live-state">Kümülatif R eğrisi yükleniyor…</p></article>
-          <div class="lp-preview-summary"><span class="lp-preview-access">MENTORSHIP · KÜMÜLATİF R</span><h4>Sonuçların kayıtlı seyri.</h4><p>Yalnızca sonuçlanmış, aktarılan işlemler. Aktif işlemler ve grafikler premium'a özel.</p></div>
+          <div class="lp-preview-summary"><span class="lp-preview-access">MENTORSHIP · KÜMÜLATİF R</span><h4>Sonuçların kayıtlı seyri.</h4><p>Sonuçlanmış ve aktarılan işlemler, kayıtlı üyeler için görünür.</p></div>
           <a class="lp-sig-link" href="?page=alfatrading">İşlem kanalını aç <span aria-hidden="true">→</span></a>
         </div>
         <div class="lp-sig-panel" id="lp-sig-panel-bias" role="tabpanel" aria-labelledby="lp-sig-tab-bias" data-lp-hero-panel="bias" hidden>
           <article class="lp-signal-card lp-live-card" id="lp-live-bias" aria-live="polite"><p class="lp-live-state">Bias ve analiz paylaşımları yükleniyor…</p></article>
-          <div class="lp-preview-summary"><span class="lp-preview-access">PREMIUM · BİAS &amp; ANALİZ</span><h4>Yönü ve gerekçesini birlikte oku.</h4><p>Canlı bias, analiz ve grafikler yalnızca premium üyelere açıktır.</p></div>
+          <div class="lp-preview-summary"><span class="lp-preview-access">BİAS &amp; ANALİZ</span><h4>Yönü ve gerekçesini birlikte oku.</h4><p>Canlı bias, analiz ve grafikler kayıtlı üyelere açıktır.</p></div>
           <a class="lp-sig-link" href="?page=alfatrading">Bias paylaşımlarını aç <span aria-hidden="true">→</span></a>
         </div>
         <div class="lp-sig-panel" id="lp-sig-panel-portfolio" role="tabpanel" aria-labelledby="lp-sig-tab-portfolio" data-lp-hero-panel="portfolio">
           <article class="lp-signal-card lp-live-card" id="lp-live-portfolio" aria-live="polite"><p class="lp-live-state">Paylaşılan portföy yükleniyor…</p></article>
-          <div class="lp-preview-summary"><span class="lp-preview-access">ÖZET ÜCRETSİZ · DETAYLAR PREMIUM</span><h4>Portföyün gerçek seyri.</h4><p>Başlangıç bakiyesine göre getiri yüzdesi herkese açık. Parasal tutarlar üyelere, pozisyon detayları premium'a özel.</p></div>
+          <div class="lp-preview-summary"><span class="lp-preview-access">PORTFÖY</span><h4>Portföyün gerçek seyri.</h4><p>Başlangıç bakiyesine göre getiri ve portföy görünümü kayıtlı üyelere açıktır.</p></div>
           <button type="button" class="lp-sig-link" data-lp-hero-auth>Portföyü incelemek için katıl <span aria-hidden="true">→</span></button>
         </div>
         <div class="lp-sig-panel" id="lp-sig-panel-community" role="tabpanel" aria-labelledby="lp-sig-tab-community" data-lp-hero-panel="community" hidden>
@@ -5437,8 +5437,8 @@
             <img class="lp-telegram-scene" src="/assets/landing-telegram.svg" width="480" height="200" alt="Telegram'da piyasa sohbeti, soru cevap ve fikir alışverişi" loading="lazy">
             <div class="lp-sig-meta"><span>Piyasa sohbeti</span><span>Soru &amp; cevap</span><span>Farklı bakış açıları</span></div>
           </article>
-          <div class="lp-preview-summary"><span class="lp-preview-access">TELEGRAM · PREMIUM TOPLULUK</span><h4>Sadece takip etme, sohbete katıl.</h4><p>Telegram grubunda piyasayı birlikte tartışıyoruz. Önce premium erişimini aç; gruba katılımını yönetici sağlasın.</p></div>
-          <a class="lp-sig-link lp-telegram-link" href="#lp-premium-card">Telegram topluluğu için premium'u aç <span aria-hidden="true">→</span></a>
+          <div class="lp-preview-summary"><span class="lp-preview-access">TELEGRAM · TOPLULUK</span><h4>Sadece takip etme, sohbete katıl.</h4><p>Telegram grubunda piyasayı birlikte tartışıyoruz. Kayıt olduktan sonra gruba katılımını yönetici sağlasın.</p></div>
+          <a class="lp-sig-link lp-telegram-link" href="?page=erisim" data-nav>Telegram topluluğuna katıl <span aria-hidden="true">→</span></a>
         </div>
         <div class="lp-sig-foot"><span class="lp-sig-hint">Kaynak: portföy · işlem kanalı</span><span>Özet &amp; önizleme</span></div>
       </div>
@@ -5497,16 +5497,16 @@
     <p>Analizi, öğrenmeyi ve takibi birbirine bağlayan araçlar.</p>
   </div>
     <section class="lp-features">
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">01 / İŞLEM</span><h3>İşlem Kanalı</h3><p>Giriş, hedef, stop ve gerekçe aynı akışta. Yalnızca sonucu değil, kararın arkasındaki senaryoyu da incele.</p><span class="lp-feature-access">Premium</span></div></article>
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">02 / TAKİP</span><h3>Paylaşılan Portföy</h3><p>Yöneticinin pozisyonlarını, satışlarını, notlarını ve portföy grafiğini salt okunur olarak takip et. İşlem kanalından ayrı bir görünüm.</p><span class="lp-feature-access">Premium</span></div></article>
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">03 / VERİ</span><h3>Bias &amp; Onchain</h3><p>Yön görüşünü funding, CVD ve açık pozisyon verileriyle birlikte oku. Fiyat hareketine farklı açılardan bak.</p><span class="lp-feature-access">Premium</span></div></article>
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">04 / ÖĞRENME</span><h3>Alfa Edu</h3><p>Konulara ayrılmış video eğitimler ve kaynaklarla bilgini adım adım geliştir. İhtiyacın olan derse kolayca dön.</p><span class="lp-feature-access">Premium</span></div></article>
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">05 / ÇALIŞMA</span><h3>Trading Terminali</h3><p>Canlı grafik ve watchlist ile takip ettiğin piyasaları aynı çalışma alanında incele.</p><span class="lp-feature-access">Premium</span></div></article>
-    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">06 / TOPLULUK</span><h3>Topluluk &amp; Telegram</h3><p>Platformda fikir paylaş; premium Telegram grubunda sohbet et. Telegram'a katılım yönetici tarafından sağlanır.</p><span class="lp-feature-access">Akış ücretsiz · Telegram premium</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">01 / İŞLEM</span><h3>İşlem Kanalı</h3><p>Giriş, hedef, stop ve gerekçe aynı akışta. Yalnızca sonucu değil, kararın arkasındaki senaryoyu da incele.</p><span class="lp-feature-access">Üye</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">02 / TAKİP</span><h3>Paylaşılan Portföy</h3><p>Yöneticinin pozisyonlarını, satışlarını, notlarını ve portföy grafiğini salt okunur olarak takip et. İşlem kanalından ayrı bir görünüm.</p><span class="lp-feature-access">Üye</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">03 / VERİ</span><h3>Bias &amp; Onchain</h3><p>Yön görüşünü funding, CVD ve açık pozisyon verileriyle birlikte oku. Fiyat hareketine farklı açılardan bak.</p><span class="lp-feature-access">Üye</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">04 / ÖĞRENME</span><h3>Alfa Edu</h3><p>Konulara ayrılmış video eğitimler ve kaynaklarla bilgini adım adım geliştir. İhtiyacın olan derse kolayca dön.</p><span class="lp-feature-access">Üye</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">05 / ÇALIŞMA</span><h3>Trading Terminali</h3><p>Canlı grafik ve watchlist ile takip ettiğin piyasaları aynı çalışma alanında incele.</p><span class="lp-feature-access">Üye</span></div></article>
+    <article class="lp-card"><div class="lp-card-body"><span class="lp-feature-label">06 / TOPLULUK</span><h3>Topluluk &amp; Telegram</h3><p>Platformda fikir paylaş; Telegram grubunda sohbet et. Telegram'a katılım yönetici tarafından sağlanır.</p><span class="lp-feature-access">Üye · Telegram daveti ayrı</span></div></article>
     </section>
 
 
-  <div class="lp-section-head" id="lp-premium-card">
+  <div class="lp-section-head" id="lp-access-card">
     <div class="lp-eyebrow">ERİŞİM SEÇENEKLERİ</div>
     <h3 id="lp-access-title">Ücretsiz başla.</h3>
     <p>Aidat yok, kredi kartı yok. Kayıt yeterli; eğitim ve ek erişim koşulları ayrıca belirtilir.</p>
@@ -5518,22 +5518,22 @@
     <div class="lp-steps">
       <div><span>01</span><h4>Hesabını oluştur</h4><p>Ücretsiz kayıt ol; topluluğu, işlem önizlemelerini ve portföy özetini gör.</p></div>
       <div><span>02</span><h4>Borsanı bağla</h4><p>Referans bağlantımızla açtığın OKX veya Bybit hesabını bağla, UID'ni bir kez doğrula.</p></div>
-      <div><span>03</span><h4>Premium'u kullan</h4><p>İşlem kanalı, bias verileri, paylaşılan portföy ve Alfa Edu ücretsiz açılır.</p></div>
+      <div><span>03</span><h4>Platformu kullan</h4><p>İşlem kanalı, bias verileri, paylaşılan portföy ve Alfa Edu hesabınla açılır.</p></div>
     </div>
     <p class="lp-disclosure">Platform için abonelik ücreti alınmaz. Referans bağlantıları üzerinden borsalardan komisyon kazanabiliriz. Borsanın işlem ücretleri ve koşulları geçerlidir.</p>
   </section>
   <div class="lp-cta-band">
     <div class="lp-cta-inner">
       <h3>Fırsatları birlikte okuyalım.</h3>
-      <p>Önce platformu keşfet; işlemleri, biasları ve topluluk akışını gör. Daha fazlası için borsanı bağla, premium'u ücretsiz aç.</p>
+      <p>Platformu keşfet; işlemleri, biasları ve topluluk akışını gör. Kayıt olunca ilgili bölümler açılır.</p>
       <button id="cta-register" type="button" data-i18n="cta.btn">Ücretsiz kayıt ol</button>
     </div>
   </div>
   <div class="lp-faq" style="max-width:980px;margin:24px auto 10px;padding:0 14px;">
     <h3 style="font-size:16px;font-weight:700;margin:0 0 10px;">Sık sorulan sorular</h3>
     <details style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--card);">
-      <summary style="cursor:pointer;font-weight:600;">Premium gerçekten ücretsiz mi?</summary>
-      <p style="margin:8px 0 0;font-size:13px;color:var(--text-2);line-height:1.5;">Evet. Bybit veya OKX hesabını bizim referans linkimizden açarsan veya taşırsan premium ücretsiz açılır. Aidat yok, abonelik yok.</p>
+      <summary style="cursor:pointer;font-weight:600;">Kayıt olmak ücretli mi?</summary>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--text-2);line-height:1.5;">Hayır. Kayıt olman yeterli. İlgili bölümler giriş yapan üyelere açıktır.</p>
     </details>
     <details style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--card);">
       <summary style="cursor:pointer;font-weight:600;">UID'mi nereden bulurum?</summary>
@@ -5548,8 +5548,8 @@
       <p style="margin:8px 0 0;font-size:13px;color:var(--text-2);line-height:1.5;">Çalışma panosu ve ziyaretçi verisi şifreli tutulur; ham IP adresi kaydedilmez. Üye kimliği yalnızca doğrulanmış girişten sonra eşlenir.</p>
     </details>
     <details style="border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--card);">
-      <summary style="cursor:pointer;font-weight:600;">Premium'a nasıl katılırım?</summary>
-      <p style="margin:8px 0 0;font-size:13px;color:var(--text-2);line-height:1.5;">Bota /start yaz: @alfaportfoy_bot, veya siteden üye ol: https://alfa-trader.com. Onay sonrası premium özellikler açılır.</p>
+      <summary style="cursor:pointer;font-weight:600;">Nasıl katılırım?</summary>
+      <p style="margin:8px 0 0;font-size:13px;color:var(--text-2);line-height:1.5;">Siteden ücretsiz kayıt ol: https://alfa-trader.com. Giriş yaptıktan sonra ilgili bölümleri kullanabilirsin.</p>
     </details>
   </div>
   <footer class="lp-foot"><strong>Alfa Traders</strong><p>İşlem, bias, portföy ve topluluk için tek çalışma alanı.</p><p>İçerikler yatırım tavsiyesi değildir. Geçmiş sonuçlar gelecekteki getiriyi garanti etmez. Finansal piyasalarda sermayenizi kaybedebilirsiniz.</p><p style="font-size:12px;margin-top:8px;"><a href="/gizlilik.html">Gizlilik</a> · <a href="/kvkk.html">KVKK</a> · <a href="/kullanim.html">Kullanım Şartları</a></p></footer>
@@ -5642,7 +5642,7 @@
 })();
 </script>
 <script src="/assets/landing-live.js?v=184" defer></script>
-<script src="/assets/macro-admin.js?v=187" defer></script>
+<script src="/assets/macro-admin.js?v=188" defer></script>
 <div id="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <div class="auth-box">
     <button class="auth-x" id="auth-close" type="button" aria-label="Kapat" data-i18n-aria="auth.close">&times;</button>
@@ -6080,7 +6080,7 @@
         <div class="ht-list" id="ht-list"><div class="hd-empty">Yükleniyor…</div></div>
         <div class="ht-cta" id="ht-cta">
           <span>Açık pozisyonlar, emirler ve işlem detayları için</span>
-          <button type="button" class="btn solid" onclick="showPage('erisim')" style="padding:8px 16px;">Premium'a geç →</button>
+          <button type="button" class="btn solid" onclick="openAuth('register')" style="padding:8px 16px;">Kayıt ol →</button>
         </div>
       </div>
        
@@ -6106,7 +6106,7 @@
        <div id="home-results-slot">
         <div class="panel" id="home-results-panel" style="margin:0 0 12px;">
           <h2><span>Sonuçlar</span><span class="n" id="home-results-count">—</span></h2>
-          <p class="hint" style="margin:0 0 8px;">1 Kasım’dan bugüne aktarılan teyitli sonuçlar · günlük ve kümülatif R. Grafikler ve aktif işlemler premium’a özel.</p>
+          <p class="hint" style="margin:0 0 8px;">1 Kasım’dan bugüne aktarılan teyitli sonuçlar · günlük ve kümülatif R. </p>
           <div id="home-results-list"></div>
         </div>
       </div>
@@ -6244,7 +6244,7 @@
     </script>
   </div>
   <div id="page-defter" class="hidden">
-    <div class="eg-brand"><span class="eg-brand-ico"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="eg-brand-name" data-i18n="pg.defter.t">Alfa-Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i><span class="eg-brand-sub" data-i18n="pg.defter.s">Her işlem öncesi kriterleri puanla, kararını ver.</span></div>
+    <div class="eg-brand"><span class="eg-brand-ico"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="eg-brand-name" data-i18n="pg.defter.t">Alfa-Check List</span><i class="new-badge" data-new-feature="defter" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık">YENİ</i><span class="eg-brand-sub" data-i18n="pg.defter.s">Her işlem öncesi kriterleri puanla, kararını ver.</span></div>
   <div class="ai-wrap panel" id="ai-wrap">
     <div class="ai-head" id="ai-head" role="button" tabindex="0" aria-expanded="false">
       <span class="ai-title"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2"/><path d="M3 12h2"/><path d="M3 18h2"/><path d="m9 6 1 1 2-2"/><path d="m9 12 1 1 2-2"/><path d="m9 18 1 1 2-2"/><path d="M15 6h6"/><path d="M15 12h6"/><path d="M15 18h6"/></svg><span data-i18n="pg.defter.aiT">Kişisel Checklist</span></span>
@@ -6693,7 +6693,7 @@
   </div>
 
   <div id="page-review" class="hidden">
-    <div class="eg-brand"><span class="eg-brand-ico">📊</span><span class="eg-brand-name" data-i18n="pg.review.t">Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i><span class="eg-brand-sub" data-i18n="pg.review.s">Haftalık RR gir, kümülatif eğrini ve retrospektini izle.</span></div>
+    <div class="eg-brand"><span class="eg-brand-ico">📊</span><span class="eg-brand-name" data-i18n="pg.review.t">Haftalık Değerlendirme</span><i class="new-badge" data-new-feature="review" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık">YENİ</i><span class="eg-brand-sub" data-i18n="pg.review.s">Haftalık RR gir, kümülatif eğrini ve retrospektini izle.</span></div>
     <div class="rv-head">
       <button class="rv-nav" id="rv-prev" type="button">◀</button>
       <div class="rv-week" id="rv-week">—</div>
@@ -7820,7 +7820,7 @@
         <code class="inf-wallet">TPipnkFzdUF8Vb5cPpuwNLyRR6wcePxqG6</code>
         <button type="button" class="btn" id="inf-copy-wallet" data-i18n="pg.influencer.copy">Adresi kopyala</button>
         <a class="btn" href="https://t.me/traderahmetd" target="_blank" rel="noopener noreferrer" data-i18n="pg.influencer.contact">Ahmet'e Telegram'dan ulaş ↗</a>
-        <p data-i18n="pg.influencer.pay.flow">Site hesabına giriş yap, ödemeni tamamla ve işlem kimliğini gönder. Ahmet'e bildirim gider; zincir üzerindeki ödeme kontrol edilip onaylandıktan sonra erişimin açılır. Premium üyelik bu eğitimleri kapsamaz.</p>
+        <p data-i18n="pg.influencer.pay.flow">Site hesabına giriş yap, ödemeni tamamla ve işlem kimliğini gönder. Ahmet'e bildirim gider; zincir üzerindeki ödeme kontrol edilip onaylandıktan sonra erişimin açılır. Site üyeliği bu eğitimleri kapsamaz.</p>
         <label for="inf-package" data-i18n="pg.influencer.package">Seçtiğin paket</label>
         <select id="inf-package">
           <option value="video" data-i18n="pg.influencer.pay.p1">Video eğitim — $50 / 50 USDT</option>
@@ -7902,7 +7902,7 @@
     </section>
     <section class="inf-card inf-faq">
       <h2 data-i18n="pg.influencer.faq.h">Sıkça sorulan sorular</h2>
-      <details><summary data-i18n="pg.influencer.faq.q1">Premium üyeyim, eğitim dahil mi?</summary><p data-i18n="pg.influencer.faq.a1">Hayır. Influencer eğitimleri ayrı bir üründür; premium üyelik otomatik erişim sağlamaz.</p></details>
+      <details><summary data-i18n="pg.influencer.faq.q1">Site üyesiyim, eğitim dahil mi?</summary><p data-i18n="pg.influencer.faq.a1">Hayır. Influencer eğitimleri ayrı bir üründür; site üyeliği otomatik erişim sağlamaz.</p></details>
       <details><summary data-i18n="pg.influencer.faq.q2">Ödeme ve onay nasıl çalışıyor?</summary><p data-i18n="pg.influencer.faq.a2">Paketini seç, ekrandaki sabit USDT tutarını TRC20 adresine gönder ve TXID’yi site hesabınla bildir. Telegram’dan fiyat teyidi gerekmez. Ödemen elle kontrol edilir; onaylanmadan erişim açılmaz.</p></details>
       <details><summary data-i18n="pg.influencer.faq.q3">1000 takipçi garanti mi?</summary><p data-i18n="pg.influencer.faq.a3">Hayır. Bu bir destek hedefidir, sonuç garantisi değildir. Destek 1000 takipçiye ulaşıldığında veya 90 gün sonunda biter.</p></details>
       <details><summary data-i18n="pg.influencer.faq.q4">Bireysel soru-cevap nasıl yapılıyor?</summary><p data-i18n="pg.influencer.faq.a4">4 görüşmenin tarih ve saatini Telegram'dan birlikte planlıyoruz. Görüşmeler 30 günlük destek döneminde kullanılır.</p></details>
@@ -8248,33 +8248,17 @@
         <div class="ap2-gate-card">
           <div class="ap2-gate-icon">🔒</div>
           <div class="ap2-gate-title">Portföy'e Hoş Geldin</div>
-          <div class="ap2-gate-desc">Bu sayfaya erişim için OKX veya Bybit'e referans linkimle kayıt olman gerekiyor. Kayıt sonrası borsa UID'ni doğrula, erişim otomatik açılır.</div>
+          <div class="ap2-gate-desc">Portföy detayları kayıtlı üyelere açıktır. Ücretsiz kayıt ol veya giriş yap; hesabınla hemen incele.</div>
           <div id="ap2-gate-teaser" class="ap2-gate-teaser" style="display:none">
             <div class="ap2-sum-row" id="ap2-gt-cards"></div>
             <div class="ap2-gate-teaser-chart" id="ap2-gt-chart"></div>
             <div class="ap2-gate-teaser-note">Portföy — erişim için kayıt ol</div>
           </div>
-          <div class="ap2-gate-links">
-            <a href="https://www.okx.com/join/CRYPTOAHMET" target="_blank" rel="noopener" class="ap2-gate-link">
-              <div class="ap2-gate-link-icon" style="background:#fff">🟣</div>
-              <div class="ap2-gate-link-text">
-                <div class="ap2-gate-link-name">OKX'te Kayıt Ol</div>
-                <div class="ap2-gate-link-sub">Referral link ile tıkla → hesap aç</div>
-              </div>
-            </a>
-            <a href="https://partner.bybit.com/b/cryptoahmet" target="_blank" rel="noopener" class="ap2-gate-link">
-              <div class="ap2-gate-link-icon" style="background:#f7a600">🟡</div>
-              <div class="ap2-gate-link-text">
-                <div class="ap2-gate-link-name">Bybit'te Kayıt Ol</div>
-                <div class="ap2-gate-link-sub">Referral link ile tıkla → hesap aç</div>
-              </div>
-            </a>
-          </div>
           <div class="ap2-gate-code-row" style="display:none">
             <input type="text" id="ap2-gate-code" placeholder="Erişim kodun..." maxlength="40" autocomplete="off">
             <button type="button" id="ap2-gate-verify">Doğrula</button>
           </div>
-          <button type="button" class="btn solid" id="ap2-gate-cta" style="width:100%">Borsanı bağla, aç →</button>
+          <button type="button" class="btn solid" id="ap2-gate-cta" style="width:100%">Ücretsiz kayıt ol →</button>
           <div class="ap2-gate-err" id="ap2-gate-err"></div>
         </div>
       </div>
@@ -8529,7 +8513,7 @@
           </span>
           <span class="pano-room-grp" title="Bu pano yalnızca size özeldir; başka üyeler göremez ve değiştiremez.">
             <span class="pano-t">🔒 Kişisel Panon</span>
-            <i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i>
+            <i class="new-badge" data-new-feature="pano" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık">YENİ</i>
             <span class="pano-tip">sadece siz görürsünüz</span>
           </span>
           <span class="pano-tools" id="pano-tools">
@@ -9190,7 +9174,7 @@
       <button type="button" class="ana-shortcut" data-ana-go="edustudio"><i>✎</i><b>İçerik Stüdyosu</b><small>Kurs, video ve notları düzenle</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="eduplans"><i>🎓</i><b>Eğitim</b><small>İçerik, katılım yolları ve koşullar</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="basvuru"><i>📥</i><b>Başvurular</b><small>Yeni üye talepleri</small></button>
-      <button type="button" class="ana-shortcut" data-ana-go="erisim"><i>🔐</i><b>Üye Erişimi</b><small>Premium durumları</small></button>
+      <button type="button" class="ana-shortcut" data-ana-go="erisim"><i>🔐</i><b>Üye Erişimi</b><small>Üyelik ve onay durumları</small></button>
       <button type="button" class="ana-shortcut" data-ana-go="apps"><i>🧩</i><b>Uygulamalar</b><small>Ek özellikler ve araçlar</small></button>
     </div>
     <div id="education-crm-slot"></div>
@@ -9391,11 +9375,11 @@
     </div>
 
     <div class="panel" style="margin-bottom:12px;">
-      <h2><span>3 adımda premium</span><span class="n">Ücretsiz</span></h2>
+      <h2><span>3 adımda üyelik</span><span class="n">Ücretsiz</span></h2>
       <div class="acc-steps" id="acc-steps">
         <div class="acc-step" data-step="1" data-n="1"><b>Hesabını bağla</b><span>Referans linkinden Bybit veya OKX hesabı aç / taşı.</span></div>
         <div class="acc-step" data-step="2" data-n="2"><b>UID'ni gönder</b><span>Bota UID'ni yaz, doğrulamayı bekle.</span></div>
-        <div class="acc-step" data-step="3" data-n="3"><b>Premium açılsın</b><span>Onay sonrası tüm araçlar ve mentorship senin.</span></div>
+        <div class="acc-step" data-step="3" data-n="3"><b>Mentorship daveti</b><span>Onay sonrası Telegram grubuna davet açılır.</span></div>
       </div>
     </div>
     <div class="panel" id="acc-state-panel">
@@ -9464,7 +9448,7 @@
 
     <div class="panel" id="acc-admin-panel" style="display:none;">
       <h2><span>Üyelik onayları</span><span class="n" id="acc-admin-count">—</span></h2>
-      <p class="hint" style="margin:0 0 10px;">UID gönderen üyeler burada listelenir. Onayladığında üye anında premium erişim alır. Reddederken yazdığın ret sebebi üyenin erişim sayfasında görünür.</p>
+      <p class="hint" style="margin:0 0 10px;">UID gönderen üyeler burada listelenir. Onayladığında üyenin mentorship daveti açılır. Reddederken yazdığın ret sebebi üyenin erişim sayfasında görünür.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px;">
         <button class="btn" id="acc-admin-refresh" type="button">Yenile</button>
         <select id="acc-admin-status" style="padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:13px;min-width:150px;">
@@ -12811,7 +12795,7 @@ function renderEk() {
     const isNew = c.page === 'review' || c.page === 'pano';
     return '<a href="?page=' + c.page + '" data-nav onclick="event.preventDefault();showPage(\'' + c.page + '\')" style="display:block;padding:18px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:box-shadow .15s,border-color .15s;">' +
       '<div style="font-size:26px;margin-bottom:8px;">' + c.icon + '</div>' +
-      '<div style="font-weight:600;font-size:14px;margin-bottom:4px;">' + c.title + (isNew ? ' <i class="new-badge" data-new-feature="' + c.page + '" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı">YENİ</i>' : '') + '</div>' +
+      '<div style="font-weight:600;font-size:14px;margin-bottom:4px;">' + c.title + (isNew ? ' <i class="new-badge" data-new-feature="' + c.page + '" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık">YENİ</i>' : '') + '</div>' +
       '<div style="font-size:11.5px;color:var(--dim);line-height:1.45;">' + c.desc + '</div>' +
       (canOpen ? '' : '<div style="margin-top:8px;font-size:10px;color:var(--amber);">' + lockText + '</div>') +
       '</a>';
@@ -13504,7 +13488,8 @@ function siteIsOwner() {
 // Eski cagri noktalari icin korunuyor: amAllowed artik "yonetici mi" demek.
 function amAllowed() { return siteIsAdmin(); }
 
-function refUnlocked() { return siteIsAdmin() || SITE.tier === 'ref'; }
+// Site tier paywall removed: signed-in members can use the product sections.
+function refUnlocked() { return siteIsAdmin() || !!(typeof AUTH !== 'undefined' && AUTH && AUTH.user); }
 
 function sitePageTier(page) { return PAGE_TIER[page] || 'free'; }
 
@@ -13697,11 +13682,8 @@ function applyTierUi() {
   // Ust bilgi seridi (kisitli erisim)
   const banner = document.getElementById('tier-banner');
   if (banner) banner.style.display = (ref || isAdmin) ? 'none' : 'flex';
-  // Premium tanitim bandi yalnizca ucretsiz uyeye gorunur.
-  const premiumBand = document.querySelector('.home-premium');
-  if (premiumBand) premiumBand.style.display = (ref || isAdmin) ? 'none' : '';
-  // Ana sayfa modul kartlari ve kilitli kisayollar: ref olmayan kullaniciya gizle
-  document.querySelectorAll('#page-home .home-card[data-ref-only], #home-channel [data-ref-only]').forEach(function (a) { a.style.display = ref ? '' : 'none'; });
+  // Üyelik ayrımı kaldırıldı: kayıtlı kullanıcı ilgili kartları görsün.
+  document.querySelectorAll('#page-home .home-card[data-ref-only], #home-channel [data-ref-only]').forEach(function (a) { a.style.display = ''; });
   // Tamami gizlenen acilir menuleri kapat
   document.querySelectorAll('.nav-drop').forEach(function (d) {
     const links = d.querySelectorAll('.drop-menu .nav-link');
@@ -13727,15 +13709,13 @@ function applyTierUi() {
   });
   const homeSub = document.querySelector('.home-sub');
   if (homeSub) {
-    if (isAdmin) homeSub.textContent = 'Yönetici görünümü — tüm modüller ve onay panelleri açık.';
-    else if (ref) homeSub.textContent = 'Premium erişim açık — tüm araçlar kullanılabilir.';
-    else homeSub.textContent = 'Temel araçlar ve paylaşılan portföy özeti. Premium, borsanı bağlayınca ücretsiz açılır.';
+    if (isAdmin) homeSub.textContent = 'Yönetici görünümü — tüm modüller ve paneller açık.';
+    else homeSub.textContent = 'Hesabınla giriş yaptın — ilgili bölümlerin tamamı açık.';
   }
   const homeStatus = document.getElementById('home-status');
   if (homeStatus) {
     if (isAdmin) homeStatus.innerHTML = '<span class="hs-badge admin">Yönetici</span><button class="hs-link" type="button" onclick="showPage(\'erisim\')">Onay paneli →</button>';
-    else if (ref) homeStatus.innerHTML = '<span class="hs-badge premium">Premium</span><button class="hs-link" type="button" onclick="showPage(\'portfoy\')">Portföyü aç →</button>';
-    else homeStatus.innerHTML = '<span class="hs-badge free">Ücretsiz</span><button class="hs-link" type="button" onclick="showPage(\'erisim\')">Premium\'a geç →</button>';
+    else homeStatus.innerHTML = '<span class="hs-badge member">Üye</span><button class="hs-link" type="button" onclick="showPage(\'portfoy\')">Portföyü aç →</button>';
   }
 
   bindAccessForm();
@@ -13793,7 +13773,7 @@ function renderMentorPanel() {
 
   if (!M.enabled) {
     if (badge) badge.textContent = 'Kurulum bekliyor';
-    if (text) text.textContent = 'Premium erişimin açık. Telegram mentorship grubu henüz bağlanmadı; grup bağlandığında davetin burada görünecek.';
+    if (text) text.textContent = 'Site bölümleri hesabınla açık. Telegram mentorship grubu henüz bağlanmadı; grup bağlandığında davetin burada görünecek.';
     setJoin(null); setRefresh(false);
     if (note) note.textContent = '';
     return;
@@ -13816,7 +13796,7 @@ function renderMentorPanel() {
   }
 
   if (badge) badge.textContent = 'Hazırlanıyor';
-  if (text) text.textContent = 'Premium erişimin açık. Davet linki hazırlanıyor; birkaç saniye içinde görünmezse aşağıdan yenile.';
+  if (text) text.textContent = 'Site bölümleri hesabınla açık. Davet linki hazırlanıyor; birkaç saniye içinde görünmezse aşağıdan yenile.';
   setJoin(null); setRefresh(true);
   if (note) note.textContent = '';
 }
@@ -13875,16 +13855,18 @@ function renderAccessPage() {
         : 'Girilen UID referans listemizde bulunamadı. Linkten üye olduğundan emin olup aşağıdan tekrar dene.';
     }
   }
-  else { badge.textContent = 'Kısıtlı'; text.textContent = 'Şu an kısıtlı erişimdesin: sonuçları ve temel araçları görürsün, ürünün tamamı borsanı bağlayınca açılır.'; }
+  else if (typeof AUTH !== 'undefined' && AUTH && AUTH.user) { badge.textContent = 'Üyelik aktif'; text.textContent = 'Site bölümleri hesabınla açık. Borsa bağlama yalnızca mentorship daveti içindir.'; }
+  else { badge.textContent = 'Misafir'; text.textContent = 'İçerikleri inceleyebilirsin; kullanmak için ücretsiz kayıt ol.'; }
 
   const stateCopy = {
     'Kurulum eksik': ['⚠️', 'Kurulum tamamlanmadı', 'Yönetici erişim tablosunu kurmadan kapı çalışmaz.'],
     'Yönetici': ['👑', 'Yönetici modu', 'Tüm sayfalar ve araçlar açık.'],
-    'Doğrulandı': ['🎉', 'Premium erişim açık', 'Referansın onaylandı, mentorship davetin hazır.'],
+    'Doğrulandı': ['🎉', 'Mentorship daveti hazır', 'Referansın onaylandı; Telegram grubuna davetin hazır.'],
     'Onay bekliyor': ['⏳', 'Onay sırada', 'UID başvurun alındı; yöneticiden haber bekliyorsun.'],
     'Erişim kapalı': ['🔒', 'Erişim geri alındı', 'Detay için yöneticiye yazabilirsin.'],
     'Reddedildi': ['↩️', 'Başvuru onaylanmadı', 'Aşağıdaki sebebi kontrol edip tekrar deneyebilirsin.'],
-    'Kısıtlı': ['🔎', 'Ücretsiz moddasın', 'Hesabını bağladığında premium araçlar açılır.']
+    'Üyelik aktif': ['🎉', 'Üyelik aktif', 'Site bölümleri açık; mentorship daveti için referansını doğrula.'],
+    'Misafir': ['🔎', 'Misafir görünümü', 'Ücretsiz kayıt olup giriş yaptığında bölümleri kullanabilirsin.']
   }[badge.textContent] || ['🔎', badge.textContent, text.textContent];
   const sIco = document.getElementById('acc-state-ico');
   const sTitle = document.getElementById('acc-state-title');
@@ -13981,10 +13963,7 @@ async function loadAdminAccess(force) {
     if (!r.ok || !j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
     adminAccessRows = Array.isArray(j.rows) ? j.rows : [];
     adminByMonth = Array.isArray(j.byMonth) ? j.byMonth : [];
-    if (msg) {
-      if (j.open) msg.textContent = 'DİKKAT: SITE_ACCESS_OPEN=1 — kapı şu an herkese açık.';
-      else if (/^Yükleniyor/.test(msg.textContent || '')) msg.textContent = '';
-    }
+    if (msg && /^Yükleniyor/.test(msg.textContent || '')) msg.textContent = '';
   } catch (e) {
     adminAccessRows = [];
     adminByMonth = [];
@@ -14151,7 +14130,7 @@ async function adminAccessOp(op, userId, email, volume, note) {
     const who = email || 'bu üye';
     const q = op === 'reject'
       ? '"' + who + '" başvurusunu reddetmek istiyor musun?\n\nRet sebebi: ' + note
-      : '"' + who + '" premium erişimini geri almak istiyor musun?';
+      : '"' + who + '" mentorship davetini geri almak istiyor musun?';
     if (!window.confirm(q)) return;
   }
   adminAccessBusy = true;
@@ -14841,7 +14820,7 @@ async function renderHomeChannel() {
   if (!posts.length) {
     box.innerHTML = ref
       ? '<div class="hd-empty">Son 7 günde yeni paylaşım yok.</div>'
-      : '<div class="hd-empty">İşlem kanalı premium üyelere açık. Son 7 günde yeni paylaşım yok.</div>';
+      : '<div class="hd-empty">İşlem kanalı için giriş yap. Son 7 günde yeni paylaşım yok.</div>';
     return;
   }
   box.innerHTML = posts.map(function (p) {
@@ -18650,7 +18629,7 @@ function ap2SummaryMarkup(d) {
 }
 function ap2ShowGate() {
   document.getElementById('page-portfoy').classList.add('ap2-viewer');
-  // Premium kilidi yalnızca paylaşılan Alfa Portföy panelini etkiler.
+  // Misafir kilidi yalnızca paylaşılan Alfa Portföy panelini etkiler.
   // "Portföyüm" hesaba özel ve cihaz içi olduğu için asla gizlenmez.
   var alpha = document.getElementById('ap2-panel-alpha') || document.getElementById('page-portfoy');
   var alphaActions = alpha.querySelector('.ap2-hd-actions'); if (alphaActions) alphaActions.style.display = 'none';
@@ -18665,7 +18644,7 @@ function ap2ShowGate() {
     if (ap2IsMember()) return;
     if (!d) { target.textContent = 'Henüz paylaşılan portföy yok.'; return; }
     ap2Status(ap2SummaryCaption(d));
-    target.innerHTML = ap2SummaryMarkup(d) + '<p>Açık pozisyonlar, emirler ve satış detayları premium üyeler içindir.</p><a href="?page=erisim" class="hd-link" onclick="showPage(\'erisim\');return false;">Referansını doğrula, premium erişimini aç →</a><p class="hint">Geçmiş performans gelecekteki getiriyi garanti etmez.</p>';
+    target.innerHTML = ap2SummaryMarkup(d) + '<p>Açık pozisyonlar, emirler ve satış detayları kayıtlı üyelere açıktır.</p><a href="?page=erisim" class="hd-link" onclick="showPage(\'erisim\');return false;">Giriş yap, portföyü aç →</a><p class="hint">Geçmiş performans gelecekteki getiriyi garanti etmez.</p>';
   }).catch(function() { target.textContent = 'Portföy özeti şu an yüklenemedi.'; });
 }
 function ap2RenderPublicTeaser() {
@@ -18673,7 +18652,7 @@ function ap2RenderPublicTeaser() {
   if (!el) return;
   if (ap2IsMember()) { el.style.display = 'none'; return; }
   el.style.display = '';
-  el.textContent = 'Paylaşılan portföy premium üyeler için salt okunurdur. Referans doğrulamasıyla erişebilirsin.';
+  el.textContent = 'Paylaşılan portföy kayıtlı üyeler için salt okunurdur. Giriş yaparak inceleyebilirsin.';
 }
 function ap2HideGate() {
   var gate = document.getElementById('ap2-gate');
@@ -18682,10 +18661,9 @@ function ap2HideGate() {
   if (content) content.style.display = '';
 }
 function ap2VerifyCode() {
-  // Eski kod girisi kaldirildi: erisim referans dogrulamasindan gelir.
-  var err = document.getElementById('ap2-gate-err');
-  if (err) err.textContent = 'Erişim artık referans doğrulamasıyla açılıyor.';
-  showPage('erisim');
+  // Legacy hidden code entry: access now follows the signed-in account.
+  try { if (typeof openAuth === 'function') { openAuth('register'); return; } } catch (e) {}
+  showGate();
 }
 function bdSetTab(t) {
   // Portföy görünümü kaldırıldı; her zaman gelir/gider görünümü.
@@ -20496,7 +20474,7 @@ async function ap2ResetAll() {
 }
 function renderAlfaPortfoy2() {
   if (!ap2IsMember()) {
-    // "Portföyüm" tamamen cihaz içi ve hesaba özel; premium doğrulaması gerekmez.
+    // "Portföyüm" tamamen cihaz içi ve hesaba özel; üye doğrulaması gerekmez.
     // Aktif sekme Portföyüm ise giriş yapmış üyenin kendi kartlarını engelleme.
     var mineOn = false;
     try { mineOn = !!document.getElementById('ap2-tab-mine')?.classList.contains('on'); } catch (e) {}
@@ -21292,8 +21270,8 @@ function ap2ShareNative() {
     navigator.clipboard.writeText(text).then(function() { stratToast('Paylaşılamadı, metin kopyalandı!'); }).catch(function() {});
   }
 }
-// Herkese acik kanala giden genel metin: ayrintisiz, premium'a tesvik eden.
-// Ayrintili metin yalnizca premium kanalina (TG_PREMIUM_CHAT_ID) gider.
+// Herkese acik kanala giden genel metin: ayrintisiz ve katilima davet eden.
+// Ayrintili metin yalnizca yönetici kanalina (TG_PREMIUM_CHAT_ID) gider.
 const AP2_TG_ASSETS = {
   XAU: 'Altın', GOLD: 'Altın', GC: 'Altın', GCF: 'Altın',
   XAG: 'Gümüş', SILVER: 'Gümüş', SI: 'Gümüş', SIF: 'Gümüş',
@@ -21318,8 +21296,8 @@ function ap2TgAsset(symbol) {
 function ap2TgTeaser(headline, symbol) {
   const asset = ap2TgAsset(symbol);
   return '🔔 ' + (asset ? asset + ' tarafında ' : '') + headline +
-    '\n\nAyrıntılar ve canlı portföy premium üyeler için açık.' +
-    '\nPremium\'a geç → https://alfa-trader.com/?page=erisim';
+    '\n\nAyrıntılar ve canlı portföy giriş yapan üyeler için açık.' +
+    '\nGiriş yap → https://alfa-trader.com';
 }
 function ap2TgNotify(text, teaser) {
   if (!text) return;
@@ -21337,10 +21315,10 @@ function ap2TgNotify(text, teaser) {
     .then(function(j) {
       var link = j && j.link ? ' — ' + j.link : '';
       if (j && j.ok) {
-        var detail = j.premium ? (j.premium.ok ? 'ayrıntı premium kanalda' : 'ayrıntı premium kanala gitmedi') : 'ayrıntı sitede';
+        var detail = j.premium ? (j.premium.ok ? 'ayrıntı yönetici kanalında' : 'ayrıntı yönetici kanala gitmedi') : 'ayrıntı sitede';
         stratToast('Telegram\'a gönderildi ✓ (' + detail + ')' + link);
       }
-      else if (j && j.error === 'referral_required') stratToast('Telegram bildirimi için referans doğrulaması gerekli.');
+      else if (j && (j.error === 'login_required' || j.error === 'referral_required' || j.error === 'unauthorized')) stratToast('Telegram bildirimi için giriş yapmalısın.');
       else stratToast('Telegram ayarlı değil (TG_BOT_TOKEN eksik).');
     })
     .catch(function() { stratToast('Gönderilemedi.'); });
@@ -22129,7 +22107,7 @@ function bindAlfaPortfoy2() {
   var gateVerify = document.getElementById('ap2-gate-verify');
   if (gateVerify) gateVerify.addEventListener('click', ap2VerifyCode);
   var gateCta = document.getElementById('ap2-gate-cta');
-  if (gateCta) gateCta.addEventListener('click', function() { showPage('erisim'); });
+  if (gateCta) gateCta.addEventListener('click', function() { try { if (typeof openAuth === 'function') openAuth('register'); else showGate(); } catch (e) { showGate(); } });
   var gateCode = document.getElementById('ap2-gate-code');
   if (gateCode) gateCode.addEventListener('keydown', function(e) { if (e.key === 'Enter') ap2VerifyCode(); });
   var ap2srch = document.getElementById('ap2-search');
@@ -23436,20 +23414,20 @@ function renderEgitim() {
   const egAddForm = document.getElementById('eg-add-form');
   const chFormEl = document.getElementById('ch-form');
   const chProfEl = document.getElementById('ch-prof-form');
-  const premium = !!refUnlocked();
+  const member = !!refUnlocked();
   const heroTitle = document.getElementById('edu-hero-title');
   const heroSub = document.getElementById('edu-hero-sub');
-  if (premium) {
+  if (member) {
     if (heroTitle) { heroTitle.removeAttribute('data-i18n'); heroTitle.textContent = 'Eğitimlerin hazır.'; }
-    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Açık ve premium eğitimlerin önce. Pakete özel dersler ayrı sekmede — istersen oraya da geç.'; }
+    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Açık eğitimler önce. Pakete özel dersler ayrı sekmede — istersen oraya da geç.'; }
   }
   const accessKicker = document.getElementById('edu-access-kicker');
   const accessTitle = document.getElementById('edu-access-title');
   const accessNote = document.getElementById('edu-access-note');
-  if (accessKicker) accessKicker.textContent = premium ? 'ALFA EDU · SANA AÇIK' : 'ALFA EDU · ÜCRETSİZ EĞİTİMLER';
-  if (accessTitle) accessTitle.textContent = premium ? 'Benim eğitimlerim' : 'Ücretsiz eğitimler';
-  if (accessNote) accessNote.textContent = premium
-    ? 'Açık ve premium eğitimlerin burada. Pakete özel içerikler ayrı sekmede.'
+  if (accessKicker) accessKicker.textContent = member ? 'ALFA EDU · SANA AÇIK' : 'ALFA EDU · ÜCRETSİZ EĞİTİMLER';
+  if (accessTitle) accessTitle.textContent = member ? 'Benim eğitimlerim' : 'Ücretsiz eğitimler';
+  if (accessNote) accessNote.textContent = member
+    ? 'Açık eğitimler burada. Pakete özel içerikler ayrı sekmede.'
     : 'Herkese açık dersler burada. Pakete özel içerikler ayrı sekmede.';
   if (oldCourse) oldCourse.classList.add('hidden');
   if (egAddForm) egAddForm.classList.add('hidden');
@@ -24287,10 +24265,8 @@ async function renderHomeEdu() {
   const list = document.getElementById('home-edu-list');
   if (!player || !list) return;
 
-  const premium = !!(typeof refUnlocked === 'function' && refUnlocked());
-  if (sub) sub.textContent = premium
-    ? 'Kaldığın yerden devam et, bugünün dersini izle.'
-    : 'Ücretsiz derslerle başla; ref onayıyla tüm eğitimler açılır.';
+  const member = !!(typeof refUnlocked === 'function' && refUnlocked());
+  if (sub) sub.textContent = 'Kaldığın yerden devam et, bugünün dersini izle.';
 
   if (!channelsLoaded) {
     if (cont) cont.replaceChildren();
@@ -24342,11 +24318,11 @@ async function renderHomeEdu() {
     const ds = (window.EduProgress && typeof window.EduProgress.dailyStats === 'function') ? window.EduProgress.dailyStats() : { todayCount: 0, goal: 1, goalDone: false, streak: 0 };
     const mission = document.createElement('div'); mission.className = 'home-edu-continue';
     const mLeft = document.createElement('div');
-    const mk = document.createElement('div'); mk.className = 'k'; mk.textContent = premium ? 'Günlük görev · Premium' : 'Günlük görev';
+    const mk = document.createElement('div'); mk.className = 'k'; mk.textContent = 'Günlük görev';
     const mv = document.createElement('div'); mv.className = 'v';
     mv.textContent = ds.goalDone ? ('Bugün tamamlandı · ' + ds.todayCount + ' ders') : 'Bugün 1 ders izle';
     const ms = document.createElement('div'); ms.style.cssText = 'font-size:11px;color:var(--text-3);margin-top:2px;';
-    ms.textContent = 'Seri: ' + (ds.streak || 0) + ' gün' + (premium && !ds.goalDone ? ' · Kısa bir dersle serini koru.' : '');
+    ms.textContent = 'Seri: ' + (ds.streak || 0) + ' gün' + (!ds.goalDone ? ' · Kısa bir dersle serini koru.' : '');
     mLeft.append(mk, mv, ms);
     const mBtn = document.createElement('button'); mBtn.type = 'button';
     mBtn.textContent = ds.goalDone ? '✓ Tamam' : 'Başla';
@@ -29662,8 +29638,8 @@ function anaRender() {
 
     visual.push('<div class="ana-section ana-growth"><h2>🎯 Büyüme özeti <em>' + esc(scope) + '</em></h2>' +
       '<div class="ana-growth-grid">' +
-      '<div class="ana-growth-card"><b>Kayıt → Premium</b>' +
-        '<div class="ana-growth-big">' + (acc.verified || 0) + ' premium / ' + (acc.total || 0) + ' başvuru</div>' +
+      '<div class="ana-growth-card"><b>Kayıt → Üyelik</b>' +
+        '<div class="ana-growth-big">' + (acc.verified || 0) + ' üyelik / ' + (acc.total || 0) + ' başvuru</div>' +
         '<div class="hint">Dönüşüm %' + (acc.conversion || 0) + ' · ' + (acc.pending || 0) + ' bekliyor</div>' +
         '<div class="ana-timeline">' + funnelRows + '</div>' +
         '<div class="hint">' + esc(funnelHint) + '</div>' +
@@ -31669,7 +31645,7 @@ loadSfx();
     'app.butce': { tr: 'Gelir/Gider', en: 'Income/Expense' },
     'app.pano': { tr: 'Çalışma Panosu', en: 'Work Board' },
     'ui.new': { tr: 'YENİ', en: 'NEW' },
-    'ui.newTitle': { tr: 'Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme premium üyelere açıldı', en: 'New: personal work board and weekly review are now open to premium members' },
+    'ui.newTitle': { tr: 'Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık', en: 'New: personal work board and weekly review are now open to registered members' },
     'app.mentoring': { tr: '🤝 Mentoring', en: '🤝 Mentoring' },
     'app.indicators': { tr: '📐 İndikatörler', en: '📐 Indicators' },
     'app.designer': { tr: '🧬 Alfa Designer', en: '🧬 Alfa Designer' },
@@ -31778,7 +31754,7 @@ loadSfx();
     "pg.influencer.pay.note": { tr: "Ödeme tutarları sabittir: 50 / 90 / 175 USDT. Telegram’dan fiyat teyidi gerekmez. Dolar etiketleri fiyat referansıdır; TL karşılıkları güncel referans kurla yaklaşık gösterilir. Yalnızca TRON (TRC20) ağından USDT gönder; ağ ücretini ayrıca karşıla.", en: "Fixed payment amounts: 50 / 90 / 175 USDT. No Telegram price confirmation is needed. Dollar labels are the price reference; TRY estimates use the latest reference rate. Send USDT only on TRON (TRC20); cover the network fee separately." },
     "pg.influencer.copy": { tr: "Adresi kopyala", en: "Copy address" },
     "pg.influencer.contact": { tr: "Ahmet'e Telegram'dan ulaş ↗", en: "Contact Ahmet on Telegram ↗" },
-    "pg.influencer.pay.flow": { tr: "Site hesabına giriş yap, ödemeni tamamla ve işlem kimliğini gönder. Ahmet'e bildirim gider; zincir üzerindeki ödeme kontrol edilip onaylandıktan sonra erişimin açılır. Premium üyelik bu eğitimleri kapsamaz.", en: "Sign in, complete payment, then submit the transaction ID. Ahmet is notified; access opens only after manual on-chain verification and approval. Premium membership does not include these courses." },
+    "pg.influencer.pay.flow": { tr: "Site hesabına giriş yap, ödemeni tamamla ve işlem kimliğini gönder. Ahmet'e bildirim gider; zincir üzerindeki ödeme kontrol edilip onaylandıktan sonra erişimin açılır. Site üyeliği bu eğitimleri kapsamaz.", en: "Sign in, complete payment, then submit the transaction ID. Ahmet is notified; access opens only after manual on-chain verification and approval. Site membership does not include these courses." },
     "pg.influencer.package": { tr: "Seçtiğin paket", en: "Selected package" },
     "pg.influencer.pay.p1": { tr: "Video eğitim — $50 / 50 USDT", en: "Video training — $50 / 50 USDT" },
     "pg.influencer.pay.p2": { tr: "Eğitim + soru-cevap — $90 / 90 USDT", en: "Training + Q&A — $90 / 90 USDT" },
@@ -31786,8 +31762,8 @@ loadSfx();
     "pg.influencer.txid": { tr: "İşlem kimliği (TXID / 64 karakter)", en: "Transaction ID (TXID / 64 characters)" },
     "pg.influencer.submit": { tr: "Ödememi onaya gönder", en: "Submit payment for approval" },
     "pg.influencer.faq.h": { tr: "Sıkça sorulan sorular", en: "Frequently asked questions" },
-    "pg.influencer.faq.q1": { tr: "Premium üyeyim, eğitim dahil mi?", en: "Is this included in premium?" },
-    "pg.influencer.faq.a1": { tr: "Hayır. Influencer eğitimleri ayrı bir üründür; premium üyelik otomatik erişim sağlamaz.", en: "No. Influencer training is a separate product. Premium does not automatically grant access." },
+    "pg.influencer.faq.q1": { tr: "Site üyesiyim, eğitim dahil mi?", en: "Is this included with site membership?" },
+    "pg.influencer.faq.a1": { tr: "Hayır. Influencer eğitimleri ayrı bir üründür; site üyeliği otomatik erişim sağlamaz.", en: "No. Influencer training is a separate product. Site membership does not automatically grant access." },
     "pg.influencer.faq.q2": { tr: "Ödeme ve onay nasıl çalışıyor?", en: "How do payment and approval work?" },
     "pg.influencer.faq.a2": { tr: "Paketini seç, ekrandaki sabit USDT tutarını TRC20 adresine gönder ve TXID’yi site hesabınla bildir. Telegram’dan fiyat teyidi gerekmez. Ödemen elle kontrol edilir; onaylanmadan erişim açılmaz.", en: "Choose a package, send the displayed fixed USDT amount to the TRC20 address, then submit the TXID using your site account. No Telegram price confirmation is needed. Payment is checked manually; access opens after approval." },
     "pg.influencer.faq.q3": { tr: "1000 takipçi garanti mi?", en: "Are 1,000 followers guaranteed?" },

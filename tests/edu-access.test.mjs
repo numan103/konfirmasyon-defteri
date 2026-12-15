@@ -123,7 +123,7 @@ test('eski dersler ücretsiz kalır; ücretli video adresi anonim okuyucuda çı
   assert.equal(res.headers['cache-control'], 'private, no-store');
 });
 
-test('admin ve referanslı üye tüm derslere erişir', async () => {
+test('yalnızca admin tüm derslere erişir; site üyeliği ücretli dersleri açmaz', async () => {
   const admin = await channelGet({ user: { id: 'admin1', email: 'admin@test.dev', admin: true } });
   assert.equal(videos(admin)[1].url, 'https://youtu.be/live-secret');
   assert.equal(videos(admin)[1].locked, false, 'erişilebilir ücretli öğe unlocked bildirilmeli');
@@ -132,8 +132,8 @@ test('admin ve referanslı üye tüm derslere erişir', async () => {
     user: { id: 'u2', email: 'ref@test.dev', admin: false },
     tierRows: [{ status: 'verified' }],
   });
-  assert.equal(videos(ref)[2].url, 'https://youtu.be/video-secret');
-  assert.equal(videos(ref)[2].locked, false);
+  assert.equal(videos(ref)[2].url, '', 'referans onayı ücretli video paketini açmaz');
+  assert.equal(videos(ref)[2].locked, true);
 });
 
 test('onaylanmış CRM paketi yalnızca kendi derslerini açar', async () => {

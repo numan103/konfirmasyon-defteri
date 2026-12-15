@@ -79,21 +79,21 @@ test('şifreli kanal belgesi yorum sisteminin kurs doğrulamasını bozmaz', asy
   const result = await f.request();
   assert.equal(result.status, 200);
 });
-test('premium olmayan öğrenci ve eksik erişim tablosu fail-closed çalışır', async t => {
+test('kayıtlı öğrenci premium olmadan kurs tartışmasını okuyabilir', async t => {
   const f = fixture(t, { premium: false });
-  assert.equal((await f.request()).status, 403);
+  assert.equal((await f.request()).status, 200);
 });
 test('kurulum eksikse başarı veya boş başarı kaydı uydurulmaz', async t => {
   const f = fixture(t, { admin: true, missing: true });
   const result = await f.request();
   assert.equal(result.status, 503); assert.equal(result.body.error, 'setup_required');
 });
-test('öğrenci için eksik erişim tablosu premium erişim sayılmaz', async t => {
+test('öğrenci için eksik tartışma tablosu sahte başarı üretmez', async t => {
   const f = fixture(t, { missing: true });
   const result = await f.request();
   assert.equal(result.status, 503);
   assert.equal(result.body.error, 'setup_required');
-  assert.ok(!f.calls.some(call => call.url.includes('/edu_feedback')));
+  assert.ok(f.calls.some(call => call.url.includes('/edu_feedback')), 'setup_required comes from the missing feedback store');
 });
 test('var olmayan eğitim kanalı için paylaşım kaydedilmez', async t => {
   const f = fixture(t);
@@ -215,7 +215,7 @@ test('Alfa Edu katalogdan kurs oynatıcıya direkt geçer', () => {
   assert.match(html, /openCourse\(c\.t\.id, c\.sec\.id\)/);
   assert.match(html, /refreshEduDynamic\(\)/);
   assert.ok(!html.includes('eg-no-channel'), 'ara kanal seçim metni kalmamalı');
-  assert.match(html, /\/assets\/edu-feedback\.js\?v=4/);
+  assert.match(html, /\/assets\/edu-feedback\.js\?v=5/);
   assert.match(html, /\/assets\/edu-feedback\.css\?v=4/);
 });
 

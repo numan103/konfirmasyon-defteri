@@ -111,21 +111,21 @@ async function load(force = false) {
   try {
     const data = await request(null, '&page=' + index + '&category=' + category + '&coin=' + encodeURIComponent(coin) + (month ? '&month=' + encodeURIComponent(month) : ''));
     if (!valid()) return;
-    const premium = data.access !== 'results';
-    document.body.dataset.mentorAccess = premium ? 'premium' : 'results';
+    const member = data.access !== 'results';
+    document.body.dataset.mentorAccess = member ? 'member' : 'results';
     const filters = el('div', undefined, 'mentor-trades-filters');
     for (const [kind, label] of Object.entries(labels)) {
       const button = btn(label + (data.counts?.[kind] != null ? ' · ' + data.counts[kind] : ''), () => { category = kind; index = 0; load(true); });
-      button.setAttribute('aria-pressed', String(category === kind)); button.disabled = !premium && !['all','result'].includes(kind);
+      button.setAttribute('aria-pressed', String(category === kind)); button.disabled = !member && !['all','result'].includes(kind);
       filters.appendChild(button);
     }
-    if (premium) {
+    if (member) {
       const input = el('input'); input.placeholder = 'Sembol ara'; input.value = coin; input.setAttribute('aria-label', 'Mentorship sembol ara');
       const apply = () => { coin = input.value.trim().toUpperCase().slice(0,20); index = 0; load(true); };
       input.onkeydown = event => { if (event.key === 'Enter') apply(); };
       filters.append(input, btn('Ara', apply));
     } else {
-      const upsell = el('a', 'Aktif işlemler, biaslar ve grafikler için premium’u aç →'); upsell.href = '?page=erisim'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
+      const upsell = el('a', 'Aktif işlemler, biaslar ve grafikler için giriş yap →'); upsell.href = '?page=erisim'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
     }
     const monthsRow = el('div', undefined, 'mentor-months');
     const monthKeys = [...(Array.isArray(data.months) ? data.months : []), ...(data.months?.length > 1 ? ['all'] : [])];
@@ -152,13 +152,13 @@ async function load(force = false) {
       const top = el('div', undefined, 'mentor-trade-title');
       const kind = mentorCategory(record);
       const name = el('div'); name.append(el('h3', record.coin), el('span', kind === 'result' ? 'Sonuç' : labels[kind], 'mentor-category'));
-      top.append(name, kind === 'result' ? el('strong', signedR(record.r), record.r >= 0 ? 'positive' : 'negative') : el('span', kind === 'trade' ? 'Aktif' : 'Premium', 'mentor-category'));
+      top.append(name, kind === 'result' ? el('strong', signedR(record.r), record.r >= 0 ? 'positive' : 'negative') : el('span', kind === 'trade' ? 'Aktif' : 'Analiz', 'mentor-category'));
       card.append(top, el('small', new Date(record.date * 1000).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' · TSİ'));
       if (record.needsReview) card.appendChild(el('p', 'İlk işlem eşleşmesi teyit bekliyor. Bu sonuç otomatik olarak başka bir işleme bağlanmadı.', 'mentor-trade-review'));
-      const description = premium ? mentorDescription(record) : '';
+      const description = member ? mentorDescription(record) : '';
       if (description) card.appendChild(el('p', description, 'mentor-trade-text'));
       const media = el('div', undefined, 'mentor-trade-media'); card.appendChild(media);
-      for (let i = 0; premium && i < Math.min(2, record.imageCount || 0); i++) {
+      for (let i = 0; member && i < Math.min(2, record.imageCount || 0); i++) {
         const figure = el('figure');
         if (i) {
           const details = el('details'); details.append(el('summary', 'İlk işlem görselini göster'), figure); media.appendChild(details);
@@ -167,7 +167,7 @@ async function load(force = false) {
       }
       const link = el('a', 'Telegram kaynağı ↗');
       // Only exact allowlisted source URLs are navigable.
-      if (premium && /^https:\/\/t\.me\/alfakasim\/6\/\d+$/.test(record.link)) { link.href = record.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.appendChild(link); }
+      if (member && /^https:\/\/t\.me\/alfakasim\/6\/\d+$/.test(record.link)) { link.href = record.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.appendChild(link); }
       grid.appendChild(card);
     }
     const pager = el('div', undefined, 'mentor-trades-head');

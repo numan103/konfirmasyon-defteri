@@ -7,7 +7,7 @@ const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
   const errors = []; page.on('pageerror', error => errors.push(error.message));
-  let mode = 'premium', images = 0;
+  let mode = 'member', images = 0;
   const summary = { count: 2, netR: 1.3, wins: 1, losses: 1, flat: 0, from: '2026-11-18', to: '2026-11-19', series: [{ day: '2026-11-18', cumulativeR: 2.3 }, { day: '2026-11-19', cumulativeR: 1.3 }] };
   const safe = [{ id: 'mentortrade_' + 'a'.repeat(64), coin: 'BTC', r: 2.3, date: 1795019005 }, { id: 'mentortrade_' + 'd'.repeat(64), coin: 'ETH', r: -1, date: 1795105405 }];
   const records = [
@@ -21,12 +21,12 @@ try {
       if (u.searchParams.get('summary')) return route.fulfill({ json: { ok: true, summary } });
       if (u.searchParams.get('image')) {
         images++;
-        assert.equal(mode, 'premium', 'free client must not request protected media');
+        assert.equal(mode, 'member', 'free client must not request protected media');
         return route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU1sAAAAASUVORK5CYII=', 'base64') });
       }
-      if (mode === 'free' || u.searchParams.get('results')) return route.fulfill({ json: { ok: true, access: mode === 'free' ? 'results' : 'premium', records: safe, summary, more: false } });
+      if (mode === 'free' || u.searchParams.get('results')) return route.fulfill({ json: { ok: true, access: mode === 'free' ? 'results' : 'member', records: safe, summary, more: false } });
       const category = u.searchParams.get('category');
-      return route.fulfill({ json: { ok: true, access: 'premium', records: !category || category === 'all' ? records : records.filter(r => r.category === category), summary, more: false, counts: { trade: 1, bias: 1, result: 1, post: 0 } } });
+      return route.fulfill({ json: { ok: true, access: 'member', records: !category || category === 'all' ? records : records.filter(r => r.category === category), summary, more: false, counts: { trade: 1, bias: 1, result: 1, post: 0 } } });
     }
     if (u.pathname === '/api/contrib') return route.fulfill({ json: { posts: [] } });
     return route.fulfill({ json: { ok: true, tier: 'free', admin: false, episode: null } });
@@ -43,8 +43,8 @@ try {
   const root = page.locator('.mentor-trades');
   await root.locator('[data-mentor-trade]').first().waitFor();
   assert.equal(await root.locator('[data-mentor-trade]').count(), 3);
-  assert.equal(await root.locator('.mentor-trades-cumulative').count(), 1, 'premium trade feed shows the cumulative curve');
-  assert.equal(await root.evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'premium cumulative curve sits at the bottom');
+  assert.equal(await root.locator('.mentor-trades-cumulative').count(), 1, 'member trade feed shows the cumulative curve');
+  assert.equal(await root.evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'member cumulative curve sits at the bottom');
   const result = root.locator('[data-mentor-trade]').first();
   assert.equal(await result.locator('.mentor-trade-text').innerText(), 'Risk azaltıldı.');
   await result.scrollIntoViewIfNeeded();
@@ -87,7 +87,7 @@ try {
       assert.equal(await home.locator('.mentor-eval-totals > strong').innerText(), '+2R');
     }
   }
-  mode = 'premium';
+  mode = 'member';
   await page.evaluate(() => {
     AUTH.user = { id: 'admin-fixture' }; SITE.admin = true; SITE.tier = 'admin'; siteIsAdmin = () => true;
     showPage('alfatrading', true); AlfaMentorTrades.refreshContext();
