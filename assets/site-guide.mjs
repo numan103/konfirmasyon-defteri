@@ -74,6 +74,7 @@ let tourNode = null;
 let tourRefs = null;
 let tourIndex = 0;
 let tourAutoTimer = null;
+let tourObserver = null;
 
 /* Kısa tanımlar: c(selector, tip, side) ve p(title, intro, points, foot, controls). */
 function c(selector, tip, side = 'right') { return { selector, tip, side }; }
@@ -923,9 +924,15 @@ function goTourAction(step) {
   } catch (e) {}
 }
 
+function disconnectTourObserver() {
+  try { if (tourObserver) tourObserver.disconnect(); } catch (e) {}
+  tourObserver = null;
+}
+
 function closeTour(markSeen = true) {
   try { clearTimeout(tourAutoTimer); } catch (e) {}
   tourAutoTimer = null;
+  if (markSeen) disconnectTourObserver();
   if (tourNode && tourNode.parentNode) {
     try { tourNode.parentNode.removeChild(tourNode); } catch (e) {}
   }
@@ -1039,14 +1046,59 @@ function startTour(force = false) {
   return renderTour();
 }
 
+/* Tur giriş/tanıtım (landing) ekranında değil; kayıt/giriş sonrası
+   uygulamanın içinde, Ana Menü'de ya da gezilen sayfada bir kez açılır. */
+function landingOpen() {
+  try {
+    const landing = document.getElementById('landing');
+    if (landing && landing.classList && landing.classList.contains('open')) return true;
+    const gate = document.getElementById('auth-gate');
+    if (gate && gate.classList && gate.classList.contains('open')) return true;
+    if (document.body && document.body.classList && document.body.classList.contains('landed')) return true;
+  } catch (e) {}
+  return false;
+}
+
+function tourSignedIn() {
+  try {
+    const badge = document.getElementById('user-badge');
+    if (badge && badge.classList && !badge.classList.contains('hidden')) return true;
+  } catch (e) {}
+  return false;
+}
+
+function welcomeReady() {
+  return !readWelcomePref().seen && !enabled && !landingOpen() && tourSignedIn();
+}
+
+function attemptWelcome() {
+  tourAutoTimer = null;
+  if (!welcomeReady()) return;
+  disconnectTourObserver();
+  startTour(false);
+}
+
+function queueWelcomeAttempt(delay = 600) {
+  try {
+    clearTimeout(tourAutoTimer);
+    tourAutoTimer = window.setTimeout(attemptWelcome, delay);
+  } catch (e) {}
+}
+
 function scheduleWelcomeTour() {
   try {
-    if (readWelcomePref().seen || readPref().enabled || pageName() !== 'home' || !window.setTimeout) return;
-    clearTimeout(tourAutoTimer);
-    tourAutoTimer = window.setTimeout(() => {
-      tourAutoTimer = null;
-      if (!readWelcomePref().seen && !enabled && pageName() === 'home') startTour(false);
-    }, 900);
+    if (readWelcomePref().seen || readPref().enabled || !window.setTimeout) return;
+    queueWelcomeAttempt(900);
+    if (window.MutationObserver && document.body && !tourObserver) {
+      tourObserver = new window.MutationObserver(() => {
+        if (welcomeReady()) queueWelcomeAttempt(500);
+      });
+      const opts = { attributes: true, attributeFilter: ['class'] };
+      for (const id of ['landing', 'auth-gate', 'user-badge', 'nav-login-app']) {
+        const el = document.getElementById(id);
+        if (el) tourObserver.observe(el, opts);
+      }
+    }
   } catch (e) {}
 }
 
@@ -1607,6 +1659,9 @@ window.AlfaSiteGuide = Object.freeze({
   tourSteps: TOUR_STEPS,
   tourNodeForTest: () => tourNode,
   tourIndexForTest: () => tourIndex,
+  landingOpenForTest: landingOpen,
+  signedInForTest: tourSignedIn,
+  welcomeReadyForTest: welcomeReady,
   addTipForTest: addTip,
   showDetailForTest: showDetail,
   detailCardForTest: () => detailCard,
