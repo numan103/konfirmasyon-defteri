@@ -1,7 +1,7 @@
 ﻿name: cron-jobs
 
 # Cloudflare Pages is canonical. These schedules replace Vercel cron entries.
-# Requires repository secret CRON_SECRET (same value as API CRON_SECRET env).
+# Auth: GitHub Actions OIDC token (no stored cron secret required).
 on:
   schedule:
     - cron: '0 17 * * *'   # daily
@@ -17,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: cron-jobs
@@ -29,21 +30,27 @@ jobs:
     steps:
       - name: Trigger scheduled jobs
         env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
           BASE: https://alfa-trader.com/api/ai
+          OIDC_AUDIENCE: alfa-trader-cron
         run: |
           set -euo pipefail
-          if [ -z "${CRON_SECRET:-}" ]; then
-            echo "CRON_SECRET repo secret missing." >&2
-            exit 1
-          fi
           JOB="${{ github.event.inputs.job || 'all' }}"
           SCHED="${{ github.event.schedule || '' }}"
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "OIDC request URL missing; check id-token: write permission." >&2
+            exit 1
+          fi
+          TOKEN=$(curl -sS             -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}"             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -r '.value // empty')
+          if [ -z "$TOKEN" ]; then
+            echo "OIDC token unavailable." >&2
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
           call() {
             local name="$1" url="$2"
             echo "== $name =="
             BODY=$(curl -sS --max-time 60 -w '\n%{http_code}' \
-              -H "Authorization: Bearer ${CRON_SECRET}" \
+              -H "x-github-oidc-token: ${TOKEN}" \
               -H "Accept: application/json" \
               "$url")
             CODE=$(printf '%s' "$BODY" | tail -n1)

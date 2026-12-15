@@ -146,5 +146,7 @@ test('podcast schema is isolated and owner-only writes; no binary audio in DB or
   assert.match(source,/headers,abortSignal/);
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/window\.AlfaPodcast && window\.AlfaPodcast\.isBusy\(\)/);
-  assert.match(html,/id="landing-podcast-slot"/);assert.match(html,/id="home-podcast-slot"/);
+  // Homepage was intentionally simplified (no podcast slot); landing keeps it.
+  assert.match(html,/id="landing-podcast-slot"/);
+  assert.doesNotMatch(html,/id="home-podcast-slot"/);
 });

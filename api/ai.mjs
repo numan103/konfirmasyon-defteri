@@ -136,7 +136,21 @@ async function cronHandler(req, res) {
   const url = new URL(req.url, 'http://localhost');
   const isCron = url.searchParams.get('cron') === '1';
   const secret = process.env.CRON_SECRET || '';
-  if (!secret || req.headers.authorization !== `Bearer ${secret}`) return fail(res, 401, 'unauthorized');
+  const bearerOk = !!secret && req.headers.authorization === `Bearer ${secret}`;
+  let oidcOk = false;
+  let oidcReason = null;
+  const oidcToken = String(req.headers?.['x-github-oidc-token'] || '').trim();
+  if (!bearerOk && oidcToken) {
+    try {
+      const { verifyGithubOidc } = await import('../lib/github-oidc.mjs');
+      const oidc = await verifyGithubOidc(oidcToken, { onError: (r) => { oidcReason = r; }, workflows: ['.github/workflows/cron-jobs.yml'], audiences: ['alfa-trader-cron'] });
+      oidcOk = !!oidc;
+    } catch (e) { oidcReason = 'verify_exception:' + String(e?.message || e).slice(0, 60); }
+  }
+  if (!bearerOk && !oidcOk) {
+    if (oidcReason) console.warn('cron oidc rejected:', oidcReason);
+    return fail(res, 401, 'unauthorized');
+  }
   const force = url.searchParams.get('force');
   const onlyUser = url.searchParams.get('user');
   try {
