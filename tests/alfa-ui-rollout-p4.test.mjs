@@ -35,7 +35,8 @@ test('phase 4: legacy purple is not reintroduced into the rollout layer', () => 
 test('phase 4: privacy and trust copy in admin dialogs stays intact', () => {
   assert.match(html, /Ziyaretler anonim ölçülür; ham IP adresi saklanmaz\./);
   assert.match(html, /Yazdıkların hesabına özel cihaz taslağı olarak korunur/);
-  assert.match(html, /Doğrulama borsadan yapılır\./);
+  assert.match(html, /Site bölümleri ücretsiz kayıtla açılır\./);
+  assert.ok(!html.includes('Referansla Erişim') && !html.includes('Referansla açılır'), 'referral gate copy stays removed');
   assert.match(plans, /Öğren\. Uygula\. Birlikte geliştir\./);
   assert.match(plans, /form göndermek veya işlem kimliği paylaşmak erişimi otomatik açmaz/);
 });

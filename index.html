@@ -9370,39 +9370,44 @@
   <div class="wrap" style="max-width:780px;">
     <div class="eg-brand">
       <span class="eg-brand-ico">🔓</span>
-      <span class="eg-brand-name">Referansla Erişim</span>
-      <span class="eg-brand-sub">OKX veya Bybit üzerinden referansla üye ol, sonra UID'ni doğrula. Doğrulama borsadan yapılır.</span>
+      <span class="eg-brand-name">Üyelik ve Mentorship</span>
+      <span class="eg-brand-sub">Site bölümleri ücretsiz kayıtla açılır. Bu sayfa ayrıca mentorship Telegram davetinin durumunu gösterir.</span>
     </div>
 
     <div class="panel" style="margin-bottom:12px;">
       <h2><span>3 adımda üyelik</span><span class="n">Ücretsiz</span></h2>
       <div class="acc-steps" id="acc-steps">
-        <div class="acc-step" data-step="1" data-n="1"><b>Hesabını bağla</b><span>Referans linkinden Bybit veya OKX hesabı aç / taşı.</span></div>
-        <div class="acc-step" data-step="2" data-n="2"><b>UID'ni gönder</b><span>Bota UID'ni yaz, doğrulamayı bekle.</span></div>
-        <div class="acc-step" data-step="3" data-n="3"><b>Mentorship daveti</b><span>Onay sonrası Telegram grubuna davet açılır.</span></div>
+        <div class="acc-step" data-step="1" data-n="1"><b>Hesabını oluştur</b><span>Ücretsiz kayıt ol veya giriş yap; site bölümleri açılır.</span></div>
+        <div class="acc-step" data-step="2" data-n="2"><b>Mentorship istersen doğrula</b><span>Bybit/OKX hesabını bağla, UID'ni gönder ve onayı bekle.</span></div>
+        <div class="acc-step" data-step="3" data-n="3"><b>Mentorship daveti</b><span>Onay sonrası Telegram grubuna tek kullanımlık davet açılır.</span></div>
       </div>
     </div>
     <div class="panel" id="acc-state-panel">
       <h2><span>Durum</span><span class="n" id="acc-status-badge">—</span></h2>
       <div class="acc-state" id="acc-state">
         <span class="acc-state-ico" id="acc-state-ico">🔎</span>
-        <span><b id="acc-state-title">Durum kontrol ediliyor</b><small id="acc-state-sub">Giriş yaptıysan referans durumun burada görünür.</small></span>
+        <span><b id="acc-state-title">Durum kontrol ediliyor</b><small id="acc-state-sub">Giriş yaptıysan üyelik ve mentorship durumun burada görünür.</small></span>
       </div>
       <p class="hint" id="acc-status-text" style="margin:0 0 4px;"></p>
+
+      <div id="acc-register-wrap" style="display:none;gap:10px;flex-wrap:wrap;margin-top:12px;">
+        <button class="btn solid" type="button" onclick="openAuth('register')">Ücretsiz kayıt ol →</button>
+        <button class="btn" type="button" onclick="openAuth('login')">Giriş yap</button>
+      </div>
 
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0 6px;">
         <a class="btn solid" id="acc-link-okx" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">OKX'te üye ol ↗</a>
         <a class="btn solid" id="acc-link-bybit" href="#" target="_blank" rel="noopener noreferrer" style="display:none;">Bybit'te üye ol ↗</a>
       </div>
-      <p class="hint" id="acc-links-missing" style="display:none;margin:0;">Referans bağlantısı henüz ayarlanmadı. Yöneticiye başvur.</p>
+      <p class="hint" id="acc-links-missing" style="display:none;margin:0;">Mentorship borsa bağlantıları henüz ayarlanmadı.</p>
       <div id="acc-go-wrap" style="display:none;margin-top:14px;">
         <button class="btn solid" id="acc-go" type="button">Panele git →</button>
       </div>
     </div>
 
     <div class="panel" id="acc-prep-panel">
-      <h2><span>1. Referansla kayıt</span><span class="n">Önce bu adım</span></h2>
-      <p class="hint" style="margin:0 0 10px;">UID yazmadan önce hesabının bizim referansımıza bağlı olması gerekir. Hesap açılışında borsanın KYC ve kullanım koşulları geçerlidir.</p>
+      <h2><span>Mentorship için borsa doğrulaması</span><span class="n">İsteğe bağlı</span></h2>
+      <p class="hint" style="margin:0 0 10px;">Bu adım yalnızca Telegram mentorship daveti içindir; site bölümleri için gerekmez. UID yazmadan önce hesabının bizim referansımıza bağlı olması gerekir. Hesap açılışında borsanın KYC ve kullanım koşulları geçerlidir.</p>
 
       <div style="display:grid;gap:12px;">
         <div style="border:1px solid var(--border);border-radius:12px;padding:12px;">
@@ -9428,7 +9433,7 @@
 
     <div class="panel" id="acc-tg-panel">
       <h2><span>📱 Telegram'dan doğrula</span><span class="n">En hızlı</span></h2>
-      <p class="hint" style="margin:0 0 12px;">Botu aç, Bybit veya OKX seç. Bot önce kayıt/hesap taşıma linklerini gösterir; hazır olunca UID'ni yazarsın. Doğrulanınca mentorluk grubunun sana özel tek kullanımlık davet linkini bot gönderir. Siteye giriş yapmana gerek yok.</p>
+      <p class="hint" style="margin:0 0 12px;">Botu aç, Bybit veya OKX seç. Bot önce kayıt/hesap taşıma linklerini gösterir; hazır olunca UID'ni yazarsın. Doğrulanınca mentorluk grubunun sana özel tek kullanımlık davet linkini bot gönderir. Bu adım yalnızca mentorship davetidir.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
         <a class="btn solid" href="https://t.me/alfaportfoy_bot?start=dogrula" target="_blank" rel="noopener noreferrer">Telegram'da doğrula ↗</a>
         <a class="btn" href="https://t.me/alfaportfoy_bot?start=durum" target="_blank" rel="noopener noreferrer">Durumumu gör</a>
@@ -12779,7 +12784,7 @@ function renderEk() {
     { icon: '💬', page: 'chat-admin', title: 'Canlı Destek', desc: 'Mesajlaşma ve destek talepleri' },
     { icon: '🪞', page: 'karne', title: 'Günün Karnesi', desc: 'Süreç disiplinini 8 maddeyle puanla, 30 günlük eğrini ve serini izle' },
     { icon: '📣', page: 'sosyalmetre', title: 'Sosyalmetre', desc: 'Sosyal medya analiz ve karar aracı' },
-    { icon: '🔓', page: 'erisim', title: 'Erişim', desc: 'Referans doğrulaması ve üyelik durumu' },
+    { icon: '🔓', page: 'erisim', title: 'Erişim', desc: 'Üyelik durumu ve mentorship daveti' },
     { icon: '📣', page: 'influencer', title: 'Alfa Influencer', desc: 'İçerik ve büyüme paketleri' },
     { icon: '🗓️', page: 'calendar', title: 'Ekonomik Takvim', desc: 'Haftalık ekonomik olaylar' },
     { icon: '🧮', page: 'calc', title: 'Alfa Calculator', desc: 'Pozisyon ve risk hesapları' },
@@ -12791,7 +12796,7 @@ function renderEk() {
   grid.innerHTML = cards.map(c => {
     const canOpen = (typeof siteCanOpen === 'function') ? siteCanOpen(c.page) : true;
     const need = (typeof sitePageTier === 'function') ? sitePageTier(c.page) : 'free';
-    const lockText = need === 'admin' ? '🔒 Yönetici erişimi' : '🔒 Referansla açılır';
+    const lockText = need === 'admin' ? '🔒 Yönetici erişimi' : '🔒 Giriş ile açılır';
     const isNew = c.page === 'review' || c.page === 'pano';
     return '<a href="?page=' + c.page + '" data-nav onclick="event.preventDefault();showPage(\'' + c.page + '\')" style="display:block;padding:18px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:box-shadow .15s,border-color .15s;">' +
       '<div style="font-size:26px;margin-bottom:8px;">' + c.icon + '</div>' +
@@ -13733,7 +13738,7 @@ function accessErrText(code) {
     store_error: 'Erişim kaydı okunamadı. Yöneticiye başvur.',
     schema_missing: 'Mentorship kurulumu henüz tamamlanmadı.',
     mentor_not_configured: 'Mentorship grubu henüz bağlanmadı.',
-    not_verified: 'Önce UID doğrulaması gerekiyor.',
+    not_verified: 'Önce mentorship doğrulaması gerekiyor.',
     unauthorized: 'Oturum süresi doldu, tekrar giriş yap.'
   };
   return map[code] || 'Bir hata oldu, tekrar dene.';
@@ -13751,9 +13756,9 @@ function mentorDate(iso) {
 function renderMentorPanel() {
   const panel = document.getElementById('acc-mentor-panel');
   if (!panel) return;
-  const verified = SITE.tier === 'ref' && !siteIsAdmin();
-  panel.style.display = verified ? '' : 'none';
-  if (!verified) return;
+  const mentorVerified = SITE.status === 'verified' && !siteIsAdmin();
+  panel.style.display = mentorVerified ? '' : 'none';
+  if (!mentorVerified) return;
 
   const badge = document.getElementById('acc-mentor-badge');
   const text = document.getElementById('acc-mentor-text');
@@ -13831,41 +13836,44 @@ function renderAccessPage() {
   if (!badge || !text) return;
 
   const isAdmin = siteIsAdmin();
-  const verified = isAdmin || SITE.tier === 'ref';
+  const signedIn = !!(typeof AUTH !== 'undefined' && AUTH && AUTH.user);
+  // SITE.tier is the legacy member label ('ref') for every signed-in account.
+  // Exchange verification is SITE.status and only controls the mentor invite.
+  const mentorVerified = isAdmin || SITE.status === 'verified';
 
   if (SITE.store_missing) {
     badge.textContent = 'Kurulum eksik';
-    text.textContent = 'Erişim tablosu kurulmamış; kapı devre dışı. Yönetici supabase/site/001_access.sql dosyasını çalıştırmalı.';
+    text.textContent = 'Mentorship doğrulama tablosu kurulmamış. Site bölümleri kayıtlı üyeler için açık; yönetici supabase/site/001_access.sql dosyasını çalıştırmalı.';
   } else if (isAdmin) { badge.textContent = 'Yönetici'; text.textContent = 'Yönetici hesabı: tüm sayfalar açık.'; }
-  else if (verified) { badge.textContent = 'Doğrulandı'; text.textContent = 'Referansın doğrulandı. Tüm ürün erişimine ve mentorship davetine sahipsin.'; }
-  else if (SITE.status === 'pending') { badge.textContent = 'Onay bekliyor'; text.textContent = 'Başvurun alındı. Yönetici onayladığında erişim açılır.'; }
+  else if (mentorVerified) { badge.textContent = 'Doğrulandı'; text.textContent = 'Mentorship doğrulaman tamamlandı. Telegram davetin hazır; site bölümleri de açık.'; }
+  else if (SITE.status === 'pending') { badge.textContent = 'Onay bekliyor'; text.textContent = 'Mentorship UID başvurun alındı. Site bölümlerin hesabınla açık; davet için yönetici onayı bekler.'; }
   else if (SITE.status === 'rejected') {
     // note alanı otomatik UID kontrolünde iç kodlar da taşır; yalnızca
     // yöneticinin yazdığı gerçek ret sebebini üyeye göster.
     const internalNotes = { 'revoked': 1, 'manual reject': 1, 'not_found': 1, 'not_configured': 1, 'ok': 1, 'error': 1, 'auth_error': 1, 'rate_limited': 1 };
     const noteVal = String(SITE.note || '').trim();
     if (noteVal.toLowerCase() === 'revoked') {
-      badge.textContent = 'Erişim kapalı';
-      text.textContent = 'Erişimin yönetici tarafından geri alındı. Detay için bizimle iletişime geçebilirsin.';
+      badge.textContent = 'Mentorship kapalı';
+      text.textContent = 'Mentorship davetin yönetici tarafından geri alındı. Site bölümlerin açık kalmaya devam eder.';
     } else {
       const reason = (noteVal && !internalNotes[noteVal.toLowerCase()]) ? noteVal : '';
       badge.textContent = 'Reddedildi';
       text.textContent = reason
-        ? 'Başvurun reddedildi. Sebep: ' + reason + (SITE.can_reapply ? ' Dilersen aşağıdan tekrar deneyebilirsin.' : '')
-        : 'Girilen UID referans listemizde bulunamadı. Linkten üye olduğundan emin olup aşağıdan tekrar dene.';
+        ? 'Mentorship başvurun reddedildi. Site bölümlerin açık; sebep: ' + reason + (SITE.can_reapply ? ' Dilersen aşağıdan tekrar deneyebilirsin.' : '')
+        : 'Mentorship başvurundaki UID referans listemizde bulunamadı. Site bölümlerin açık; dilersen linkten üyeliğini kontrol edip tekrar dene.';
     }
   }
-  else if (typeof AUTH !== 'undefined' && AUTH && AUTH.user) { badge.textContent = 'Üyelik aktif'; text.textContent = 'Site bölümleri hesabınla açık. Borsa bağlama yalnızca mentorship daveti içindir.'; }
+  else if (signedIn) { badge.textContent = 'Üyelik aktif'; text.textContent = 'Site bölümleri hesabınla açık. Borsa bağlama yalnızca mentorship daveti içindir.'; }
   else { badge.textContent = 'Misafir'; text.textContent = 'İçerikleri inceleyebilirsin; kullanmak için ücretsiz kayıt ol.'; }
 
   const stateCopy = {
-    'Kurulum eksik': ['⚠️', 'Kurulum tamamlanmadı', 'Yönetici erişim tablosunu kurmadan kapı çalışmaz.'],
+    'Kurulum eksik': ['⚠️', 'Mentorship kurulumu eksik', 'Site üyeliğin açık; doğrulama tablosu kurulunca mentorship başvurusu çalışır.'],
     'Yönetici': ['👑', 'Yönetici modu', 'Tüm sayfalar ve araçlar açık.'],
-    'Doğrulandı': ['🎉', 'Mentorship daveti hazır', 'Referansın onaylandı; Telegram grubuna davetin hazır.'],
-    'Onay bekliyor': ['⏳', 'Onay sırada', 'UID başvurun alındı; yöneticiden haber bekliyorsun.'],
-    'Erişim kapalı': ['🔒', 'Erişim geri alındı', 'Detay için yöneticiye yazabilirsin.'],
-    'Reddedildi': ['↩️', 'Başvuru onaylanmadı', 'Aşağıdaki sebebi kontrol edip tekrar deneyebilirsin.'],
-    'Üyelik aktif': ['🎉', 'Üyelik aktif', 'Site bölümleri açık; mentorship daveti için referansını doğrula.'],
+    'Doğrulandı': ['🎉', 'Mentorship daveti hazır', 'Borsa doğrulaman onaylandı; Telegram grubuna davetin hazır.'],
+    'Onay bekliyor': ['⏳', 'Mentorship onayı sırada', 'UID başvurun alındı; site bölümlerin açık, davet onayı bekler.'],
+    'Mentorship kapalı': ['🔒', 'Mentorship daveti kapalı', 'Site bölümlerin açık kalır; detay için yöneticiye yazabilirsin.'],
+    'Reddedildi': ['↩️', 'Mentorship başvurusu onaylanmadı', 'Site bölümlerin açık; aşağıdaki sebebi kontrol edip tekrar deneyebilirsin.'],
+    'Üyelik aktif': ['🎉', 'Üyelik aktif', 'Site bölümleri açık; mentorship daveti istersen borsa doğrulamasını ayrıca yap.'],
     'Misafir': ['🔎', 'Misafir görünümü', 'Ücretsiz kayıt olup giriş yaptığında bölümleri kullanabilirsin.']
   }[badge.textContent] || ['🔎', badge.textContent, text.textContent];
   const sIco = document.getElementById('acc-state-ico');
@@ -13875,12 +13883,12 @@ function renderAccessPage() {
   if (sTitle) sTitle.textContent = stateCopy[1];
   if (sSub) sSub.textContent = stateCopy[2];
 
-  const applied = verified || SITE.status === 'pending' || SITE.status === 'rejected';
-  const stage = verified ? 4 : (applied ? 2 : 1);
+  const applied = mentorVerified || SITE.status === 'pending' || SITE.status === 'rejected';
+  const stage = mentorVerified ? 4 : ((SITE.status === 'pending' || SITE.status === 'rejected') ? 3 : (signedIn ? 2 : 1));
   const steps = document.querySelectorAll('#acc-steps .acc-step');
   steps.forEach(function (el) {
     const n = Number(el.getAttribute('data-step'));
-    el.classList.toggle('done', n < stage || verified);
+    el.classList.toggle('done', n < stage || mentorVerified);
     el.classList.toggle('current', n === stage);
   });
 
@@ -13891,15 +13899,17 @@ function renderAccessPage() {
   if (bybit) { if (SITE.links && SITE.links.bybit) { bybit.href = SITE.links.bybit; bybit.style.display = ''; } else bybit.style.display = 'none'; }
   if (missing) missing.style.display = (SITE.links && (SITE.links.okx || SITE.links.bybit)) ? 'none' : '';
 
-  if (formPanel) formPanel.style.display = verified ? 'none' : '';
+  if (formPanel) formPanel.style.display = mentorVerified ? 'none' : '';
   const goWrap = document.getElementById('acc-go-wrap');
-  if (goWrap) goWrap.style.display = verified ? '' : 'none';
+  if (goWrap) goWrap.style.display = signedIn ? '' : 'none';
+  const regWrap = document.getElementById('acc-register-wrap');
+  if (regWrap) regWrap.style.display = signedIn ? 'none' : 'flex';
   if (submitBtn) submitBtn.disabled = false;
   if (msg && !msg.textContent) msg.textContent = '';
 
   const benefits = document.getElementById('acc-benefits');
   if (benefits) {
-    const refPages = [
+    const memberPages = [
       ['İşlem Kanalı', 'alfatrading'], ['Portföy detayları (özet herkese açık)', 'portfoy'],
       ['Gelir/Gider (bütçe)', 'butce'],
       ['Trade Günlüğü', 'data'], ['Check List', 'defter'],
@@ -13909,10 +13919,10 @@ function renderAccessPage() {
       ['İndikatörler', 'indicators'], ['Alfa Designer', 'designer'],
       ['Trading terminali', 'trading'], ['Çalışma Panosu', 'pano']
     ];
-    benefits.innerHTML = refPages.map(function (r) {
+    benefits.innerHTML = memberPages.map(function (r) {
       const tier = sitePageTier(r[1]);
       const open = siteCanOpen(r[1]);
-      // Portfoy sayfasi herkese acik ama pozisyon/emir detaylari referansla acilir.
+      // Portfoy ozeti herkese acik; detaylar kayitli uye ile acilir.
       const unlocked = r[1] === 'portfoy' ? (siteIsAdmin() || refUnlocked()) : open;
       const mark = unlocked ? '✅' : (tier === 'free' ? '✅' : '🔒');
       return '<div>' + mark + ' ' + r[0] + '</div>';
