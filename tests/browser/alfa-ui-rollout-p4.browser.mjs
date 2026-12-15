@@ -101,7 +101,8 @@ for (const [label, width, height] of [['1440', 1440, 900], ['768', 768, 1024], [
       assert.match(m.text, /ham IP adresi saklanmaz/, `${label}/analitik: privacy copy changed`);
     }
     if (route === 'erisim') {
-      assert.match(m.text, /Doğrulama borsadan yapılır\./, `${label}/erisim: referral copy changed`);
+      assert.match(m.text, /Site bölümleri ücretsiz kayıtla açılır\./, `${label}/erisim: member access copy changed`);
+      assert.doesNotMatch(m.text, /Referansla Erişim|Referansla açılır/, `${label}/erisim: referral gate copy stays removed`);
     }
   }
   assert.deepEqual(errors, [], `${label}: page errors ${errors}`);
