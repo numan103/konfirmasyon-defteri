@@ -13,8 +13,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=135">
-  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=19">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=137">
+  <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=20">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
 <body>
@@ -159,6 +159,8 @@
               <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
               <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
               <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
+              <label><input type="checkbox" data-multi-sync="chartType"> Grafik t?r?</label>
+              <label><input type="checkbox" data-multi-sync="view"> G?r?n?m ve ?l?ek</label>
             </div>
           </details>
           <button id="drawing-manage" class="icon-button" type="button" title="Nesne ağacı ve çizim ayarları" aria-label="Nesne ağacı ve çizim ayarları"><span data-icon="layers"></span></button>
@@ -186,7 +188,7 @@
               <strong id="market-title" role="button" tabindex="0" aria-label="Parite listesini aç">BTCUSDT · 1H</strong>
               <span class="venue-tag">BINANCE <span class="live-dot"></span></span>
             </div>
-            <span id="ohlc">Gerçek piyasa verisi bekleniyor</span>
+            <span id="ohlc"></span>
             <div id="study-legend" aria-label="Grafikteki indikatörler"></div>
           </div>
           <div id="mobile-candle-readout" class="mobile-candle-readout" role="status" aria-live="polite" hidden></div>
@@ -198,8 +200,8 @@
           <nav id="drawing-favs" class="drawing-favs" aria-label="Favori çizim araçları" hidden></nav>
           <div id="chart-loading" class="chart-loading" role="status" aria-live="polite" hidden>
             <span class="chart-loading-spinner" aria-hidden="true"></span>
-            <strong id="chart-loading-text">Grafik verisi yükleniyor…</strong>
-            <small id="chart-loading-detail">Canlı akış bağlanıyor</small>
+            <strong id="chart-loading-text">Grafik y?kleniyor?</strong>
+            <small id="chart-loading-detail">Ba?lan?yor?</small>
           </div>
           <div id="chart-data-state" class="chart-data-state" role="status" hidden></div>
           <div id="mobile-swipe-overlay" class="mobile-swipe-overlay" aria-hidden="true">
@@ -277,6 +279,8 @@
               <label><input type="checkbox" data-multi-sync="crosshair"> İmleç</label>
               <label><input type="checkbox" data-multi-sync="range"> Zaman ekseni</label>
               <label><input type="checkbox" data-multi-sync="interval"> Zaman dilimi</label>
+              <label><input type="checkbox" data-multi-sync="chartType"> Grafik t?r?</label>
+              <label><input type="checkbox" data-multi-sync="view"> G?r?n?m ve ?l?ek</label>
             </div></details>
             <button type="button" data-layout-library title="Düzen kaydet veya aç" aria-label="Kayıtlı düzenler"><span data-icon="layers"></span></button>
             <button type="button" id="multi-watch-open" aria-label="İzleme listesi"><span data-icon="list"></span></button>
@@ -301,7 +305,7 @@
         </div>
         <div class="watch-columns"><button type="button" data-watch-sort="name">Sembol</button><button type="button" data-watch-sort="price">Son</button><button type="button" data-watch-sort="changeAbs">Değ</button><button type="button" data-watch-sort="change">Değ%</button></div>
         <div id="watch-rows"></div>
-        <div class="quote"><span id="quote-symbol">BTC / USDT</span><strong id="last-price">—</strong><span id="quote-change">Son mum değişimi</span><small id="price-time">Henüz veri yok</small></div>
+        <div class="quote"><span id="quote-symbol">BTC / USDT</span><strong id="last-price">—</strong><span id="quote-change">Son mum değişimi</span><small id="price-time">?</small></div>
         </section>
         <section id="right-alarms" class="right-panel-section" aria-label="Alarmlar">
           <header><strong>Alarmlar</strong><button id="right-alarm-open" type="button">Yeni alarm</button></header>
@@ -476,8 +480,8 @@
     </div>
     <footer>
       <a id="chart-brand-bl" class="chart-brand-bl" href="/?page=home" aria-label="Alfa Charts ana sayfasına dön" title="Alfa Charts"><span class="brand-mark" aria-hidden="true">A</span><span class="chart-brand-bl-text">ALFA CHARTS</span></a>
-      <span id="connection" role="status">Bağlantı hazırlanıyor</span>
-      <span id="drawing-status" role="status">Çizim oturumu hazırlanıyor</span>
+      <span id="connection" role="status">Bağlanıyor…</span>
+      <span id="drawing-status" role="status"></span>
       <button id="cloud-conflict" type="button" hidden>Bulut çakışmasını çöz</button>
       <button id="workspace-conflict" type="button" hidden>Düzen çakışmasını çöz</button>
       <span id="data-info">Kaynak: seçili piyasa · Zaman: UTC · Otomatik derinlik</span>
@@ -600,7 +604,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=186"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=188"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=8"></script>
 </body>
 </html>

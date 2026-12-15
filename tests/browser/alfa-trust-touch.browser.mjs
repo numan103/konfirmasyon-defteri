@@ -156,7 +156,8 @@ try {
   });
   assert.equal(desktop.toolbar.display, 'flex');
   // UX Polish 3: chart-first desktop shell keeps a narrower, usable panel.
-  assert.ok(desktop.chart.w >= 1180 && desktop.watchlist.w >= 200 && desktop.watchlist.w <= 220);
+  // QA invariant: watchlist is resizable 220-560 with a 300px default.
+  assert.ok(desktop.chart.w >= 1000 && desktop.watchlist.w >= 220 && desktop.watchlist.w <= 560);
   assert.deepEqual(desktopErrors, []);
   await desktopContext.close();
 

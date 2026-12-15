@@ -35,7 +35,7 @@ export class DrawingStore {
       const { data, error } = await this.client.auth.getSession();
       if (error) throw error;
       this.account(data.session?.user || null);
-    } catch { this.onStatus(null, 'Oturum alınamadı · yalnızca bu tarayıcıda kayıt'); this.account(null); }
+    } catch { this.onStatus(null, 'Oturum alınamadı · cihazda kayıt'); this.account(null); }
   }
   account(user) {
     if (this.disposed) return;
@@ -89,7 +89,7 @@ export class DrawingStore {
     }
     if (!ctx.remote) {
       ctx.loaded = true;
-      this.onStatus(ctx, 'Misafir · yalnızca bu tarayıcıda kayıt. Hesap için siteden giriş yapın.');
+      this.onStatus(ctx, 'Misafir · cihazda kayıt');
       return ctx;
     }
     try {

@@ -5,7 +5,7 @@ import { WorkspacePersistence } from '../assets/alfa-workspace-persistence.mjs';
 import { normalizeWorkspace } from '../assets/alfa-multichart.mjs';
 import { ChartSettingsStore } from '../assets/alfa-chart-settings-store.mjs';
 const workspace = () => ({ panes: [{ id: 1, symbol: 'BTCUSDT', interval: '4h' }, { id: 2, symbol: 'OKX:BTCUSDT.P', interval: '5m' }],
-  active: 2, layout: 2, open: true, sync: { symbol: true, interval: false, crosshair: false, range: true } });
+  active: 2, layout: 2, open: true, sync: { symbol: true, interval: false, crosshair: false, range: true, chartType: false, view: false } });
 function fixture(remote = null) {
   const data = new Map(), applied = [], writes = [];
   const storage = { getItem: key => data.get(key) || null, setItem: (key, value) => data.set(key, value) };

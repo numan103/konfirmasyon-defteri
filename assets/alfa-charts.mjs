@@ -20,15 +20,15 @@ import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=23';
+import { initMultiChart } from './alfa-multichart.mjs?v=24';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
-import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=4';
+import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=5';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
-import { ResearchPanel } from './alfa-research.mjs?v=10';
+import { ResearchPanel } from './alfa-research.mjs?v=11';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
@@ -1363,7 +1363,6 @@ function onSyncMessage(event) {
     if (message.type === 'ui') {
       const action = message.payload?.action;
       if (action === 'indicators') $('indicators-manage')?.click();
-      else if (action === 'reset-all-panes') resetAllPaneViews();
       else if (PANE_VIEW_ACTIONS.includes(action)) handleChartAction(action);
       else if (action === 'chartType' && !isMarketIndexRef(symbol)) {
         applyChartType(message.payload.value);
@@ -1427,20 +1426,21 @@ function setChartDataState(state, text) {
 }
 function connection(text, state = 'waiting') {
   $('connection').textContent = text; $('connection').dataset.state = state;
+  document.body.dataset.connState = state;
   if (!isMobile) return;
   const hasData = Array.isArray(history) && history.length > 0;
   document.body.classList.toggle('live-ticks', state === 'live');
   if (state === 'live') {
     setChartLoading(false);
-    setChartDataState('live', hasData ? 'CANLI · veri hazır' : 'CANLI · veri bekleniyor');
+    setChartDataState('live', hasData ? 'Canlı' : 'Bağlanıyor…');
   } else if (state === 'error') {
     if (!hasData) setChartLoading(true, 'Veri alınamadı', String(text || 'Yeniden deneniyor').slice(0, 90));
-    setChartDataState('error', hasData ? 'BAĞLANTI HATASI · yeniden denenecek' : 'YENİDEN BAĞLANIYOR');
+    setChartDataState('error', 'Yeniden bağlanıyor…');
   } else if (state === 'waiting') {
-    setChartDataState(hasData ? 'ready' : 'waiting', hasData ? 'VERİ HAZIR · yenileniyor' : 'YÜKLENİYOR');
+    setChartDataState(hasData ? 'ready' : 'waiting', hasData ? 'Güncelleniyor…' : 'Yükleniyor…');
   } else if (state === 'quote') {
     setChartLoading(false);
-    setChartDataState('ready', 'KAYNAK FİYATI · mum geçmişi yok');
+    setChartDataState('ready', 'Fiyat hazır');
   }
 }
 function showMessage(text) { $('message').textContent = text; $('message').hidden = !text; }
@@ -1490,23 +1490,25 @@ function hideMobileDate(delay = 0) {
 function showMobileCandle(c) {
   const node = $('mobile-candle-readout');
   if (!node || !isMobile) return;
-  if (!c) { node.hidden = true; hideMobileDate(); return; }
+  const bar = c || history.at(-1);
+  if (!bar) { node.hidden = true; hideMobileDate(); return; }
   if (isMarketIndexRef(symbol)) {
-    node.textContent = `${formatIndexValue(c.close)} · ${chartTimeFormats.dateTime(c.time)}`;
+    node.innerHTML = `<span>${formatIndexValue(bar.close)} · ${chartTimeFormats.dateTime(bar.time)}</span>`;
     node.style.color = ''; node.hidden = false;
-    showMobileDate(c);
+    showMobileDate(bar);
     return;
   }
-  let d = c;
+  let d = bar;
   if (type === 'heikin') {
     const hd = heikinData(history);
-    d = hd.find(x => x.time === c.time) || c;
+    d = hd.find(x => x.time === bar.time) || bar;
   }
   const ch = d.open ? ((d.close - d.open) / d.open) * 100 : 0;
-  node.textContent = `O ${priceFormat.format(d.open)} H ${priceFormat.format(d.high)} L ${priceFormat.format(d.low)} C ${priceFormat.format(d.close)} · ${ch >= 0 ? '+' : ''}${ch.toFixed(2)}% · V ${fmtVol(c.volume)} · ${chartTimeFormats.dateTime(c.time)}`;
-  node.style.color = ch >= 0 ? '#26c89c' : '#ef6677';
+  node.innerHTML = `<span>O ${priceFormat.format(d.open)} H ${priceFormat.format(d.high)} L ${priceFormat.format(d.low)} C ${priceFormat.format(d.close)} </span>`
+    + `<span class="readout-change">${ch >= 0 ? '+' : ''}${ch.toFixed(2)}% · V ${fmtVol(bar.volume)} · ${chartTimeFormats.dateTime(bar.time)}</span>`;
+  node.style.setProperty('--readout-change', ch >= 0 ? '#26c89c' : '#ef6677');
   node.hidden = false;
-  showMobileDate(c);
+  showMobileDate(bar);
 }
 async function loadOlderHistory() {
   if (replayMode) return;
@@ -1515,7 +1517,7 @@ async function loadOlderHistory() {
   if (exhaustedHistoryEdges.has(edge)) return;
   loadingOlder = true;
   const prevConn = $('connection').textContent;
-  connection('Eski mumlar yükleniyor…', 'waiting');
+  connection('Geçmiş yükleniyor…', 'waiting');
   const requestGeneration = generation, requestSymbol = symbol, requestInterval = interval;
   const firstTime = history[0].time;
   const controller = new AbortController(); olderController = controller;
@@ -1929,7 +1931,8 @@ function setData(data, resetView) {
   try { fvg.render(); } catch {}
   try { publicStudies?.updateBars(); } catch {}
   setChartLoading(false);
-  setChartDataState('ready', history.length ? 'VERİ HAZIR · canlı akış' : 'VERİ HAZIR');
+  setChartDataState('ready', history.length ? 'Canlı' : 'Veri bekleniyor');
+  if (isMobile && !isEmbed) showMobileCandle(history.at(-1));
 }
 // Readout DOM writes are coalesced to one per animation frame: LW paints
 // the crosshair itself instantly, but per-pointermove study-legend and OHLC
@@ -2147,9 +2150,9 @@ async function loadMarket() {
   history = []; seriesBars = [];
   if (!cached) {
     // Keep the previous chart painted until the first new candle arrives.
-    $('last-price').textContent = '—'; $('price-time').textContent = 'Henüz veri yok';
-    const ohlc = $('ohlc'); ohlc.textContent = 'Gerçek piyasa verisi bekleniyor'; ohlc.style.color = '';
-    setChartLoading(true, `${symbol} yükleniyor`, `${interval} · canlı akış bağlanıyor`);
+    $('last-price').textContent = '?'; $('price-time').textContent = '?';
+    const ohlc = $('ohlc'); ohlc.textContent = ''; ohlc.style.color = '';
+    setChartLoading(true, `${symbol} y?kleniyor`, `${interval} ? ba?lan?yor?`);
     setChartDataState('waiting', 'YÜKLENİYOR');
   } else {
     setChartLoading(false);
@@ -2173,9 +2176,9 @@ async function loadMarket() {
   showMessage('');
   if (cached) {
     setData(cached.map(c => ({ ...c })), true);
-    connection('Önbellekten açıldı · canlı veri yenileniyor', 'waiting');
+    connection('Kayıtlı görünüm açıldı · yenileniyor', 'waiting');
   } else {
-    connection('Piyasa bağlantısı kuruluyor', 'waiting');
+    connection('Bağlanıyor…', 'waiting');
   }
   connect(id, !cached);
 }
@@ -2284,7 +2287,7 @@ function connect(id, resetView = false) {
         buffered = []; ready = true;
         showMessage('');
         if (streamFailure) reconnect(streamFailure);
-        else connection(opened ? 'Canlı · geçmiş eşitlendi' : 'Veri hazır · canlı akış bağlanıyor', opened ? 'live' : 'waiting');
+        else connection(opened ? 'Canl?' : 'Ba?lan?yor?', opened ? 'live' : 'waiting');
         return;
       } catch (error) {
         if (id !== generation || ended) return;
@@ -2487,8 +2490,11 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
     const option = event.target.closest?.('[data-chart-type]');
     if (!option) return;
     event.stopPropagation();
-    if (multiChart?.active) multiChart.sendActive({ action: 'chartType', value: option.dataset.chartType });
-    else { applyChartType(option.dataset.chartType); saveLayout(); }
+    if (multiChart?.active) {
+      const payload = { action: 'chartType', value: option.dataset.chartType };
+      if (multiChart.state.sync?.chartType) multiChart.sendAll(payload);
+      else multiChart.sendActive(payload);
+    } else { applyChartType(option.dataset.chartType); saveLayout(); }
     closeTypePanel();
     typeButton?.focus();
   });
@@ -4732,7 +4738,10 @@ function openCandleSettingsModal() {
   });
 }
 function handleChartAction(action) {
-  if (multiChart?.active && PANE_VIEW_ACTIONS.includes(action)) return multiChart.sendActive({ action });
+  if (multiChart?.active && PANE_VIEW_ACTIONS.includes(action)) {
+    if (multiChart.state.sync?.view) return multiChart.sendAll({ action });
+    return multiChart.sendActive({ action });
+  }
   switch (action) {
     case 'watch-add': watchlist?.add(symbol); break;
     case 'reset-view': resetChartView(); break;
