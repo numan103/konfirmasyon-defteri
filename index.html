@@ -9659,9 +9659,55 @@ function authStorageWithSession() {
   // Oturum "Beni hatirla" secimine gore localStorage'da da sessionStorage'da da
   // olabilir. Acilista hangi depoda oturum varsa istemci onu okumali; aksi halde
   // sessionStorage oturumu her yenilemide kaybolur ve kullanici girise duser.
-  if (authSessionKeys(window.localStorage, AUTH_STORAGE_KEY).length) return window.localStorage;
-  if (authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY).length) return window.sessionStorage;
-  return window.localStorage;
+  if (authSessionKeys(window.localStorage, AUTH_STORAGE_KEY).length) return quotaSafeAuthStorage(window.localStorage);
+  if (authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY).length) return quotaSafeAuthStorage(window.sessionStorage);
+  return quotaSafeAuthStorage(window.localStorage);
+}
+
+// localStorage kotasi doluysa Supabase'in setItem'i throws eder ve giris
+// komple patlar ("exceeded the quota"). Oturumu once ayni depoya yazmayi
+// dene; kota asilirsa sekme depolamasina al (isaretciyle), o da olmazsa
+// sayfa omru boyunca bellekte tut. Boylece kota dolu cihazda bile giris
+// calisir, eski/olu oturum bayat haliyle geri gelmez.
+const AUTH_FALLBACK_MARKER = 'alfa-auth-quota-fallback:v1';
+const authMemoryStore = new Map();
+const authWrappedByBase = new WeakMap();
+function quotaSafeAuthStorage(base) {
+  if (!base) return base;
+  if (authWrappedByBase.has(base)) return authWrappedByBase.get(base);
+  const secondary = base === window.localStorage ? window.sessionStorage : null;
+  const safeGet = (store, k) => { try { return store ? store.getItem(k) : null; } catch (e) { return null; } };
+  const safeSet = (store, k, v) => { try { store.setItem(k, v); return true; } catch (e) { return false; } };
+  const safeRemove = (store, k) => { try { if (store) store.removeItem(k); } catch (e) {} };
+  const fallbackActive = () => !!secondary && safeGet(secondary, AUTH_FALLBACK_MARKER) === '1';
+  const wrapped = {
+    getItem(k) {
+      if (authMemoryStore.has(k)) return authMemoryStore.get(k);
+      if (secondary && fallbackActive()) {
+        const v = safeGet(secondary, k);
+        if (v != null) return v;
+      }
+      return safeGet(base, k);
+    },
+    setItem(k, v) {
+      const value = String(v);
+      if (secondary && fallbackActive()) {
+        if (safeSet(secondary, k, value)) { authMemoryStore.delete(k); return; }
+        authMemoryStore.set(k, value);
+        return;
+      }
+      if (safeSet(base, k, value)) { authMemoryStore.delete(k); return; }
+      authMemoryStore.set(k, value);
+      if (secondary && safeSet(secondary, k, value)) safeSet(secondary, AUTH_FALLBACK_MARKER, '1');
+    },
+    removeItem(k) {
+      authMemoryStore.delete(k);
+      safeRemove(base, k);
+      if (secondary) { safeRemove(secondary, k); safeRemove(secondary, AUTH_FALLBACK_MARKER); }
+    },
+  };
+  authWrappedByBase.set(base, wrapped);
+  return wrapped;
 }
 
 const AUTH = {
@@ -28973,9 +29019,10 @@ function bootAuth() {
         if (!email || pass.length < 6) { msg('E-posta ve en az 6 karakterli şifre gerekli.', 'err'); return; }
         const rem = document.getElementById('au-remember');
         const remember = !rem || rem.checked;
-        const keep = remember ? window.localStorage : window.sessionStorage;
+        const keep = quotaSafeAuthStorage(remember ? window.localStorage : window.sessionStorage);
         const drop = remember ? window.sessionStorage : window.localStorage;
         try { Object.keys(drop).filter(k => k.indexOf('sb-') === 0).forEach(k => drop.removeItem(k)); } catch (e3) {}
+        try { window.sessionStorage.removeItem(AUTH_FALLBACK_MARKER); } catch (e3) {}
         if (AUTH.storage !== keep) {
           AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: keep, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
           AUTH.storage = keep;
