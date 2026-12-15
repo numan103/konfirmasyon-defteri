@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { parseMentorResults, resultRecords, postRecords, isMentorMessage, sealTrade, openTrade, ingestMentorUpdate, parseMentorWidget, saveMentorResult, publishMentorResults } from '../lib/mentorship-trades.mjs';
+import handler, { parseMentorResults, resultRecords, postRecords, isMentorMessage, sealTrade, openTrade, ingestMentorUpdate, parseMentorWidget, saveMentorResult, publishMentorResults, mentorDailyPick } from '../lib/mentorship-trades.mjs';
+import { memberPurchaseId, sealRecord } from '../lib/education-crm.mjs';
 import { classifyMentorPost, cleanMentorText, mentorDescription, completedMentorResults, publicMentorResults, mentorResultSummary } from '../assets/mentor-feed-model.mjs';
 import { signedR } from '../assets/mentor-curve.mjs';
 import webhook from '../lib/telegram-webhook.mjs';
@@ -40,7 +41,7 @@ function fixture(t) {
       assert.equal(options.headers.apikey, 'unit-test-service-key');
       if (outage) return Response.json({}, { status: 503 });
       const query = u.searchParams.get('id'), id = query?.replace(/^eq\./, '');
-      if (method === 'GET') return Response.json(query?.startsWith('like.') ? [...rows.values()].filter(row => row.id.startsWith(query.slice(5).replace('*', ''))) : rows.has(id) ? [rows.get(id)] : []);
+      if (method === 'GET') return Response.json(query?.startsWith('like.') ? [...rows.values()].filter(row => row.id.startsWith(query.slice(5).replace(/[*%]$/, ''))) : rows.has(id) ? [rows.get(id)] : []);
       const body = JSON.parse(options.body);
       if (method === 'POST') {
         if (rows.has(body.id) && u.searchParams.get('on_conflict') !== 'id') return Response.json({}, { status: 409 });
@@ -58,7 +59,20 @@ function fixture(t) {
     await handler({ method: body ? 'POST' : 'GET', headers: token ? { authorization: 'Bearer ' + token } : {}, query, body }, res);
     return { status: res.statusCode, data, headers: h };
   }
-  return { rows, calls, request, hook: value => { hook = value; }, conflict: value => { conflict = value; }, outage: value => { outage = value; }, verified: value => { verified = value; } };
+  // 'member' tokenı varsayılan olarak fonu onaylanmış üyedir; f.funded(false|'cash')
+  // ile günlük sınıra düşürülebilir. CRM kaydı aynı edu_shared tablosunda saklanır.
+  function funded(mode = 'breakout') {
+    const id = memberPurchaseId('member-id', 'video', mode === 'cash' ? 'cash' : 'breakout');
+    rows.delete(memberPurchaseId('member-id', 'video', 'breakout'));
+    rows.delete(memberPurchaseId('member-id', 'video', 'cash'));
+    if (!mode) return;
+    const record = mode === 'cash'
+      ? { memberId: 'member-id', contact: 'member@example.com', plan: 'video', route: 'cash', stage: 'verified', evidence: { kind: 'trc20', txid: 'a'.repeat(64) } }
+      : { memberId: 'member-id', contact: 'member@example.com', plan: 'video', route: 'breakout', stage: 'verified', firstPurchaseConfirmed: true, evidence: { kind: 'breakout', accountSize: '10K', accountType: 'classic', accountDescription: '10K classic', requestedAccountSize: '10K' } };
+    rows.set(id, { id, data: sealRecord(id, record) });
+  }
+  funded();
+  return { rows, calls, request, funded, hook: value => { hook = value; }, conflict: value => { conflict = value; }, outage: value => { outage = value; }, verified: value => { verified = value; } };
 }
 test('explicit BTC TP annotations are results but bare TP or planned targets never invent R', () => {
   for (const text of ['BTC +2R TP', 'BTC +2R tp oldu', 'BTC TP +2R', 'BTC tp oldu +2R']) {
@@ -374,7 +388,7 @@ test('forged webhook requests cannot ingest even a matching source message', asy
   const res = { status(n) { status = n; return this; }, json(body) { data = body; } };
   await webhook({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 'forged' }, body: { message: msg() } }, res);
   assert.equal(status, 403); assert.equal(data.error, 'forbidden');
-  assert.equal(f.rows.size, 0); assert.equal(f.calls.length, 0);
+  assert.equal([...f.rows.keys()].filter(id => id.startsWith('mentortrade_') || id.startsWith('mentormeta_')).length, 0); assert.equal(f.calls.length, 0);
 });
 test('Telegram posts are categorized conservatively; trade targets never become outcomes', () => {
   assert.equal(classifyMentorPost('BTC bias yukarı'), 'bias');
@@ -473,4 +487,45 @@ test('a closing result removes its original trade from active lists and a loss u
   const summary = await f.request('', { summary: '1' });
   assert.equal(summary.data.summary.netR, 1.3);
   assert.equal(summary.data.summary.count, 2); assert.equal(summary.data.summary.losses, 1);
+});
+test('funded members see the full flow; other signed-in members see only the daily single trade', async t => {
+  const f = fixture(t);
+  const jpeg = 'data:image/jpeg;base64,' + Buffer.from([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]).toString('base64');
+  const base = Date.parse('2026-11-18T10:00:00Z') / 1000;
+  await ingestMentorUpdate({ message: msg({ message_id: 940, date: base, text: 'BTC +1R', photo: [{ file_id: 'btc-after', file_size: 1000 }],
+    reply_to_message: { message_id: 939, date: base - 3600, from: { id: 12345, username: 'traderahmetd' }, text: 'BTC işlem', photo: [{ file_id: 'btc-before', file_size: 1000 }] } }) });
+  const oldTrade = postRecords(msg({ message_id: 950, date: base + 86400, text: 'ETH long girdim', reply_to_message: undefined, photo: [{ file_id: 'eth-chart', file_size: 1000 }] }))[0];
+  oldTrade.images = [jpeg];
+  await saveMentorResult(oldTrade);
+  const latestTrade = postRecords(msg({ message_id: 960, date: base + 2 * 86400, text: 'SOL long girdim', reply_to_message: undefined, photo: [{ file_id: 'sol-chart', file_size: 1000 }] }))[0];
+  latestTrade.images = [jpeg];
+  await saveMentorResult(latestTrade);
+  await publishMentorResults();
+
+  const funded = await f.request('member');
+  assert.equal(funded.status, 200); assert.equal(funded.data.access, 'member');
+  assert.equal(funded.data.records.length, 3, '10K+ fonu onaylı üye tam akışı görür');
+  assert.equal(mentorDailyPick([...f.rows.values()].filter(row => row.id.startsWith('mentormeta_')).map(row => openTrade(row.id, row.data)))?.id, latestTrade.id);
+
+  f.funded(false);
+  const daily = await f.request('member');
+  assert.equal(daily.status, 200); assert.equal(daily.data.access, 'daily');
+  assert.equal(daily.data.funded, false); assert.equal(daily.data.dailyLimit, 1);
+  assert.deepEqual(daily.data.records.map(record => record.id), [latestTrade.id], 'fonsuz üye yalnızca en güncel tek işlemi görür');
+  for (const query of [{ month: '2026-10' }, { month: 'all' }, { category: 'bias' }, { coin: 'ETH' }, { page: '3' }]) {
+    const out = await f.request('member', query);
+    assert.deepEqual(out.data.records.map(record => record.id), [latestTrade.id], 'ay/kategori/arama/sayfa günlük sınırı aşamaz: ' + JSON.stringify(query));
+  }
+  assert.equal((await f.request('member', { image: latestTrade.id, index: '0' })).status, 200, 'günlük işlemin görseli açılır');
+  assert.equal((await f.request('member', { image: oldTrade.id, index: '0' })).status, 403, 'diğer işlemlerin görseli kapalıdır');
+  const results = await f.request('member', { results: '1' });
+  assert.equal(results.data.access, 'results'); assert.equal(Object.hasOwn(results.data.records[0], 'text'), false, 'sonuç projeksiyonu metin sızdırmaz');
+
+  f.funded('cash');
+  const cash = await f.request('member');
+  assert.equal(cash.data.access, 'daily', 'nakit eğitim ödemesi fon kapısını açmaz');
+  assert.deepEqual(cash.data.records.map(record => record.id), [latestTrade.id]);
+
+  f.funded('breakout');
+  assert.equal((await f.request('member')).data.records.length, 3, 'fon onayı geri gelince tam akış açılır');
 });

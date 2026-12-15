@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { memberPurchaseId, sealRecord } from '../lib/education-crm.mjs';
+import { hasFundedAccess, isFundedRecord, fundedAccountUsd } from '../lib/edu-access.mjs';
 import { sealChannels } from '../lib/edu-channel-storage.mjs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
@@ -155,6 +156,38 @@ test('yeni mentorship ve coaching onayları eski video ve canlı ders kimlikleri
     assert.equal(videos(res)[1].locked, false, plan);
     assert.equal(videos(res)[2].locked, false, plan);
   }
+});
+
+test('fon kapısı: onaylı Breakout/Propr 10K+ hesap tam işlem akışını açar', () => {
+  const base = { stage: 'verified', plan: 'video', route: 'breakout', firstPurchaseConfirmed: true };
+  assert.equal(fundedAccountUsd({ evidence: { accountSize: '10K' } }), 10000);
+  assert.equal(fundedAccountUsd({ evidence: { accountDescription: '25K · 1 Step Pro' } }), 25000);
+  assert.equal(fundedAccountUsd({ evidence: { accountDescription: '$10,000 Classic' } }), 10000);
+  assert.equal(isFundedRecord({ ...base, evidence: { kind: 'breakout', accountSize: '10K' } }), true, '10K breakout');
+  assert.equal(isFundedRecord({ ...base, plan: 'personal', route: 'breakout100k', evidence: { kind: 'breakout', accountSize: '100K' } }), true, '100K breakout');
+  assert.equal(isFundedRecord({ ...base, route: 'propr', evidence: { kind: 'propr', accountSize: null, accountDescription: '25K · 1 Step Pro', eligibilityReviewRequired: true }, accountEligibilityConfirmed: true }), true, 'propr custom 25K');
+  assert.equal(isFundedRecord({ ...base, evidence: { kind: 'breakout', accountSize: '5K' } }), false, '5K altında açmaz');
+  assert.equal(isFundedRecord({ ...base, route: 'cash', evidence: { kind: 'trc20' } }), false, 'nakit eğitim ödemesi fon değildir');
+  assert.equal(isFundedRecord({ ...base, stage: 'applied', evidence: { kind: 'breakout', accountSize: '25K' } }), false, 'onaysız kayıt açmaz');
+  assert.equal(isFundedRecord({ ...base, evidence: null }), true, 'manuel onay + video paketi minimum 10K');
+  assert.equal(isFundedRecord({ ...base, firstPurchaseConfirmed: false, evidence: null }), false, 'ilk alım onayı yoksa manuel kayıt yetmez');
+});
+
+test('fon kapısı kullanıcının kendi onaylı kaydını bulur; başkasınınki açmaz', async () => {
+  const original = globalThis.fetch;
+  process.env.EDU_CRM_SECRET = 'unit-edu-secret';
+  process.env.SUPABASE_SERVICE_ROLE = 'unit-service-role';
+  const fundedId = memberPurchaseId('u9', 'video', 'breakout');
+  const rows = [
+    { id: fundedId, data: sealRecord(fundedId, { memberId: 'u9', contact: 'u9@test.dev', plan: 'video', route: 'breakout', stage: 'verified', firstPurchaseConfirmed: true, evidence: { kind: 'breakout', accountSize: '10K' } }) },
+  ];
+  globalThis.fetch = async url => String(url).includes('id=like.educrm_') ? Response.json(rows) : new Response('{}', { status: 404 });
+  try {
+    assert.equal(await hasFundedAccess({ id: 'u9', email: 'u9@test.dev' }), true);
+    assert.equal(await hasFundedAccess({ id: 'other', email: 'other@test.dev' }), false);
+    assert.equal(await hasFundedAccess({ id: 'admin1', email: 'a@test.dev', admin: true }), true);
+    assert.equal(await hasFundedAccess(null), false);
+  } finally { globalThis.fetch = original; }
 });
 
 test('reddedilen veya başkasına ait CRM kaydı erişim açmaz', async () => {

@@ -108,13 +108,16 @@ içinde bulunulan ay seçilir, geçersiz değer `invalid_month` ile 400 döner.
 Cevap `month`, kullanılabilir ayların `months` listesini, seçili ayın
 kümülatif `summary` özetini ve `allTimeSummary` tüm zamanlar özetini içerir.
 Ana sayfa önizlemesi sonuçları bilinçli olarak `month=all` ile ister.
-Normal liste API'si premium üyeye özel akış, free üyeye güvenli sonuçlar döner.
-`?image=<id>&index=0|1` free üyede yalnızca public allowlist'teki sonuçlar için
-açılır. Teyitli çiftte index 1 "önce", index 0 "sonra"dır. Yanıtsız tek görselli
-kayıtta yalnızca index 0 (sonra) açılır ve kart "teyit bekliyor" der; "önce" slotu
-kapalıdır. `PAGE_TIER.alfatrading=free` sadece sonuç
-sayfasını açar; açık işlem/bias ve ham medya sunucuda premium doğrulanmaya
-devam eder. Eski manuel tam akış free istemcide yüklenmez.
+Tam liste API'si (`access:'member'`) yalnızca yöneticiye ve Breakout/Propr'dan
+10K ve üzeri fonu onaylanmış (`verified` CRM kaydı) üyeye açılır. Diğer kayıtlı
+üyeler `access:'daily'` ile yalnızca en güncel tek işlemi görür; ay, kategori,
+arama ve sayfa parametreleri bu sınırı aşamaz. `?results=1` projeksiyonu herkes
+için ayrı sonuç kanıtı olarak kalır.
+`?image=<id>&index=0|1` fonsuz üyede yalnızca public allowlist'teki sonuçlar
+ve günlük tekil işlemin kendisi için açılır. Teyitli çiftte index 1 "önce",
+index 0 "sonra"dır. Yanıtsız tek görselli kayıtta yalnızca index 0 (sonra)
+açılır ve kart "teyit bekliyor" der; "önce" slotu kapalıdır. Açık işlem/bias ve
+ham medya sunucuda fon doğrulamasına bağlı kalmaya devam eder.
 
 Metadata `mentormeta_<hash>` satırlarında AES-GCM şifrelidir; fotoğraf byte'ı ve
 dosya ID'si içermez. Liste/filtreler bu küçük metadata'yı okur. Eski kayıtlar ilk

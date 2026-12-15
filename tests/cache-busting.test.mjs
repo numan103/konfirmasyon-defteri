@@ -14,7 +14,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const expected = {
   'index.html': { 'edu-plans.mjs': 18, 'site-guide.mjs': 12, 'site-features.mjs': 7, 'edu-feedback.js': 5, 'edu-application.mjs': 7, 'site-partners.mjs': 3,
     'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
-    'mentorship-trades.mjs':13,'mentor-results-preview.mjs':12,'mentor-before-after.mjs':8,'mentor-before-after.css':4 },
+    'mentorship-trades.mjs':14,'mentor-results-preview.mjs':12,'mentor-before-after.mjs':8,'mentor-before-after.css':4 },
   'assets/mentor-before-after.mjs':{'mentor-curve.mjs':9},
   'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':9,'mentor-before-after.mjs':8},
   'assets/mentorship-trades.mjs':{'mentor-curve.mjs':9,'mentor-feed-model.mjs':5},
