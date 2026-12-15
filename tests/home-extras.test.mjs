@@ -30,12 +30,13 @@ test('Ek menü sonda kalır, Alfa Influencer üst menüden Ek kartına taşını
 });
 
 test('ana sayfa odak ve rehber kontrolleri mevcuttur (dergi kaldırıldı)', () => {
-  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-cta', 'home-guide', 'hg-count', 'hg-fill', 'hg-steps', 'home-top']) {
+  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-cta', 'home-guide', 'hg-tour', 'hg-count', 'hg-fill', 'hg-steps', 'home-top']) {
     assert.ok(html.includes(`id="${id}"`), `${id} eksik`);
   }
   assert.ok(!html.includes('id="hf-note"'), 'günlük not kısayolu kaldırılmalı');
+  assert.ok(!html.includes('body[data-page="home"] #home-guide'), 'başlangıç rehberi ana sayfada görünür olmalı');
   assert.ok(!html.includes('id="hmr-collapse"'), 'dergi kontrolleri kaldırılmalı');
-  for (const key of ['home.focus.sub', 'home.guide.title']) {
+  for (const key of ['home.focus.sub', 'home.guide.title', 'home.guide.tour', 'home.guide.trade', 'home.guide.charts']) {
     assert.ok(html.includes(`'${key}':`), `${key} çevirisi eksik`);
   }
   assert.match(html, /function homeFocusRender\(\)/);
