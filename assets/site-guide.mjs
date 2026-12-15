@@ -4,6 +4,51 @@
    Rehber kapalıyken hiçbir DOM değişikliği yapılmaz. */
 
 const STORAGE_KEY = 'alfa.siteGuide.v1';
+const WELCOME_STORAGE_KEY = 'alfa.siteGuide.welcome.v1';
+
+/* İlk kez gelen ziyaretçiye sitenin ana duraklarını gösteren kısa tur.
+   Adımlar yalnızca var olan sayfalara ve Alfa Charts adresine götürür. */
+const TOUR_STEPS = [
+  {
+    title: "Alfa'ya birkaç adımda alış",
+    body: 'Bu kısa turda sitenin ana duraklarını tek tek göstereceğim. İstediğin an kapatabilirsin; Ana Menüdeki Başlangıç rehberinden turu tekrar başlatabilirsin.',
+    points: [
+      'İşlem Kanalı: günlük akış ve paylaşımlar',
+      'Alfa Charts: grafik, indikatör ve çizim araçları',
+      'Eğitim: açık dersler ve kurslar',
+      'Portföy: özet ve kendi kayıtların'
+    ],
+    actionLabel: 'Tura başla'
+  },
+  {
+    title: '1 · İşlem Kanalına bak',
+    body: 'Giriş yaptıktan sonra akışı buradan takip edersin. Üyeliğin ücretsizdir; tam akış fon durumuna göre açılır, diğer üyeler günlük seçili işlemi görür.',
+    points: [],
+    actionLabel: 'İşlem Kanalını aç',
+    page: 'alfatrading'
+  },
+  {
+    title: '2 · Grafiğini aç',
+    body: 'Pariteyi ve zaman dilimini seç, indikatörlerini ekle ve çizimlerini kaydet. Misafir olarak da grafiğe devam edebilirsin.',
+    points: [],
+    actionLabel: 'Alfa Chartsı aç',
+    href: '/alfa-charts.html'
+  },
+  {
+    title: '3 · Eğitimden başla',
+    body: 'Kurs kataloğunda seviyene uygun açık derslerden başla; kaldığın yerden devam et.',
+    points: [],
+    actionLabel: 'Eğitimleri gör',
+    page: 'egitim'
+  },
+  {
+    title: 'Son adım · Rutinini kur',
+    body: 'Ana Menüde günlük görevler, haberler ve Başlangıç rehberi durur. Bir sayfayı daha yakından öğrenmek istersen üstteki Rehber düğmesi o sayfanın ipuçlarını açar.',
+    points: [],
+    actionLabel: 'Ana menüye dön',
+    page: 'home'
+  }
+];
 
 let enabled = false;
 let renderedPage = null;
@@ -25,6 +70,10 @@ let hideTimer = null;
 let touchTimer = null;
 let touchStart = null;
 let tipSeq = 0;
+let tourNode = null;
+let tourRefs = null;
+let tourIndex = 0;
+let tourAutoTimer = null;
 
 /* Kısa tanımlar: c(selector, tip, side) ve p(title, intro, points, foot, controls). */
 function c(selector, tip, side = 'right') { return { selector, tip, side }; }
@@ -99,7 +148,8 @@ const PAGES = {
       c('#home-find', 'Sayfa ve konu aramasını açar.'),
       c('#home-quick', 'Hızlı erişim kartlarını gösterir.'),
       c('#ht-cta', 'Portföy özetinden ilgili detay sayfasına geçer.'),
-      c('#home-guide', '4 adımlı başlangıç kontrol listesini gösterir.'),
+      c('#home-guide', '5 adımlı başlangıç kontrol listesini gösterir.'),
+      c('#hg-tour', 'İlk kullanıcı turunu adım adım başlatır.'),
       c('#hg-steps .hg-step', 'Başlangıç adımını açar veya ilgili sayfaya götürür.'),
       c('#home-top', 'Sayfanın en üstüne döner.')
     ]),
@@ -649,13 +699,15 @@ d('#dt-remind', 'Görev hatırlatıcısı', 'Günlük görevler için saatli hat
 d('#home-find', 'Hızlı arama', 'Sayfa, konu ve eğitim arar. Yazmaya başla, sonuçlardan birini seç.', []);
 d('#home-quick', 'Hızlı erişim kartları', 'En çok kullanılan modüllere kısayol içerir; kartlara dokunarak ilgili sayfaya git.', []);
 d('#economic-news-trigger', 'Ekonomik takvim', 'Yüksek etkili makro olayları ve açıklanan sonuçları gösterir.', []);
-d('#home-guide', 'Başlangıç rehberi', 'Siteyi kullanmaya başlamak için dört adımlı kontrol listesi. Adımlar tamamlandıkça çubuk dolar.', [
-  'Giriş yap veya erişim kodunu doğrula.',
-  'Eğitim kataloğundan bir kursa göz at.',
-  'Hızlı kartlardan bir modüle git.',
-  'Adımlar tamamlandıkça sayacın 4 / 4 olduğunu gör.'
+d('#home-guide', 'Başlangıç rehberi', 'Siteyi kullanmaya başlamak için beş adımlı kontrol listesi. Adımlar tamamlandıkça çubuk dolar.', [
+  'Giriş yap veya ücretsiz üye ol.',
+  'İşlem Kanalına bak ve grafiğini aç.',
+  'Eğitimlerden birine göz at.',
+  'Portföyünü kur.',
+  'İstersen Kısa tur düğmesiyle beş adımlık turu baştan izle.'
 ]);
-d('#hg-steps .hg-step', 'Başlangıç adımı', 'Adıma dokunduğunda ilgili yere gider: giriş, borsa bağlama, eğitim veya hızlı kartlar.', []);
+d('#hg-tour', 'Kısa turu başlat', 'Ana durakları sırayla gösterir; her adımda ilgili sayfayı açan bir düğme vardır.', []);
+d('#hg-steps .hg-step', 'Başlangıç adımı', 'Adıma dokunduğunda ilgili yere gider: giriş, İşlem Kanalı, grafikler, eğitim veya portföy.', []);
 d('#home-top', 'Yukarı çık', 'Uzun sayfalarda başa dönmek için kullanılır.', []);
 
 /* Gelir / Gider */
@@ -833,6 +885,169 @@ function writePref(patch) {
   const next = Object.assign(readPref(), patch, { updatedAt: new Date().toISOString() });
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
   return next;
+}
+
+function readWelcomePref() {
+  try {
+    const raw = localStorage.getItem(WELCOME_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === 'object') {
+      return { seen: parsed.seen === true, updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null };
+    }
+  } catch (e) { /* localStorage kapalı olabilir */ }
+  return { seen: false, updatedAt: null };
+}
+
+function writeWelcomePref(patch) {
+  const next = Object.assign(readWelcomePref(), patch, { updatedAt: new Date().toISOString() });
+  try { localStorage.setItem(WELCOME_STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
+  return next;
+}
+
+function setTourProgress(pct) {
+  if (!tourRefs || !tourRefs.fill) return;
+  try { tourRefs.fill.style.width = pct + '%'; }
+  catch (e) { try { tourRefs.fill.setAttribute('style', 'width:' + pct + '%'); } catch (e2) {} }
+}
+
+function goTourAction(step) {
+  if (!step) return;
+  try {
+    if (step.href) { window.location.href = step.href; return; }
+    if (!step.page) return;
+    try { if (window.hideLanding) window.hideLanding(); } catch (e) {}
+    if (window.showPage) { window.showPage(step.page); return; }
+    const link = (document.querySelectorAll('[data-nav][href*="page=' + step.page + '"]') || [])[0];
+    if (link && typeof link.click === 'function') { link.click(); return; }
+    window.location.href = '/?page=' + step.page;
+  } catch (e) {}
+}
+
+function closeTour(markSeen = true) {
+  try { clearTimeout(tourAutoTimer); } catch (e) {}
+  tourAutoTimer = null;
+  if (tourNode && tourNode.parentNode) {
+    try { tourNode.parentNode.removeChild(tourNode); } catch (e) {}
+  }
+  tourNode = null;
+  tourRefs = null;
+  if (markSeen) writeWelcomePref({ seen: true });
+}
+
+function advanceTour() {
+  if (tourIndex >= TOUR_STEPS.length - 1) { closeTour(true); return; }
+  tourIndex += 1;
+  renderTour();
+}
+
+function backTour() {
+  if (tourIndex <= 0) return;
+  tourIndex -= 1;
+  renderTour();
+}
+
+function renderTour() {
+  const step = TOUR_STEPS[tourIndex] || TOUR_STEPS[0];
+  if (!step) return false;
+
+  if (!tourNode) {
+    tourNode = node('section', 'sg-tour');
+    tourNode.setAttribute('role', 'dialog');
+    tourNode.setAttribute('aria-label', 'Başlangıç rehberi turu');
+    tourNode.setAttribute('aria-live', 'polite');
+
+    const head = node('div', 'sg-tour-head');
+    head.appendChild(node('span', 'sg-tour-kicker', 'Başlangıç turu'));
+    const count = node('span', 'sg-tour-count');
+    head.appendChild(count);
+    const close = node('button', 'sg-tour-close', '✕');
+    close.type = 'button';
+    close.setAttribute('aria-label', 'Turu kapat');
+    close.onclick = () => closeTour(true);
+    head.appendChild(close);
+
+    const track = node('div', 'sg-tour-track');
+    const fill = node('div', 'sg-tour-fill');
+    track.appendChild(fill);
+    tourNode.appendChild(head);
+    tourNode.appendChild(track);
+
+    const title = node('h2', 'sg-tour-title');
+    const body = node('p', 'sg-tour-body');
+    const list = node('ul', 'sg-tour-points');
+    tourNode.appendChild(title);
+    tourNode.appendChild(body);
+    tourNode.appendChild(list);
+
+    const actions = node('div', 'sg-tour-actions');
+    const skip = node('button', 'sg-tour-btn is-quiet', 'Atla');
+    skip.type = 'button';
+    skip.onclick = () => closeTour(true);
+    const back = node('button', 'sg-tour-btn', 'Geri');
+    back.type = 'button';
+    back.onclick = backTour;
+    const spacer = node('span', 'sg-tour-spacer');
+    const go = node('button', 'sg-tour-btn', '');
+    go.type = 'button';
+    go.onclick = () => {
+      const current = TOUR_STEPS[tourIndex];
+      const isLast = tourIndex >= TOUR_STEPS.length - 1;
+      goTourAction(current);
+      if (isLast) closeTour(true);
+      else advanceTour();
+    };
+    const next = node('button', 'sg-tour-btn is-primary', 'Sonraki →');
+    next.type = 'button';
+    next.onclick = advanceTour;
+    actions.appendChild(skip);
+    actions.appendChild(back);
+    actions.appendChild(spacer);
+    actions.appendChild(go);
+    actions.appendChild(next);
+    tourNode.appendChild(actions);
+
+    tourRefs = { count, fill, title, body, list, back, skip, go, next };
+  }
+
+  if (!tourNode.parentNode || tourNode.parentNode !== document.body) {
+    try { document.body.appendChild(tourNode); } catch (e) { return false; }
+  }
+
+  const showGo = !!(step.page || step.href);
+  tourRefs.count.textContent = 'Adım ' + (tourIndex + 1) + ' / ' + TOUR_STEPS.length;
+  setTourProgress(Math.round(((tourIndex + 1) / TOUR_STEPS.length) * 100));
+  tourRefs.title.textContent = step.title || '';
+  tourRefs.body.textContent = step.body || '';
+  while (tourRefs.list.firstChild) tourRefs.list.removeChild(tourRefs.list.firstChild);
+  for (const point of step.points || []) tourRefs.list.appendChild(node('li', undefined, point));
+  tourRefs.list.className = 'sg-tour-points' + ((step.points && step.points.length) ? '' : ' is-empty');
+  try { tourRefs.back.disabled = tourIndex === 0; } catch (e) {}
+  try { tourRefs.back.setAttribute('aria-disabled', String(tourIndex === 0)); } catch (e) {}
+  tourRefs.go.textContent = step.actionLabel || 'Aç';
+  tourRefs.go.classList.toggle('is-hidden', !showGo);
+  tourRefs.next.textContent = tourIndex >= TOUR_STEPS.length - 1 ? 'Bitir' : (showGo ? 'Sonraki →' : 'Tura başla');
+
+  try { if (tourRefs.next && typeof tourRefs.next.focus === 'function') tourRefs.next.focus(); } catch (e) {}
+  return true;
+}
+
+function startTour(force = false) {
+  if (tourNode) { renderTour(); return true; }
+  if (!force && readWelcomePref().seen) return false;
+  if (enabled) setEnabled(false);
+  tourIndex = 0;
+  return renderTour();
+}
+
+function scheduleWelcomeTour() {
+  try {
+    if (readWelcomePref().seen || readPref().enabled || pageName() !== 'home' || !window.setTimeout) return;
+    clearTimeout(tourAutoTimer);
+    tourAutoTimer = window.setTimeout(() => {
+      tourAutoTimer = null;
+      if (!readWelcomePref().seen && !enabled && pageName() === 'home') startTour(false);
+    }, 900);
+  } catch (e) {}
 }
 
 function pageName() {
@@ -1170,7 +1385,9 @@ function onTouchEnd() {
 }
 
 function onKeyDown(event) {
-  if (event.key !== 'Escape' || !detailCard) return;
+  if (event.key !== 'Escape') return;
+  if (tourNode) { closeTour(true); return; }
+  if (!detailCard) return;
   detailPinned = false;
   hideDetail(true);
 }
@@ -1348,6 +1565,7 @@ function closeMobileNav() {
 
 function setEnabled(next) {
   enabled = next === true;
+  closeTour(false);
   closeMobileNav();
   writePref({ enabled });
   apply();
@@ -1384,6 +1602,11 @@ window.AlfaSiteGuide = Object.freeze({
   detailData: DETAILS,
   globalControls: GLOBAL,
   render: queueRender,
+  startTour,
+  closeTour,
+  tourSteps: TOUR_STEPS,
+  tourNodeForTest: () => tourNode,
+  tourIndexForTest: () => tourIndex,
   addTipForTest: addTip,
   showDetailForTest: showDetail,
   detailCardForTest: () => detailCard,
@@ -1393,3 +1616,4 @@ window.AlfaSiteGuide = Object.freeze({
 enabled = readPref().enabled;
 bind();
 apply();
+scheduleWelcomeTour();

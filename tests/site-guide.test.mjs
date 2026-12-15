@@ -31,8 +31,8 @@ function collectSources(dir) {
 const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
-  assert.ok(html.includes('/assets/site-guide.css?v=6'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=12'));
+  assert.ok(html.includes('/assets/site-guide.css?v=7'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=13'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));
@@ -98,6 +98,28 @@ test('cache/build kimliği aktif sürüm için güncellendi', () => {
   assert.ok(sw.includes("const CACHE = 'alfa-v165-hint-top'"));
   assert.ok(sw.includes("const BUILD_ID = 'b218-polish'"));
   assert.ok(!sw.includes('platform-tour'));
+});
+
+test('ilk ziyaret turu ana durakları ve güncel ana sayfa kontrol listesini bağlar', () => {
+  assert.ok(moduleSrc.includes("const WELCOME_STORAGE_KEY = 'alfa.siteGuide.welcome.v1'"));
+  assert.ok(moduleSrc.includes('const TOUR_STEPS = ['));
+  assert.ok(moduleSrc.includes("page: 'alfatrading'"));
+  assert.ok(moduleSrc.includes("href: '/alfa-charts.html'"));
+  assert.ok(moduleSrc.includes("page: 'egitim'"));
+  assert.ok(moduleSrc.includes("page: 'home'"));
+  assert.ok(moduleSrc.includes('function startTour('));
+  assert.ok(moduleSrc.includes('function scheduleWelcomeTour('));
+  assert.ok(moduleSrc.includes('window.hideLanding'), 'tur sayfaya giderken tanıtım ekranını kapatmalı');
+  assert.ok(guideCss.includes('.sg-tour {'));
+  assert.ok(guideCss.includes('.sg-tour-actions'));
+  assert.ok(guideCss.includes('.sg-tour-btn.is-hidden'));
+  assert.ok(html.includes('id="hg-tour"'));
+  assert.ok(html.includes('0 / 5'));
+  for (const key of ['home.guide.tour', 'home.guide.trade', 'home.guide.charts', 'home.guide.portfolio']) {
+    assert.ok(html.includes("'" + key + "':"), key + ' çevirisi eksik');
+  }
+  assert.ok(html.includes("page: 'alfatrading'"), 'ana sayfa listesinde İşlem Kanalı adımı olmalı');
+  assert.ok(html.includes("href: '/alfa-charts.html'"), 'ana sayfa listesinde grafik adımı olmalı');
 });
 
 test('detay kartı verisi 35 sayfayı ve kritik akışları kapsıyor', () => {
@@ -369,4 +391,41 @@ test('buton detayı, adımlar, sabitleme ve kapatma çalışıyor', async () => 
   api.setEnabled(false);
   assert.equal(api.detailCardForTest(), null, 'rehber kapanınca kart DOM’dan kalkmalı');
   assert.equal(dom.navHome.getAttribute('aria-describedby'), undefined);
+});
+
+test('başlangıç turu adımları ilerletir, ilgili sayfayı açar ve tekrar otomatik başlamaz', async () => {
+  const dom = fakeDom();
+  const visited = [];
+  global.window.showPage = page => visited.push(page);
+  await import('../assets/site-guide.mjs?tour=' + Date.now());
+  const api = global.window.AlfaSiteGuide;
+
+  assert.equal(api.tourSteps.length, 5);
+  assert.equal(api.startTour(false), true);
+
+  const tour = api.tourNodeForTest();
+  assert.ok(tour, 'tur kartı oluşturulmalı');
+  assert.equal(tour.className, 'sg-tour');
+  assert.ok(tour.textContent.includes("Alfa'ya birkaç adımda alış"));
+  assert.equal(api.tourIndexForTest(), 0);
+
+  const actions = tour.children.find(n => n.className === 'sg-tour-actions');
+  assert.ok(actions, 'tur eylem satırı olmalı');
+  const go = actions.children[3];
+  const next = actions.children[4];
+
+  next.onclick();
+  assert.equal(api.tourIndexForTest(), 1);
+  assert.ok(tour.textContent.includes('İşlem Kanalına bak'));
+
+  go.onclick();
+  assert.deepEqual(visited, ['alfatrading']);
+  assert.equal(api.tourIndexForTest(), 2);
+
+  api.closeTour(true);
+  assert.equal(api.tourNodeForTest(), null);
+  assert.equal(dom.store.get('alfa.siteGuide.welcome.v1').includes('"seen":true'), true);
+  assert.equal(api.startTour(false), false, 'görülen tur otomatik başlamamalı');
+  assert.equal(api.startTour(true), true, 'ana sayfa düğmesi turu zorla başlatabilmeli');
+  api.closeTour(true);
 });

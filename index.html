@@ -67,8 +67,8 @@
   <link rel="stylesheet" href="/assets/site-new.css?v=7">
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
-  <link rel="stylesheet" href="/assets/site-guide.css?v=6">
-  <script type="module" src="/assets/site-guide.mjs?v=12"></script>
+  <link rel="stylesheet" href="/assets/site-guide.css?v=7">
+  <script type="module" src="/assets/site-guide.mjs?v=13"></script>
   <script type="module" src="/assets/site-features.mjs?v=7"></script>
   <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
@@ -519,6 +519,9 @@
   .home-guide { max-width:980px; margin:0 auto 18px; padding:14px 16px; border:1px solid var(--border); border-radius:16px; background:var(--card); box-shadow:var(--shadow); }
   .hg-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
   .hg-head h2 { margin:0; font-size:14.5px; font-weight:800; }
+  .hg-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .hg-tour-btn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:6px 11px; font:800 11px 'Inter',sans-serif; cursor:pointer; white-space:nowrap; transition:border-color .12s,color .12s,transform .12s; }
+  .hg-tour-btn:hover { border-color:var(--pc); color:var(--pc); transform:translateY(-1px); }
   .hg-count { font-size:11px; font-weight:800; color:var(--pc); background:var(--pc-soft); border-radius:999px; padding:3px 9px; }
   .hg-track { height:6px; border-radius:99px; background:var(--bg2); overflow:hidden; margin-bottom:12px; }
   .hg-fill { height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,var(--pc),var(--green)); transition:width .35s ease; }
@@ -5327,7 +5330,6 @@
 <style id="home-simplify">
   /* Homepage simplification: only video + taken trades/results + education */
   body[data-page="home"] #home-focus,
-  body[data-page="home"] #home-guide,
   body[data-page="home"] #daily-tasks-panel,
   body[data-page="home"] #home-diary-link,
   body[data-page="home"] #home-teaser,
@@ -6038,7 +6040,7 @@
        </section>
        <section id="home-member-video" class="member-video" aria-label="Son YouTube videosu" hidden></section>
       <section class="home-guide" id="home-guide" aria-label="Başlangıç rehberi">
-        <div class="hg-head"><h2 data-i18n="home.guide.title">🚀 Başlangıç rehberi</h2><span class="hg-count" id="hg-count">0 / 4</span></div>
+        <div class="hg-head"><h2 data-i18n="home.guide.title">🚀 Başlangıç rehberi</h2><div class="hg-head-actions"><button type="button" class="hg-tour-btn" id="hg-tour" data-i18n="home.guide.tour">▶ Kısa turu başlat</button><span class="hg-count" id="hg-count">0 / 5</span></div></div>
         <div class="hg-track"><div class="hg-fill" id="hg-fill"></div></div>
         <div class="hg-steps" id="hg-steps"></div>
       </section>
@@ -19263,16 +19265,28 @@ function homeFocusRender() {
   const news = document.getElementById('hf-news');
   if (news) news.onclick = () => { const el = document.getElementById('economic-news-trigger'); if (el) el.click(); };
 
+  const tourBtn = document.getElementById('hg-tour');
+  if (tourBtn && !tourBtn.dataset.bound) {
+    tourBtn.dataset.bound = '1';
+    tourBtn.addEventListener('click', function () {
+      try {
+        if (window.AlfaSiteGuide && window.AlfaSiteGuide.startTour) window.AlfaSiteGuide.startTour(true);
+        else if (window.AlfaSiteGuide && window.AlfaSiteGuide.setEnabled) window.AlfaSiteGuide.setEnabled(true);
+      } catch (e) {}
+    });
+  }
+
   const steps = document.getElementById('hg-steps');
   if (steps) {
     const items = [
-      { done: authed, label: L(authed ? 'home.guide.welcome' : 'home.guide.login'), auth: true },
-      { done: unlocked, label: L(unlocked ? 'home.guide.connected' : 'home.guide.connect'), page: 'erisim' },
+      { done: authed, label: L(authed ? 'home.guide.welcome' : 'home.guide.login'), sub: L('home.guide.loginSub'), auth: true },
+      { done: authed, label: L('home.guide.trade'), sub: L('home.guide.tradeSub'), page: 'alfatrading' },
+      { done: false, label: L('home.guide.charts'), sub: L('home.guide.chartsSub'), href: '/alfa-charts.html' },
       { done: false, label: L('home.guide.learn'), sub: L('home.guide.learnSub'), page: 'egitim' },
-      { done: false, label: L('home.guide.tools'), sub: L('home.guide.toolsSub'), scroll: 'home-quick' }
+      { done: unlocked, label: L(unlocked ? 'home.guide.portfolioReady' : 'home.guide.portfolio'), sub: L('home.guide.portfolioSub'), page: 'portfoy' }
     ];
     steps.innerHTML = items.map((it, i) =>
-      '<a href="#" class="hg-step' + (it.done ? ' done' : '') + '" data-step="' + i + '">' +
+      '<a href="' + (it.href || '#') + '" class="hg-step' + (it.done ? ' done' : '') + '" data-step="' + i + '">' +
       '<span class="hg-dot">' + (it.done ? '✓' : (i + 1)) + '</span><span>' + it.label +
       (it.sub ? '<br><small style="font-size:10px;color:var(--text-3)">' + it.sub + '</small>' : '') + '</span></a>'
     ).join('');
@@ -19280,6 +19294,7 @@ function homeFocusRender() {
       a.addEventListener('click', function (ev) {
         ev.preventDefault();
         const it = items[i];
+        if (it.href) { window.location.href = it.href; return; }
         if (it.scroll) { const el = document.getElementById(it.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
         if (it.auth) { if (typeof openAuth === 'function') openAuth('login'); return; }
         if (it.page) showPage(it.page);
@@ -31686,12 +31701,21 @@ loadSfx();
     'home.focus.cta': { tr: 'Borsanı bağla →', en: 'Connect exchange →' },
     'home.focus.panel': { tr: 'Panele git →', en: 'Go to dashboard →' },
     'home.guide.title': { tr: '🚀 Başlangıç rehberi', en: '🚀 Getting started' },
+    'home.guide.tour': { tr: '▶ Kısa turu başlat', en: '▶ Start guided tour' },
     'home.guide.login': { tr: 'Giriş yap', en: 'Sign in' },
+    'home.guide.loginSub': { tr: 'Ücretsiz üye ol', en: 'Join free' },
     'home.guide.welcome': { tr: 'Hoş geldin', en: 'Welcome' },
+    'home.guide.trade': { tr: 'İşlem Kanalını gör', en: 'Open the trade channel' },
+    'home.guide.tradeSub': { tr: 'Günlük akış burada', en: 'Daily flow lives here' },
+    'home.guide.charts': { tr: 'Grafiğini aç', en: 'Open your chart' },
+    'home.guide.chartsSub': { tr: 'Parite ve indikatörler', en: 'Symbols and indicators' },
     'home.guide.connect': { tr: 'Borsanı bağla', en: 'Connect exchange' },
     'home.guide.connected': { tr: 'Bağlandın', en: 'Connected' },
     'home.guide.learn': { tr: 'Eğitimlere göz at', en: 'Browse the courses' },
-    'home.guide.learnSub': { tr: 'Kurs kataloğunu aç', en: 'Open the course catalog' },
+    'home.guide.learnSub': { tr: 'Açık derslerden başla', en: 'Start with open lessons' },
+    'home.guide.portfolio': { tr: 'Portföyünü kur', en: 'Set up your portfolio' },
+    'home.guide.portfolioReady': { tr: 'Portföyüne git', en: 'Go to your portfolio' },
+    'home.guide.portfolioSub': { tr: 'Özet ve kendi portföyün', en: 'Summary and your portfolio' },
     'home.guide.tools': { tr: 'Araçları keşfet', en: 'Explore the tools' },
     'home.guide.toolsSub': { tr: 'Hızlı erişime göz at', en: 'Browse quick access' },
     'home.find.ph': { tr: 'Araç, sayfa veya konu ara…', en: 'Search tools, pages or topics…' },

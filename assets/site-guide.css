@@ -102,6 +102,67 @@ html[data-theme="light"] .sg-intro-foot { color: #4b5068; }
 html[data-theme="light"] .sg-intro li { color: #1a1d2b; }
 html[data-theme="light"] .sg-tip { color: #92610a; background: rgba(251,191,36,.12); border-color: rgba(180,120,10,.5); }
 
+/* --- İlk ziyaret başlangıç turu --- */
+.sg-tour {
+  position: fixed; left: 18px; bottom: 18px; z-index: 680;
+  width: min(392px, calc(100vw - 36px));
+  max-height: min(70vh, 520px); overflow-y: auto;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(251, 191, 36, .5);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(251, 191, 36, .16), transparent 58%),
+    var(--card, #161832);
+  box-shadow: 0 20px 54px rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .06);
+  color: var(--text, #f4f5ff); font-family: 'Inter', sans-serif;
+  scrollbar-width: thin;
+}
+.sg-tour-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sg-tour-kicker {
+  flex: 1; color: #fbbf24; font-size: 10px; font-weight: 800;
+  letter-spacing: .13em; text-transform: uppercase;
+}
+.sg-tour-count {
+  color: var(--text-2, #a9add0); background: var(--bg2, rgba(255,255,255,.06));
+  border: 1px solid var(--border, rgba(255,255,255,.14));
+  border-radius: 999px; padding: 3px 8px; font-size: 10.5px; font-weight: 800;
+}
+.sg-tour-close {
+  width: 28px; height: 28px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border, rgba(255,255,255,.14)); border-radius: 8px;
+  background: transparent; color: var(--text-2, #a9add0); font-size: 13px; cursor: pointer;
+}
+.sg-tour-close:hover { border-color: #fbbf24; color: #fbbf24; }
+.sg-tour-track { height: 6px; border-radius: 99px; background: var(--bg2, rgba(255,255,255,.08)); overflow: hidden; margin-bottom: 12px; }
+.sg-tour-fill { height: 100%; width: 20%; border-radius: 99px; background: linear-gradient(90deg, #fbbf24, #f59e0b); transition: width .3s ease; }
+.sg-tour-title { margin: 0 0 7px; font-family: 'Sora', 'Inter', sans-serif; font-size: 17px; line-height: 1.3; }
+.sg-tour-body { margin: 0; font-size: 12.5px; line-height: 1.65; color: var(--text-2, #a9add0); }
+.sg-tour-points { margin: 11px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.sg-tour-points.is-empty { display: none; }
+.sg-tour-points li {
+  position: relative; padding-left: 18px;
+  font-size: 12px; line-height: 1.5; color: var(--text, #f4f5ff);
+}
+.sg-tour-points li::before { content: '›'; position: absolute; left: 0; top: 0; color: #fbbf24; font-weight: 800; }
+.sg-tour-actions { display: flex; align-items: center; gap: 7px; margin-top: 15px; flex-wrap: wrap; }
+.sg-tour-spacer { flex: 1; }
+.sg-tour-btn {
+  min-height: 36px; padding: 8px 11px; border-radius: 10px;
+  border: 1px solid var(--border, rgba(255,255,255,.16));
+  background: var(--card-2, rgba(255,255,255,.05)); color: var(--text, #f4f5ff);
+  font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 750; cursor: pointer;
+  transition: background-color .18s, border-color .18s, transform .18s;
+}
+.sg-tour-btn:hover { border-color: #fbbf24; transform: translateY(-1px); }
+.sg-tour-btn:disabled { opacity: .45; cursor: default; transform: none; }
+.sg-tour-btn.is-primary { border-color: #fbbf24; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #17130a; }
+.sg-tour-btn.is-quiet { background: transparent; }
+.sg-tour-btn.is-hidden { display: none; }
+html[data-theme="light"] .sg-tour { background: radial-gradient(120% 90% at 100% 0%, rgba(251,191,36,.18), transparent 58%), #fff; }
+html[data-theme="light"] .sg-tour-body { color: #4b5068; }
+html[data-theme="light"] .sg-tour-points li { color: #1a1d2b; }
+@media (prefers-reduced-motion: reduce) { .sg-tour-fill, .sg-tour-btn { transition: none; } }
+
 /* --- Sağdaki detay kartı: hover / focus / uzun basış ile güncellenir --- */
 .sg-detail {
   position: fixed; top: 112px; right: 18px; z-index: 650;
@@ -158,6 +219,11 @@ html[data-theme="light"] .sg-detail p { color: #4b5068; }
   .sg-detail {
     top: auto; bottom: 76px; left: 10px; right: 10px;
     width: auto; max-width: none; max-height: 52vh;
+    padding: 14px;
+  }
+  .sg-tour {
+    left: 10px; right: 10px; bottom: 76px;
+    width: auto; max-width: none; max-height: 48vh;
     padding: 14px;
   }
 }
