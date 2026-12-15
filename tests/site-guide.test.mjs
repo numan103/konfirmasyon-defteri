@@ -32,7 +32,7 @@ const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
   assert.ok(html.includes('/assets/site-guide.css?v=7'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=13'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=14'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));
@@ -110,6 +110,10 @@ test('ilk ziyaret turu ana durakları ve güncel ana sayfa kontrol listesini ba�
   assert.ok(moduleSrc.includes('function startTour('));
   assert.ok(moduleSrc.includes('function scheduleWelcomeTour('));
   assert.ok(moduleSrc.includes('window.hideLanding'), 'tur sayfaya giderken tanıtım ekranını kapatmalı');
+  assert.ok(moduleSrc.includes('function landingOpen('), 'tur tanıtım ekranı açıkken başlamamalı');
+  assert.ok(moduleSrc.includes('function tourSignedIn('), 'tur yalnızca kayıt/giriş sonrası başlamalı');
+  assert.ok(moduleSrc.includes('function welcomeReady('), 'tur hazır koşulu tek yerde toplanmalı');
+  assert.ok(!moduleSrc.includes("pageName() !== 'home'"), 'tur ana sayfaya hapsolmamalı; uygulama içi her sayfada açılabilmeli');
   assert.ok(guideCss.includes('.sg-tour {'));
   assert.ok(guideCss.includes('.sg-tour-actions'));
   assert.ok(guideCss.includes('.sg-tour-btn.is-hidden'));
@@ -221,6 +225,12 @@ function fakeDom() {
   const backdrop = new FakeNode('div');
   const menuBtn = new FakeNode('button');
   menuBtn.setAttribute('aria-expanded', 'false');
+  const landing = new FakeNode('div');
+  landing.classList.add('open');
+  const gate = new FakeNode('div');
+  const badge = new FakeNode('div');
+  badge.classList.add('hidden');
+  const loginBtn = new FakeNode('button');
 
   registry.set('#nav-home', [navHome]);
   registry.set('.sg-toggle', [toggle]);
@@ -230,7 +240,11 @@ function fakeDom() {
     'page-defter': pageDefter,
     'nav-mobile': mnav,
     'nav-mobile-backdrop': backdrop,
-    'nav-mobile-btn': menuBtn
+    'nav-mobile-btn': menuBtn,
+    landing,
+    'auth-gate': gate,
+    'user-badge': badge,
+    'nav-login-app': loginBtn
   };
   const document = {
     body,
@@ -250,7 +264,7 @@ function fakeDom() {
     getItem: k => store.has(k) ? store.get(k) : null,
     setItem: (k, v) => store.set(k, String(v))
   };
-  return { document, body, navHome, navHomeParent, pageHome, pageDefter, toggle, label, mnav, backdrop, menuBtn, store };
+  return { document, body, navHome, navHomeParent, pageHome, pageDefter, toggle, label, mnav, backdrop, menuBtn, landing, gate, badge, loginBtn, store };
 }
 
 test('rehber açılınca panel ve ipuçları eklenir, kapanınca temizlenir', async () => {
@@ -401,6 +415,16 @@ test('başlangıç turu adımları ilerletir, ilgili sayfayı açar ve tekrar ot
   const api = global.window.AlfaSiteGuide;
 
   assert.equal(api.tourSteps.length, 5);
+  // Giriş/tanıtım ekranı açıkken ya da hesap yokken tur kendiliğinden başlamaz.
+  assert.equal(api.landingOpenForTest(), true);
+  assert.equal(api.signedInForTest(), false);
+  assert.equal(api.welcomeReadyForTest(), false);
+  dom.landing.classList.remove('open');
+  assert.equal(api.welcomeReadyForTest(), false, 'hesapsız kullanıcıda tur başlamamalı');
+  dom.badge.classList.remove('hidden');
+  assert.equal(api.signedInForTest(), true);
+  assert.equal(api.welcomeReadyForTest(), true, 'kayıt sonrası uygulama içinde tur bir kez başlamalı');
+
   assert.equal(api.startTour(false), true);
 
   const tour = api.tourNodeForTest();
@@ -425,6 +449,7 @@ test('başlangıç turu adımları ilerletir, ilgili sayfayı açar ve tekrar ot
   api.closeTour(true);
   assert.equal(api.tourNodeForTest(), null);
   assert.equal(dom.store.get('alfa.siteGuide.welcome.v1').includes('"seen":true'), true);
+  assert.equal(api.welcomeReadyForTest(), false, 'görülmüş tur tekrar kendiliğinden başlamamalı');
   assert.equal(api.startTour(false), false, 'görülen tur otomatik başlamamalı');
   assert.equal(api.startTour(true), true, 'ana sayfa düğmesi turu zorla başlatabilmeli');
   api.closeTour(true);
