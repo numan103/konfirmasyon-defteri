@@ -469,17 +469,32 @@ try {
     const live = await debug(id => {
       const e = window.__alfaDebug, d = e.drawings.history.doc.drawings.find(x => x.id === id), bars = e.drawings.getBars();
       const original = bars.at(-1).close;
-      bars.at(-1).close = d.target * 2;
-      e.drawings.render();
-      const g = document.querySelector(`[data-id="${id}"]`);
-      const result = { fills: [...g.querySelectorAll('rect.drawing-area')].map(r => r.getAttribute('fill')), label: g.textContent };
+      const snapshot = price => {
+        bars.at(-1).close = price;
+        e.drawings.render();
+        const g = document.querySelector(`[data-id="${id}"]`);
+        const progress = g.querySelector('rect.drawing-position-progress');
+        return {
+          fills: [...g.querySelectorAll('rect.drawing-area')].map(r => r.getAttribute('fill')),
+          label: g.textContent,
+          progressHeight: Number(progress?.getAttribute('height') || 0),
+          progressFill: progress?.getAttribute('fill') || '',
+          texture: !!g.querySelector('rect.drawing-position-progress-texture')
+        };
+      };
+      const atEntry = snapshot(d.points[0].price);
+      const atTarget = snapshot(d.target * 2);
       bars.at(-1).close = original;
       e.drawings.render();
-      return result;
+      return { atEntry, atTarget };
     }, d.id);
-    assert.ok(live.fills.includes('#ff00ff'), JSON.stringify(live.fills));
-    assert.ok(live.fills.includes('#00ff00'), JSON.stringify(live.fills));
-    assert.match(live.label, /TP/);
+    assert.ok(live.atTarget.fills.includes('#ff00ff'), JSON.stringify(live.atTarget.fills));
+    assert.ok(live.atTarget.fills.includes('#00ff00'), JSON.stringify(live.atTarget.fills));
+    assert.match(live.atTarget.label, /TP/);
+    assert.equal(live.atEntry.progressHeight, 0, 'position progress must collapse at entry');
+    assert.ok(live.atTarget.progressHeight > 0, 'position progress must grow with the live candle');
+    assert.equal(live.atTarget.texture, true, 'position progress must carry the live texture');
+    assert.equal(live.atTarget.progressFill, '#00ff00', 'profit fill must use the live profit color');
     await page.locator('#drawing-line-style').selectOption('solid');
     await page.locator('#drawing-corner-radius').fill('0');
     await page.locator('#drawing-fill-opacity').fill('0.14');
