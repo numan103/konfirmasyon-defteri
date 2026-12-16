@@ -96,7 +96,7 @@ export class ResearchPanel{
     const owner=user?.id||'guest';
     if(this.core?.owner===owner&&this.client===client)return;
     this.core?.dispose();this.authSubscription?.unsubscribe();this.client=client;const generation=++this.generation;
-    this.core=new ResearchSync({owner,storage:this.storage,transport:user?new SupabaseResearchTransport(client,owner):null,
+    this.core=new ResearchSync({owner,storage:this.storage,transport:user&&client?new SupabaseResearchTransport(client,owner):null,
       online:()=>navigator.onLine,onStatus:status=>{if(generation===this.generation){this.show(status);this.renderRecords().catch(()=>{});}}});
     if(client?.auth.onAuthStateChange)this.authSubscription=client.auth.onAuthStateChange((event,session)=>{
       if(event==='TOKEN_REFRESHED'&&session?.user?.id===this.core.owner)queueMicrotask(()=>{

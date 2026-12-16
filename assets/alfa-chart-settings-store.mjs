@@ -1,8 +1,5 @@
 import { emptyDocument } from './alfa-drawings-model.mjs?v=2';
-const URL = 'https://fssrtlpjqbavzomynwmg.supabase.co';
-const KEY = 'sb_publishable_Zo8BS0jA6f0RBY0DIRUmvg_WsXngIx-';
-const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
-const LEGACY_AUTH_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
+import { getSharedAuthClient, readSessionUser } from './alfa-supabase-client.mjs?v=1';
 // A conflict is not permission to overwrite either copy. Keep an owner/context
 // scoped local recovery until the user explicitly reconciles the two versions.
 export function settingsConflictKey(owner, symbol, timeframe) {
@@ -20,29 +17,15 @@ export function preserveSettingsConflict(storage, owner, symbol, timeframe, sett
     return true;
   } catch { return false; }
 }
-function migrateLegacyAuth() {
-  for (const storage of [sessionStorage, localStorage]) {
-    try {
-      if (!storage.getItem(AUTH_KEY)) {
-        const legacy = storage.getItem(LEGACY_AUTH_KEY);
-        if (legacy) storage.setItem(AUTH_KEY, legacy);
-      }
-    } catch {}
-  }
-}
-
 export class ChartSettingsStore {
-  constructor(onStatus, onAccount) { this.onStatus = onStatus; this.onAccount = onAccount || (() => {}); this.user = null; this.client = null; this.pending = new Map(); this.timer = null; }
+  constructor(onStatus, onAccount, localOnly = false) { this.onStatus = onStatus; this.onAccount = onAccount || (() => {}); this.localOnly = localOnly; this.user = null; this.client = null; this.pending = new Map(); this.timer = null; }
   async start() {
     try {
-      if (!window.supabase?.createClient) await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-        script.onload = resolve; script.onerror = reject; document.head.append(script);
-      });
-      migrateLegacyAuth();
-      const storage = sessionStorage.getItem(AUTH_KEY) ? sessionStorage : localStorage;
-      this.client = window.supabase.createClient(URL, KEY, { auth: { storage, storageKey: AUTH_KEY, detectSessionInUrl: false } });
+      // Pane embeds keep their studies/drawings local. Creating a Supabase
+      // client in every iframe made them all refresh the same token and log
+      // the owner out.
+      if (this.localOnly) { queueMicrotask(() => this.account(readSessionUser())); return; }
+      this.client = await getSharedAuthClient();
       this.subscription = this.client.auth.onAuthStateChange((_e, session) => {
         queueMicrotask(() => this.account(session?.user || null));
       }).data.subscription;
@@ -57,13 +40,13 @@ export class ChartSettingsStore {
     this.pending.clear();
     this.user = user;
     this.onAccount(user);
-    this.onStatus(user ? 'Hesap senkronizasyonu hazır' : 'Misafir · cihazda kayıt');
+    this.onStatus(this.localOnly ? (user ? 'Hesap · yerel paneller' : 'Misafir · cihazda kayıt') : (user ? 'Hesap senkronizasyonu hazır' : 'Misafir · cihazda kayıt'));
   }
   isAuthed() { return !!this.user; }
   // One-way read of the old terminal storage mirror. It never writes to
   // journals and refuses any owner that does not match the signed-in user.
   async legacyWatchlist(owner) {
-    if (!this.isAuthed()) return null;
+    if (!this.client || !this.isAuthed()) return null;
     if (owner && owner !== 'guest' && owner !== this.user.id) return null;
     const keys = ['alfa-watchlist', `u:${this.user.id}:alfa-watchlist`, 'alfa-watchlist-favs', `u:${this.user.id}:alfa-watchlist-favs`];
     try {
@@ -75,7 +58,7 @@ export class ChartSettingsStore {
     } catch { return null; }
   }
   async load(symbol, timeframe) {
-    if (!this.isAuthed()) return null;
+    if (!this.client || !this.isAuthed()) return null;
     try {
       const { data, error } = await this.client.from('chart_settings').select('settings,revision,updated_at').eq('user_id', this.user.id).eq('symbol', symbol).eq('timeframe', timeframe).maybeSingle();
       if (error) throw error;
@@ -83,7 +66,7 @@ export class ChartSettingsStore {
     } catch { return null; }
   }
   async save(symbol, timeframe, settings, revision = 0) {
-    if (!this.isAuthed()) return { ok: false, offline: true };
+    if (!this.client || !this.isAuthed()) return { ok: false, offline: true };
     try {
       const row = { user_id: this.user.id, symbol, timeframe, settings, revision: (revision || 0) + 1, updated_at: new Date().toISOString() };
       let query;
@@ -100,7 +83,7 @@ export class ChartSettingsStore {
     }
   }
   async loadWorkspace(owner) {
-    if (!owner || this.user?.id !== owner) return { ok: false };
+    if (!this.client || !owner || this.user?.id !== owner) return { ok: false };
     try {
       const { data, error } = await this.client.from('chart_workspaces').select('workspace,revision')
         .eq('user_id', owner).eq('name', 'default').maybeSingle();
@@ -109,7 +92,7 @@ export class ChartSettingsStore {
     } catch { return { ok: false }; }
   }
   async saveWorkspace(owner, workspace, revision = 0) {
-    if (!owner || this.user?.id !== owner) return { ok: false };
+    if (!this.client || !owner || this.user?.id !== owner) return { ok: false };
     try {
       const row = { user_id: owner, name: 'default', workspace, revision: revision + 1, updated_at: new Date().toISOString() };
       const query = revision

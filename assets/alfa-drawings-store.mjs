@@ -1,33 +1,13 @@
 import { emptyDocument, validateDocument, clone } from './alfa-drawings-model.mjs?v=20';
-const URL = 'https://fssrtlpjqbavzomynwmg.supabase.co';
-const KEY = 'sb_publishable_Zo8BS0jA6f0RBY0DIRUmvg_WsXngIx-';
-const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
-const LEGACY_AUTH_KEY = 'sb-zvnjslmptwmnuhftgqsr-auth-token';
-function migrateLegacyAuth() {
-  for (const storage of [sessionStorage, localStorage]) {
-    try {
-      if (!storage.getItem(AUTH_KEY)) {
-        const legacy = storage.getItem(LEGACY_AUTH_KEY);
-        if (legacy) storage.setItem(AUTH_KEY, legacy);
-      }
-    } catch {}
-  }
-}
+import { getSharedAuthClient, readSessionUser } from './alfa-supabase-client.mjs?v=1';
 const prefix = 'alfa-drawings:v1:';
 export class DrawingStore {
-  constructor(onAccount, onStatus) { this.onAccount = onAccount; this.onStatus = onStatus; this.user = null; this.client = null; this.contexts = new Set(); this.loads = new Map(); }
+  constructor(onAccount, onStatus, localOnly = false) { this.onAccount = onAccount; this.onStatus = onStatus; this.localOnly = localOnly; this.user = null; this.client = null; this.contexts = new Set(); this.loads = new Map(); }
   async start() {
     try {
-      if (!window.supabase?.createClient) await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
-        script.onload = resolve; script.onerror = reject; document.head.append(script);
-      });
+      if (this.localOnly) { queueMicrotask(() => this.account(readSessionUser())); return; }
+      this.client = await getSharedAuthClient();
       if (this.disposed) return;
-      migrateLegacyAuth();
-      // Match the existing site's "remember me" local/session storage selection.
-      const storage = sessionStorage.getItem(AUTH_KEY) ? sessionStorage : localStorage;
-      this.client = window.supabase.createClient(URL, KEY, { auth: { storage, storageKey: AUTH_KEY, detectSessionInUrl: false } });
       this.subscription = this.client.auth.onAuthStateChange((_event, session) => {
         // Never await Supabase calls inside its auth lock.
         queueMicrotask(() => this.account(session?.user || null));
@@ -72,10 +52,10 @@ export class DrawingStore {
   async loadContext(symbol, scope = '') {
     const existing = [...this.contexts].find(c => c.owner === (this.user?.id || 'guest') && c.symbol === symbol && (c.scope || '') === (scope || '') && c.loaded);
     if (existing) {
-      this.onStatus(existing, existing.blocked ? 'Bulut erişilemiyor/çakıştı · yerel yedek korunuyor' : existing.remote ? 'Hesap çizimleri · yerel çalışma kopyası' : 'Misafir · bu tarayıcıdaki çizimler');
+      this.onStatus(existing, existing.blocked ? 'Bulut erişilemiyor/çakıştı · yerel yedek korunuyor' : existing.remote ? 'Hesap çizimleri · yerel çalışma kopyası' : (this.user ? 'Hesap · bu tarayıcıdaki paneller' : 'Misafir · bu tarayıcıdaki çizimler'));
       return existing;
     }
-    const ctx = { symbol, scope: scope || '', owner: this.user?.id || 'guest', revision: 0, blocked: false, remote: !!this.user && !scope, timer: null };
+    const ctx = { symbol, scope: scope || '', owner: this.user?.id || 'guest', revision: 0, blocked: false, remote: !!this.client && !!this.user && !scope, timer: null };
     this.contexts.add(ctx);
     const local = this.read(ctx);
     ctx.revision = local?.revision || 0;
@@ -89,7 +69,7 @@ export class DrawingStore {
     }
     if (!ctx.remote) {
       ctx.loaded = true;
-      this.onStatus(ctx, 'Misafir · cihazda kayıt');
+      this.onStatus(ctx, this.user ? 'Hesap · cihazdaki paneller' : 'Misafir · cihazda kayıt');
       return ctx;
     }
     try {

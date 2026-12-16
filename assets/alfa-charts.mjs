@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=58';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=59';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=36';
@@ -24,11 +24,11 @@ import { initMultiChart } from './alfa-multichart.mjs?v=24';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
-import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=5';
+import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=6';
 import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
-import { ResearchPanel } from './alfa-research.mjs?v=11';
+import { ResearchPanel } from './alfa-research.mjs?v=12';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
@@ -3349,7 +3349,7 @@ const drawings = new DrawingEngine({ chart, series: candles, host, getBars: () =
   getChartMenuState: () => ({ ...viewConfig, logScale, fullscreen: !!document.fullscreenElement, cursorMode,
     inWatchlist: watchlist?.symbols.includes(symbol) }),
   getStudies: () => studiesUI, isPhone: () => document.body.classList.contains('mobile-shell'),
-  drawingScope: syncPaneId ? 'pane' + syncPaneId : '' });
+  drawingScope: syncPaneId ? 'pane' + syncPaneId : '', localOnly: paneEmbed });
 initMobileAlarmCrosshair({ host, chart, series: activePriceSeries, drawings,
   isMobile: () => isMobile && !isEmbed, onAlarm: price => openAlarmManager(null, { price }) });
 // Desktop tool rail: vertical, grip-draggable and position-persistent.
@@ -3941,7 +3941,7 @@ const cloudSettings = new ChartSettingsStore(msg => {
   try { marketStructure.render(); } catch {}
   try { fvg.render(); } catch {}
   try { mtf.render(); } catch {}
-});
+}, paneEmbed);
 cloudSettings.start();
 if (!isEmbed) {
   cloudAlarms = new CloudChartAlarms({
