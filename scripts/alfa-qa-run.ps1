@@ -41,6 +41,7 @@ $webSuites = @(
   'alfa-chrome-cleanup',
   'alfa-chart-share',
   'alfa-right-panel-editor',
+  'alfa-script-persistence',
   'alfa-chart-time',
   'alfa-history-navigation',
   'alfa-open-interest',

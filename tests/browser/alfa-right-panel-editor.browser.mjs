@@ -70,7 +70,8 @@ try {
   const code = `study({ name: 'Sandbox test', overlay: true });
 function onBar(ctx) {
   const safe = typeof parent === 'undefined' && typeof fetch === 'undefined' && typeof importScripts === 'undefined';
-  ctx.plot('safe', safe ? 7 : -1);
+  const full = !!ctx.all && ctx.all.close.length === ctx.count && ctx.all.close.length > 100;
+  ctx.plot('safe', safe && full ? 7 : -1);
 }`;
   await page.fill('#script-code', code);
   await page.click('#script-run');

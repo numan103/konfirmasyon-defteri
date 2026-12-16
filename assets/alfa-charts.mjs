@@ -21,7 +21,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=20';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
 import { initMultiChart } from './alfa-multichart.mjs?v=24';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
+import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=10';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=6';
@@ -3904,6 +3904,9 @@ scheduleSavedScript = () => {
     void runUserStudy(code).catch(() => {});
   }, 120);
 };
+// The editor restores the saved code after the first data sync. Paint it on
+// reload too, not only after the next market/timeframe switch.
+if (!replayMode && (seriesBars?.length || history.length)) scheduleSavedScript();
 // Double-clicking the plot itself tucks the lower data panes away so the price
 // chart fills the desktop viewport. Drawing objects, the price-scale grip and
 // legend controls keep their own double-click behavior.

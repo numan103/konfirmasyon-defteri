@@ -24,7 +24,7 @@ const expected = {
   'assets/edu-checkout.mjs': { 'edu-plans-model.mjs': 7 },
   'assets/education-crm.mjs': { 'education-crm-model.mjs': 4, 'edu-plans-model.mjs': 7 },
   'assets/education-crm-model.mjs': { 'edu-plans-model.mjs': 7 },
-  'alfa-charts.html': { 'alfa-charts.css': 139, 'alfa-charts.mjs': 192, 'alfa-charts-mobile.css': 20,
+  'alfa-charts.html': { 'alfa-charts.css': 139, 'alfa-charts.mjs': 193, 'alfa-charts-mobile.css': 20,
     'alfa-chart-trade-tools.css': 3 },
   'assets/alfa-charts.mjs': {
     'alfa-chart-trade-tools.mjs': 5,
@@ -39,7 +39,7 @@ const expected = {
     'alfa-chart-ui.mjs': 12,
     'alfa-indicators.mjs': 15,
     'alfa-session-boxes.mjs': 13,
-    'alfa-right-panel.mjs': 9,
+    'alfa-right-panel.mjs': 10,
     'alfa-chart-news.mjs': 1,
     'alfa-chart-studies.mjs': 28,
     'alfa-mtf.mjs': 7,
@@ -54,6 +54,7 @@ const expected = {
   'assets/alfa-chart-trade-tools.mjs': { 'alfa-chart-trade-tools-model.mjs': 1, 'alfa-charts-data.mjs': 21, 'alfa-chart-ui.mjs': 12 },
   'assets/chart-checklist-embed.mjs': { 'alfa-charts-data.mjs': 21 },
   'assets/alfa-drawings.mjs': { 'alfa-object-tree.mjs': 4, 'alfa-chart-ui.mjs': 12, 'alfa-drawings-model.mjs': 20, 'alfa-drawings-render.mjs': 24, 'alfa-drawings-store.mjs': 11 },
+  'assets/alfa-right-panel.mjs': { 'alfa-script-sandbox.mjs': 4 },
   'assets/alfa-drawings-render.mjs': { 'alfa-drawings-model.mjs': 20 },
   'assets/alfa-drawings-store.mjs': { 'alfa-drawings-model.mjs': 20, 'alfa-supabase-client.mjs': 1 },
   'assets/alfa-chart-settings-store.mjs': { 'alfa-drawings-model.mjs': 2, 'alfa-supabase-client.mjs': 1 },
@@ -92,6 +93,7 @@ const expected = {
 };
 
 const stale = [
+  'alfa-charts.mjs?v=192', 'alfa-right-panel.mjs?v=9', 'alfa-script-sandbox.mjs?v=3',
   'alfa-charts.mjs?v=191', 'alfa-drawings.mjs?v=58', 'alfa-drawings-store.mjs?v=10', 'alfa-chart-settings-store.mjs?v=5', 'alfa-research.mjs?v=11',
   'alfa-charts.css?v=127', 'alfa-charts.mjs?v=177', 'alfa-drawings.mjs?v=53', 'alfa-multichart.mjs?v=15', 'alfa-drawings-store.mjs?v=7', 'alfa-multichart-sync.mjs?v=5', 'alfa-multichart-sync.mjs?v=2',
   'alfa-charts.css?v=126', 'alfa-charts.mjs?v=176', 'alfa-drawings.mjs?v=52',

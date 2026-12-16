@@ -1,4 +1,4 @@
-import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-script-sandbox.mjs?v=3';
+import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-script-sandbox.mjs?v=4';
 import { isMarketIndexRef } from './alfa-charts-data.mjs?v=22';
 
 const $ = id => document.getElementById(id);
