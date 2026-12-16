@@ -15,7 +15,8 @@ export function renderDrawing(d, project, width, height, selected, draft = false
   const color = style.color, stroke = style.width;
   const dash = style.lineStyle === 'dashed' ? '9 6' : style.lineStyle === 'dotted' ? '2 5' : null;
   const stats = ['long', 'short'].includes(d.type) ? positionStats(d, currentPrice) : null;
-  const live = style.dynamicColors && stats?.current != null && stats.valid;
+  const hasLive = stats?.current != null && stats.valid;
+  const live = style.dynamicColors && hasLive;
   const append = node => { g.append(node); return node; };
   function line(x1, y1, x2, y2, c = color, handle, dashOverride) {
     const useDash = dashOverride === undefined ? dash : dashOverride;
@@ -221,67 +222,95 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     const { lossColor, profitColor } = style;
     const entryY = a.y, stopY = b.y, targetY = project({ time: d.points[0].time, price: d.target })?.y;
     if (targetY == null) return null;
-    // TradingView layout: two flat zones, one thin outer border, and small
-    // labels inside the zones (right for TP/SL, left for the entry side) —
-    // no centred pills competing with the handles.
-    const inside = live && s.current > Math.min(s.stop, s.target) && s.current < Math.max(s.stop, s.target);
+    // TradingView-style position: flat TP/SL zones, one subtle outer border,
+    // labels inside zones, and a live progress fill whose inner texture follows
+    // the current price as the candle moves.
+    const boxTop = Math.min(stopY, targetY), boxBottom = Math.max(stopY, targetY);
+    const currentY = hasLive ? project({ time: d.points[0].time, price: s.current })?.y : null;
+    const clampedY = currentY == null ? null : Math.max(boxTop, Math.min(boxBottom, currentY));
+    const inside = hasLive && s.current > Math.min(s.stop, s.target) && s.current < Math.max(s.stop, s.target);
     const activeZone = inside && s.phase !== 'entry' ? (s.phase === 'profit' ? 'reward' : 'risk') : '';
-    const baseOpacity = style.fillOpacity;
-    const activeOpacity = Math.min(1, baseOpacity * 1.25);
+    const baseOpacity = Math.max(.08, Math.min(.45, Number(style.fillOpacity) || 0.25));
+    const activeOpacity = Math.min(.58, baseOpacity + .1);
+    const dynamic = style.dynamicColors;
+    const radius = Math.max(0, Math.min(40, Number(style.cornerRadius) || 0));
+    const posW = Math.max(1, right - left);
+    const posH = Math.max(1, Math.abs(stopY - targetY));
+    const clipId = `pos-clip-${d.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)}`;
+    const defs = el('defs', {});
+    const clip = el('clipPath', { id: clipId });
+    clip.append(el('rect', { x: left, y: boxTop, width: posW, height: posH, rx: radius, ry: radius }));
+    defs.append(clip);
+    g.append(defs);
+    const body = el('g', { 'clip-path': `url(#${clipId})` });
+    g.append(body);
+    const addBody = node => { body.append(node); return node; };
+
     for (const [zone, y, zoneColor] of [['risk', stopY, lossColor], ['reward', targetY, profitColor]]) {
-      const active = zone === activeZone;
-      append(el('rect', { x: left, y: Math.min(entryY, y), width: Math.max(1, right - left), height: Math.max(1, Math.abs(entryY - y)),
+      const active = dynamic && zone === activeZone;
+      addBody(el('rect', { x: left, y: Math.min(entryY, y), width: posW, height: Math.max(1, Math.abs(entryY - y)),
         fill: zoneColor, 'fill-opacity': active ? activeOpacity : baseOpacity, class: 'drawing-area',
+        rx: radius, ry: radius,
         'data-position-zone': zone, 'data-active': String(active) }));
     }
-    append(el('rect', { x: left, y: Math.min(stopY, targetY), width: Math.max(1, right - left), height: Math.max(1, Math.abs(stopY - targetY)),
-      fill: 'none', stroke: color, 'stroke-width': 1, 'stroke-opacity': .55,
-      rx: Math.max(0, Math.min(40, Number(style.cornerRadius) || 0)), 'pointer-events': 'none' }));
+    // Live progress follows current price (last candle close) so the inner
+    // texture grows/shrinks as price moves. Color reflects P/L.
+    if (hasLive && clampedY != null) {
+      const progressColor = s.pl >= 0 ? profitColor : lossColor;
+      const progressHeight = Math.abs(clampedY - entryY);
+      if (progressHeight >= 1) {
+        const progressTop = Math.min(entryY, clampedY);
+        addBody(el('rect', { x: left, y: progressTop, width: posW,
+          height: progressHeight, fill: progressColor, 'fill-opacity': dynamic ? .18 : .1,
+          class: 'drawing-position-progress', 'data-position-progress': s.phase || '',
+          'pointer-events': 'none' }));
+        const patternId = `pos-fill-${d.id.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24)}`;
+        // Texture follows price movement by anchoring pattern offset to the live edge.
+        const pattern = el('pattern', { id: patternId, width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: `rotate(45) translate(0 ${Math.round(clampedY)})` });
+        pattern.append(el('line', { x1: 0, y1: 0, x2: 0, y2: 8, stroke: progressColor, 'stroke-width': 1.5, 'stroke-opacity': dynamic ? .32 : .22 }));
+        defs.append(pattern);
+        addBody(el('rect', { x: left, y: progressTop, width: posW,
+          height: progressHeight, fill: `url(#${patternId})`, 'fill-opacity': 1,
+          class: 'drawing-position-progress-texture', 'pointer-events': 'none' }));
+        if (inside && progressHeight >= 18) {
+          addBody(el('line', { x1: left, y1: clampedY, x2: right, y2: clampedY,
+            stroke: progressColor, 'stroke-width': 1, 'stroke-opacity': .5, 'pointer-events': 'none' }));
+        }
+        if (style.showLabels && progressHeight >= 30) {
+          const labelY = clampedY + Math.sign(entryY - clampedY) * 15;
+          append(el('text', { x: right - 8, y: labelY, 'text-anchor': 'end',
+            fill: progressColor, 'font-size': 11, 'font-weight': 600, 'paint-order': 'stroke',
+            stroke: '#10141c', 'stroke-width': 3, class: 'drawing-position-live-label', 'pointer-events': 'none' },
+            `${s.pl >= 0 ? '+' : ''}%${s.plPercent.toFixed(2)}`));
+        }
+      }
+    }
+    // Outer border sits above clipped body for clean rounded corners.
+    append(el('rect', { x: left, y: boxTop, width: posW, height: posH,
+      fill: 'none', stroke: '#8b93a7', 'stroke-width': 1, 'stroke-opacity': .55,
+      rx: radius, ry: radius, 'pointer-events': 'none' }));
     line(left, entryY, right, entryY, color, 'entry'); line(left, stopY, right, stopY, lossColor, 'stop');
     line(left, targetY, right, targetY, profitColor, 'target');
     const zoneText = (edgeY, text) => {
       if (!style.showLabels || Math.abs(edgeY - entryY) < 26) return;
       const y = edgeY + Math.sign(entryY - edgeY) * 15;
-      append(el('text', { x: right - 8, y, 'text-anchor': 'end', fill: '#f0f3fa', 'font-size': 11,
+      append(el('text', { x: right - 8, y, 'text-anchor': 'end', fill: '#d9deea', 'font-size': 11,
         'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' }, text));
     };
     zoneText(targetY, `TP ${fmt(s.target)} · +%${s.gainPercent.toFixed(2)}`);
     zoneText(stopY, `SL ${fmt(s.stop)} · −%${s.riskPercent.toFixed(2)}`);
     if (style.showLabels && right - left >= 200 && Math.abs(targetY - entryY) >= 20) {
       const dir = Math.sign(targetY - entryY) || -1;
-      append(el('text', { x: left + 8, y: entryY + dir * 15, fill: '#f0f3fa', 'font-size': 11,
+      append(el('text', { x: left + 8, y: entryY + dir * 15, fill: '#d9deea', 'font-size': 11,
         'paint-order': 'stroke', stroke: '#10141c', 'stroke-width': 3, class: 'drawing-label' },
         `${d.type === 'long' ? 'Long' : 'Short'} · ${fmt(s.entry)} · R/R 1:${s.rr.toFixed(2)}`));
     }
-    // Live progress: the fill grows from the entry line toward the current
-    // price and flips green/red with profit/loss, with a dashed live-price
-    // line across the box while the price is inside it.
-    if (live) {
-      const currentY = project({ time: d.points[0].time, price: s.current })?.y;
-      if (currentY != null) {
-        const boxTop = Math.min(stopY, targetY), boxBottom = Math.max(stopY, targetY);
-        const clampedY = Math.max(boxTop, Math.min(boxBottom, currentY));
-        const progressColor = s.pl >= 0 ? profitColor : lossColor;
-        const progressHeight = Math.abs(clampedY - entryY);
-        if (progressHeight >= 2) {
-          append(el('rect', { x: left, y: Math.min(entryY, clampedY), width: Math.max(1, right - left),
-            height: progressHeight, fill: progressColor, 'fill-opacity': .34,
-            class: 'drawing-position-progress', 'data-position-progress': s.phase || '',
-            'pointer-events': 'none' }));
-          if (style.showLabels && progressHeight >= 30) {
-            const labelY = clampedY + Math.sign(entryY - clampedY) * 15;
-            append(el('text', { x: right - 8, y: labelY, 'text-anchor': 'end',
-              fill: progressColor, 'font-size': 11, 'font-weight': 600, 'paint-order': 'stroke',
-              stroke: '#10141c', 'stroke-width': 3, class: 'drawing-position-live-label', 'pointer-events': 'none' },
-              `${s.pl >= 0 ? '+' : ''}%${s.plPercent.toFixed(2)}`));
-          }
-        }
-        if (currentY >= boxTop && currentY <= boxBottom) {
-          append(el('line', { x1: left, y1: currentY, x2: right, y2: currentY,
-            stroke: '#f0f3fa', 'stroke-width': 1.5, 'stroke-dasharray': '6 4', 'stroke-opacity': .85,
-            class: 'drawing-position-live', 'pointer-events': 'none' }));
-        }
-      }
+    if (hasLive && currentY != null && currentY >= boxTop && currentY <= boxBottom) {
+      append(el('line', { x1: left, y1: currentY, x2: right, y2: currentY,
+        stroke: '#f0f3fa', 'stroke-width': 1, 'stroke-dasharray': '6 4', 'stroke-opacity': .9,
+        class: 'drawing-position-live', 'pointer-events': 'none' }));
+      append(el('rect', { x: right - 2, y: currentY - 7, width: 4, height: 14, rx: 2, ry: 2,
+        fill: s.pl >= 0 ? profitColor : lossColor, 'fill-opacity': .95, 'pointer-events': 'none' }));
     }
     append(el('title', {}, 'Yalnızca analiz · emir açılmaz'));
   }

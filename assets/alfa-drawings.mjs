@@ -1,5 +1,5 @@
 import { TOOLS, STYLE_FIELDS, LEVELS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=20';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=23';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=24';
 import { DrawingStore } from './alfa-drawings-store.mjs?v=10';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
