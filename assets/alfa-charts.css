@@ -393,7 +393,11 @@ body.embed-chart .chart-navigation { visibility: hidden; pointer-events: none; }
 .chart-profile-avatar{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
 .fib-level-grid{display:none}
 .drawing-settings-dialog .fib-level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-block:8px}
-.fib-level-grid>div{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;align-items:center;gap:6px}
+.fib-level-grid>div{display:grid;grid-template-columns:auto minmax(0,1fr) 34px minmax(0,1fr);align-items:center;gap:6px}
+.drawing-settings-dialog[data-drawing-type=fibonacci]{width:min(650px,calc(100vw - 24px))}
+#fib-level-grid input[type=text]{min-width:0;width:100%;padding-inline:6px}
+.drawing-settings-dialog form:not([data-drawing-tab=visibility])>#fib-visibility{display:none}
+#fib-visibility:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fib-level-grid input[type=number]{min-width:0;width:100%}
 .fib-level-grid input[type=color]{width:34px;height:30px;padding:3px}
 .drawing-settings-dialog :is(#fib-level-text,#fib-advanced-toggle){display:none}
@@ -1528,7 +1532,10 @@ body.chart-first #drawing-tools>button{width:32px;height:32px;padding:6px}
 body.chart-first #drawing-tools>button .ui-icon,body.chart-first .drawing-all-tools .ui-icon,body.chart-first .rail-actions>button .ui-icon,body.chart-first .rail-favorites>button .ui-icon{width:20px;height:20px}
 body.chart-first .rail-actions,body.chart-first .rail-favorites{flex-direction:column;border:0;border-top:1px solid #2c3a52;padding:4px 0 0;margin:0;gap:2px}
 body.chart-first .rail-actions>button,body.chart-first .rail-favorites>button{width:32px;height:32px;padding:6px}
-body.chart-first .session-boxes-side{display:none}
+body.chart-first .session-boxes-side{display:block;margin:0;padding:4px 0}
+body.chart-first .session-boxes-side>summary{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;cursor:pointer}
+body.chart-first .session-boxes-side>summary:hover,body.chart-first .session-boxes-side[open]>summary{background:var(--control-hover);color:#fff}
+body.chart-first .session-boxes-side .session-popover{position:fixed;left:54px;right:auto;bottom:54px;top:auto;max-height:calc(100dvh - 116px);overflow:auto}
 body.chart-first #study-legend{max-height:min(22vh,150px);width:min(100%,520px)}
 body.chart-first .selection-toolbar{z-index:13}
 body.chart-first .study-chip{max-width:100%;min-height:24px;padding:0 3px;border:0;border-radius:4px;background:transparent}
@@ -1775,6 +1782,12 @@ body.chart-first .watch-row-qualified .watch-symbol-label small {
 }
 body.chart-first .watch-quote small { font-size: 10px; }
 body.chart-first .watch-quote :is(.watch-price,.watch-abschange) { font-size: 10px; }
+@media(max-width: 1230px) {
+  body.chart-first .toolbar :is(#trade-tools-shortcuts,#lab-menu>summary,#indicators-manage) .button-label{display:none}
+  body.chart-first .toolbar #trade-tools-shortcuts button{width:36px;padding:0;justify-content:center}
+  body.chart-first .toolbar .actions{gap:2px}
+  body.chart-first .toolbar .market-controls{gap:4px}
+}
 @media(max-width: 900px) {
   body.chart-first .toolbar { gap: 4px; }
   body.chart-first #timeframes button { min-width: 25px; }
@@ -1914,8 +1927,51 @@ body.multi-pane .study-chip{max-width:100%}
 .chart-news-chips span{font-size:10px;background:#1c2433;border:1px solid #2c3038;border-radius:999px;padding:2px 8px;color:#c3cbd9}
 .chart-news-note{display:block;padding-top:8px;font-size:9.5px;line-height:1.5;color:#8fa1bd}
 @media(max-width:600px){
-  .chart-news-bubble{width:24px;height:24px;bottom:30px;font-size:12px}
+  .chart-news-bubble{bottom:30px}
   .chart-news-pop{bottom:60px}
+}
+.chart-news-layer .chart-news-bubble{width:16px;height:16px;min-width:0;min-height:0;padding:0;font-size:10px;box-shadow:0 1px 3px #0008}
+.chart-news-bubble::before{content:"";position:absolute;inset:-6px;border-radius:50%}
+.chart-news-bubble .chart-news-count{top:-5px;right:-6px;height:12px;min-width:12px;font-size:8px;padding:0 2px}
+.future-time-ticks{position:absolute;bottom:0;left:0;right:0;pointer-events:none;overflow:hidden;z-index:2;font:11px Arial,sans-serif;color:var(--text,#b0b6c3)}
+.future-time-ticks span{position:absolute;top:50%;transform:translate(-50%,-45%);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:600px) and (orientation:portrait){
+  body.mobile-shell:not(.embed-chart) #mobile-tf-cluster .mobile-tf-shortcuts{bottom:74px}
+}
+@media(hover:hover){
+  #watchlist,#watchlist *{scrollbar-width:thin;scrollbar-color:transparent transparent}
+  #watchlist:is(:hover,:focus-within),#watchlist:is(:hover,:focus-within) *{scrollbar-color:rgba(147,161,184,.38) transparent}
+  #watchlist::-webkit-scrollbar,#watchlist *::-webkit-scrollbar{width:5px;height:5px}
+  #watchlist::-webkit-scrollbar-thumb,#watchlist *::-webkit-scrollbar-thumb{border-radius:8px;background:transparent}
+  #watchlist:is(:hover,:focus-within)::-webkit-scrollbar-thumb,#watchlist:is(:hover,:focus-within) *::-webkit-scrollbar-thumb{background:rgba(147,161,184,.38)}
+}
+body.chart-first #drawing-rail-favorites{padding:5px 0;border-block:1px solid #ffffff20;gap:2px}
+body.chart-first #drawing-rail-favorites button{cursor:grab;position:relative}
+body.chart-first #drawing-rail-favorites button:active{cursor:grabbing}
+body.chart-first #drawing-rail-favorites button::after{content:"";position:absolute;right:2px;top:3px;width:4px;height:4px;border-radius:50%;background:#edba53}
+body.chart-first #drawing-rail-favorites button:focus-visible{outline:2px solid #6593ff}
+.session-label-actions,.fib-presets{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.session-label-actions strong{margin-right:auto}
+.session-label-actions input{flex:1;min-width:72px;width:100px}
+.session-label-actions button,.fib-presets button{padding:7px 10px;border-radius:7px;border:1px solid #8594b23d;background:#8594b212;color:inherit;font-size:12px}
+.session-label-actions button[aria-pressed=true],.fib-presets button:hover,.session-label-actions button:hover{color:#94b9ff;background:#2962ff25;border-color:#477ed8}
+.session-label-actions input:disabled{opacity:.5}
+.fib-presets{display:none}
+.drawing-settings-dialog .fib-presets{display:flex}
+.fib-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:12px}
+.fib-layout label{min-width:0;flex-wrap:wrap}
+#drawing-fib-fields .fib-layout label:has(select,input[type=number]){display:grid;grid-template-columns:1fr;gap:5px}
+.fib-layout :is(select,input[type=number]){width:100%;min-width:0}
+.drawing-settings-dialog .fib-level-grid>div{background:#8594b20d;border-radius:6px;padding:4px;border:1px solid transparent}
+.drawing-settings-dialog .fib-level-grid>div:has(:checked){background:#2962ff10;border-color:#2962ff42}
+.drawing-settings-dialog .fib-level-grid>div:not(:has(:checked)){opacity:.65}
+.drawing-settings-dialog .fib-level-grid>div:focus-within{opacity:1}
+@media(max-width:600px),(max-width:932px) and (max-height:500px) and (orientation:landscape){
+  .drawing-settings-dialog .fib-level-grid{grid-template-columns:1fr}
+  .drawing-settings-dialog[data-drawing-type=fibonacci] :is(button,select,input:not([type=checkbox])){min-height:44px;min-width:44px}
+  .drawing-settings-dialog .fib-level-grid>div{grid-template-columns:24px minmax(0,1fr) 44px minmax(0,1fr)}
+  .drawing-settings-dialog .fib-level-grid input[type=checkbox]{width:22px;height:22px}
+  .session-label-actions button,.fib-presets button{min-height:44px}
 }
 /* Sabah ruh hali check-in'i â€” Charts yÃ¼zeyi: gÃ¼nde bir kez, sol alt kart. */
 #morning-checkin[data-surface=charts] .mc-card{position:fixed;left:56px;bottom:52px;top:auto;right:auto;width:336px;max-width:calc(100vw - 24px);max-height:min(70dvh,540px);overflow:auto;z-index:400;margin:0;box-shadow:0 18px 44px rgba(0,0,0,.42)}

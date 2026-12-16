@@ -147,7 +147,7 @@ export class SessionBoxesManager {
     box.querySelector('#sb-close').addEventListener('click', close);
     box.querySelector('#sb-reset').addEventListener('click', () => {
       const defaults = this.defaultConfig();
-      Object.assign(this.config, { utc: {}, labels: defaults.labels, radius: defaults.radius, colors: defaults.colors, custom: [], enabled: defaults.enabled });
+      Object.assign(this.config, { utc: {}, names: {}, hiddenNames: {}, labels: defaults.labels, radius: defaults.radius, colors: defaults.colors, custom: [], enabled: defaults.enabled });
       this.saveConfig(); this.buildUI(); this.render(); close();
     });
     box.querySelector('#sb-apply').addEventListener('click', () => {
@@ -211,7 +211,7 @@ export class SessionBoxesManager {
         const title = document.createElementNS(NS, 'title');
         title.textContent = label;
         rect.append(title);
-         if (this.config.labels && name) fragment.append(text);
+         if (this.config.labels && !this.config.hiddenNames?.[box.id] && name) fragment.append(text);
       }
     }
     this.svg.replaceChildren(fragment);

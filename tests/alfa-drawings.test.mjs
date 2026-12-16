@@ -6,6 +6,36 @@ import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
 import { DrawingEngine } from '../assets/alfa-drawings.mjs';
 
+test('strong box and fib magnet prefer the nearby wick over the adjacent candle body', () => {
+  const engine = Object.assign(Object.create(DrawingEngine.prototype), {
+    getBars: () => [{time:100, high:130, low:85, open:120, close:95}, {time:160, high:120, low:95, open:105, close:110}],
+    chart: {timeScale: () => ({logicalToCoordinate: i => 16 * i})},
+    series: {priceToCoordinate: p => 200 - p}
+  });
+  for (const tool of ['rectangle','fibonacci']) {
+    engine.tool = tool;
+    engine.setMagnetLevel(2);
+    for (const price of [120,95]) {
+      const p = { time:126, price };
+      const pointer = {x:7, y:200-price, logical:7/16};
+      assert.deepEqual(engine.snapPoint(p, pointer), {time:160, price});
+      engine.setMagnetLevel(1);
+      assert.deepEqual(engine.snapPoint(p, pointer), {time:100, price});
+      engine.setMagnetLevel(2);
+    }
+  }
+});
+
+test('fib logarithmic levels, label settings and extensions survive templates without moving anchors', () => {
+  assert.ok(Math.abs(fibPrice(100, 400, .5, false, true) - 200) < 1e-8);
+  const d = makeDrawing('fibonacci', [{time:1,price:100},{time:2,price:200}]);
+  const options = {fibLog:true, fibExtendRight:true, fibExtendLeft:false, fibFormat:'percent', fibAlign:'right', fibOpacity:0.25, fibSize:13};
+  const style = drawingStyleOf({...d,...options});
+  assert.deepEqual(applyTemplateStyle(d,style), {...d,...options});
+  assert.equal(validDrawing({...d,fibSize:300}), false);
+  assert.equal(validDrawing({...d,fibAlign:'bad'}), false);
+});
+
 test('long brush strokes retain endpoints and sharp turns within the document limit', () => {
   const point = i => ({ time: 1700000000 + i, price: 100 + (i === 700 ? 50 : 0) });
   const engine = Object.assign(Object.create(DrawingEngine.prototype), {

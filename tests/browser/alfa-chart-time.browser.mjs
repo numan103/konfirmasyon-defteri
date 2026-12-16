@@ -87,6 +87,9 @@ try {
   const page = await context.newPage();
   await page.goto(origin + '/alfa-charts.html?debug=1');
   await ready(page);
+  assert.equal(await page.locator('#chart-timezone').textContent(), 'İstanbul');
+  assert.match(await page.locator('#price-time').textContent(), /2026-11-24 15:00 · İstanbul/);
+  await choose(page, 'UTC');
   assert.equal(await page.locator('#chart-timezone').textContent(), 'UTC');
   assert.match(await page.locator('#price-time').textContent(), /2026-11-24 12:00 · UTC/);
   await page.locator('#indicators-manage').click();

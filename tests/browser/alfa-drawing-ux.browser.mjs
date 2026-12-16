@@ -193,7 +193,7 @@ try {
     });
     assert.deepEqual(order.tabs, ['favorites', 'tools', 'trend', 'fib', 'forecast', 'shapes', 'notes']);
     assert.equal(order.active, 'favorites');
-    assert.deepEqual([...order.favorites].sort(), ['trend', 'horizontal', 'fibonacci', 'brush'].sort());
+    assert.deepEqual([...order.favorites].sort(), ['trend', 'horizontal', 'fibonacci', 'brush', 'rectangle'].sort());
   });
 
   await test('phone one-tap favorites and category cards close the sheet and preserve armed state', async () => {
@@ -210,7 +210,7 @@ try {
     assert.equal(await phone.getAttribute('#mobile-all-tools [data-tool="ray"]', 'aria-pressed'), 'true');
     assert.equal(await phone.evaluate(() => window.__alfaDebug.drawings.tool), 'ray');
     await phone.click('#mobile-tools-tabs [data-tool-category="favorites"]');
-    assert.equal(await phone.locator('#mobile-all-tools [data-tool]').count(), 4);
+    assert.equal(await phone.locator('#mobile-all-tools [data-tool]').count(), 5);
     await phone.click('#mobile-tools-tabs [data-tool-category="tools"]');
     assert.equal(await phone.locator('#mobile-all-tools [data-tool="delete"]').count(), 1);
     assert.equal(await phone.locator('#mobile-all-tools [data-mobile-action]').count(), 6);
@@ -332,7 +332,7 @@ try {
     assert.equal(await phone.locator('#mobile-tools-tabs [data-tool-category]').count(), 7,
       'landscape must keep every supported category reachable');
     await phone.click('#mobile-tools-tabs [data-tool-category="favorites"]');
-    assert.equal(await phone.locator('#mobile-all-tools [data-tool]').count(), 4);
+    assert.equal(await phone.locator('#mobile-all-tools [data-tool]').count(), 5);
     await closeTools(phone);
   });
   await phoneContext.close();

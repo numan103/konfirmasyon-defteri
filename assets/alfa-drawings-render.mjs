@@ -1,4 +1,4 @@
-import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=19';
+import { fibPrice, positionStats, normalizeStyle, isExtensionLevel } from './alfa-drawings-model.mjs?v=20';
 const NS = 'http://www.w3.org/2000/svg';
 const fmt = n => Number(n).toLocaleString('tr-TR', { maximumFractionDigits: 4 });
 function el(tag, attrs, text) {
@@ -177,30 +177,44 @@ export function renderDrawing(d, project, width, height, selected, draft = false
     append(el('circle', { cx: a.x, cy: a.y, r: 4, fill: color, class: 'drawing-area' }));
   }
   if (d.type === 'fibonacci') {
+    const x1 = d.fibExtendLeft ? Math.min(left, 0) : left;
+    const x2 = d.fibExtendRight ? Math.max(right, width) : right;
+    const rows = d.levels.map(level => {
+      const price = fibPrice(d.points[0].price, d.points[1].price, level, d.reversed, d.fibLog);
+      const pos = Number.isFinite(price) && project({ time: d.points[0].time, price });
+      return {level, price, pos};
+    }).filter(row => Number.isFinite(row.pos?.y)).sort((a,b) => a.pos.y - b.pos.y);
     if (d.fibBackground) {
-      const rows = d.levels.map(level => ({
-        level,
-        pos: project({ time: d.points[0].time, price: fibPrice(d.points[0].price, d.points[1].price, level, d.reversed) })
-      })).filter(row => row.pos).sort((first, second) => first.pos.y - second.pos.y);
       for (let index = 1; index < rows.length; index++) {
         const previous = rows[index - 1], current = rows[index];
-        append(el('rect', { x: left, y: previous.pos.y, width: right - left, height: current.pos.y - previous.pos.y,
-          fill: d.fibColors?.[current.level] ?? color, 'fill-opacity': .12, 'pointer-events': 'none' }));
+        append(el('rect', { x: x1, y: previous.pos.y, width: x2 - x1, height: current.pos.y - previous.pos.y,
+          fill: d.fibColors?.[current.level] ?? color, 'fill-opacity': d.fibOpacity ?? .12, 'pointer-events': 'none' }));
       }
     }
-    for (const level of d.levels) {
-      const price = fibPrice(d.points[0].price, d.points[1].price, level, d.reversed);
-      const pos = project({ time: d.points[0].time, price });
-      if (!pos) continue;
+    let lastLabel = -Infinity;
+    for (const {level, price, pos} of rows) {
       // Extensions beyond the swing are visually distinct but use the same
       // numeric label format as the original retracement levels.
       const extension = isExtensionLevel(level);
       const deep = level === .886;
       const levelColor = d.fibColors?.[level] ?? (extension ? '#c792ea' : deep ? '#7fd1c1' : color);
-      line(left, pos.y, right, pos.y, levelColor, null, extension ? '8 4' : deep ? '2 4' : undefined);
-      label(left + 5, pos.y - 5, `${level}${d.showPrices ? '  (' + fmt(price) + ')' : ''}`, levelColor);
+      line(x1, pos.y, x2, pos.y, levelColor, null, dash || (extension ? '8 4' : deep ? '2 4' : undefined));
+      const ratio = d.fibFormat === 'none' ? '' : d.fibFormat === 'percent' ? `${Number((level*100).toFixed(6))}%` : String(level);
+      const quote = Math.abs(price) >= 1 ? fmt(price) : price.toLocaleString('tr-TR',{maximumSignificantDigits:8});
+      const text = [d.fibNotes?.[level], ratio, d.showPrices ? `(${quote})` : ''].filter(Boolean).join('  ');
+      const x = d.fibAlign === 'right' ? x2-5 : d.fibAlign === 'center' ? (x1+x2)/2 : x1+5;
+      if (text && x2 >= 0 && x1 <= width && style.showLabels) {
+        const size = d.fibSize ?? 11;
+        // Let the SVG clip out-of-view extensions rather than piling them at the edges.
+        const visible = pos.y >= 0 && pos.y <= height;
+        const y = visible ? Math.max(size+2, pos.y-5, lastLabel+size+2) : pos.y-5;
+        append(el('text', {x, y, fill:levelColor, 'font-size':size, class:'drawing-label',
+          'paint-order':'stroke', stroke:'#10141c', 'stroke-width':3,
+          'text-anchor': d.fibAlign === 'right' ? 'end' : d.fibAlign === 'center' ? 'middle' : 'start'}, text));
+        if (visible) lastLabel = y;
+      }
     }
-    if (d.fibTrend !== false) append(el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color, 'stroke-dasharray': '4 4', 'pointer-events': 'none' }));
+    if (d.fibTrend !== false) line(a.x, a.y, b.x, b.y, color, null, '4 4');
   }
   if (d.type === 'long' || d.type === 'short') {
     const s = stats;

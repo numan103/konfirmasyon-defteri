@@ -66,10 +66,10 @@ try {
 
   step = 'mobile-settings';
   await page.click('#mobile-draw-actions [data-quick="settings"]');
-  await page.waitForFunction(() => document.querySelector('#drawing-manager')?.hidden === false && !document.querySelector('#drawing-fib-fields')?.hidden, null, { timeout: 5000 });
+  await page.waitForSelector('dialog[open] #drawing-fib-fields', { timeout: 5000 });
   await page.locator('#drawing-advanced > summary').click();
   const touch = await page.evaluate(() => {
-    const targets = ['#fib-levels', '#fib-template-name', '#fib-template-save', '#fib-templates', '#fib-template-load', '#drawing-settings > button[type=submit]'];
+    const targets = ['#fib-level-grid input[type=number]', '#fib-template-name', '#fib-template-save', '#fib-templates', '#fib-template-load', '#drawing-settings > button[type=submit]'];
     return targets.map(selector => {
       const el = document.querySelector(selector), r = el?.getBoundingClientRect();
       return { selector, w: r ? Math.round(r.width) : 0, h: r ? Math.round(r.height) : 0 };
@@ -77,10 +77,10 @@ try {
   });
   for (const item of touch) assert.ok(item.h >= 44 && item.w >= 44, `small phone control: ${item.selector} ${item.w}x${item.h}`);
   const managerBox = await page.evaluate(() => {
-    const r = document.querySelector('#drawing-manager').getBoundingClientRect();
+    const r = document.querySelector('dialog[open]').getBoundingClientRect();
     return { managerBottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) };
   });
-  assert.ok(managerBox.top >= 0, 'drawing manager must open on screen');
+  assert.ok(managerBox.top >= 0, 'Fibonacci settings must open on screen');
 
   step = 'template-save-load';
   await page.fill('#fib-template-name', 'Mobil Fib');
@@ -88,15 +88,21 @@ try {
   await page.waitForFunction(() => window.__alfaDebug.drawings.templates.some(t => t.name === 'Mobil Fib'), null, { timeout: 5000 });
   const saved = await doc();
   assert.ok(saved.templates.length >= 1 && saved.templates.at(-1).levels.length >= 1);
-  await page.fill('#fib-levels', '0, 0.382, 0.618, 1');
+  for (const row of await page.locator('#fib-level-grid > div').all()) {
+    const level = Number(await row.locator('[type=number]').inputValue());
+    await row.locator('[type=checkbox]').setChecked([0,.382,.618,1].includes(level));
+  }
   await page.click('#drawing-settings > button[type=submit]');
   await page.waitForFunction(() => window.__alfaDebug.drawings.current()?.levels?.join(',') === '0,0.382,0.618,1', null, { timeout: 5000 });
+  await page.click('#mobile-draw-actions [data-quick="settings"]');
+  if (!await page.locator('#drawing-advanced').evaluate(el => el.open)) await page.click('#drawing-advanced > summary');
   await page.selectOption('#fib-templates', { label: 'Mobil Fib' });
   await page.click('#fib-template-load');
   await page.waitForFunction(() => (window.__alfaDebug.drawings.current()?.levels?.length || 0) > 4, null, { timeout: 5000 });
   await page.screenshot({ path: path.join(shotDir, 'phase7-11-after-template.png'), fullPage: false });
 
   step = 'coordinate-edit';
+  await page.click('.drawing-dialog-tabs [data-tab="coordinates"]');
   const editor = await page.evaluate(() => {
     const fs = document.querySelector('#drawing-coordinate-fields');
     return { hidden: fs?.hidden, rows: document.querySelectorAll('#drawing-anchors [data-anchor]').length };

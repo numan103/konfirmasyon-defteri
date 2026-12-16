@@ -114,7 +114,7 @@ async function handleDrag(id, handle, dx, dy) {
 }
 const test = async (name, fn) => { await fn(); results.push({ name, passed: true }); console.log('PASS', name); };
 const openAdvanced = async () => {
-  if (!(await page.locator('#drawing-advanced').evaluate(n => n.open))) await page.locator('#drawing-advanced summary').click();
+  if (!(await page.locator('#drawing-advanced').evaluate(n => n.open))) await page.locator('#drawing-advanced > summary').click();
 };
 try {
   await page.goto(origin + '/alfa-charts.html?debug=1');
@@ -381,14 +381,14 @@ try {
     assert.equal(await page.locator(`[data-id="${d.id}"] text`).filter({ hasText: '0.382' }).textContent(), '0.382');
     await page.locator('#fib-template-name').fill('Browser verified');
     await page.locator('#fib-template-save').click();
-    assert.equal((await documentState()).templates.length, 1);
+    assert.equal(await debug(() => window.__alfaDebug.drawings.templates.filter(t => t.name === 'Browser verified').length), 1);
     await page.locator('#drawing-width').selectOption('1'); await page.locator('#drawing-settings button[type=submit]').click();
     await page.locator('#fib-template-load').click(); assert.equal((await lastDrawing()).width, 3);
     await page.locator('#drawing-close').click();
   });
   await test('Fibonacci style dialog applies a level color and background', async () => {
     await page.locator('#drawing-selection button[aria-label="Çizim ayarları"]').click();
-    const row = page.locator('#fib-level-grid > div').first();
+    const row = page.locator('#fib-level-grid > div:has(input:checked)').first();
     const level = Number(await row.locator('input[type=number]').inputValue());
     await row.locator('input[type=color]').fill('#ff0000');
     await page.locator('#fib-background').check();
@@ -554,6 +554,7 @@ try {
     const btc = await documentState();
     await page.locator('#symbol').selectOption('ETHUSDT'); await waitMarket('ETHUSDT', '1H');
     assert.equal(await count(), 0); assert.equal((await documentState()).templates.length, 0);
+    assert.ok(await debug(() => window.__alfaDebug.drawings.templates.some(t => t.name === 'Browser verified')));
     await create('vertical', [[.5, .45]]);
     await page.locator('#symbol').selectOption('BTCUSDT'); await waitMarket('BTCUSDT', '1H');
     assert.deepEqual(await documentState(), btc);

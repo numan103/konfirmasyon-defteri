@@ -487,10 +487,13 @@ export class ChartStudies {
     if (id === 'sessions') {
       const sessionDefs = manager.defs ? manager.defs() : SESSION_BOX_DEFS;
       html = '<p>UTC saatleri. Düzenlenen saatler UTC’ye sabitlenir; borsa saati seçeneğinde yaz/kış saati otomatik izlenir. Gece yarısını aşan aralıklar desteklenir. Kendi seansını da ekleyip kaldırabilirsin.</p>' +
+        `<div class="session-label-actions"><strong>Grafikteki isimler</strong><button type="button" data-labels="show">Tümünü göster</button><button type="button" data-labels="hide">Gizle</button></div>` +
         sessionDefs.map(d => {
           const win = manager.utcWindow(d);
            return `<fieldset><legend>${esc(d.name)}${d.custom ? ` <button type="button" class="session-remove" data-session-remove="${d.id}">Seansı kaldır</button>` : ''}</legend><label><input data-session-show="${d.id}" type="checkbox" ${cfg.enabled[d.id] !== false ? 'checked' : ''}> Seansı göster</label>
-            <label class="setting-row">Grafikteki ad (boşsa gizlenir)<input type="text" maxlength="24" data-session-name="${d.id}" value="${esc(manager.sessionName(d))}"></label>
+            <div class="session-label-actions"><button type="button" data-session-label="${d.id}" aria-pressed="${cfg.labels !== false && !cfg.hiddenNames?.[d.id] && !!manager.sessionName(d)}">İsim</button>
+            <input aria-label="${esc(d.name)} kutu adı" type="text" maxlength="24" data-session-name="${d.id}" value="${esc(manager.sessionName(d) || d.name)}">
+            <button type="button" data-session-restore="${d.id}">Varsayılan</button></div>
             <label class="setting-row">Kutu rengi<input type="color" data-session-color="${d.id}" value="${esc(cfg.colors[d.id] || d.color)}"></label>
             <div class="session-time-row"><label><span><input data-pin="${d.id}" type="checkbox" ${win.pinned ? 'checked' : ''}> Sabit UTC</span><small>Kapalıysa borsa saati</small></label>
             <label>Başlangıç<input type="time" data-start="${d.id}" value="${win.start}" required></label><label>Bitiş<input type="time" data-end="${d.id}" value="${win.end}" required></label></div></fieldset>`;
@@ -510,9 +513,13 @@ export class ChartStudies {
     const collectSessions = () => {
       const defsNow = manager.defs ? manager.defs() : SESSION_BOX_DEFS;
       cfg.utc = {};
+      cfg.labels = true;
+      cfg.names = {};
+      cfg.hiddenNames = {};
       for (const d of defsNow) {
         cfg.enabled[d.id] = box.querySelector(`[data-session-show="${d.id}"]`).checked;
         cfg.names[d.id] = box.querySelector(`[data-session-name="${d.id}"]`).value.trim();
+        cfg.hiddenNames[d.id] = box.querySelector(`[data-session-label="${d.id}"]`).ariaPressed !== 'true';
         cfg.colors[d.id] = box.querySelector(`[data-session-color="${d.id}"]`).value;
         if (!box.querySelector(`[data-pin="${d.id}"]`).checked) continue;
         const start = box.querySelector(`[data-start="${d.id}"]`).value, end = box.querySelector(`[data-end="${d.id}"]`).value;
@@ -523,12 +530,33 @@ export class ChartStudies {
       if (!(cfg.days >= 1 && cfg.days <= 30 && Number.isInteger(cfg.days))) throw new Error('Gün sayısı 1–30 arasında olmalı.');
     };
     if (id === 'sessions') {
+      const buttons = box.querySelectorAll('[data-session-label]');
+      const showName = (btn, show) => {
+        btn.setAttribute('aria-pressed', String(show));
+        btn.textContent = show ? 'İsim açık' : 'İsim kapalı';
+        const input = box.querySelector(`[data-session-name="${btn.dataset.sessionLabel}"]`);
+        input.disabled = !show;
+        if (show && !input.value.trim()) input.value = input.defaultValue;
+      };
+      for (const btn of buttons) {
+        showName(btn, btn.ariaPressed === 'true');
+        btn.onclick = () => showName(btn, btn.ariaPressed !== 'true');
+      }
+      for (const btn of box.querySelectorAll('[data-labels]')) {
+        btn.onclick = () => buttons.forEach(b => showName(b, btn.dataset.labels === 'show'));
+      }
+      for (const def of manager.defs()) {
+        box.querySelector(`[data-session-restore="${def.id}"]`).onclick = () => {
+          box.querySelector(`[data-session-name="${def.id}"]`).value = def.name;
+          showName(box.querySelector(`[data-session-label="${def.id}"]`), true);
+        };
+      }
       const fail = error => { box.querySelector('.settings-error').textContent = error.message; };
       box.querySelectorAll('[data-session-remove]').forEach(btn => btn.onclick = () => {
         try { collectSessions(); } catch (error) { fail(error); return; }
         const rid = btn.dataset.sessionRemove;
         cfg.custom = (cfg.custom || []).filter(c => c.id !== rid);
-        delete cfg.enabled[rid]; delete cfg.colors[rid]; delete cfg.utc[rid]; delete cfg.names[rid];
+        delete cfg.enabled[rid]; delete cfg.colors[rid]; delete cfg.utc[rid]; delete cfg.names[rid]; delete cfg.hiddenNames[rid];
         manager.config = cfg; manager.saveConfig(); manager.buildUI(); manager.render();
         this.openSettings('sessions');
       });

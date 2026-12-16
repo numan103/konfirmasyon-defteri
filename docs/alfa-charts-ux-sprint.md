@@ -1,6 +1,12 @@
 # Alfa Charts · Kullanılabilirlik ve model devir planı
 
-16 Aralık 2026 · İncelenen taban `9980637` · **A0–A2 hedefli kontroller geçti. Sıradaki iş A3.**
+16 Aralık 2026 · İlk taban `9980637` · **A0–A2 tamamlandı. A3 ve A4 için öncelikli düzeltmeler uygulandı.**
+
+### Astra devir notu · çizim ve saat turu (taban `86feab9`)
+
+- `tests/browser/alfa-swing-tools.browser.mjs` aşağıdaki denetimle aynı `--url`, `--playwright` ve `--shots` parametrelerini kullanır. 1440/1024 ve 390/844 boyutlarında sentetik mumlarda kutu ve Fibonacci uçları üst/alt fitillerle karşılaştırılır. Seans isimleri, favori sırası, panel sürgüsü, İstanbul varsayılanı, özel saat tercihi, ileri saatler, haber boyutu ve Fib not/ayar kalıcılığı da kapsanır.
+- Artık sol favoriler listesi Fibonacci dahil kayıtlı sırayı gösterir, sürükleme ve Alt+ok ile sıralanır. Yeni listede kutu da vardır. Seanslar sol saat simgesinden erişilebilir. Telefon Fibonacci ayarları da seviyeleri tek tek düzenleyen pencereyi açar. Şablonlar küreseldir. Saat tercihi yoksa her yüzey İstanbul kullanır. Bunlar eski test beklentilerini değiştirir.
+- Sırada: A3'te %125 yakınlaştırma ve klavye, A4'te gerçek cihazda dokunma ve yön değişimi. Genel gece paketi yeşil değil. Son geniş çizim koşusunda Fibonacci kontrolleri geçti; pozisyon `rect.drawing-area` köşe yarıçapı kontrolü `null !== '12'` verdi.
 
 Amaç: Kullanıcı bir aracı bulabilsin, aktif olduğunu anlasın, grafiği yanlışlıkla oynatmadan kullanabilsin, yaptığı değişikliği geri alabilsin ve tekrar açtığında aynı sonucu bulsun.
 
