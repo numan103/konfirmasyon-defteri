@@ -28822,6 +28822,9 @@ function bootAuth() {
   migrateLegacyAuthStorage();
   const bootStorage = authStorageWithSession();
   AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: bootStorage, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
+  // Chart modules must reuse this single refreshing client; a second client
+  // rotating the same refresh token signs the whole site out.
+  window.alfaAuthClient = AUTH.client;
   AUTH.storage = bootStorage;
   const $ = id => document.getElementById(id);
   let mode = 'login';
@@ -29040,6 +29043,7 @@ function bootAuth() {
         try { window.sessionStorage.removeItem(AUTH_FALLBACK_MARKER); } catch (e3) {}
         if (AUTH.storage !== keep) {
           AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: keep, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
+          window.alfaAuthClient = AUTH.client;
           AUTH.storage = keep;
         }
         const { data, error } = await AUTH.client.auth.signInWithPassword({ email, password: pass });

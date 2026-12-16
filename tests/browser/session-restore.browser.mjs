@@ -43,6 +43,23 @@ async function openSeeded(browser, seed) {
       if (seed.where === 'local') localStorage.setItem(KEY, JSON.stringify(cached));
       if (seed.legacy) localStorage.setItem(LEGACY_KEY, JSON.stringify({ access_token: 'stale-old-project-token' }));
     } catch (e) {}
+    window.__createClientCalls = 0;
+    let library;
+    Object.defineProperty(window, 'supabase', {
+      configurable: true,
+      get() { return library; },
+      set(value) {
+        library = new Proxy(value, {
+          get(target, prop, receiver) {
+            if (prop === 'createClient') return (...args) => {
+              window.__createClientCalls++;
+              return Reflect.apply(target.createClient, target, args);
+            };
+            return Reflect.get(target, prop, receiver);
+          }
+        });
+      }
+    });
   }, { KEY, LEGACY_KEY, session, seed });
   return { ctx, page, errors };
 }
@@ -126,5 +143,27 @@ try {
     assert.deepEqual(errors, []);
     await ctx.close();
   }
-  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true }));
+  // 5) Bir sayfada tek Supabase istemcisi olmalı. Birden fazla istemci aynı
+  // refresh token'ı döndürünce diğeri oturumu geçersiz sayıp girişe atar.
+  for (const path of ['/?page=home', '/alfa-charts.html']) {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'local' });
+    await page.goto(origin + path, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__createClientCalls > 0, null, { timeout: 20000 });
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__createClientCalls), 1, `${path} must create exactly one Supabase client`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  // 6) Pane embedleri yerel çalışır; her iframe aynı refresh token'ı yenilemesin.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'local' });
+    await page.goto(origin + '/alfa-charts.html?embed=1&pane=7&debug=1', { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => !!window.__alfaDebug?.drawings, null, { timeout: 20000 });
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__createClientCalls), 0, 'embed panes must not create Supabase clients');
+    assert.equal(await page.evaluate(() => window.__alfaDebug.drawings.store.user?.id), 'seeded-user-1', 'embed panes keep the account owner');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true, oneSupabaseClientPerPage: true, embedPanesLocalOnly: true }));
 } finally { await browser.close(); }

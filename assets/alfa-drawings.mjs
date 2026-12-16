@@ -1,6 +1,6 @@
 import { TOOLS, STYLE_FIELDS, LEVELS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=20';
 import { renderDrawing } from './alfa-drawings-render.mjs?v=24';
-import { DrawingStore } from './alfa-drawings-store.mjs?v=10';
+import { DrawingStore } from './alfa-drawings-store.mjs?v=11';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 
@@ -110,8 +110,8 @@ function compactBrush(points) {
 }
 
 export class DrawingEngine {
-  constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false, drawingScope = '' }) {
-    Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone, drawingScope: drawingScope || '' });
+  constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false, drawingScope = '', localOnly = false }) {
+    Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone, drawingScope: drawingScope || '', localOnly });
     this.market = 'BTCUSDT'; this.tool = 'cursor'; this.selected = null; this.history = new DrawingHistory();
     this.magnet = false; this.magnetLevel = 0; this.drawingsVisible = true; this.brushing = false;
     this.context = null; this.epoch = 0; this.ready = false; this.histories = new Map(); this.lastTouchAt = 0;
@@ -138,7 +138,7 @@ export class DrawingEngine {
     this.tree = new ObjectTree(this, toolNames);
     this.store = new DrawingStore(() => this.openMarket(this.market, true), (ctx, text) => {
       if (!ctx || (ctx.symbol === this.market && ctx.owner === (this.store.user?.id || 'guest'))) this.status.textContent = text;
-    });
+    }, localOnly);
     this.store.start();
     const options = { signal: this.abort.signal, capture: true };
     // A chart click commits the open settings panel (the X and Tamam do too).
