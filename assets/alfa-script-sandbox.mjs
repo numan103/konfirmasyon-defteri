@@ -101,15 +101,24 @@ const IFRAME_HTML = `<!doctype html><html><head><meta http-equiv="Content-Securi
         '"use strict";var study=api.study,input=api.input,ta=api.ta;\\n' + source + '\\n;return typeof onBar==="function"?onBar:null;');
       var onBar = factory(api, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined);
       if (typeof onBar !== 'function') throw new Error("'function onBar(ctx)' tanımı gerekli");
-      var opens = [], highs = [], lows = [], closes = [], volumes = [];
+      var opens = [], highs = [], lows = [], closes = [], volumes = [], times = [];
       for (var i = 0; i < bars.length; i++) {
-        plotIndex = i;
         var bar = bars[i];
+        times.push(Number(bar.time));
         opens.push(Number(bar.open)); highs.push(Number(bar.high)); lows.push(Number(bar.low));
         closes.push(Number(bar.close)); volumes.push(Number(bar.volume) || 0);
+      }
+      // ctx.open/high/... keep the growing-window contract. ctx.all exposes the
+      // whole loaded window so a script can compute one stable level instead of
+      // repainting a staircase every time a daily/weekly boundary is crossed.
+      var all = { time: times, open: opens, high: highs, low: lows, close: closes, volume: volumes };
+      for (var i = 0; i < bars.length; i++) {
+        plotIndex = i;
         var ctx = {
-          time: Number(bar.time), index: Number(msg.startIndex || 0) + i, bar: bar,
-          price: Number(bar.close), open: opens, high: highs, low: lows, close: closes, volume: volumes,
+          time: times[i], index: Number(msg.startIndex || 0) + i, bar: bars[i],
+          price: closes[i], open: opens.slice(0, i + 1), high: highs.slice(0, i + 1),
+          low: lows.slice(0, i + 1), close: closes.slice(0, i + 1), volume: volumes.slice(0, i + 1),
+          all: all, count: bars.length,
           plot: function (name, value, options) { apiPlot(name, value, options); }
         };
         onBar(ctx);
