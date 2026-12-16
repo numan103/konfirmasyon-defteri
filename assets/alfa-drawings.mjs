@@ -87,6 +87,28 @@ const toolNames = { cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yat
   ray: 'Işın', arrow: 'Ok', fibonacci: 'Fibonacci düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
   text: 'Metin', label: 'Etiket', long: 'Long pozisyon', short: 'Short pozisyon', ruler: 'Ölçüm cetveli', delete: 'Çizim sil',
   profile: 'Sabit aralıklı hacim profili', anchoredVwap: 'Sabitlenmiş VWAP' };
+// Compact in batches at the storage limit. Triangle area ranks local curvature
+// without mixing time and price units in a distance. Keep endpoints and avoid
+// deleting neighbors together, so each retained segment spans at most one cut.
+function compactBrush(points) {
+  const candidates = [];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    const dx = b.time - a.time, dy = b.price - a.price;
+    const ex = c.time - b.time, ey = c.price - b.price;
+    const reversal = dx * ex < 0 || dy * ey < 0;
+    candidates.push({ i, reversal, area: Math.abs(dx * ey - dy * ex) });
+  }
+  candidates.sort((a, b) => a.reversal - b.reversal || a.area - b.area);
+  const removed = new Set();
+  for (const { i } of candidates) {
+    if (removed.has(i - 1) || removed.has(i + 1)) continue;
+    removed.add(i);
+    if (removed.size >= 500) break;
+  }
+  return points.filter((_, i) => !removed.has(i));
+}
+
 export class DrawingEngine {
   constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false, drawingScope = '' }) {
     Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone, drawingScope: drawingScope || '' });
@@ -854,7 +876,7 @@ export class DrawingEngine {
       const last = this.draft.points.at(-1);
       if (!last || Math.abs(point.time - last.time) > 0 || Math.abs(point.price - last.price) > 0) {
         this.draft.points.push(point);
-        if (this.draft.points.length > 2000) this.draft.points.shift();
+        if (this.draft.points.length > 2000) this.draft.points = compactBrush(this.draft.points);
         this.render();
       }
       return;

@@ -1489,8 +1489,11 @@ body.chart-first #watchlist{grid-column:2;grid-row:1}
 body.chart-first.no-list .multi-chart{grid-column:1}
 body.chart-first footer{position:absolute;left:0;right:0;bottom:0;z-index:30;min-height:0;padding:0;border:0;background:transparent;overflow:visible}
 body.chart-first footer>span,body.chart-first footer>a,body.chart-first #watchlist .workspace-tip,body.chart-first #watchlist .scope{display:none!important}
+body.chart-first { --chart-brand-width: 144px; }
 body.chart-first .chart-navigation {
-  gap: 8px; padding: 0 8px 0 45px; background: var(--chrome);
+  /* Keep the scrollport itself clear of the fixed home link, even when scrolled. */
+  margin-left: calc(10px + var(--chart-brand-width));
+  gap: 8px; padding: 0 8px; background: var(--chrome);
   border-color: var(--chrome-border); overflow-x: auto; scrollbar-width: none;
 }
 body.chart-first .chart-navigation :is(.range-presets,.viewport-controls,.scale-controls) { gap: 2px; }
@@ -1789,7 +1792,7 @@ body.chart-first .watch-quote :is(.watch-price,.watch-abschange) { font-size: 10
 .chart-brand-bl:hover{color:#fff;border-color:#4d7dff;transform:translateY(-1px)}
 .chart-brand-bl{transition:transform .15s ease,border-color .15s ease,color .15s ease}
 @media(min-width:601px){.chart-brand-bl:hover .chart-brand-bl-text,.chart-brand-bl:focus-visible .chart-brand-bl-text{max-width:none;margin-left:0}}
-body.chart-first .chart-brand-bl{padding:5px 12px 5px 5px;border-radius:999px}
+body.chart-first .chart-brand-bl{width:var(--chart-brand-width);padding:5px 12px 5px 5px;border-radius:999px}
 @media(max-width:600px){
   footer .chart-brand-bl{display:inline-flex!important;align-items:center}
   .chart-brand-bl .chart-brand-bl-text{display:block;font-size:10px}

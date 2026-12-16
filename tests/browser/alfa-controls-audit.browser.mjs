@@ -21,11 +21,14 @@ try {
     await page.route('**/api/v3/klines?**', route => {
       const step = 3600000;
       const now = Math.floor(Date.now() / step) * step;
-      return route.fulfill({ json: Array.from({ length: 800 }, (_, i) => {
-        const t = now - (799 - i) * step;
+      const params = new URL(route.request().url()).searchParams;
+      const end = Number(params.get('endTime') || now);
+      const rows = Array.from({ length: 2500 }, (_, i) => {
+        const t = now - (2499 - i) * step;
         const p = 80000 + Math.round(500 * Math.sin(i / 12));
         return [t, String(p), String(p+60), String(p-60), String(p+30), '100', t+step-1, '0', 20, '40', '0', '0'];
-      }) });
+      }).filter(row => row[0] <= end && row[0] >= Number(params.get('startTime')));
+      return route.fulfill({ json: rows.slice(-Number(params.get('limit') || 1000)) });
     });
     await page.goto(`${origin}/alfa-charts.html?debug=1&interval=1h`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => window.__alfaDebug?.drawings?.ready && document.querySelector('#chart-loading')?.hidden);
@@ -50,6 +53,37 @@ try {
       await page.screenshot({ path: `${prefix}-tools.png` });
       await page.tap('#mobile-all-tools [data-tool="brush"]:visible');
     } else {
+      assert.ok(await page.locator('#chart-brand-bl').evaluate(el => {
+        const r = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }));
+      assert.equal(controls.filter(c => !c.center && c.interceptedBy === 'chart-brand-bl').length, 0);
+      const before = page.url();
+      const checkRanges = async () => {
+        for (const range of ['86400','432000','2592000','7776000','all']) {
+          const preset = page.locator(`.chart-navigation [data-range="${range}"]`);
+          await preset.click();
+          await page.waitForFunction(r => document.querySelector(`.chart-navigation [data-range="${r}"]`)?.ariaPressed === 'true', range);
+          assert.equal(page.url(), before);
+          const {span, loaded} = await page.evaluate(async () => {
+            await new Promise(requestAnimationFrame);
+            const debug = window.__alfaDebug;
+            const {from,to} = debug.chart.timeScale().getVisibleRange();
+            const bars = debug.drawings.getBars();
+            return {span:to-from, loaded:bars.at(-1).time-bars[0].time};
+          });
+          assert.ok(Math.abs(span - (range === 'all' ? loaded : Number(range))) <= 3600, `${width} ${range}: ${span}/${loaded}`);
+        }
+      };
+      await checkRanges();
+      await page.locator('#watchlist-resize').press('ArrowLeft');
+      await page.waitForFunction(() => document.querySelector('#watchlist').offsetWidth > 300);
+      await checkRanges();
+      await page.click('#right-mode-watch');
+      await page.waitForSelector('.workspace.no-list');
+      await checkRanges();
+      await page.click('#right-mode-watch');
+      await page.click('.chart-navigation [data-range="432000"]');
       await page.click('#drawing-tools [data-group="shapes"]');
       await page.click('.tool-flyout [data-tool="brush"]');
     }
@@ -103,6 +137,20 @@ try {
         await page.mouse.up();
         console.log('long brush probe', result);
         await writeFile(`${prefix}-long.json`, JSON.stringify(result));
+        assert.ok(result.points <= 2000 && result.startPreserved);
+        const lastStroke = () => page.evaluate(() => window.__alfaDebug.drawings.history.doc.drawings.at(-1).points);
+        const saved = await lastStroke();
+        assert.equal(saved.length, result.points);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Control+z');
+        assert.deepEqual(await state(), ['cursor','brush']);
+        await page.keyboard.press('Control+Shift+z');
+        assert.deepEqual(await lastStroke(), saved);
+        await page.click('[data-chart-navigation="zoom-in"]:visible');
+        assert.deepEqual(await lastStroke(), saved);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.waitForFunction(() => window.__alfaDebug?.drawings?.ready && document.querySelector('#chart-loading')?.hidden);
+        assert.deepEqual(await lastStroke(), saved);
       }
     }
     console.log('PASS brush', width);

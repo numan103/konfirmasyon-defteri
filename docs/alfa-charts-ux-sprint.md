@@ -1,6 +1,6 @@
 # Alfa Charts · Kullanılabilirlik ve model devir planı
 
-16 Aralık 2026 · İncelenen taban `9980637` · **A0 tamamlandı. Sıradaki iş A1.**
+16 Aralık 2026 · İncelenen taban `9980637` · **A0–A2 hedefli kontroller geçti. Sıradaki iş A3.**
 
 Amaç: Kullanıcı bir aracı bulabilsin, aktif olduğunu anlasın, grafiği yanlışlıkla oynatmadan kullanabilsin, yaptığı değişikliği geri alabilsin ve tekrar açtığında aynı sonucu bulsun.
 
@@ -95,4 +95,4 @@ Bu dağılım risk ve doğrulama maliyetine göre öneridir. Her geçişte yaln�
 
 > `docs/alfa-charts-ux-sprint.md` ve proje kurallarını oku. Bu modelin sıradaki açık işini al. Önce mevcut durumu yeniden üret, yalnız o işi tamamla, kanıtı ve devir satırını güncelle.
 
-`A0 | taban 9980637 | tests/browser/alfa-controls-audit.browser.mjs | yukarıdaki iki komut | 4 görünüm, 28 birim testi | A1 ve A2 açık | A1 için logo çakışmasını başarısız teste dönüştür.`
+`A1–A2 | taban 2a96c87 | alfa-charts.css, alfa-charts.mjs, alfa-drawings.mjs | yukarıdaki tarayıcı testi | 2 masaüstü × 3 panel durumu × 5 aralık geçti, logo çakışması 0. Fırça 2.100 harekette 1.601 nokta, başlangıç ve yeniden yükleme korundu. 2 telefon emülasyonunda kısa fırça geçti. | Genel gece paketi henüz yeşil değil; 28 tarayıcı paketi araştırılmalı. | A3: 1024 üst çubuğun grafik türü ve periyot erişimi.`

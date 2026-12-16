@@ -6,6 +6,23 @@ import { LEVELS, EXTENSION_LEVELS, FIB_LEVELS, isExtensionLevel, TOOLS, fibPrice
 import { DrawingStore } from '../assets/alfa-drawings-store.mjs';
 import { DrawingEngine } from '../assets/alfa-drawings.mjs';
 
+test('long brush strokes retain endpoints and sharp turns within the document limit', () => {
+  const point = i => ({ time: 1700000000 + i, price: 100 + (i === 700 ? 50 : 0) });
+  const engine = Object.assign(Object.create(DrawingEngine.prototype), {
+    brushing: true, draft: makeDrawing('brush', [point(0)]), unproject: e => point(e.i), render() {}
+  });
+  for (let i = 1; i < 10000; i++) {
+    engine.move({ i, target: {}, pointerId: 1 });
+    if (![1999, 2000, 2001, 10000].includes(i + 1)) continue;
+    const { points } = engine.draft;
+    assert.ok(validDrawing(engine.draft));
+    if (i < 2000) assert.equal(points.length, i + 1);
+    assert.deepEqual(points[0], point(0));
+    assert.deepEqual(points.at(-1), point(i));
+    assert.ok(points.some(p => p.price === 150));
+  }
+});
+
 test('line drawings carry optional validated user text like rectangles', () => {
   for (const type of ['trend', 'ray', 'horizontal', 'vertical', 'arrow']) {
     const points = ['horizontal', 'vertical'].includes(type)

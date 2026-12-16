@@ -3,7 +3,7 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=55';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=56';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=36';
@@ -4103,8 +4103,16 @@ async function navigateHistory({ target = null, duration = null, all = false } =
     return false;
   }
   withSyncApply(() => {
-    if (all) chart.timeScale().fitContent();
-    else if (duration != null) chart.timeScale().setVisibleRange({ from: target, to: end });
+    // The default half-pixel minimum silently clips long presets on narrow plots.
+    if (all || duration != null) {
+      const scale = chart.timeScale();
+      const first = all ? 0 : history.findIndex(bar => bar.time >= target);
+      const spacing = scale.width() / (history.length - first + 16);
+      if (spacing > 0 && spacing < scale.options().minBarSpacing) {
+        scale.applyOptions({ minBarSpacing: spacing });
+      }
+    }
+    if (all || duration != null) chart.timeScale().setVisibleRange({ from: all ? history[0].time : target, to: end });
     else {
       const index = history.findIndex(bar => bar.time >= target);
       const range = chart.timeScale().getVisibleLogicalRange();
