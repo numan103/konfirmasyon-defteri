@@ -1,6 +1,6 @@
-import { TOOLS, STYLE_FIELDS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=19';
-import { renderDrawing } from './alfa-drawings-render.mjs?v=22';
-import { DrawingStore } from './alfa-drawings-store.mjs?v=9';
+import { TOOLS, STYLE_FIELDS, LEVELS, EXTENSION_LEVELS, normalizeStyle, clone, emptyDocument, makeDrawing, validDrawing, positionStats, DrawingHistory, timeToLogical, logicalToTime, logicalToPixel, pixelToLogical, translateSelection, templateType, drawingStyleOf, applyTemplateStyle } from './alfa-drawings-model.mjs?v=20';
+import { renderDrawing } from './alfa-drawings-render.mjs?v=23';
+import { DrawingStore } from './alfa-drawings-store.mjs?v=10';
 import { icon as uiIcon, chartDialog } from './alfa-chart-ui.mjs?v=12';
 import { ObjectTree } from './alfa-object-tree.mjs?v=4';
 
@@ -76,17 +76,39 @@ function loadGlobalTemplates() {
 }
 export const TOOL_GROUPS = [
   { id: 'lines', name: 'Çizgiler', tools: ['trend', 'ray', 'horizontal', 'vertical'] },
-  { id: 'fib', name: 'Fibonacci', tools: ['fibonacci'] },
-  { id: 'shapes', name: 'Şekiller, fırçalar ve oklar', defaultTool: 'rectangle', tools: ['brush', 'arrow', 'rectangle'],
+  { id: 'shapes', name: 'Şekiller, fırçalar ve oklar', defaultTool: 'rectangle', tools: ['rectangle', 'brush', 'arrow'],
     sections: { brush: 'Fırçalar', arrow: 'Oklar', rectangle: 'Şekiller' } },
-  { id: 'notes', name: 'Metin ve notlar', tools: ['text', 'label'] },
+  { id: 'fib', name: 'Fibonacci', tools: ['fibonacci'] },
   { id: 'positions', name: 'Tahmin ve ölçüm', tools: ['long', 'short', 'anchoredVwap', 'profile', 'ruler'],
     sections: { long: 'Tahmin', anchoredVwap: 'Hacim tabanlı', ruler: 'Ölçümler' } },
+  { id: 'notes', name: 'Metin ve notlar', tools: ['text', 'label'] },
 ];
 const toolNames = { cursor: 'İmleç', trend: 'Trend çizgisi', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
   ray: 'Işın', arrow: 'Ok', fibonacci: 'Fibonacci düzeltmesi', rectangle: 'Dikdörtgen', brush: 'Fırça',
   text: 'Metin', label: 'Etiket', long: 'Long pozisyon', short: 'Short pozisyon', ruler: 'Ölçüm cetveli', delete: 'Çizim sil',
   profile: 'Sabit aralıklı hacim profili', anchoredVwap: 'Sabitlenmiş VWAP' };
+// Compact in batches at the storage limit. Triangle area ranks local curvature
+// without mixing time and price units in a distance. Keep endpoints and avoid
+// deleting neighbors together, so each retained segment spans at most one cut.
+function compactBrush(points) {
+  const candidates = [];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1], b = points[i], c = points[i + 1];
+    const dx = b.time - a.time, dy = b.price - a.price;
+    const ex = c.time - b.time, ey = c.price - b.price;
+    const reversal = dx * ex < 0 || dy * ey < 0;
+    candidates.push({ i, reversal, area: Math.abs(dx * ey - dy * ex) });
+  }
+  candidates.sort((a, b) => a.reversal - b.reversal || a.area - b.area);
+  const removed = new Set();
+  for (const { i } of candidates) {
+    if (removed.has(i - 1) || removed.has(i + 1)) continue;
+    removed.add(i);
+    if (removed.size >= 500) break;
+  }
+  return points.filter((_, i) => !removed.has(i));
+}
+
 export class DrawingEngine {
   constructor({ chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone = () => false, drawingScope = '' }) {
     Object.assign(this, { chart, series, host, getBars, getInterval, onAlarm, onAlarmManager, onChartAction, getChartMenuState, getStudies, isPhone, drawingScope: drawingScope || '' });
@@ -234,6 +256,8 @@ export class DrawingEngine {
     // Nearest candidate wins by true screen distance. The old search kept
     // the closest bar in X first, so a wick a few pixels farther along the
     // time axis but right under the pointer was silently skipped.
+    const tool = this.drag?.handle ? this.drag.original.type : this.tool;
+    const wickMode = this.magnetLevel === 2 && ['rectangle','fibonacci'].includes(tool);
     let result = point, bestScore = Infinity;
     const consider = (bar, dx) => {
       const distanceX = Math.abs(dx);
@@ -243,7 +267,11 @@ export class DrawingEngine {
         if (candidateY == null) continue;
         const distanceY = Math.abs(candidateY - y);
         if (distanceY > MAGNET_Y_PX) continue;
-        const score = distanceX * distanceX + distanceY * distanceY;
+        // For swing anchors favour a nearby wick when two candle targets compete.
+        // Keep the same capture radius; an exact body hit must still be usable.
+        const wick = price === bar.high || price === bar.low;
+        const distance = Math.hypot(distanceX, distanceY);
+        const score = distance + (wickMode && !wick && distance > 2 ? 6 : 0);
         if (score >= bestScore) continue;
         bestScore = score; result = { time: bar.time, price };
       }
@@ -276,7 +304,9 @@ export class DrawingEngine {
     const point = { time, price };
     // Freehand brush strokes follow the finger/pointer exactly; the magnet
     // must not bend them onto OHLC levels.
-    return (this.tool === 'brush' || this.brushing) ? point : this.snapPoint(point, { x, y, logical });
+    const snapped = (this.tool === 'brush' || this.brushing) ? point : this.snapPoint(point, { x, y, logical });
+    this.snapPreview = snapped !== point ? snapped : null;
+    return snapped;
   }
   constrainAnchor(type, anchor, point, event) {
     return event.shiftKey && HORIZONTAL_WITH_SHIFT.has(type) ? { ...point, price: anchor.price } : point;
@@ -331,6 +361,27 @@ export class DrawingEngine {
     }
     for (const action of ['hide', 'lock', 'copy', 'remove']) $('drawing-' + action).onclick = () => this.action(action);
     $('fib-advanced-toggle').onclick = () => this.toggleAdvancedFibLevels();
+    for (const button of document.querySelectorAll('[data-fib-preset]')) button.onclick = () => {
+      const levels = {classic: LEVELS, golden: [0,.5,.618,.65,.705,.786,1], extension: [0,1,1.272,1.618,2,2.618,3.618,4.236]}[button.dataset.fibPreset];
+      const colors = Object.fromEntries([...$('fib-level-grid').children].filter(row => row.children[2].dataset.custom)
+        .map(row => [row.children[1].value,row.children[2].value]));
+      const notes = Object.fromEntries([...$('fib-level-grid').children].map(row => [row.children[1].value,row.children[3].value]));
+      this.populateFibLevels({levels, fibColors:colors, fibNotes:notes, color:$('drawing-color').value});
+    };
+    $('fib-add').onclick = () => {
+      const grid = $('fib-level-grid');
+      if (grid.childElementCount >= 30) return;
+      const row = grid.firstElementChild.cloneNode(true);
+      row.children[0].checked = true;
+      const value = row.children[1], color = row.children[2];
+      value.value = ''; color.value = $('drawing-color').value;
+      row.children[3].value = '';
+      delete color.dataset.custom;
+      color.oninput = () => { color.dataset.custom = '1'; };
+      ['Yeni seviyeyi göster','Yeni seviye değeri','Yeni seviye rengi','Yeni seviye açıklaması'].forEach((name,i) => row.children[i].setAttribute('aria-label',name));
+      grid.append(row); value.focus();
+      $('fib-add').disabled = grid.childElementCount >= 30;
+    };
     $('fib-template-save').onclick = () => this.saveTemplate();
     $('fib-template-load').onclick = () => this.loadTemplate();
     $('drawing-cloud-retry').onclick = () => this.store.retry(this.context);
@@ -355,13 +406,12 @@ export class DrawingEngine {
       const v = JSON.parse(localStorage.getItem('alfa-draw-fav:v1') || 'null');
       if (Array.isArray(v)) return [...new Set(v.filter(t => Object.hasOwn(TOOLS, t)))];
     } catch {}
-    return ['trend', 'horizontal', 'fibonacci', 'brush'];
+    return ['brush', 'rectangle', 'fibonacci', 'trend', 'horizontal'];
   }
   saveFavs() { try { localStorage.setItem('alfa-draw-fav:v1', JSON.stringify(this.favs)); } catch {} }
   toggleFav(tool) {
     if (this.favs.includes(tool)) this.favs = this.favs.filter(t => t !== tool);
     else this.favs.push(tool);
-    this.favs = Object.keys(TOOLS).filter(t => this.favs.includes(t));
     this.saveFavs(); this.renderToolbars({ refreshRail: false });
     this.flyout?.querySelectorAll('[data-favorite]').forEach(b => b.setAttribute('aria-pressed', String(this.favs.includes(b.dataset.favorite))));
     // The phone sheet and the compact favorites menu both mirror this single
@@ -491,10 +541,32 @@ export class DrawingEngine {
     // buttons stacked under the groups instead of a separate overlay strip.
     const favorites = $('drawing-rail-favorites');
     if (favorites) {
-      // Fibonacci already has a dedicated group directly above the favorites.
-      const railFavorites = this.favs.filter(tool => tool !== 'fibonacci');
-      favorites.replaceChildren(...railFavorites.map(tool => make(tool, true)));
-      favorites.hidden = railFavorites.length === 0;
+      favorites.replaceChildren(...this.favs.map(tool => {
+        const button = make(tool, true);
+        button.draggable = true;
+        button.title += ' · sürükle veya Alt+↑/↓ ile sırala';
+        const move = (source, target) => {
+          if (source < 0 || target < 0 || target >= this.favs.length || source === target) return;
+          this.favs.splice(target, 0, ...this.favs.splice(source, 1));
+          this.saveFavs(); this.renderToolbars({refreshRail:false});
+          favorites.children[target]?.focus();
+          document.dispatchEvent(new CustomEvent('alfa-drawings-favorites-changed'));
+        };
+        button.ondragstart = e => e.dataTransfer.setData('application/x-alfa-favorite', tool);
+        button.ondragover = e => { if (e.dataTransfer.types.includes('application/x-alfa-favorite')) e.preventDefault(); };
+        button.ondrop = e => {
+          e.preventDefault();
+          move(this.favs.indexOf(e.dataTransfer.getData('application/x-alfa-favorite')), this.favs.indexOf(tool));
+        };
+        button.onkeydown = e => {
+          if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return;
+          e.preventDefault(); e.stopPropagation();
+          const i = this.favs.indexOf(tool);
+          move(i, i + (e.key === 'ArrowUp' ? -1 : 1));
+        };
+        return button;
+      }));
+      favorites.hidden = !this.favs.length;
     }
     // The same global favorites list also mirrors into a floating bar over
     // the chart (TradingView-style). It starts hidden and toggles from the
@@ -791,7 +863,7 @@ export class DrawingEngine {
       }
       if (!this.draft) {
         this.draft = this.makeStyledDrawing(this.tool, onePoint(this.tool) ? [point] : [point, point]);
-        if (this.isPhone() && e.pointerType === 'touch' && isPosition(this.draft)) {
+        if (['rectangle','fibonacci'].includes(this.tool) || (this.isPhone() && e.pointerType === 'touch' && isPosition(this.draft))) {
           this.mobilePlacement = { id: e.pointerId, x: e.clientX, y: e.clientY };
           this.host.setPointerCapture(e.pointerId);
         }
@@ -854,7 +926,7 @@ export class DrawingEngine {
       const last = this.draft.points.at(-1);
       if (!last || Math.abs(point.time - last.time) > 0 || Math.abs(point.price - last.price) > 0) {
         this.draft.points.push(point);
-        if (this.draft.points.length > 2000) this.draft.points.shift();
+        if (this.draft.points.length > 2000) this.draft.points = compactBrush(this.draft.points);
         this.render();
       }
       return;
@@ -914,7 +986,7 @@ export class DrawingEngine {
       const placement = this.mobilePlacement;
       this.mobilePlacement = null;
       if (this.host.hasPointerCapture(e.pointerId)) this.host.releasePointerCapture(e.pointerId);
-      if (Math.hypot(e.clientX - placement.x, e.clientY - placement.y) >= 10) {
+      if (Math.hypot(e.clientX - placement.x, e.clientY - placement.y) >= (e.pointerType === 'touch' ? 10 : 5)) {
         const point = this.unproject(e, true);
         if (point && this.draft) {
           const id = this.draft.id;
@@ -955,6 +1027,16 @@ export class DrawingEngine {
   }
   makeStyledDrawing(type, points, previousDraft) {
     const drawing = makeDrawing(type, points);
+    if (type === 'fibonacci') {
+      const style = previousDraft ? drawingStyleOf(previousDraft) : this.toolStyles[type];
+      if (style) {
+        const styled = applyTemplateStyle(drawing, style);
+        if (!previousDraft && Array.isArray(styled.fibIntervals) && !styled.fibIntervals.includes(this.getInterval().slice(-1))) {
+          delete styled.fibIntervals;
+        }
+        if (validDrawing(styled)) return styled;
+      }
+    }
     if (previousDraft) return Object.assign(drawing, normalizeStyle(previousDraft));
     const style = this.toolStyles[type];
     if (!style) return drawing;
@@ -970,6 +1052,7 @@ export class DrawingEngine {
     const style = normalizeStyle(draw);
     const next = { ...readPreference(TOOL_STYLES_KEY) };
     next[draw.type] = { ...next[draw.type], ...Object.fromEntries(fields.map(key => [key, style[key]])) };
+    if (draw.type === 'fibonacci') next[draw.type] = drawingStyleOf(draw);
     this.toolStyles = next;
     writePreference(TOOL_STYLES_KEY, next);
   }
@@ -1094,13 +1177,23 @@ export class DrawingEngine {
     const fragment = document.createDocumentFragment();
     const price = Number(this.getBars?.().at(-1)?.close);
     for (const d of (this.pending || this.history.doc).drawings) {
-      if (d.hidden) continue;
+      if (d.hidden || (d.type === 'fibonacci' && d.fibIntervals && !d.fibIntervals.includes(this.getInterval().slice(-1)))) continue;
       const g = renderDrawing(d, p => this.project(p), width, height, this.selection.has(d.id), false, this.selection.size === 1, price, this.isPhone(), this.getBars());
       if (g) fragment.append(g);
     }
     if (this.draft) {
       const g = renderDrawing(this.draft, p => this.project(p), width, height, false, true, true, price, this.isPhone(), this.getBars());
       if (g) fragment.append(g);
+    }
+    if (this.snapPreview && (this.draft || this.drag?.handle)) {
+      const p = this.project(this.snapPreview);
+      if (p) {
+        const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        for (const [k,v] of Object.entries({cx:p.x, cy:p.y, r:7, stroke:'#58c4ff', fill:'#2962ff33', 'stroke-width':2, 'pointer-events':'none'})) {
+          ring.setAttribute(k,v);
+        }
+        fragment.append(ring);
+      }
     }
     if (this.marquee) {
       const box = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -1122,6 +1215,10 @@ export class DrawingEngine {
     const maxX = Math.max(8, width - bar.offsetWidth - 8), maxY = Math.max(8, height - bar.offsetHeight - 8);
     let left = x - bar.offsetWidth / 2, top = y - bar.offsetHeight - 20;
     if (top < 8) top = y + 20;
+    if (drawing.type === 'fibonacci' || drawing.type === 'rectangle') {
+      top = Math.min(first.y, last.y) - bar.offsetHeight - 22;
+      if (top < 8) top = Math.max(first.y,last.y) + 18;
+    }
     if (isPosition(drawing)) {
       const target = this.project({ time: drawing.points[0].time, price: drawing.target });
       const positionTop = Math.min(first.y, last.y, target?.y ?? first.y);
@@ -1381,6 +1478,7 @@ export class DrawingEngine {
   }
   propertyFieldKey(el) {
     if (el.id) return el.id;
+    if (el.closest('#fib-visibility')) return `fib-visible-${el.value}`;
     const anchor = el.closest('[data-anchor]');
     if (!anchor) return null;
     return `anchor-${anchor.dataset.anchor}-${el.dataset.time !== undefined ? 'time' : 'price'}`;
@@ -1424,6 +1522,11 @@ export class DrawingEngine {
       return;
     }
     this.renderCoordinateEditor(d);
+    $('fib-visibility').hidden = d.type !== 'fibonacci';
+    if (d.type === 'fibonacci') {
+      for (const field of $('fib-visibility').querySelectorAll('input')) field.checked = !d.fibIntervals || d.fibIntervals.includes(field.value);
+      this.populateFibLevels(d);
+    }
     const style = normalizeStyle(d);
     if (!this.restorePropertyDraft(d.id)) {
        $('drawing-color').value = style.color;
@@ -1443,28 +1546,15 @@ export class DrawingEngine {
       $('drawing-text').value = d.text || ''; $('drawing-font-size').value = d.fontSize || 14;
       $('drawing-text-color').value = d.textColor || style.color;
       if (d.type === 'fibonacci') {
-        $('fib-levels').value = d.levels.join(', ');
         $('fib-trend').checked = d.fibTrend !== false;
         $('fib-background').checked = d.fibBackground === true;
-        const grid = $('fib-level-grid');
-        grid.replaceChildren();
-        const levels = [...new Set([...d.levels, 0, .236, .382, .5, .618, .786, .805, .886, 1, 1.272, 1.618, 2.618, 4.236, -.236, -.5, -1])].slice(0, 30);
-        for (const level of levels) {
-          const row = document.createElement('div');
-          const enabled = document.createElement('input');
-          enabled.type = 'checkbox'; enabled.checked = d.levels.includes(level);
-          enabled.setAttribute('aria-label', `${level} seviyesini göster`);
-          const value = document.createElement('input');
-          value.type = 'number'; value.step = 'any'; value.min = '-20'; value.max = '20'; value.value = level;
-          value.setAttribute('aria-label', `${level} seviye değeri`);
-          const color = document.createElement('input');
-          color.type = 'color'; color.value = d.fibColors?.[level] ?? d.color;
-          color.setAttribute('aria-label', `${level} seviye rengi`);
-          if (d.fibColors?.[level]) color.dataset.custom = '1';
-          color.oninput = () => { color.dataset.custom = '1'; };
-          for (const field of [enabled, value, color]) field.dataset.edit = '';
-          row.append(enabled, value, color); grid.append(row);
-        }
+        $('fib-left').checked = !!d.fibExtendLeft;
+        $('fib-right').checked = !!d.fibExtendRight;
+        $('fib-log').checked = !!d.fibLog;
+        $('fib-format').value = d.fibFormat ?? 'value';
+        $('fib-align').value = d.fibAlign ?? 'left';
+        $('fib-size').value = d.fibSize ?? 11;
+        $('fib-opacity').value = Math.round((d.fibOpacity ?? .12)*100);
         $('fib-reverse').checked = d.reversed; $('fib-prices').checked = d.showPrices;
         $('fib-template-name').value = '';
       }
@@ -1506,6 +1596,7 @@ export class DrawingEngine {
     }
     if (isPosition(d)) this.showLiveStats(d);
     form.querySelectorAll('[data-edit], .drawing-swatches button').forEach(el => { el.disabled = d.locked; });
+    $('fib-add').disabled = d.locked || $('fib-level-grid').childElementCount >= 30;
     $('drawing-lock').textContent = d.locked ? 'Kilidi aç' : 'Kilitle';
     $('drawing-hide').textContent = d.hidden ? 'Göster' : 'Gizle';
     $('drawing-remove').disabled = d.locked;
@@ -1538,6 +1629,24 @@ export class DrawingEngine {
       d.levels = [...new Set(tokens.map(Number))]; d.reversed = $('fib-reverse').checked; d.showPrices = $('fib-prices').checked;
       d.fibTrend = $('fib-trend').checked;
       d.fibBackground = $('fib-background').checked;
+      if (!tokens.length || tokens.length > 30 || d.levels.length !== tokens.length ||
+          d.levels.some(n => !Number.isFinite(n) || Math.abs(n) > 20)) {
+        this.status.textContent = '−20 ile 20 arasında 1–30 farklı seviye seçin.'; return false;
+      }
+      d.fibExtendLeft = $('fib-left').checked;
+      d.fibExtendRight = $('fib-right').checked;
+      d.fibLog = $('fib-log').checked;
+      d.fibFormat = $('fib-format').value;
+      d.fibAlign = $('fib-align').value;
+      d.fibSize = $('fib-size').valueAsNumber;
+      d.fibOpacity = $('fib-opacity').valueAsNumber / 100;
+      d.fibIntervals = [...$('fib-visibility').querySelectorAll('input:checked')].map(input => input.value);
+      if (!d.fibIntervals.length) { this.status.textContent = 'En az bir zaman dilimi seçin.'; return false; }
+      if (d.fibIntervals.length === 4) delete d.fibIntervals;
+      if (inDialog) d.fibNotes = Object.fromEntries(rows
+        .filter(([enabled,,,note]) => enabled.checked && note.value.trim())
+        .map(([,value,,note]) => [Number(value.value), note.value.trim()]));
+      else if (d.fibNotes) d.fibNotes = Object.fromEntries(Object.entries(d.fibNotes).filter(([level]) => d.levels.includes(Number(level))));
       if (inDialog) d.fibColors = Object.fromEntries(rows
         .filter(([enabled, , color]) => enabled.checked && color.dataset.custom)
         .map(([, value, color]) => [Number(value.value), color.value]));
@@ -1586,6 +1695,33 @@ export class DrawingEngine {
     if (this.isPhone()) $('mobile-drawing-error')?.remove();
     this.propertyDrafts.delete(d.id);
     return true;
+  }
+  populateFibLevels(d) {
+    $('fib-levels').value = d.levels.join(', ');
+    const grid = $('fib-level-grid');
+    grid.replaceChildren();
+    const levels = [...new Set([...d.levels, ...LEVELS, ...EXTENSION_LEVELS, .805, 4.236, -.236, -.5, -1])].slice(0, 30).sort((a,b) => a-b);
+    for (const level of levels) {
+      const row = document.createElement('div');
+      const enabled = document.createElement('input');
+      enabled.type = 'checkbox'; enabled.checked = d.levels.includes(level);
+      enabled.setAttribute('aria-label', `${level} seviyesini göster`);
+      const value = document.createElement('input');
+      value.type = 'number'; value.step = 'any'; value.min = '-20'; value.max = '20'; value.value = level;
+      value.setAttribute('aria-label', `${level} seviye değeri`);
+      const color = document.createElement('input');
+      color.type = 'color'; color.value = d.fibColors?.[level] ?? (level > 1 ? '#c792ea' : level === .886 ? '#7fd1c1' : d.color);
+      color.setAttribute('aria-label', `${level} seviye rengi`);
+      if (d.fibColors?.[level]) color.dataset.custom = '1';
+      color.oninput = () => { color.dataset.custom = '1'; };
+      const note = document.createElement('input');
+      note.type = 'text'; note.maxLength = 40; note.placeholder = 'Not';
+      note.value = d.fibNotes?.[level] ?? '';
+      note.setAttribute('aria-label', `${level} seviye açıklaması`);
+      for (const field of [enabled, value, color, note]) field.dataset.edit = '';
+      row.append(enabled, value, color, note); grid.append(row);
+    }
+    $('fib-add').disabled = levels.length >= 30;
   }
   toggleAdvancedFibLevels() {
     const input = $('fib-levels'), d = this.current();
@@ -1707,14 +1843,13 @@ export class DrawingEngine {
     const d = this.current(); if (d?.type !== 'fibonacci' || d.locked) return;
     const name = $('fib-template-name').value.trim();
     if (!name) { this.status.textContent = 'Şablon adı girin'; return; }
-    this.saveDrawingTemplate(name);
+    if (this.applySettings() && this.saveDrawingTemplate(name)) this.updatePanel();
   }
   loadTemplate() {
-    const next = clone(this.history.doc), d = next.drawings.find(x => x.id === this.selected);
+    const d = this.current();
     const template = this.templates[Number($('fib-templates').value)];
     if (d?.type === 'fibonacci' && !d.locked && template && templateType(template) === 'fibonacci') {
-      next.drawings[next.drawings.indexOf(d)] = applyTemplateStyle(d, template.style);
-      this.commit(next);
+      this.applyDrawingTemplate(Number($('fib-templates').value));
     }
   }
   dispose() {

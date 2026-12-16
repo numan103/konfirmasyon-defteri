@@ -17,8 +17,11 @@ export const TOOLS = Object.freeze({
 const TYPES = Object.keys(TOOLS).filter(t => !['cursor', 'delete'].includes(t));
 export const clone = value => structuredClone(value);
 export const emptyDocument = () => ({ version: 1, drawings: [], templates: [] });
-export function fibPrice(a, b, level, reversed = false) {
+export function fibPrice(a, b, level, reversed = false, logarithmic = false) {
   // 0 = second anchor, 1 = first anchor (retracement from the swing end).
+  if (logarithmic && a > 0 && b > 0 && level !== 0 && level !== 1) {
+    return Math.exp(fibPrice(Math.log(a), Math.log(b), level, reversed));
+  }
   return reversed ? a + (b - a) * level : b + (a - b) * level;
 }
 // Optional style fields stay optional on disk so documents saved before this
@@ -105,6 +108,15 @@ export function validDrawing(d) {
     !d.levels.every(n => Number.isFinite(n) && Math.abs(n) <= 20) || typeof d.reversed !== 'boolean' || typeof d.showPrices !== 'boolean' ||
     (d.fibTrend != null && typeof d.fibTrend !== 'boolean') ||
     (d.fibBackground != null && typeof d.fibBackground !== 'boolean') ||
+    ['fibLog', 'fibExtendLeft', 'fibExtendRight'].some(key => d[key] != null && typeof d[key] !== 'boolean') ||
+    (d.fibFormat != null && !['value','percent','none'].includes(d.fibFormat)) ||
+    (d.fibAlign != null && !['left','center','right'].includes(d.fibAlign)) ||
+    (d.fibOpacity != null && (!Number.isFinite(d.fibOpacity) || d.fibOpacity < 0 || d.fibOpacity > 1)) ||
+    (d.fibSize != null && (!Number.isInteger(d.fibSize) || d.fibSize < 8 || d.fibSize > 24)) ||
+    (d.fibIntervals != null && (!Array.isArray(d.fibIntervals) || d.fibIntervals.length > 4 ||
+      d.fibIntervals.some(unit => !['m','h','d','w'].includes(unit)))) ||
+    (d.fibNotes != null && (typeof d.fibNotes !== 'object' || Array.isArray(d.fibNotes) ||
+      Object.entries(d.fibNotes).some(([level, note]) => !d.levels.includes(Number(level)) || typeof note !== 'string' || note.length > 40))) ||
     (d.fibColors != null && (typeof d.fibColors !== 'object' || Array.isArray(d.fibColors) ||
       Object.entries(d.fibColors).some(([level, color]) => !d.levels.includes(Number(level)) || !/^#[0-9a-f]{6}$/i.test(color)))))) return false;
   if (['long', 'short'].includes(d.type)) {
@@ -125,17 +137,21 @@ export function validDrawing(d) {
 // template — never geometry, points or text content.
 export const templateType = t => t?.type ?? 'fibonacci';
 const TEMPLATE_TEXT_TYPES = ['text', 'label', 'rectangle', 'trend', 'ray', 'horizontal', 'vertical', 'arrow'];
+const FIB_FIELDS = ['levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground',
+  'fibExtendLeft', 'fibExtendRight', 'fibLog', 'fibFormat', 'fibAlign', 'fibSize', 'fibOpacity', 'fibIntervals', 'fibNotes'];
 export function drawingStyleOf(d) {
   const keys = [...STYLE_FIELDS];
-  if (d.type === 'fibonacci') keys.push('levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground');
+  if (d.type === 'fibonacci') keys.push(...FIB_FIELDS);
   if (TEMPLATE_TEXT_TYPES.includes(d.type)) keys.push('fontSize', 'textColor');
   return Object.fromEntries(keys.filter(k => d[k] != null).map(k => [k, clone(d[k])]));
 }
 export function applyTemplateStyle(d, style = {}) {
   const next = clone(d);
+  if (d.type === 'fibonacci' && style.levels && !style.fibColors) delete next.fibColors;
+  if (d.type === 'fibonacci' && style.levels && !style.fibNotes) delete next.fibNotes;
   for (const [key, value] of Object.entries(clone(style))) {
     if (STYLE_FIELDS.includes(key)) next[key] = value;
-    else if (d.type === 'fibonacci' && ['levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground'].includes(key)) next[key] = value;
+    else if (d.type === 'fibonacci' && FIB_FIELDS.includes(key)) next[key] = value;
     else if (TEMPLATE_TEXT_TYPES.includes(d.type) && ['fontSize', 'textColor'].includes(key)) next[key] = value;
   }
   return next;
@@ -151,7 +167,7 @@ export function validateDocument(doc) {
       : ['long', 'short'].includes(type) ? [{ time: 1, price: 10 }, { time: 2, price: 9 }]
       : [{ time: 1, price: 10 }, { time: 2, price: 12 }];
     if (!t || !TYPES.includes(type) || typeof t.name !== 'string' || !t.name.trim() || t.name.length > 60 || !t.style || typeof t.style !== 'object' ||
-      Object.keys(t.style).some(k => ![...STYLE_FIELDS, 'levels', 'reversed', 'showPrices', 'fibColors', 'fibTrend', 'fibBackground', 'fontSize', 'textColor'].includes(k)) ||
+      Object.keys(t.style).some(k => ![...STYLE_FIELDS, ...FIB_FIELDS, 'fontSize', 'textColor'].includes(k)) ||
       !validDrawing(applyTemplateStyle(makeDrawing(type, probePoints), t.style))) {
       throw new Error('Geçersiz çizim şablonu');
     }

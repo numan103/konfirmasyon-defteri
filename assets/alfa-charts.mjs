@@ -3,22 +3,22 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=55';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=57';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
 import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=36';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=12';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=13';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=27';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=28';
 import { initChartNews } from './alfa-chart-news.mjs?v=1';
 import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=12';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
-import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=19';
+import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=20';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
 import { initMultiChart } from './alfa-multichart.mjs?v=24';
 import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=9';
@@ -151,7 +151,7 @@ const chart = createChart(host, {
   grid: { vertLines: { color: '#ffffff14' }, horzLines: { color: '#ffffff1f' } },
   crosshair: { mode: CrosshairMode.Normal },
   rightPriceScale: { borderColor: '#262626', scaleMargins: { top: 0.12, bottom: 0.22 } },
-  timeScale: { borderColor: '#262626', timeVisible: true, secondsVisible: false, rightOffset: 8 },
+  timeScale: { borderColor: '#262626', timeVisible: true, secondsVisible: false, rightOffset: 18 },
   handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: !isMobile },
   handleScale: { axisPressedMouseMove: true, mouseWheel: true, pinch: true },
   localization: { locale: 'tr-TR' }
@@ -1058,6 +1058,7 @@ function syncSeriesData(barsArr) {
   line.setData(lineData(d));
   area.setData(lineData(d));
   volume.setData(volumeData(candlesData));
+  queueFutureTicks();
   scheduleSavedScript();
 }
 function syncSeriesUpdate(c, allBars) {
@@ -1109,7 +1110,40 @@ function paintTypeButton(displayedType, index) {
   });
 }
 let symbol = 'BTCUSDT', interval = isMobile && !isEmbed ? '15m' : '1h', type = 'candles';
-let chartTimeZone = 'UTC', chartTimeFormats = createChartTimeFormatters('UTC');
+let chartTimeZone = defaultChartTimeZone(), chartTimeFormats = createChartTimeFormatters(chartTimeZone);
+// Label the empty axis without inserting synthetic bars into the series or replay.
+const futureTicks = document.createElement('div');
+futureTicks.className = 'future-time-ticks';
+futureTicks.setAttribute('aria-hidden','true');
+host.append(futureTicks);
+let futureFrame = 0;
+function queueFutureTicks() {
+  if (futureFrame) return;
+  futureFrame = requestAnimationFrame(() => {
+    futureFrame = 0;
+    if (disposed) return;
+    const scale = chart.timeScale(), last = seriesBars.at(-1);
+    const lastX = last && scale.timeToCoordinate(last.time);
+    const width = scale.width(), spacing = scale.options().barSpacing;
+    const ticks = document.createDocumentFragment();
+    if (lastX != null && spacing > 0 && width - lastX >= 62) {
+      const step = drawings.step();
+      const stride = Math.max(1, Math.round((width - lastX < 90 ? 44 : 55) / spacing));
+      const start = Math.max(1, Math.ceil((28 - lastX) / (spacing * stride)));
+      for (let i = start; i * stride * spacing + lastX <= width - 22; i++) {
+        const time = last.time + i * stride * step;
+        const tick = document.createElement('span');
+        tick.style.left = `${lastX + i * stride * spacing}px`;
+        tick.textContent = step >= 86400 ? chartTimeFormats.dateTime(time).slice(5,10) : chartTimeFormats.tickMark(time,'time');
+        ticks.append(tick);
+      }
+    }
+    futureTicks.style.height = `${scale.height()}px`;
+    futureTicks.replaceChildren(ticks);
+  });
+}
+chart.timeScale().subscribeVisibleLogicalRangeChange(queueFutureTicks);
+chart.timeScale().subscribeSizeChange(queueFutureTicks);
 let history = [], seriesBars = [], socket, aborter, retryTimer, pollTimer, watchdog, generation = 0, attempts = 0;
 let displayedMarket = null, pendingHistoricalView = null;
 let publicStudyRangeTimer = null;
@@ -1187,7 +1221,7 @@ function viewportKey() {
 function readViewport() {
   try {
     const vp = JSON.parse(localStorage.getItem(viewportKey()) || 'null');
-    if (paneEmbed && Number.isFinite(vp?.right) && Number.isFinite(vp.span) && vp.span > 0) {
+    if ((paneEmbed || isMobile) && Number.isFinite(vp?.right) && Number.isFinite(vp.span) && vp.span > 0) {
       return { right: vp.right, span: vp.span };
     }
     const from = Number(vp?.from), to = Number(vp?.to);
@@ -1217,7 +1251,7 @@ function saveViewport(force = false, key = viewportKey()) {
     const time = chart.timeScale().getVisibleRange();
     const fromTime = Number(time?.from), toTime = Number(time?.to);
     localStorage.setItem(key, JSON.stringify({ from: range.from, to: range.to,
-      ...(paneEmbed && range.to >= history.length - 1
+      ...((paneEmbed || isMobile) && range.to >= history.length - 1
         ? { right: range.to - history.length, span: range.to - range.from } : {}),
       fromTime: Number.isFinite(fromTime) ? fromTime : null, toTime: Number.isFinite(toTime) ? toTime : null,
       at: Date.now() }));
@@ -1231,7 +1265,7 @@ function applyPendingViewport() {
     pendingViewport = null; pendingViewportContext = null;
     return;
   }
-  if (paneEmbed && Number.isFinite(vp.right)) {
+  if ((paneEmbed || isMobile) && Number.isFinite(vp.right)) {
     pendingViewport = null; pendingViewportContext = null;
     const to = history.length + vp.right;
     withSyncApply(() => chart.timeScale().setVisibleLogicalRange({ from: to - vp.span, to }));
@@ -1258,7 +1292,7 @@ function applyPendingViewport() {
   }
   pendingViewport = null; pendingViewportContext = null;
   const from = Math.max(0, vp.from);
-  const to = Math.max(from + 1, Math.min(vp.to, history.length + 8));
+  const to = Math.max(from + 1, Math.min(vp.to, history.length + 100));
   withSyncApply(() => { try { chart.timeScale().setVisibleLogicalRange({ from, to }); } catch {} });
 }
 chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
@@ -1902,7 +1936,7 @@ function setData(data, resetView) {
   if (isChartableRef(symbol)) rememberHistory(symbol, interval, history);
   syncSeriesData(history);
   if (resetView) {
-    withSyncApply(() => chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - 130), to: history.length + 8 }));
+    withSyncApply(() => chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - (isMobile ? 65 : 130)), to: history.length + 18 }));
   }
   // A pane can receive parent state before its first candles arrive. Restore the
   // last accepted remote view after the data is in place so sync survives boot.
@@ -1910,7 +1944,7 @@ function setData(data, resetView) {
   reapplyLastSync();
   if (isMobile && !isEmbed && mobilePairReset?.symbol === symbol && mobilePairReset.rangePending && history.length) {
     chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .22 } });
-    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - 65), to: history.length + 5 });
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - 65), to: history.length + 18 });
     mobilePairReset.rangePending = false;
   }
   if (pendingHistoricalView?.symbol === symbol && pendingHistoricalView.interval === interval && history.length) {
@@ -3255,7 +3289,7 @@ function initDrawingQuickUX() {
     // pressed node between touchstart and click silently drops the user's tap.
     if (!actions.children.length) actions.replaceChildren(
       button('grip', '', () => {}, { title: 'Sürükle' }),
-      button('settings', LABELS.settings, () => { drawings.manager.hidden = false; drawings.updatePanel(); }),
+      button('settings', LABELS.settings, () => drawings.openSettingsModal()),
       button('object-tree', 'Nesne ağacı', () => $('drawing-manage')?.click(), { title: 'Nesne ağacı' }),
       button('remove', LABELS.remove, () => drawings.action('remove'), { title: 'Seçili çizimi sil (Delete)' })
     );
@@ -4103,8 +4137,16 @@ async function navigateHistory({ target = null, duration = null, all = false } =
     return false;
   }
   withSyncApply(() => {
-    if (all) chart.timeScale().fitContent();
-    else if (duration != null) chart.timeScale().setVisibleRange({ from: target, to: end });
+    // The default half-pixel minimum silently clips long presets on narrow plots.
+    if (all || duration != null) {
+      const scale = chart.timeScale();
+      const first = all ? 0 : history.findIndex(bar => bar.time >= target);
+      const spacing = scale.width() / (history.length - first + 16);
+      if (spacing > 0 && spacing < scale.options().minBarSpacing) {
+        scale.applyOptions({ minBarSpacing: spacing });
+      }
+    }
+    if (all || duration != null) chart.timeScale().setVisibleRange({ from: all ? history[0].time : target, to: end });
     else {
       const index = history.findIndex(bar => bar.time >= target);
       const range = chart.timeScale().getVisibleLogicalRange();
@@ -4198,8 +4240,7 @@ function applyStudiesBundle(bundle, owner, ref) {
   studyContext = { owner, symbol: ref, loaded: true };
 }
 function defaultChartTimeZone() {
-  // Phones open on Istanbul time; desktop keeps UTC. A saved choice always wins.
-  return isMobile && !isEmbed ? 'Europe/Istanbul' : 'UTC';
+  return 'Europe/Istanbul';
 }
 function applyChartTimeZone(value, persist = false) {
   chartTimeZone = normalizeChartTimeZone(value);
@@ -4214,6 +4255,7 @@ function applyChartTimeZone(value, persist = false) {
     localization: { timeFormatter: time => chartTimeFormats.dateTime(time) },
     timeScale: { tickMarkFormatter: (time, kind) => chartTimeFormats.tickMark(time, kinds[kind]) }
   });
+  queueFutureTicks();
   const label = CHART_TIME_ZONES[chartTimeZone], button = $('chart-timezone');
   button.textContent = label; button.dataset.timezone = chartTimeZone;
   button.setAttribute('aria-label', 'Grafik saat dilimi: ' + label);
@@ -4560,8 +4602,8 @@ function setViewOption(key, value, persist = true) {
 function resetChartView() {
   chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .22 } });
   if (history.length) {
-    const count = isMobile ? 65 : 130;
-    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - count), to: history.length + 5 });
+    const count = isMobile ? 60 : 130;
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - count), to: history.length + 18 });
   }
   setAutoScale(true, false);
   setLogScale(false, false);

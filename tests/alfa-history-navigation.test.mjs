@@ -10,7 +10,9 @@ function harness() {
     symbol: 'BTCUSDT', interval: '1h', replayMode: false, disposed: false,
     currentUserKey: () => 'alice', exhaustedHistoryEdges: new Set(), connection() {},
     withSyncApply: fn => fn(), chart: { timeScale: () => ({
-      fitContent: () => applied.push('all'), setVisibleRange: range => applied.push(range),
+      width: () => 600, options: () => ({minBarSpacing: 0.5}),
+      applyOptions: options => { s.spacing = options.minBarSpacing; },
+      setVisibleRange: range => applied.push(range),
       getVisibleLogicalRange: () => ({ from: 0, to: 50 }), setVisibleLogicalRange: range => applied.push(range)
     }) } };
   s.requestOlderHistory = async () => { s.history.unshift({ time: s.history[0].time - 50 }); };
@@ -36,5 +38,13 @@ test('all requires confirmed provider exhaustion, not an arbitrary page cap', as
   const h = harness();
   h.s.requestOlderHistory = async () => { h.s.exhaustedHistoryEdges.add('BTCUSDT|1h|100'); };
   assert.equal(await h.run({ all: true }), true);
-  assert.deepEqual(h.applied, ['all']);
+  assert.deepEqual({ ...h.applied[0] }, { from: 100, to: 200 });
+  assert.equal(h.s.spacing, undefined);
+});
+test('a long preset fits both endpoints even on a narrow plot', async () => {
+  const h = harness();
+  h.s.history = Array.from({ length: 2500 }, (_, time) => ({ time }));
+  assert.equal(await h.run({ duration: 2160 }), true);
+  assert.ok(h.s.spacing > 0 && h.s.spacing * 2161 <= 600);
+  assert.deepEqual({ ...h.applied[0] }, { from: 339, to: 2499 });
 });
