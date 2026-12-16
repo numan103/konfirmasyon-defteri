@@ -1,4 +1,4 @@
-import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
+import { createChart, CandlestickSeries, LineSeries, AreaSeries, BarSeries, HistogramSeries, ColorType, CrosshairMode, PriceScaleMode, TickMarkType, LineStyle } from './vendor/lightweight-charts-5.0.9/lightweight-charts.standalone.production.mjs';
 import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHistory, streamURL, parseKline, mergeCandles, parseMarketRef, setMarketTokenProvider, fetchMarketQuotes } from './alfa-charts-data.mjs?v=22';
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
@@ -21,7 +21,7 @@ import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=20';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
 import { initMultiChart } from './alfa-multichart.mjs?v=24';
-import { initRightPanel, runSandboxedScript } from './alfa-right-panel.mjs?v=10';
+import { initRightPanel, runSandboxedScript, SCRIPT_BAR_LIMIT } from './alfa-right-panel.mjs?v=11';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=6';
@@ -107,6 +107,8 @@ const SCRIPT_CODE_KEY = 'alfa-script-code:v1';
 const CHART_SHARE_ENDPOINT = '/api/edu-shared?kind=chart';
 const SHARE_BRANDING = 'ALFA CHARTS';
 let customScriptSeries = [];
+let customScriptPriceLines = [];
+let customScriptPaint = null;
 let scheduleSavedScript = () => {};
 let savedScriptTimer = null;
 let lastChartShare = null;
@@ -1024,12 +1026,41 @@ const volume = chart.addSeries(HistogramSeries, {
 chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
 function clearCustomScriptSeries() {
   for (const series of customScriptSeries) { try { chart.removeSeries(series); } catch {} }
+  for (const line of customScriptPriceLines) { try { line.remove(); } catch {} }
   customScriptSeries = [];
+  customScriptPriceLines = [];
+  customScriptPaint = null;
+}
+// TradingView-style levels live on the price scale: one dashed horizontal line
+// with a right-axis label instead of a line repainted across all history.
+function paintCustomPriceLines(result) {
+  for (const line of customScriptPriceLines) { try { line.remove(); } catch {} }
+  customScriptPriceLines = [];
+  if (!result?.plots?.length) return;
+  const series = activePriceSeries();
+  for (const plot of result.plots) {
+    if (plot.kind !== 'level') continue;
+    let price = null;
+    for (let i = plot.values.length - 1; i >= 0; i--) {
+      if (Number.isFinite(plot.values[i])) { price = plot.values[i]; break; }
+    }
+    if (!Number.isFinite(price)) continue;
+    const lineStyle = plot.style === 'solid' ? LineStyle.Solid : plot.style === 'dotted' ? LineStyle.Dotted : LineStyle.Dashed;
+    customScriptPriceLines.push(series.createPriceLine({
+      price, color: plot.color, lineWidth: 1, lineStyle,
+      axisLabelVisible: true, title: plot.name
+    }));
+  }
+}
+function repaintCustomPriceLines() {
+  if (customScriptPaint) paintCustomPriceLines(customScriptPaint.result);
 }
 function paintCustomScript(result, bars) {
   clearCustomScriptSeries();
+  customScriptPaint = { result, bars };
   if (!result?.plots?.length) return;
   for (const plot of result.plots) {
+    if (plot.kind === 'level') continue;
     const series = chart.addSeries(LineSeries, { color: plot.color, lineWidth: 2, priceLineVisible: false,
       lastValueVisible: false, crosshairMarkerRadius: 0, title: plot.name });
     const data = [];
@@ -1039,6 +1070,7 @@ function paintCustomScript(result, bars) {
     if (data.length) series.setData(data);
     customScriptSeries.push(series);
   }
+  paintCustomPriceLines(result);
 }
 function volumeData(bars) {
   return (bars || []).map(c => ({
@@ -1093,6 +1125,8 @@ function applyChartType(next) {
   const sel = $('chart-type');
   if (sel) { sel.value = displayedType; sel.disabled = index; }
   if (!multiChart?.active) paintTypeButton(displayedType, index);
+  // Price lines belong to a series; move script levels to the visible one.
+  repaintCustomPriceLines();
   syncAlarmLines();
 }
 function paintTypeButton(displayedType, index) {
@@ -3832,12 +3866,30 @@ studiesUI = new ChartStudies({ indicators, catalog: INDICATOR_CATALOG, managers:
   ...publicStudies.facades,
   volume: { enabled: true, setEnabled(value) { this.enabled = value; volume.applyOptions({ visible: value }); } },
 }, onChange: () => { saveLayout(); drawings.updatePanel(); } });
+function scriptVisibleWindow(allBars, startIndex) {
+  let logical = null, time = null;
+  try { logical = chart.timeScale().getVisibleLogicalRange(); } catch {}
+  try { time = chart.timeScale().getVisibleRange(); } catch {}
+  const toLocal = (value, fallback) => Number.isFinite(value)
+    ? Math.max(0, Math.min(allBars.length, Math.round(value) - startIndex))
+    : fallback;
+  const fromIndex = toLocal(logical?.from, Math.max(0, allBars.length - 120));
+  const toIndex = Math.max(fromIndex, toLocal(logical?.to, allBars.length));
+  return {
+    from: fromIndex,
+    to: toIndex,
+    fromTime: allBars[fromIndex]?.time ?? time?.from ?? null,
+    toTime: allBars[Math.min(allBars.length - 1, toIndex)]?.time ?? time?.to ?? null
+  };
+}
 async function runUserStudy(code) {
   const allBars = seriesBars?.length ? seriesBars : history;
-  const bars = allBars.slice(-600);
+  const bars = allBars.slice(-SCRIPT_BAR_LIMIT);
+  const startIndex = Math.max(0, allBars.length - bars.length);
+  const visible = scriptVisibleWindow(allBars, startIndex);
   const generation = scriptGeneration;
   try {
-    const result = await runSandboxedScript({ code, bars, startIndex: Math.max(0, allBars.length - bars.length) });
+    const result = await runSandboxedScript({ code, bars, startIndex, visible });
     if (generation !== scriptGeneration) return result;
     paintCustomScript(result, bars);
     scriptState.runs += 1;
@@ -3989,6 +4041,7 @@ if (new URLSearchParams(location.search).has('debug')) {
   window.__alfaDebug = { chart, candles, line, drawings, watchlist, indicators, mtf, sessionLevels, sessionBoxes, marketStructure, fvg, studiesUI, publicStudies, paper, research, chartNews,
     scripts: scriptState, rightPanel,
     get customScriptSeries() { return customScriptSeries.length; },
+    get customScriptLevels() { return customScriptPriceLines.length; },
     get multiChart() { return multiChart; },
     get multiState() { return structuredClone(multiChart?.state || {}); },
     get sync() { return { session: syncSession, paneId: syncPaneId, instance: syncInstance, ready: syncReady, seq: syncGate?.seq || 0, lastAppliedSync }; },
