@@ -1,4 +1,5 @@
-import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-script-sandbox.mjs?v=4';
+import { DEFAULT_SCRIPT, runSandboxedScript, validateScriptCode } from './alfa-script-sandbox.mjs?v=5';
+export { MAX_BARS as SCRIPT_BAR_LIMIT } from './alfa-script-sandbox.mjs?v=5';
 import { isMarketIndexRef } from './alfa-charts-data.mjs?v=22';
 
 const $ = id => document.getElementById(id);

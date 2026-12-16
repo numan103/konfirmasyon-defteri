@@ -1,12 +1,16 @@
 // Sandboxed user-study runner. User code executes in an opaque-origin iframe
 // with a strict CSP; the parent only receives numeric plot arrays.
 const MAX_CODE = 20000;
-const MAX_BARS = 600;
+// Scripts receive the loaded backfill, not just the newest screen. Panning back
+// must keep the study painted on the older bars too.
+export const MAX_BARS = 20000;
 const MAX_PLOTS = 8;
 
 export const DEFAULT_SCRIPT = `study({ name: 'Özel ortalama', overlay: true });
 // onBar(ctx): ctx.close / open / high / low / volume / time / index
-// ctx.plot(name, value, { color }) çizer; değer null ise boşluk bırakır.
+// ctx.all tüm yüklenmiş barları, ctx.visible görünen aralığı verir.
+// ctx.plot(name, value, { color }) çizer; level:true TradingView gibi sağ eksende
+// etiketli yatay fiyat hattı çizer; değer null ise boşluk bırakır.
 function onBar(ctx) {
   const period = input(14, 'Periyot');
   const start = Math.max(0, ctx.index - period + 1);
@@ -36,6 +40,8 @@ export function normalizeScriptResult(raw, barCount) {
     return {
       name: String(plot?.name || 'plot').replace(/[^\w \u00c0-\u017f-]/g, '').slice(0, 40) || 'plot',
       color: /^#[0-9a-f]{3,8}$/i.test(String(plot?.color || '')) ? String(plot.color) : '#2962ff',
+      kind: plot?.kind === 'level' ? 'level' : 'line',
+      style: ['dotted', 'dashed', 'solid'].includes(plot?.style) ? plot.style : 'dashed',
       values: values.map(v => Number.isFinite(v) ? Number(v) : null)
     };
   }) : [];
@@ -77,7 +83,7 @@ const IFRAME_HTML = `<!doctype html><html><head><meta http-equiv="Content-Securi
     function ensurePlot(name) {
       var key = String(name || 'plot');
       if (!byName[key] && plots.length < MAX_PLOTS) {
-        byName[key] = { name: cleanName(key, 'plot'), color: '#2962ff', values: new Array(bars.length).fill(null) };
+        byName[key] = { name: cleanName(key, 'plot'), color: '#2962ff', kind: 'line', style: 'dashed', values: new Array(bars.length).fill(null) };
         plots.push(byName[key]);
       }
       return byName[key];
@@ -86,7 +92,11 @@ const IFRAME_HTML = `<!doctype html><html><head><meta http-equiv="Content-Securi
     function apiPlot(name, value, options) {
       var plot = ensurePlot(name);
       if (!plot) return;
-      if (options && /^#[0-9a-f]{3,8}$/i.test(String(options.color || ''))) plot.color = String(options.color);
+      if (options) {
+        if (/^#[0-9a-f]{3,8}$/i.test(String(options.color || ''))) plot.color = String(options.color);
+        if (options.level === true || options.priceLine === true) plot.kind = 'level';
+        if (['dotted', 'dashed', 'solid'].indexOf(options.style) >= 0) plot.style = options.style;
+      }
       var finite = Number(value);
       if (Number.isFinite(finite) && plotIndex >= 0 && plotIndex < plot.values.length) plot.values[plotIndex] = finite;
     }
@@ -101,24 +111,31 @@ const IFRAME_HTML = `<!doctype html><html><head><meta http-equiv="Content-Securi
         '"use strict";var study=api.study,input=api.input,ta=api.ta;\\n' + source + '\\n;return typeof onBar==="function"?onBar:null;');
       var onBar = factory(api, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined);
       if (typeof onBar !== 'function') throw new Error("'function onBar(ctx)' tanımı gerekli");
-      var opens = [], highs = [], lows = [], closes = [], volumes = [], times = [];
+      // Typed-array subviews keep the growing-window contract (ctx.close.length
+      // is i+1) without copying five arrays on every bar. ctx.all is the whole
+      // loaded window, so older backfilled bars keep their study values and
+      // levels can be computed once instead of stepping at day/week boundaries.
+      var opens = new Float64Array(bars.length), highs = new Float64Array(bars.length),
+        lows = new Float64Array(bars.length), closes = new Float64Array(bars.length),
+        volumes = new Float64Array(bars.length), times = new Array(bars.length);
       for (var i = 0; i < bars.length; i++) {
         var bar = bars[i];
-        times.push(Number(bar.time));
-        opens.push(Number(bar.open)); highs.push(Number(bar.high)); lows.push(Number(bar.low));
-        closes.push(Number(bar.close)); volumes.push(Number(bar.volume) || 0);
+        times[i] = Number(bar.time);
+        opens[i] = Number(bar.open); highs[i] = Number(bar.high); lows[i] = Number(bar.low);
+        closes[i] = Number(bar.close); volumes[i] = Number(bar.volume) || 0;
       }
-      // ctx.open/high/... keep the growing-window contract. ctx.all exposes the
-      // whole loaded window so a script can compute one stable level instead of
-      // repainting a staircase every time a daily/weekly boundary is crossed.
-      var all = { time: times, open: opens, high: highs, low: lows, close: closes, volume: volumes };
+      var all = {
+        time: times, open: Array.from(opens), high: Array.from(highs), low: Array.from(lows),
+        close: Array.from(closes), volume: Array.from(volumes)
+      };
+      var visible = msg.visible || null;
       for (var i = 0; i < bars.length; i++) {
         plotIndex = i;
         var ctx = {
-          time: times[i], index: Number(msg.startIndex || 0) + i, bar: bars[i],
-          price: closes[i], open: opens.slice(0, i + 1), high: highs.slice(0, i + 1),
-          low: lows.slice(0, i + 1), close: closes.slice(0, i + 1), volume: volumes.slice(0, i + 1),
-          all: all, count: bars.length,
+          time: times[i], index: Number(msg.startIndex || 0) + i, barIndex: i, bar: bars[i],
+          price: closes[i], open: opens.subarray(0, i + 1), high: highs.subarray(0, i + 1),
+          low: lows.subarray(0, i + 1), close: closes.subarray(0, i + 1), volume: volumes.subarray(0, i + 1),
+          all: all, count: bars.length, visible: visible,
           plot: function (name, value, options) { apiPlot(name, value, options); }
         };
         onBar(ctx);
@@ -131,7 +148,7 @@ const IFRAME_HTML = `<!doctype html><html><head><meta http-equiv="Content-Securi
 })();
 </script></body></html>`;
 
-export function runSandboxedScript({ code, bars, startIndex = 0 }) {
+export function runSandboxedScript({ code, bars, startIndex = 0, visible = null }) {
   const source = validateScriptCode(code);
   const rows = (bars || []).slice(-MAX_BARS).map(bar => ({
     time: Number(bar.time), open: Number(bar.open), high: Number(bar.high),
@@ -174,7 +191,7 @@ export function runSandboxedScript({ code, bars, startIndex = 0 }) {
     });
     document.body.append(frame);
     frame.addEventListener('load', () => {
-      frame.contentWindow?.postMessage({ channel: CHANNEL_MESSAGE, id, code: source, bars: rows, startIndex }, '*');
+      frame.contentWindow?.postMessage({ channel: CHANNEL_MESSAGE, id, code: source, bars: rows, startIndex, visible }, '*');
     }, { once: true });
   });
 }
