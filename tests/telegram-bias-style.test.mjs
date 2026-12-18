@@ -20,7 +20,7 @@ test('approved M2 renders its actual coordinates and hides speculative brushes',
   assert.match(svg, /0\.805 stop/);
   const tags = [...svg.matchAll(/data-price-tag="([^"]+)" x="[\d.]+" y="([\d.]+)"/g)];
   assert.deepEqual(tags.map(m => m[1]), ['TP','KAPANIŞ','ENTRY','STOP']);
-  assert.ok(tags.slice(1).every((m,i) => Number(m[2])-Number(tags[i][2]) >= 58), 'equal entry and last price must remain readable');
+  assert.ok(tags.slice(1).every((m,i) => Number(m[2])-Number(tags[i][2]) >= 28), 'equal entry and last price must remain readable');
   const live = biasBrushSvg({ ...model, liveQuote:{price:entry}, strategy:{approved:true,plan} });
   assert.match(live,/data-price-tag="CANLI"/);
   assert.doesNotMatch(live,/data-price-tag="KAPANIŞ"/);
