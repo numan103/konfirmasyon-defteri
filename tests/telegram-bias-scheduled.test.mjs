@@ -2,6 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBiasScheduledHandler } from '../lib/telegram-bias-scheduled.mjs';
 
+test('only admin can replay a closed historical quarter to the fixed public topic', async t => {
+  const now = Date.parse('2026-12-18T19:00:00Z');
+  const env = { ...process.env };
+  t.after(() => {
+    for (const k of ['TG_BOT_TOKEN','SUPABASE_SERVICE_ROLE']) {
+      if (env[k] == null) delete process.env[k]; else process.env[k] = env[k];
+    }
+  });
+  Object.assign(process.env,{TG_BOT_TOKEN:'mock',SUPABASE_SERVICE_ROLE:'mock'});
+  let calls = 0;
+  const handler = makeBiasScheduledHandler({now:()=>new Date(now), authenticate:async req=>({admin:req.admin}),
+    run:async opts=>{
+      calls++;
+      assert.equal(opts.replay,true);
+      assert.equal(opts.target.chat,'@alfatraderspublic');
+      assert.equal(opts.target.thread,4);
+      return {ok:true};
+    }});
+  const call = async (admin,closeTime) => {
+    const res = { setHeader(){},status(code){this.code=code;return this;},json(){return this.code;} };
+    return handler({method:'POST',query:{replay:'1'},admin,body:{closeTime,thread:10}},res);
+  };
+  assert.equal(await call(false,now-900000),403);
+  assert.equal(await call(true,now),400);
+  assert.equal(await call(true,now-900001),400);
+  assert.equal(await call(true,now-900000),200);
+  assert.equal(calls,1);
+});
+
 test('scheduled BTC bias requires its own secret, uses Public Charts and claims each slot once', async t => {
   const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE', 'TG_THREAD', 'BIAS_M2_EVIDENCE'];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
