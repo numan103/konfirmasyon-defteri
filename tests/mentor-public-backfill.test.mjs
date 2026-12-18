@@ -136,6 +136,18 @@ test('duplicate public reposts of one result keep a single chart and R record', 
   assert.ok(['saved', 'duplicate'].includes(second.outcomes[0]));
   assert.equal(published(rows).length, 1);
 });
+test('reviewed stop needs the exact setup, topic and caption; casual messages are ignored', async t => {
+  const w = (id, text, date) => widgetHtml('alfatraderspublic', id, { text, date, reply: 4, photo: id === 2525 });
+  const rows = fixture(t, {
+    2525: w(2525, 'GOLD - Hızlı ölüm sevenlere', '2026-12-18T13:17:08Z'),
+    2526: w(2526, 'Malesef :(', '2026-12-18T13:34:44Z'),
+    2527: w(2527, 'Malesef :(', '2026-12-18T13:35:44Z'),
+    2422: w(2422, 'üzdü ama döndü', '2026-12-16T11:03:56Z'),
+  });
+  for (const id of [2527, 2422]) assert.ok((await importMentorHistory(id, PUBLIC_TRADE_SOURCE)).skipped);
+  await importMentorHistory(2526, PUBLIC_TRADE_SOURCE);
+  assert.deepEqual(published(rows).map(({ coin, r }) => [coin, r]), [['GOLD', -1]]);
+});
 test('AUDCHF loss uses the original chart when the reply is text only', async t => {
   const rows = fixture(t, {
     2219: widgetHtml('alfakasim', 2219, { text: 'AUDCHF -1R', reply: 2197, photo: false }),

@@ -1,11 +1,11 @@
-import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=5';
-import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=9';
+import { mentorCategory, mentorDescription } from './mentor-feed-model.mjs?v=6';
+import { renderMentorCurve, signedR } from './mentor-curve.mjs?v=10';
 const API = '/api/ai?mentorTrades=1';
 const page = document.getElementById('page-alfatrading');
 const root = document.createElement('section'); root.className = 'mentor-trades'; root.hidden = true;
 page?.insertBefore(root, page.querySelector('.at-filters') || page.querySelector('#at-feed') || null);
 let owner = '', generation = 0, loading = false, lastLoad = 0, index = 0, urls = [];
-let category = 'all', coin = '', month = '', observers = [], imageQueue = [], inFlight = 0;
+let category = 'all', coin = '', month = 'all', observers = [], imageQueue = [], inFlight = 0;
 const monthLabel = key => {
   if (key === 'all') return 'Tüm geçmiş';
   const [y, m] = String(key).split('-').map(Number);
@@ -130,9 +130,9 @@ async function load(force = false) {
       upsell.href = '?page=eduplans'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
     }
     const monthsRow = el('div', undefined, 'mentor-months');
-    const monthKeys = [...(Array.isArray(data.months) ? data.months : []), ...(data.months?.length > 1 ? ['all'] : [])];
+    const monthKeys = data.months?.length > 1 ? ['all', ...data.months] : [];
     if (monthKeys.length && !daily) {
-      monthsRow.appendChild(el('span', 'Ay seç', 'mentor-months-lbl'));
+      monthsRow.appendChild(el('span', 'Listeyi filtrele', 'mentor-months-lbl'));
       const cur = currentMonthKey();
       for (const key of monthKeys) {
         const button = btn(monthLabel(key) + (key === cur ? ' · bu ay' : ''), () => { month = key; index = 0; load(true); });
@@ -146,7 +146,7 @@ async function load(force = false) {
       ? 'Günde ücretsiz 1 işlem gösteriliyor. Tam akış Breakout veya Propr’dan 10K ve üzeri fon doğrulamasıyla açılır; eski kayıtlar fonlu üyeler için saklanır.'
       : data.month === 'all'
         ? 'Tüm geçmiş gösteriliyor. Kümülatif eğri listenin altında tüm kayıtları içerir.'
-        : monthLabel(data.month || currentMonthKey()) + ' gösteriliyor; eğri bu ay 0R\'dan başlar. Geçmiş işlemleri görmek için önceki ayı seç. Eski kayıtlar saklanır.';
+        : monthLabel(data.month) + ' işlemleri gösteriliyor. Kümülatif eğri tüm geçmişi kapsar.';
     root.appendChild(el('p', monthNote, 'mentor-trades-note'));
     status.textContent = data.records.length ? '' : daily ? 'Bugün gösterilecek ücretsiz işlem yok.' : (data.month === 'all' ? 'Bu kategoride henüz paylaşım yok.' : monthLabel(data.month || currentMonthKey()) + ' içinde bu kategoride henüz paylaşım yok.');
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
@@ -237,10 +237,7 @@ async function load(force = false) {
     }
     if (data.summary) {
       const curve = el('div', undefined, 'mentor-curve mentor-trades-cumulative');
-      renderMentorCurve(curve, data.summary);
-      if (data.month !== 'all' && data.allTimeSummary?.count) {
-        curve.appendChild(el('p', 'Tüm zamanlar kümülatif: ' + signedR(data.allTimeSummary.netR) + ' · ' + data.allTimeSummary.count + ' kayıt · ' + data.allTimeSummary.wins + ' artı / ' + data.allTimeSummary.losses + ' eksi. Yukarıdaki eğri seçili ayda 0R\'dan başlar.', 'mentor-trades-note mentor-alltime'));
-      }
+      renderMentorCurve(curve, data.allTimeSummary || data.summary);
       root.appendChild(curve);
     }
     lastLoad = Date.now();
@@ -252,7 +249,7 @@ async function load(force = false) {
 }
 function context() {
   const uid = userId() + ':' + (typeof SITE !== 'undefined' ? SITE.tier + ':' + SITE.admin : '');
-  if (owner !== uid) { owner = uid; index = 0; category = 'all'; month = ''; clear(); }
+  if (owner !== uid) { owner = uid; index = 0; category = 'all'; month = 'all'; clear(); }
   if (!active()) { clear(); return; }
   load();
 }

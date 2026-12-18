@@ -1,8 +1,8 @@
-import { mentorResultSummary, roundMentorR } from './mentor-feed-model.mjs?v=5';
+import { mentorResultSummary, roundMentorR } from './mentor-feed-model.mjs?v=6';
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 export const signedR = n => {
   const value = roundMentorR(n);
-  return (value > 0 ? '+' : '') + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(value) + 'R';
+  return (value > 0 ? '+' : '') + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(value) + 'R';
 };
 export function renderMentorCurve(host, summary) {
   host.replaceChildren();
@@ -10,6 +10,7 @@ export function renderMentorCurve(host, summary) {
   const headline = el('div', undefined, 'mentor-curve-headline');
   headline.append(el('strong', signedR(summary.netR), summary.netR >= 0 ? 'positive' : 'negative'), el('span', summary.count + ' kayıt · ' + summary.wins + ' artı / ' + summary.losses + ' eksi / ' + summary.flat + ' başa baş'));
   host.append(headline);
+  if (summary.feePerTradeR) host.append(el('p', `Tahmini net ${signedR(summary.netR)} · Brüt ${signedR(summary.grossR)} · Komisyon ${signedR(-summary.commissionR)} (${signedR(-summary.feePerTradeR)} / işlem)`, 'mentor-trades-note'));
   const series = summary.series || [];
   if (series.length) {
     const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
@@ -70,7 +71,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
     const key = dayKey(record.date);
     if (!byDay.has(key)) byDay.set(key, { day:key, date:record.date, delta:0, coins:[] });
     const group = byDay.get(key);
-    group.delta += Math.round(roundMentorR(record.r) * 10);
+    group.delta += Math.round(roundMentorR(record.r) * 100) - Math.round((summary.feePerTradeR || 0) * 100);
     group.coins.push(record);
   }
   const list = el('div', undefined, 'mentor-eval-list');
@@ -85,7 +86,7 @@ export function renderMentorEvaluation(host, records, opts = {}) {
       moves.appendChild(chip);
     }
     const totals = el('div', undefined, 'mentor-eval-totals');
-    totals.append(el('strong', signedR(group.delta / 10), group.delta >= 0 ? 'positive' : 'negative'),
+    totals.append(el('strong', signedR(group.delta / 100), group.delta >= 0 ? 'positive' : 'negative'),
       el('small', 'kümülatif ' + signedR(cumulative.get(group.day) || 0)));
     row.append(when, moves, totals); list.appendChild(row);
   }

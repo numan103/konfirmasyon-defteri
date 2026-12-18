@@ -99,10 +99,10 @@ test('BTC photo-caption result replying to its original chart reaches feed and c
   assert.equal(feed.data.records[0].rootId, 1564);
   assert.equal(feed.data.records[0].imageCount, 2);
   const summary = await f.request('', { summary: '1' });
-  assert.equal(summary.data.summary.netR, 1);
+  assert.equal(summary.data.summary.netR, 0.88);
   assert.equal(summary.data.summary.count, 1);
 });
-test('current month starts from zero while past months stay selectable and all-time cumulative R is kept', async t => {
+test('all history is the default and month filters preserve the net all-time curve', async t => {
   const f = fixture(t);
   const now = Date.parse('2026-12-05T12:00:00Z');
   t.mock.method(Date, 'now', () => now);
@@ -114,30 +114,30 @@ test('current month starts from zero while past months stay selectable and all-t
     for (const query of [{}, { results: '1' }]) {
       const out = await f.request(token, query);
       assert.equal(out.status, 200);
-      assert.equal(out.data.month, '2026-12', 'default view is the current month');
+      assert.equal(out.data.month, 'all');
       assert.deepEqual(out.data.months, ['2026-12', '2026-11']);
-      assert.deepEqual(out.data.records.map(record => record.r), [1], 'December starts from zero; November is not listed by default');
-      assert.equal(out.data.summary.netR, 1, 'month curve starts at 0R');
-      assert.equal(out.data.summary.count, 1);
-      assert.equal(out.data.allTimeSummary.netR, 3, 'all-time cumulative R keeps November +3R');
+      assert.deepEqual(out.data.records.map(record => record.r), [1, -1, 3]);
+      assert.equal(out.data.summary.netR, 2.64);
+      assert.equal(out.data.summary.count, 3);
+      assert.equal(out.data.allTimeSummary.grossR, 3);
       assert.equal(out.data.allTimeSummary.count, 3);
       assert.equal(out.data.more, false);
     }
     const november = await f.request(token, { month: '2026-11' });
     assert.equal(november.status, 200);
     assert.deepEqual(november.data.records.map(record => record.r), [-1, 3], 'past month trades stay visible as proof');
-    assert.equal(november.data.summary.netR, 2);
-    assert.equal(november.data.allTimeSummary.netR, 3);
+    assert.equal(november.data.summary.netR, 1.76);
+    assert.equal(november.data.allTimeSummary.netR, 2.64);
     const all = await f.request(token, { month: 'all' });
     assert.deepEqual(all.data.records.map(record => record.r), [1, -1, 3]);
-    assert.equal(all.data.summary.netR, 3);
+    assert.equal(all.data.summary.netR, 2.64);
     const invalid = await f.request(token, { month: '2026-13' });
     assert.equal(invalid.status, 400);
     assert.equal(invalid.data.error, 'invalid_month');
   }
   assert.equal([...f.rows.keys()].filter(id => id.startsWith('mentortrade_')).length, 3, 'archive must not delete source records');
   const summary = await f.request('', { summary: '1' });
-  assert.equal(summary.data.summary.netR, 3);
+  assert.equal(summary.data.summary.netR, 2.64);
 });
 test('bot status never calls a foreign webhook connected and exposes delivery blockers', async t => {
   const f = fixture(t);
@@ -196,19 +196,21 @@ test('R labels drop floating-point crumbs but keep real one-decimal results', ()
   assert.equal(signedR(-1.001), '-1R');
   assert.equal(signedR(0.001), '0R');
   assert.equal(signedR(2.3), '+2,3R');
-  assert.equal(signedR(2.35), '+2,4R');
+  assert.equal(signedR(2.35), '+2,35R');
   assert.equal(signedR(-2.3), '-2,3R');
 });
-test('cumulative summary rounds to one decimal so tiny artifacts never leak into totals', () => {
+test('cumulative summary subtracts a fee even on flat trades and retains hundredths', () => {
   const [base] = resultRecords(msg());
   const summary = mentorResultSummary([
     { ...base, id: 'art-a', r: 1.001, date: base.date },
     { ...base, id: 'art-b', r: 2.004, date: base.date },
     { ...base, id: 'art-c', r: -0.003, date: base.date },
   ]);
-  assert.equal(summary.netR, 3);
+  assert.equal(summary.grossR, 3);
+  assert.equal(summary.commissionR, 0.36);
+  assert.equal(summary.netR, 2.64);
   assert.equal(summary.count, 3);
-  assert.deepEqual(summary.series.map(point => point.cumulativeR), [3]);
+  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.64]);
 });
 test('only the exact mentorship author and topic are eligible; Public and forwarded/member messages are ignored', () => {
   assert.equal(isMentorMessage(msg()), true);
@@ -430,8 +432,8 @@ test('public projections whitelist completed results and include negative and fl
   assert.equal(data.length, 3); assert.deepEqual(Object.keys(data[0]).sort(), ['coin','date','id','imageCount','r']);
   assert.ok(!JSON.stringify(data).includes('secret'));
   const summary = mentorResultSummary(data);
-  assert.equal(summary.netR, 1.3); assert.equal(summary.wins, 1); assert.equal(summary.losses, 1); assert.equal(summary.flat, 1);
-  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.3,1.3,1.3]);
+  assert.equal(summary.netR, 0.94); assert.equal(summary.wins, 1); assert.equal(summary.losses, 1); assert.equal(summary.flat, 1);
+  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.18,1.06,0.94]);
 });
 test('public feed shows a lone after photo but keeps it out of the confirmed curve', () => {
   const [base] = resultRecords(msg());
@@ -446,8 +448,8 @@ test('public feed shows a lone after photo but keeps it out of the confirmed cur
   assert.equal(data[1].needsReview, true);
   assert.equal(data[1].imageCount, 1);
   const summary = mentorResultSummary(data);
-  assert.equal(summary.count, 1); assert.equal(summary.netR, 2.3);
-  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.3]);
+  assert.equal(summary.count, 1); assert.equal(summary.netR, 2.18);
+  assert.deepEqual(summary.series.map(point => point.cumulativeR), [2.18]);
 });
 test('signed-in member API returns the full feed without Telegram file identifiers', async t => {
   const f = fixture(t);
@@ -485,7 +487,7 @@ test('a closing result removes its original trade from active lists and a loss u
     reply_to_message: { message_id: 900, text: 'ETH long entry', from: { id: 12345, username: 'traderahmetd' } } });
   await ingestMentorUpdate({ message: loss });
   const summary = await f.request('', { summary: '1' });
-  assert.equal(summary.data.summary.netR, 1.3);
+  assert.equal(summary.data.summary.netR, 1.06);
   assert.equal(summary.data.summary.count, 2); assert.equal(summary.data.summary.losses, 1);
 });
 test('funded members see the full flow; other signed-in members see only the daily single trade', async t => {

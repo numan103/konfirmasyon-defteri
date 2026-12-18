@@ -109,25 +109,28 @@ export function publicMentorResults(records, { projected = false } = {}) {
   }
   return [...unique.values()].sort((a,b) => a.date - b.date || a.id.localeCompare(b.id));
 }
-// R ekranları en fazla bir ondalık gösterir. 1.001 gibi kayan nokta artıkları
-// +1R olur; gerçek 2.3 / 2.8 sonuçları korunur.
+export const mentorFeeR = 0.12;
 export function roundMentorR(value) {
-  const rounded = Math.round((Number(value) || 0) * 10) / 10;
+  const rounded = Math.round((Number(value) || 0) * 100) / 100;
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 export function mentorResultSummary(results) {
-  const byDay = new Map(); let total = 0;
+  const byDay = new Map(); let total = 0, gross = 0;
+  const fee = Math.round(mentorFeeR * 100);
   for (const result of results) {
     // Teyit bekleyen görseller performans eğrisine ve sayımlara katılmaz.
     if (result.needsReview) continue;
     const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(result.date * 1000));
-    byDay.set(day, (byDay.get(day) || 0) + Math.round(roundMentorR(result.r) * 10));
+    const cents = Math.round(roundMentorR(result.r) * 100);
+    gross += cents;
+    byDay.set(day, (byDay.get(day) || 0) + cents - fee);
   }
   const series = [...byDay].sort(([a],[b]) => a.localeCompare(b)).map(([day, delta]) => {
-    total += delta; return { day, cumulativeR: total / 10 };
+    total += delta; return { day, cumulativeR: total / 100 };
   });
   const confirmed = results.filter(result => !result.needsReview);
-  return { count: confirmed.length, netR: total / 10,
+  return { count: confirmed.length, grossR: gross / 100, feePerTradeR: mentorFeeR,
+    commissionR: confirmed.length * fee / 100, netR: total / 100,
     wins: confirmed.filter(r => roundMentorR(r.r) > 0).length,
     losses: confirmed.filter(r => roundMentorR(r.r) < 0).length,
     flat: confirmed.filter(r => roundMentorR(r.r) === 0).length,

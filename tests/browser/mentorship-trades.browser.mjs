@@ -19,6 +19,9 @@ try {
   const summaryDec = { count: 1, netR: 1, wins: 1, losses: 0, flat: 0, series: [{ day: '2026-12-04', cumulativeR: 1 }], from: '2026-12-04', to: '2026-12-04' };
   const summaryNov = { count: 1, netR: -1, wins: 0, losses: 1, flat: 0, series: [{ day: '2026-11-20', cumulativeR: -1 }], from: '2026-11-20', to: '2026-11-20' };
   const summaryAll = { count: 2, netR: 0, wins: 1, losses: 1, flat: 0, series: [{ day: '2026-11-20', cumulativeR: -1 }, { day: '2026-12-04', cumulativeR: 0 }], from: '2026-11-20', to: '2026-12-04' };
+  Object.assign(summaryAll, { grossR: 0, netR: -0.24, feePerTradeR: 0.12, commissionR: 0.24 });
+  summaryAll.series[0].cumulativeR = -1.12;
+  summaryAll.series[1].cumulativeR = -0.24;
   const summary = summaryAll;
   await page.route('**/api/**', async route => {
     const req = route.request(), url = new URL(req.url());
@@ -53,24 +56,28 @@ try {
     showPage('alfatrading', true);
     AlfaMentorTrades.refreshContext();
   });
-  await page.locator('[data-mentor-trade]').waitFor();
-  assert.match(await page.locator('.mentor-trade-title').innerText(), /BTC[\s\S]*Sonuç[\s\S]*\+1R/);
-  assert.doesNotMatch(await page.locator('.mentor-trade-title').innerText(), /1,001R/);
+  await page.locator('[data-mentor-trade]').first().waitFor();
+  assert.match(await page.locator('.mentor-trade-title').first().innerText(), /BTC[\s\S]*Sonuç[\s\S]*\+1R/);
+  assert.doesNotMatch(await page.locator('.mentor-trade-title').first().innerText(), /1,001R/);
   const cumulative = page.locator('.mentor-trades-cumulative');
   assert.equal(await cumulative.count(), 1, 'member trade feed shows the cumulative result');
-  assert.equal(await page.locator('[data-mentor-trade]').count(), 1, 'default view lists only the current month');
-  assert.match(await page.locator('.mentor-trades').innerText(), /Aralık 2026 gösteriliyor; eğri bu ay 0R/);
-  assert.match(await cumulative.innerText(), /\+1R/, 'December curve starts from zero');
-  assert.match(await cumulative.innerText(), /Tüm zamanlar kümülatif: 0R · 2 kayıt/, 'all-time cumulative R stays visible');
+  assert.equal(await page.locator('[data-mentor-trade]').count(), 2);
+  assert.match(await cumulative.innerText(), /Tahmini net -0,24R.*Brüt 0R.*Komisyon -0,24R/);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await cumulative.isVisible());
+    assert.ok(await cumulative.evaluate(n => n.scrollWidth <= n.clientWidth + 1));
+    if (arg('shots')) await cumulative.screenshot({ path: path.join(arg('shots'), `mentor-net-${width}.png`) });
+  }
+  await page.setViewportSize({ width: 1440, height: 1100 });
   assert.equal(await page.locator('.mentor-trades').evaluate(el => el.lastElementChild?.classList.contains('mentor-trades-cumulative')), true, 'cumulative result sits at the bottom');
   await page.getByRole('button', { name: /Kasım 2026/ }).click();
   await page.waitForFunction(() => document.querySelector('.mentor-trade-title')?.textContent.includes('GOLD'));
   assert.equal(await page.locator('[data-mentor-trade]').count(), 1, 'past month trades remain visible as proof');
-  assert.match(await page.locator('.mentor-trades-cumulative').innerText(), /-1R/, 'November curve starts from zero in its own month');
-  assert.match(await page.locator('.mentor-trades-cumulative').innerText(), /Tüm zamanlar kümülatif: 0R/);
+  assert.match(await cumulative.innerText(), /Tahmini net -0,24R/, 'month filter does not reset the curve');
   await page.getByRole('button', { name: /Aralık 2026/ }).click();
   await page.waitForFunction(() => document.querySelector('.mentor-trade-title')?.textContent.includes('BTC'));
-  assert.match(await page.locator('.mentor-trades-cumulative').innerText(), /\+1R/);
+  assert.match(await cumulative.innerText(), /Tahmini net -0,24R/);
   assert.equal(await page.locator('.mentor-trade-text img').count(), 0, 'source text is never HTML');
   await page.waitForFunction(() => document.querySelector('.mentor-trade-media img')?.complete);
   assert.ok((await page.locator('.mentor-trade-media img').getAttribute('src')).startsWith('blob:'));
@@ -91,7 +98,7 @@ try {
     imageMode = mode;
     await page.locator('.mentor-trades-head').first().getByRole('button', { name: 'Yenile', exact: true }).click();
     await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).waitFor();
-    assert.match(await page.locator('.mentor-trade-media').innerText(), mode === 'unauthorized' ? /401/ : /geçerli bir görsel/);
+    assert.match(await page.locator('.mentor-trade-media').first().innerText(), mode === 'unauthorized' ? /401/ : /geçerli bir görsel/);
     imageMode = 'ok';
     await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).click();
     await page.locator('.mentor-trade-media img').evaluate(image => image.decode());
@@ -102,7 +109,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.mentor-trade-media')?.textContent.includes('Fotoğraf yükleniyor'));
   await page.clock.runFor(16000);
   await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).waitFor();
-  assert.match(await page.locator('.mentor-trade-media').innerText(), /zaman aşımına/);
+  assert.match(await page.locator('.mentor-trade-media').first().innerText(), /zaman aşımına/);
   imageMode = 'ok';
   await page.locator('.mentor-trade-media').getByRole('button', { name: 'Tekrar dene', exact: true }).click();
   await page.locator('.mentor-trade-media img').evaluate(image => image.decode());
