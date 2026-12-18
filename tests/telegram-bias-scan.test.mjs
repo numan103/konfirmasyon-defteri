@@ -18,6 +18,8 @@ test('0.382 watch uses the first knowable close, both directions, never backfill
     assert.equal(s.knownAt, at);
     assert.equal(s.levels.direction, bars === candles ? 'long' : 'short');
     assert.equal(s.touched, true);
+    assert.equal(s.retestWatch, true);
+    assert.equal(scanReversal(bars.map((b,i) => i===15 ? {...b,c:s.levels.entry,l:Math.min(b.l,s.levels.entry),h:Math.max(b.h,s.levels.entry)} : b),at).retestWatch,false);
     assert.equal(s.evidence.swing.t, bars[5].t);
     assert.equal(s.msb.t, bars[12].t);
     assert.equal(scanReversal(bars.filter((_,i)=>i!==10), at), null);
@@ -50,6 +52,7 @@ test('candidate is a photo with conditional levels, fresh flow and no order appr
   assert.equal(sent.length,1);
   assert.match(sent[0][0],/0.805 stop/);
   assert.match(sent[0][0],/data-m2-brush/);
+  assert.match(sent[0][0],/Yeniden test/);
   assert.match(sent[0][1],/Yeni giriş değil/);
   assert.match(sent[0][1],/Spot CVD\/hacim %4.*USD OI %2/);
   const none = { ...opts, loadScanFn:async()=>({'15m':{candles:[]}}), renderFn:()=>Buffer.from('png'),
