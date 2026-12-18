@@ -34,7 +34,7 @@ export function parseMentorResults(text) {
   return out;
 }
 
-const PAIR_SYMBOLS = new Set(('BTC ETH SOL GOLD XAUUSD XAU NZDCAD USDCHF EURUSD GBPUSD GBPAUD USDJPY AUDUSD USDCAD NZDUSD ' +
+const PAIR_SYMBOLS = new Set(('BTC ETH SOL GOLD XAUUSD XAU NZDCAD USDCHF EURUSD GBPUSD GBPAUD USDJPY AUDUSD AUDCHF USDCAD NZDUSD ' +
   'DXY NASDAQ NAS100 SPX XRP BNB DOGE ADA AVAX LINK TON TRX LTC DOT MATIC US30 US500 EUR GBP JPY AUD CAD CHF').split(' '));
 // Yalnızca başta parite/sembol olan resimli paylaşımlar işlem sayılır.
 // "GOLD & BTC analyze", "BTC -1R", "XAUUSD long" geçerli; "Bugün ne yapalım" hayır.
@@ -56,7 +56,7 @@ export function classifyMentorPost(text) {
   return 'post';
 }
 export function mentorCoin(text) {
-  return String(text || '').toUpperCase().match(/\b(?:BTC|ETH|SOL|GOLD|XAUUSD|XAU|NZDCAD|USDCHF|EURUSD|GBPUSD|GBPAUD|USDJPY|AUDUSD|USDCAD|NZDUSD|DXY|NASDAQ|NAS100|SPX|XRP|BNB)\b/)?.[0] || 'GENEL';
+  return String(text || '').toUpperCase().match(/\b(?:BTC|ETH|SOL|GOLD|XAUUSD|XAU|NZDCAD|USDCHF|EURUSD|GBPUSD|GBPAUD|USDJPY|AUDUSD|AUDCHF|USDCAD|NZDUSD|DXY|NASDAQ|NAS100|SPX|XRP|BNB)\b/)?.[0] || 'GENEL';
 }
 export function cleanMentorText(text, coin = '') {
   const seen = new Set(), symbol = String(coin).toUpperCase();

@@ -136,6 +136,14 @@ test('duplicate public reposts of one result keep a single chart and R record', 
   assert.ok(['saved', 'duplicate'].includes(second.outcomes[0]));
   assert.equal(published(rows).length, 1);
 });
+test('AUDCHF loss uses the original chart when the reply is text only', async t => {
+  const rows = fixture(t, {
+    2219: widgetHtml('alfakasim', 2219, { text: 'AUDCHF -1R', reply: 2197, photo: false }),
+    2197: widgetHtml('alfakasim', 2197, { text: 'AUDCHF', reply: 6 }),
+  });
+  await importMentorHistory(2219, MENTOR_SOURCE);
+  assert.deepEqual(published(rows).map(({ coin, r, imageCount }) => [coin, r, imageCount]), [['AUDCHF', -1, 1]]);
+});
 test('the verified November Gold result is kept with its original topic link', async t => {
   const rows = fixture(t, {
     1311: widgetHtml('alfakasim', 1311, { text: 'Gold +2R', reply: 1310, date: '2026-11-25T11:37:59+00:00' }),
