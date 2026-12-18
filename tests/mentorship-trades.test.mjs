@@ -408,7 +408,7 @@ test('plain chat and images without a leading pair never enter the trade feed', 
     { text: 'Bugün nasıl gidiyorsunuz?', photo },
     { text: 'GOLD & BTC hakkında rastgele sohbet', photo: undefined, reply_to_message: undefined },
     { text: 'Resimsiz GOLD analizi', reply_to_message: undefined },
-    { text: 'GOLD short girdim', photo: [{ file_id: 'too-big', file_size: 3000000 }], reply_to_message: undefined },
+    { text: 'GOLD short girdim', photo: [{ file_id: 'too-big', file_size: 10000001 }], reply_to_message: undefined },
   ]) assert.equal(postRecords(msg(changes)).length, 0);
   assert.equal(postRecords(msg({ text: 'GOLD & BTC analiz', photo })).length, 1);
 });

@@ -1,9 +1,11 @@
 # Telegram Mentorship → İşlem Kanalı
 
-Tek kaynak: `alfakasim`, forum başlığı `6`, yazar `traderahmetd`.
-Public kanalları kapsam dışıdır. `TG_MENTOR_TRADE_AUTHOR_ID` isteğe bağlı olarak
-yazarın sayısal Telegram ID'sini sabitler. İsim benzerliği yeterli değildir;
-anonim yönetici, forward ve diğer üyeler yok sayılır.
+Kaynaklar: `alfakasim` forum başlığı `6` ve `alfatraderspublic` forum başlığı
+`4`; yazar ikisinde de `traderahmetd`. Public kanal yalnızca açık R içeren
+sonuç mesajları için kullanılır; sohbet ve grafik paylaşımları akışa girmez.
+`TG_MENTOR_TRADE_AUTHOR_ID` isteğe bağlı olarak yazarın sayısal Telegram ID'sini
+sabitler. İsim benzerliği yeterli değildir; anonim yönetici, forward ve diğer
+üyeler yok sayılır.
 
 ## Akış
 
@@ -59,7 +61,12 @@ güncellemeleri korunur, düzenlemeler eklenir; bekleyen mesajlar düşürülmez
 
 Yönetici POST `{op:"import",ids:[946]}` geçmiş mesajları Telegram'ın yayınladığı
 widget'tan sunucuda yeniden okur. Exact yazar + en fazla 6 adımda başlık 6'ya
-ulaşan yanıt zinciri gerekir. İstemciden metin/görsel kabul edilmez. Geçmiş
+ulaşan yanıt zinciri gerekir. Public kanal için `{op:"import",source:"public",ids:[2491]}`
+kullanılır; burada başlık 4, yazar gene `traderahmetd`'tir. Public tarafında
+`gold -1r`, `GOLD +1.26R` ve `+GOLD 1R` biçimindeki açık R satırları alınır;
+boş bir `-1r` yalnızca doğrulanmış yanıtın metninde parite varsa eşleştirilir.
+Haftalık özet/performans mesajları, koşullu "yazmak vardı" cümleleri ve paritesi
+doğrulanamayan yanıtlar alınmaz. İstemciden metin/görsel kabul edilmez. Geçmiş
 grafikleri yalnızca allowlist cdn*.telesco.pe adresinden indirilip şifreli
 saklanır. Telegram tarafından erişilemeyen mesajlar içe aktarılmış sayılmaz.
 
