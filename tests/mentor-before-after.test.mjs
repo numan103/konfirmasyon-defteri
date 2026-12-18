@@ -8,8 +8,8 @@ const module = fs.readFileSync(new URL('../assets/mentor-before-after.mjs', impo
 const css = fs.readFileSync(new URL('../assets/mentor-before-after.css', import.meta.url), 'utf8');
 
 test('registered members see safe before/after trade results without a Telegram exit', () => {
-  assert.ok(html.includes('/assets/mentor-results-preview.mjs?v=12'));
-  assert.ok(html.includes('/assets/mentor-before-after.mjs?v=8'));
+  assert.ok(html.includes('/assets/mentor-results-preview.mjs?v=13'));
+  assert.ok(html.includes('/assets/mentor-before-after.mjs?v=9'));
   assert.ok(html.includes('/assets/mentor-before-after.css?v=4'));
   assert.match(preview, /renderMentorBeforeAfter\(results, records\)/);
   assert.match(preview, /renderMentorBeforeAfter\(home, records\)/);
