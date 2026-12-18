@@ -26,10 +26,9 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
     },
     run: async opts => {
       sends++;
-      assert.ok(['09:00', '16:00'].includes(opts.slot));
+      assert.ok(['09:00', '16:00', '18:30'].includes(opts.slot));
       assert.deepEqual(opts.symbols, ['BTC']);
-      assert.equal(opts.requireM2, true);
-      assert.equal(opts.requirePressure, true);
+      assert.equal(opts.scan, true);
       assert.equal(opts.target.chat, '@alfatraderspublic');
       assert.equal(opts.target.thread, 4);
       return opts.slot === '09:00'
@@ -57,11 +56,14 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
   assert.equal((await call('unit-cron')).status, 200);
   assert.equal(recordedState, 'skipped');
   assert.equal(sends, 2);
-  instant = new Date('2026-12-06T07:00:00Z');
+  instant = new Date('2026-12-06T15:32:00Z');
+  assert.equal((await call('unit-cron')).status, 200);
+  assert.equal((await call('unit-cron')).body.skipped, 'already_claimed');
+  instant = new Date('2026-12-06T07:11:00Z');
   assert.equal((await call('unit-cron')).body.skipped, 'outside_slot');
-  instant = new Date('2026-12-07T06:20:00Z');
+  instant = new Date('2026-12-07T06:26:00Z');
   assert.equal((await call('unit-cron')).body.skipped, 'outside_slot');
   instant = new Date('2026-12-07T06:00:00Z'); failStore = true;
   assert.equal((await call('unit-cron')).status, 503);
-  assert.equal(sends, 2, 'database claim failure must not send or duplicate a message');
+  assert.equal(sends, 3, 'database claim failure must not send or duplicate a message');
 });
