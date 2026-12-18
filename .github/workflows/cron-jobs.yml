@@ -40,27 +40,65 @@ jobs:
             echo "OIDC request URL missing; check id-token: write permission." >&2
             exit 1
           fi
-          TOKEN=$(curl -sS             -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}"             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}" | jq -r '.value // empty')
-          if [ -z "$TOKEN" ]; then
+          # Cloudflare occasionally answers /api/ai with an empty 502/503 during
+          # cold starts or upstream blips. Retry transient responses before failing.
+          fetch_token() {
+            local attempt=1 max_attempts=3 resp token
+            while [ "$attempt" -le "$max_attempts" ]; do
+              resp=$(curl -sS --max-time 15 \
+                -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+                "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${OIDC_AUDIENCE}") || resp=''
+              token=$(printf '%s' "$resp" | jq -r '.value // empty' 2>/dev/null || true)
+              if [ -n "$token" ]; then
+                printf '%s' "$token"
+                return 0
+              fi
+              echo "OIDC token attempt $attempt/$max_attempts failed" >&2
+              if [ "$attempt" -lt "$max_attempts" ]; then
+                sleep $((attempt * 2))
+                attempt=$((attempt + 1))
+                continue
+              fi
+              return 1
+            done
+          }
+          TOKEN=$(fetch_token) || {
             echo "OIDC token unavailable." >&2
             exit 1
-          fi
+          }
           echo "::add-mask::$TOKEN"
           call() {
             local name="$1" url="$2"
+            local attempt=1 max_attempts=3 body code json
             echo "== $name =="
-            BODY=$(curl -sS --max-time 60 -w '\n%{http_code}' \
-              -H "x-github-oidc-token: ${TOKEN}" \
-              -H "Accept: application/json" \
-              "$url")
-            CODE=$(printf '%s' "$BODY" | tail -n1)
-            JSON=$(printf '%s' "$BODY" | sed '$d')
-            echo "HTTP $CODE"
-            echo "$JSON" | jq -c '.' 2>/dev/null || echo "$JSON"
-            if [ "$CODE" != "200" ]; then
-              echo "$name returned $CODE" >&2
+            while [ "$attempt" -le "$max_attempts" ]; do
+              body=$(curl -sS --max-time 60 -w '\n%{http_code}' \
+                -H "x-github-oidc-token: ${TOKEN}" \
+                -H "Accept: application/json" \
+                "$url") || body=''
+              code=$(printf '%s' "$body" | tail -n1)
+              json=$(printf '%s' "$body" | sed '$d')
+              echo "HTTP $code (attempt $attempt/$max_attempts)"
+              if [ -n "$json" ]; then
+                printf '%s' "$json" | jq -c '.' 2>/dev/null || printf '%s\n' "$json"
+              else
+                echo "(empty response body)"
+              fi
+              if [ "$code" = "200" ]; then
+                return 0
+              fi
+              case "$code" in
+                429|500|502|503|504|000)
+                  if [ "$attempt" -lt "$max_attempts" ]; then
+                    sleep $((attempt * 2))
+                    attempt=$((attempt + 1))
+                    continue
+                  fi
+                  ;;
+              esac
+              echo "$name returned $code" >&2
               return 1
-            fi
+            done
           }
           run_cron=false; run_coinalyze=false; run_orderbook=false; run_mentor=false
           case "$SCHED" in
