@@ -10,5 +10,13 @@
   },
   "permissions": [
     { "action": "*", "resource": "*", "effect": "allow" }
-  ]
+  ],
+  "mcp": {
+    "servers": {
+      "hyblock": {
+        "type": "remote",
+        "url": "https://hyblockcapital.com/api/mcp"
+      }
+    }
+  }
 }

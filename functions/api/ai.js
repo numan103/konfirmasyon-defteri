@@ -7,7 +7,7 @@ export async function onRequest(context) {
   }
   // Statically discoverable WASM import, initialized only for Telegram graphics.
   // Unrelated image/auth/API routes do not load or execute the chart renderer.
-  if (url.searchParams.get('telegram-webhook') === '1' || url.searchParams.get('biasDaily') === '1') {
+  if (url.searchParams.get('telegram-webhook') === '1' || url.searchParams.get('biasDaily') === '1' || url.searchParams.get('hyblock') === '1') {
     try {
       const [{ default: wasm }, { initializeBiasRenderer }] = await Promise.all([
         import('@resvg/resvg-wasm/index_bg.wasm'),
