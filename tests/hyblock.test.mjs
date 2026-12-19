@@ -2,6 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {collect,makeHandler,slot} from '../lib/hyblock.mjs';
 import {reportSvg,reportCaption} from '../lib/hyblock-image.mjs';
+import {flowSession,interval} from '../lib/hyblock-flow.mjs';
+
+test('Bybit only closes uninterrupted quarters and keeps liquidated position sides separate',async()=>{
+  const session=flowSession();
+  session.receive({op:'subscribe',success:true},0);
+  const closed=[];
+  for(let t=interval-2000;t<=2*interval+11000;t+=1000){
+    session.receive({topic:'orderbook.50.BTCUSDT',ts:t,type:'snapshot',
+      data:{b:[['10','4']],a:[['11','1']]}},t);
+    if(t===2*interval+1000)session.receive({topic:'allLiquidation.BTCUSDT',data:[
+      {T:t-1200,S:'Buy',v:'2'},{T:t-1100,S:'Sell',v:'0.5'},{T:t,S:'Sell',v:'10'}
+    ]},t);
+    const row=session.sample(t);
+    if(row)closed.push(row);
+  }
+  assert.deepEqual(closed,[{time:900,book:3,longLiq:2,shortLiq:0.5}]);
+  assert.throws(()=>session.sample(3*interval),/stale book/);
+  const rows=await load();
+  for(const r of rows.slice(-16))r.flow=closed[0];
+  assert.match(reportCaption(rows,slot(now)),/32 BTC long, 8 BTC short/);
+  delete rows.at(-3).flow;
+  assert.match(reportCaption(rows,slot(now)),/eksik aralıklar/);
+  assert.doesNotMatch(reportSvg(rows,slot(now)),/NaN|Infinity|undefined/);
+});
 
 const now=Date.parse('2026-12-19T12:32:00Z');
 const {end}=slot(now);
