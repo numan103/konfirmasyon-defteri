@@ -33,11 +33,13 @@ const sample=Array.from({length:98},(_,i)=>({
   openDate:end-i*900,close:100+i,volumeDelta:2,whaleRetailDelta:i,longPct:60,
   fundingRate:0,bidAskDelta:-1,longLiquidation:4,shortLiquidation:1
 }));
-const load=(skip=false)=>collect(end,'mock',async (url,opts)=>{
+const load=(skip=false,offline=false)=>collect(end,'mock',async (url,opts)=>{
   const u=new URL(url);
   assert.equal(opts.redirect,'manual');
   if(u.hostname!=='api.hyblockcapital.com'){
     assert.equal(opts.headers,undefined);
+    if(offline&&u.hostname==='fapi.binance.com')return new Response(null,{status:503});
+    if(u.pathname.includes('long-short-'))return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'3'])});
     if(u.hostname==='www.okx.com')return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'500','30'])});
     if(u.hostname==='api.bybit.com')return Response.json({result:{list:sample.map(r=>({timestamp:(r.openDate+900)*1000,singleOpenInterest:'20',openInterest:'40'}))}});
     return Response.json(sample.map(r=>({timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'})));
@@ -45,6 +47,13 @@ const load=(skip=false)=>collect(end,'mock',async (url,opts)=>{
   assert.equal(u.searchParams.get('timeframe'),'15m');
   return Response.json({metadata:{exchanges:u.searchParams.get('exchange').split(',')},data:skip && u.pathname.endsWith('/volumeDelta')?sample.slice(2):sample});
 },async()=>{});
+
+test('missing Binance switches all positioning history to OKX and labels two-venue OI',async()=>{
+  const rows=await load(false,true);
+  assert.ok(rows.every(r=>r.oi===50&&r.top===75&&r.accounts===75));
+  assert.match(reportCaption(rows,slot(now)),/OI: Bybit \+ OKX • Pozisyonlar: OKX/);
+  assert.match(reportSvg(rows,slot(now)),/OKX  \/  Büyük yatırımcı/);
+});
 
 test('Hyblock aligns by closed candle, excludes open bar and requires continuous volume',async()=>{
   const rows=await load();
