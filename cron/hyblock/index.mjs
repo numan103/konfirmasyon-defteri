@@ -7,6 +7,6 @@ export default {
     });
     const result=await response.json().catch(()=>({}));
     if (!response.ok || !result.ok) throw Error(`Hyblock ${response.status} ${result.stage||''} ${result.metric||''}`);
-    if (result.messageId) console.log('Hyblock delivered',result.messageId,result.recorded);
+    if (result.deliveries) console.log('Hyblock reports',result.deliveries);
   }
 };

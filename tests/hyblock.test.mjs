@@ -9,8 +9,13 @@ const sample=Array.from({length:98},(_,i)=>({
   openDate:end-i*900,close:100+i,volumeDelta:2,whaleRetailDelta:i,longPct:60,
   fundingRate:0,bidAskDelta:-1,longLiquidation:4,shortLiquidation:1
 }));
-const load=(skip=false)=>collect(end,'mock',async url=>{
+const load=(skip=false)=>collect(end,'mock',async (url,opts)=>{
   const u=new URL(url);
+  if(u.hostname==='fapi.binance.com'){
+    assert.equal(opts.headers,undefined);
+    return Response.json(sample.map(r=>u.pathname.endsWith('/klines')?[r.openDate*1000,0,0,0,r.close]:
+      {timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'}));
+  }
   assert.equal(u.searchParams.get('timeframe'),'15m');
   return Response.json({data:skip && u.pathname.endsWith('/volumeDelta')?sample.slice(2):sample});
 },async()=>{});
@@ -36,7 +41,7 @@ test('Hyblock gates delivery, keeps the claim after an ambiguous Telegram timeou
   let at=now,sends=0;
   const ids=new Set();
   const handler=makeHandler({load:()=>load(),now:()=>at,render:()=>Buffer.from('mock'),
-    chat:async()=>({username:'alfatraderspublic',is_forum:true,id:-100}),
+    chat:async target=>({username:target.slice(1),is_forum:true,id:-100}),
     request:async(_,opts)=>{
       const {id}=JSON.parse(opts.body);
       if(ids.has(id))return {status:409};
@@ -44,21 +49,23 @@ test('Hyblock gates delivery, keeps the claim after an ambiguous Telegram timeou
       return {ok:true};
     },
     send:async(_,caption,chat,thread)=>{
-      assert.equal(chat,'@alfatraderspublic');
-      assert.equal(thread,434);
+      assert.equal(chat,thread===2594?'@alfatraderspublic':'@alfakasim');
       if(++sends===1)throw Error('timeout');
-      return {ok:true,result:{message_id:22,photo:[{}],chat:{id:-100},message_thread_id:434}};
+      return {ok:true,result:{message_id:22,photo:[{}],chat:{id:-100},message_thread_id:thread}};
     }});
   const call=(secret='abc')=>handler({method:'POST',headers:{'x-hyblock-secret':secret}},
     {setHeader(){},status(code){this.code=code;return this;},json(data){return {...data,code:this.code};}});
   assert.equal((await call('xyz')).code,403);
   assert.equal((await call()).archived,true);
   process.env.HYBLOCK_PUBLISH='1';
-  assert.equal((await call()).stage,'delivery');
-  assert.equal((await call()).skipped,'already_claimed');
+  const partial=await call();
+  assert.equal(partial.code,503);
+  assert.equal(partial.deliveries[0].error,'delivery');
+  assert.equal(partial.deliveries[1].messageId,22);
+  assert.ok((await call()).deliveries.every(d=>d.skipped==='already_claimed'));
   at+=900000;
   assert.equal((await call()).archived,true);
   at=Date.parse('2026-12-20T06:02Z');
-  assert.equal((await call()).messageId,22);
-  assert.equal(sends,2);
+  assert.deepEqual((await call()).deliveries.map(d=>[d.thread,d.messageId]),[[2594,22],[2322,22]]);
+  assert.equal(sends,4);
 });

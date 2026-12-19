@@ -10,8 +10,7 @@ for (const clock of ['09:00','15:30']) {
     const k=i+(clock==='09:00'?0:26),wave=Math.sin(k/6),noise=Math.sin(k*13.81);
     return {time:end-(97-i)*900,price:91000+450*wave+110*noise+11*k,
       oi:1000+20*wave+4*noise+k,cvd:200*wave-6*i+20*noise,
-      whale:9*wave+2*noise,book:wave+noise,funding:wave/2+.25,
-      long:(noise+1)**4,short:(1-noise)**3,retail:43+wave,top:61-wave};
+      delta:wave+noise,funding:wave/2+.25,accounts:43+wave,top:61-wave};
   });
   const png=renderBiasSvgPng(reportSvg(rows,{clock,demo:true}));
   fs.writeFileSync(`.qa-reports/hyblock-${clock.replace(':','')}.png`,png);
