@@ -35,6 +35,7 @@ const sample=Array.from({length:98},(_,i)=>({
 }));
 const load=(skip=false)=>collect(end,'mock',async (url,opts)=>{
   const u=new URL(url);
+  assert.equal(opts.redirect,'manual');
   if(u.hostname!=='api.hyblockcapital.com'){
     assert.equal(opts.headers,undefined);
     if(u.hostname==='www.okx.com')return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'500','30'])});

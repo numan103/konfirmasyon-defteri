@@ -17,7 +17,7 @@ export class BybitStream extends DurableObject {
     this.opening=true;
     try {
       const response=await fetch('https://stream.bybit.com/v5/public/linear',{
-        headers:{Upgrade:'websocket'},redirect:'error',signal:AbortSignal.timeout(12000)
+        headers:{Upgrade:'websocket'},redirect:'manual'
       });
       const ws=response.webSocket;
       if(!ws)throw Error(`Bybit ${response.status}`);
@@ -60,7 +60,7 @@ export class BybitStream extends DurableObject {
   }
 
   async archive(row) {
-    const response=await fetch(url+'&flow=1',{method:'POST',redirect:'error',
+    const response=await fetch(url+'&flow=1',{method:'POST',redirect:'manual',
       headers:{'Content-Type':'application/json','x-flow-secret':this.env.HYBLOCK_FLOW_SECRET},
       body:JSON.stringify(row),signal:AbortSignal.timeout(12000)});
     if(!response.ok||!(await response.json()).archived)throw Error(`Flow archive ${response.status}`);
@@ -79,7 +79,7 @@ export default {
     if (!env.HYBLOCK_CRON_SECRET || Date.now()-event.scheduledTime>600000) return;
     ctx.waitUntil(env.FLOW.getByName('BTCUSDT').ensure());
     const response=await fetch(url,{
-      method:'POST',redirect:'error',headers:{'x-hyblock-secret':env.HYBLOCK_CRON_SECRET},
+      method:'POST',redirect:'manual',headers:{'x-hyblock-secret':env.HYBLOCK_CRON_SECRET},
       signal:AbortSignal.timeout(100000)
     });
     const result=await response.json().catch(()=>({}));
