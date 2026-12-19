@@ -74,6 +74,38 @@ test('only admin can replay a closed historical quarter to the fixed public topi
   assert.equal(calls,1);
 });
 
+test('replaces a missing chart post without leaving a duplicate', async t => {
+  const old = { BIAS_CRON_SECRET:process.env.BIAS_CRON_SECRET,
+    TG_BOT_TOKEN:process.env.TG_BOT_TOKEN, SUPABASE_SERVICE_ROLE:process.env.SUPABASE_SERVICE_ROLE };
+  t.after(()=>{ for(const k of Object.keys(old)){ if(old[k]===undefined) delete process.env[k]; else process.env[k]=old[k]; }});
+  Object.assign(process.env,{BIAS_CRON_SECRET:'unit',TG_BOT_TOKEN:'mock',SUPABASE_SERVICE_ROLE:'mock'});
+  const chat={id:-1003939737954,username:'alfatraderspublic',is_forum:true};
+  let sent=0, deleted=null;
+  const handler=makeBiasScheduledHandler({
+    checkChat:async()=>chat,
+    editPhoto:async()=>({ok:false,error_code:400,description:'Bad Request: message to edit not found'}),
+    deleteMessage:async(_,messageId,thread)=>{deleted={messageId,thread};return {ok:true};},
+    sendPhoto:async(_,caption,target,thread)=>{
+      assert.equal(target,'@alfatraderspublic');assert.equal(thread,4);
+      return {ok:true,result:{message_id:77,message_thread_id:4,chat,photo:[{}]}};
+    },
+    request:async(_,opts)=>{
+      if(opts.method==='GET')return Response.json([{data:{state:'sent',symbol:'AAVEUSDT',thread:4,messageId:1}}]);
+      return {ok:true};
+    }
+  });
+  const res={setHeader(){},status(code){this.code=code;return this},json(data){return {...data,code:this.code}}};
+  const out=await handler({method:'POST',query:{chartPhoto:'edit'},headers:{'x-bias-cron-secret':'unit'},
+    body:{symbol:'AAVEUSDT',messageId:1,chartAt:Date.now()-60000,caption:'AAVEUSDT test',
+      png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}},res);
+  assert.equal(out.code,200);
+  assert.equal(out.state,'replaced');
+  assert.equal(out.messageId,77);
+  assert.equal(out.replacedFrom,1);
+  assert.deepEqual(deleted,{messageId:1,thread:4});
+  assert.equal(++sent,1);
+});
+
 test('scheduled BTC bias requires its own secret, uses Public Charts and claims each slot once', async t => {
   const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE', 'TG_THREAD', 'BIAS_M2_EVIDENCE'];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
