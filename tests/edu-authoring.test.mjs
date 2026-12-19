@@ -264,6 +264,9 @@ test('education catalog opens on "Sana açık" with a separate package option', 
   assert.doesNotMatch(html, /grid\.appendChild\(eduAdvancedCard\(\)\);\s*list\.forEach\(\(c, i\) => grid\.appendChild\(eduCard\(c, i\)\)\)/);
   assert.match(html, /button\.classList\.toggle\('hidden', isPackage && !displayLocked\.length\)/);
   assert.match(html, /g\('edu-access-tabs'\)\?\.addEventListener\('click'/);
+  assert.match(html, /Ücretsiz videolar önce, doğrudan izlenebilir\. Breakout ve paket içerikleri altta\./);
+  assert.ok(html.indexOf('id="edu-starter-grid"') < html.indexOf('id="edu-grid"'), 'ücretsiz başlangıç videoları katalogdan önce gelmeli');
+  assert.ok(html.indexOf('id="edu-grid"') < html.indexOf('id="edu-package-section"'), 'paket içerikleri ücretsiz kartların altında olmalı');
 });
 test('admin analytics opens with shortcut cards and folds the heavy charts', () => {
   const page = html.indexOf('id="page-analitik"'), shortcuts = html.indexOf('id="ana-shortcuts"');

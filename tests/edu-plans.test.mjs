@@ -77,8 +77,21 @@ test('Eğitim sayfası poster yerine okunabilir müfredat ve kompakt görsel kur
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=11/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=18/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=19/);
 });
+test('home education card sends visitors to the education page with free lessons first', () => {
+  const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');
+  const start = client.indexOf('function renderHome()');
+  const end = client.indexOf('function render()', start);
+  assert.ok(start > -1 && end > start);
+  const home = client.slice(start, end);
+  assert.ok(home.includes('Eğitim sayfası (önerilen) →'), 'primary CTA label missing');
+  assert.ok(home.includes("courseLink(text('Eğitim sayfası (önerilen) →'"));
+  assert.ok(home.includes("primary.className = 'btn primary'"), 'education CTA must be the primary action');
+  assert.ok(home.includes('Eğitim sayfasında ücretsiz videolar doğrudan izlenir; Breakout ve Mentorship içerikleri altta.'));
+  assert.ok(home.indexOf("courseLink(text('Eğitim sayfası (önerilen) →'") < home.indexOf("link(text('Programı ve katılımı incele →'"));
+});
+
 test('public package offer is separate from existing course access and has clear continuation conditions', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');

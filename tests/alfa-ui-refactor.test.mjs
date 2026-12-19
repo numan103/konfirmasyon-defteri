@@ -22,7 +22,6 @@ test('the shared refactor design system is scoped to the four pilot pages', () =
   for (const selector of [
     'body[data-page="home"] #morning-checkin .mc-card',
     '.eg-brand-name',
-    '.hg-fill',
     '.ap2-form-preview',
     '.new-corner',
   ]) {

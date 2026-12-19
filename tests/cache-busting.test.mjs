@@ -12,8 +12,8 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // is how both the anonymous quote fix and the Binance direct-quote fix could
 // keep reaching the broken path.
 const expected = {
-  'index.html': { 'edu-plans.mjs': 18, 'site-guide.mjs': 14, 'site-features.mjs': 7, 'edu-feedback.js': 5, 'edu-application.mjs': 7, 'site-partners.mjs': 3,
-    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 4, 'chart-checklist-embed.mjs': 2,
+  'index.html': { 'edu-plans.mjs': 19, 'site-guide.mjs': 15, 'site-features.mjs': 7, 'edu-feedback.js': 5, 'edu-application.mjs': 7, 'site-partners.mjs': 3,
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 5, 'chart-checklist-embed.mjs': 2,
     'mentorship-trades.mjs':16,'mentor-results-preview.mjs':13,'mentor-before-after.mjs':9,'mentor-before-after.css':4 },
   'assets/mentor-before-after.mjs':{'mentor-curve.mjs':10},
   'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':10,'mentor-before-after.mjs':9},

@@ -63,6 +63,7 @@
 }
 .home-education-entry .eduplans-actions a.btn:first-child,
 .home-education-entry .eduplans-actions a.btn:hover { border-color:var(--alfa-gold); }
+.home-education-entry .eduplans-actions a.btn.primary { background:var(--alfa-gold); border-color:var(--alfa-gold); color:#0b0d12; font-weight:800; }
 @media(max-width:760px) {
   .edu-curriculum-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .home-education-grid { grid-template-columns:1fr; }

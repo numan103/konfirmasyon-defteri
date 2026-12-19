@@ -154,15 +154,14 @@ function renderEducation() {
 function renderHome() {
   const root = document.getElementById('home-education-entry'); if (!root) return;
   root.replaceChildren();
-  root.append(el('span', 'ALFA EDU', 'eduplans-kicker'), el('h2', text('Eğitimden uygulamaya.', 'From learning to practice.')),
-    el('p', text('Ücretsiz videolarla başla; Mentorship ile haftada 1 canlı yayın ve işlem kontrolüyle sürecini geliştir.', 'Start with free videos, then develop your process with Mentorship: a weekly live session and trade reviews.')));
+  root.append(el('span', 'ALFA EDU', 'eduplans-kicker'), el('h2', text('Ücretsiz eğitimle başla.', 'Start with free education.')),
+    el('p', text('Eğitim sayfasında ücretsiz videolar doğrudan izlenir; Breakout ve Mentorship içerikleri altta.', 'Free videos play directly on the education page; Breakout and Mentorship content follows below.')));
   const grid = el('div', undefined, 'home-education-grid');
-  for (const plan of EDU_OFFERS) {
-    const card = el('article'); card.append(el('h3', text(plan.name.tr, plan.name.en)),
-      el('p', plan.minimumAccount / 1000 + text('K+ Breakout / Propr hesabıyla ücretsiz katıl veya $', 'K+ Breakout / Propr account — join free, or $') + plan.usd),
-      el('small', text('30 video + haftada 1 canlı yayın + işlem kontrolü', '30 videos + a weekly live session + trade reviews')));
-    grid.appendChild(card);
-  }
+  const mentorship = el('article');
+  mentorship.append(el('h3', text('Breakout / Mentorship', 'Breakout / Mentorship')),
+    el('p', text('25K+ Breakout / Propr hesabıyla ücretsiz katıl veya $100', 'Join free with a 25K+ Breakout / Propr account, or $100')),
+    el('small', text('30 video + haftada 1 canlı yayın + işlem kontrolü', '30 videos + a weekly live session + trade reviews')));
+  grid.appendChild(mentorship);
   const channel = el('article'); channel.id = 'home-trading-conditions';
   channel.append(el('h3', text('İşlem kanalına katıl', 'Join the trading channel')),
     el('p', text('Referansımızla OKX veya Bybit kaydı + aylık 400.000 USD üzeri işlem hacmi', 'OKX or Bybit signup through our referral + monthly trading volume above USD 400,000')),
@@ -170,7 +169,9 @@ function renderHome() {
     el('small', text('Referans, alım ve aylık hacim doğrulanır; koşulları görmek otomatik erişim sağlamaz.', 'Referral, purchase and monthly volume are verified; viewing conditions does not grant access.')));
   grid.appendChild(channel); root.appendChild(grid);
   const actions = el('div', undefined, 'eduplans-actions');
-  actions.append(courseLink(text('Ücretsiz videolara git →', 'Free videos →')), link(text('Programı ve katılımı incele →', 'Programme & enrollment →'), '?page=eduplans'),
+  const primary = courseLink(text('Eğitim sayfası (önerilen) →', 'Education page (recommended) →'));
+  primary.className = 'btn primary';
+  actions.append(primary, link(text('Programı ve katılımı incele →', 'Programme & enrollment →'), '?page=eduplans'),
     link(text('İşlem kanalı →', 'Trading channel →'), '?page=alfatrading'));
   root.appendChild(actions);
 }
