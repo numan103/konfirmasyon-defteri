@@ -10,6 +10,22 @@ const candles = [106,104,100,103,106,110,107,101,95,96,97,99,112,116,109,111].ma
   ({ t: at-(a.length-i)*step, o:i===12 ? 99 : c, c, h:c+1, l:i===12 ? 98 : c-1 }));
 const reverse = b => ({ t:b.t, o:220-b.o, h:220-b.l, l:220-b.h, c:220-b.c });
 
+test('Fib starts at the full leg extreme, not the internal pivot that set up the MSB', () => {
+  const lead = [80,130,104,88,98].map((c,i)=>({
+    t:candles[0].t-(5-i)*step,o:c,h:c+1,l:c-1,c
+  }));
+  const bars = [...lead,...candles];
+  for (const input of [bars,bars.map(reverse)]) {
+    const s = scanReversal(input,at);
+    assert.equal(s.evidence.start.t,lead[3].t);
+    assert.equal(s.evidence.swing.t,candles[5].t);
+    assert.equal(s.evidence.end.t,candles[13].t);
+    const sign = input === bars ? 1 : -1;
+    assert.ok(Math.abs(s.levels.entry-(s.evidence.end.price-sign*30*.382))<1e-8);
+    assert.ok(Math.abs(s.levels.stop-(s.evidence.end.price-sign*30*.805))<1e-8);
+  }
+});
+
 test('0.382 watch uses the first knowable close, both directions, never backfills a fill', () => {
   for (const bars of [candles, candles.map(reverse)]) {
     assert.equal(scanReversal(bars, at-1), null);
