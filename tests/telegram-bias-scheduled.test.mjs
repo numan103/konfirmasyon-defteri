@@ -13,7 +13,10 @@ test('photo delivery requires authorization and claims each market before sendin
   let calls=0;
   const handler=makeBiasScheduledHandler({
     checkChat:async()=>chat,
-    editPhoto:async(_,caption,target,message_id)=>({ok:true,result:{message_id,caption,chat,message_thread_id:4,photo:[{}]}}),
+    editPhoto:async(_,caption,target,message_id,thread)=>{
+      assert.equal(thread,4);
+      return {ok:true,result:{message_id,caption,chat,message_thread_id:4,photo:[{}]}};
+    },
     request:async(_,opts)=>{
       if(opts.method==='GET')return Response.json([{data:{state:'sent',symbol:'WUSDT',thread:4,messageId:1}}]);
       if(opts.method==='PATCH') return {ok:true};
