@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {collect,makeHandler,slot} from '../lib/hyblock.mjs';
-import {reportSvg} from '../lib/hyblock-image.mjs';
+import {reportSvg,reportCaption} from '../lib/hyblock-image.mjs';
 
 const now=Date.parse('2026-12-19T12:32:00Z');
 const {end}=slot(now);
@@ -11,13 +11,14 @@ const sample=Array.from({length:98},(_,i)=>({
 }));
 const load=(skip=false)=>collect(end,'mock',async (url,opts)=>{
   const u=new URL(url);
-  if(u.hostname==='fapi.binance.com'){
+  if(u.hostname!=='api.hyblockcapital.com'){
     assert.equal(opts.headers,undefined);
-    return Response.json(sample.map(r=>u.pathname.endsWith('/klines')?[r.openDate*1000,0,0,0,r.close]:
-      {timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'}));
+    if(u.hostname==='www.okx.com')return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'500','30'])});
+    if(u.hostname==='api.bybit.com')return Response.json({result:{list:sample.map(r=>({timestamp:(r.openDate+900)*1000,singleOpenInterest:'20',openInterest:'40'}))}});
+    return Response.json(sample.map(r=>({timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'})));
   }
   assert.equal(u.searchParams.get('timeframe'),'15m');
-  return Response.json({data:skip && u.pathname.endsWith('/volumeDelta')?sample.slice(2):sample});
+  return Response.json({metadata:{exchanges:u.searchParams.get('exchange').split(',')},data:skip && u.pathname.endsWith('/volumeDelta')?sample.slice(2):sample});
 },async()=>{});
 
 test('Hyblock aligns by closed candle, excludes open bar and requires continuous volume',async()=>{
@@ -26,8 +27,15 @@ test('Hyblock aligns by closed candle, excludes open bar and requires continuous
   assert.equal(rows.at(-1).cvd,192);
   assert.equal(rows.at(-27).time+900,Date.parse('2026-12-19T06:00Z')/1000);
   const svg=reportSvg(rows,slot(now));
-  assert.match(svg,/09:00’dan beri fiyat düştü, CVD yükseldi/);
-  assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+  assert.equal(rows.at(-1).oi,150);
+  assert.doesNotMatch(svg,/NaN|Infinity|undefined|fiyat|USDT/);
+  rows.at(-27).cvd=300;
+  rows.at(-5).cvd=200;
+  const caption=reportCaption(rows,slot(now));
+  assert.match(caption,/Agresif alımlar baskındı/);
+  assert.match(caption,/Son 1 saatte ise satış/);
+  assert.match(caption,/09:00’dan beri: net akış satış/);
+  assert.doesNotMatch(reportCaption(rows,{clock:'09:00'}),/09:00’dan beri/);
   await assert.rejects(load(true),/volumeDelta/);
 });
 
