@@ -2,6 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeBiasScheduledHandler } from '../lib/telegram-bias-scheduled.mjs';
 
+test('photo delivery requires authorization and claims each market before sending to Charts', async t => {
+  const env = { BIAS_CRON_SECRET:'unit', TG_BOT_TOKEN:'mock', SUPABASE_SERVICE_ROLE:'mock' };
+  for (const k of Object.keys(env)) {
+    const old = process.env[k];
+    t.after(()=>{ if(old===undefined) delete process.env[k]; else process.env[k]=old; });
+  }
+  Object.assign(process.env,env);
+  const chat={username:'alfatraderspublic',is_forum:true}, ids=new Set();
+  let calls=0;
+  const handler=makeBiasScheduledHandler({
+    checkChat:async()=>chat,
+    request:async(_,opts)=>{
+      if(opts.method==='PATCH') return {ok:true};
+      const {id}=JSON.parse(opts.body);
+      if(ids.has(id))return {status:409};
+      ids.add(id);return {ok:true};
+    },
+    sendPhoto:async(_,caption,target,thread)=>{
+      assert.equal(target,'@alfatraderspublic');assert.equal(thread,4);
+      assert.equal(ids.size,++calls);
+      return {ok:true,result:{message_id:calls,message_thread_id:4,chat,photo:[{}]}};
+    }
+  });
+  const call=(symbol,secret='unit',chartAt=Date.now())=>handler({
+    method:'POST',query:{chartPhoto:'1'},headers:{'x-bias-cron-secret':secret},
+    body:{symbol,chartAt,caption:symbol,thread:9,png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}
+  },{setHeader(){},status(code){this.code=code;return this},json(data){return {...data,code:this.code}}});
+  assert.equal((await call('WUSDT','wrong')).code,403);
+  assert.equal((await call('WUSDT','unit',0)).code,400);
+  assert.equal((await call('WUSDT')).messageId,1);
+  assert.equal((await call('WUSDT')).skipped,'already_claimed');
+  assert.equal((await call('AAVEUSDT')).messageId,2);
+  assert.equal(calls,2);
+});
+
 test('only admin can replay a closed historical quarter to the fixed public topic', async t => {
   const now = Date.parse('2026-12-18T19:00:00Z');
   const env = { ...process.env };
