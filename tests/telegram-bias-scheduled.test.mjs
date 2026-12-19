@@ -9,11 +9,12 @@ test('photo delivery requires authorization and claims each market before sendin
     t.after(()=>{ if(old===undefined) delete process.env[k]; else process.env[k]=old; });
   }
   Object.assign(process.env,env);
-  const chat={username:'alfatraderspublic',is_forum:true}, ids=new Set();
+  const chat={id:-1003939737954,username:'alfatraderspublic',is_forum:true}, ids=new Set();
   let calls=0;
   const handler=makeBiasScheduledHandler({
     checkChat:async()=>chat,
     editPhoto:async(_,caption,target,message_id,thread)=>{
+      assert.equal(target,-1003939737954);
       assert.equal(thread,4);
       return {ok:true,result:{message_id,caption,chat,message_thread_id:4,photo:[{}]}};
     },
