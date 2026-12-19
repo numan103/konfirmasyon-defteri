@@ -22,6 +22,7 @@ import orderbookHandler from '../lib/orderbook-levels.mjs';
 import strategiesHandler from '../lib/strategies.mjs';
 import telegramWebhookHandler from '../lib/telegram-webhook.mjs';
 import coinalyzeHandler from '../lib/coinalyze.mjs';
+import hyblockHandler from '../lib/hyblock.mjs';
 import marketNewsHandler from '../lib/market-news.mjs';
 import economicCalendarHandler, { mentorshipDailyNewsHandler } from '../lib/economic-calendar.mjs';
 import mentorTradesHandler from '../lib/mentorship-trades.mjs';
@@ -49,6 +50,7 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 export default async function handler(req, res) {
   if (req.query?.influencer === '1') return influencerHandler(req, res);
   if (req.query?.mentorTrades === '1') return mentorTradesHandler(req, res);
+  if (req.query?.hyblock === '1') return hyblockHandler(req, res);
   if (req.query?.biasDaily === '1') return scheduledBiasHandler(req, res);
   if (req.query?.ping === '1') return res.status(200).json({ ok: true, time: new Date().toISOString() });
   if (req.query?.authdebug === '1') {

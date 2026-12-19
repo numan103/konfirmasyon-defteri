@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {collect,makeHandler,slot} from '../lib/hyblock.mjs';
+import {reportSvg} from '../lib/hyblock-image.mjs';
+
+const now=Date.parse('2026-12-19T12:32:00Z');
+const {end}=slot(now);
+const sample=Array.from({length:98},(_,i)=>({
+  openDate:end-i*900,close:100+i,volumeDelta:2,whaleRetailDelta:i,longPct:60,
+  fundingRate:0,bidAskDelta:-1,longLiquidation:4,shortLiquidation:1
+}));
+const load=(skip=false)=>collect(end,'mock',async url=>{
+  const u=new URL(url);
+  assert.equal(u.searchParams.get('timeframe'),'15m');
+  return Response.json({data:skip && u.pathname.endsWith('/volumeDelta')?sample.slice(2):sample});
+},async()=>{});
+
+test('Hyblock aligns by closed candle, excludes open bar and requires continuous volume',async()=>{
+  const rows=await load();
+  assert.equal(rows.at(-1).time,end-900);
+  assert.equal(rows.at(-1).cvd,192);
+  assert.equal(rows.at(-27).time+900,Date.parse('2026-12-19T06:00Z')/1000);
+  const svg=reportSvg(rows,slot(now));
+  assert.match(svg,/09:00’dan beri fiyat düştü, CVD yükseldi/);
+  assert.doesNotMatch(svg,/NaN|Infinity|undefined/);
+  await assert.rejects(load(true),/volumeDelta/);
+});
+
+test('Hyblock gates delivery, keeps the claim after an ambiguous Telegram timeout',async t=>{
+  const config={HYBLOCK_CRON_SECRET:'abc',HYBLOCK_API_KEY:'mock',SUPABASE_SERVICE_ROLE:'mock',HYBLOCK_PUBLISH:'0'};
+  for(const k of Object.keys(config)){
+    const old=process.env[k];
+    t.after(()=>{if(old===undefined) delete process.env[k];else process.env[k]=old;});
+  }
+  Object.assign(process.env,config);
+  let at=now,sends=0;
+  const ids=new Set();
+  const handler=makeHandler({load:()=>load(),now:()=>at,render:()=>Buffer.from('mock'),
+    chat:async()=>({username:'alfatraderspublic',is_forum:true,id:-100}),
+    request:async(_,opts)=>{
+      const {id}=JSON.parse(opts.body);
+      if(ids.has(id))return {status:409};
+      ids.add(id);
+      return {ok:true};
+    },
+    send:async(_,caption,chat,thread)=>{
+      assert.equal(chat,'@alfatraderspublic');
+      assert.equal(thread,434);
+      if(++sends===1)throw Error('timeout');
+      return {ok:true,result:{message_id:22,photo:[{}],chat:{id:-100},message_thread_id:434}};
+    }});
+  const call=(secret='abc')=>handler({method:'POST',headers:{'x-hyblock-secret':secret}},
+    {setHeader(){},status(code){this.code=code;return this;},json(data){return {...data,code:this.code};}});
+  assert.equal((await call('xyz')).code,403);
+  assert.equal((await call()).archived,true);
+  process.env.HYBLOCK_PUBLISH='1';
+  assert.equal((await call()).stage,'delivery');
+  assert.equal((await call()).skipped,'already_claimed');
+  at+=900000;
+  assert.equal((await call()).archived,true);
+  at=Date.parse('2026-12-20T06:02Z');
+  assert.equal((await call()).messageId,22);
+  assert.equal(sends,2);
+});
