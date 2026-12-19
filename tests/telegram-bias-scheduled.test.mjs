@@ -13,7 +13,9 @@ test('photo delivery requires authorization and claims each market before sendin
   let calls=0;
   const handler=makeBiasScheduledHandler({
     checkChat:async()=>chat,
+    editPhoto:async(_,caption,target,message_id)=>({ok:true,result:{message_id,caption,chat,message_thread_id:4,photo:[{}]}}),
     request:async(_,opts)=>{
+      if(opts.method==='GET')return Response.json([{data:{state:'sent',symbol:'WUSDT',thread:4,messageId:1}}]);
       if(opts.method==='PATCH') return {ok:true};
       const {id}=JSON.parse(opts.body);
       if(ids.has(id))return {status:409};
@@ -25,15 +27,17 @@ test('photo delivery requires authorization and claims each market before sendin
       return {ok:true,result:{message_id:calls,message_thread_id:4,chat,photo:[{}]}};
     }
   });
-  const call=(symbol,secret='unit',chartAt=Date.now())=>handler({
-    method:'POST',query:{chartPhoto:'1'},headers:{'x-bias-cron-secret':secret},
-    body:{symbol,chartAt,caption:symbol,thread:9,png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}
+  const call=(symbol,secret='unit',chartAt=Date.now(),messageId)=>handler({
+    method:'POST',query:{chartPhoto:messageId?'edit':'1'},headers:{'x-bias-cron-secret':secret},
+    body:{symbol,chartAt,messageId,caption:symbol,thread:9,png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='}
   },{setHeader(){},status(code){this.code=code;return this},json(data){return {...data,code:this.code}}});
   assert.equal((await call('WUSDT','wrong')).code,403);
   assert.equal((await call('WUSDT','unit',0)).code,400);
   assert.equal((await call('WUSDT')).messageId,1);
   assert.equal((await call('WUSDT')).skipped,'already_claimed');
   assert.equal((await call('AAVEUSDT')).messageId,2);
+  assert.equal((await call('WUSDT','unit',Date.now(),2)).code,409);
+  assert.equal((await call('WUSDT','unit',Date.now(),1)).state,'edited');
   assert.equal(calls,2);
 });
 
