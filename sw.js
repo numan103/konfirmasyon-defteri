@@ -1,5 +1,5 @@
-﻿const CACHE = 'alfa-v165-hint-top';
-const BUILD_ID = 'b218-polish';
+﻿const CACHE = 'alfa-v167-edu-free-first';
+const BUILD_ID = 'b220-edu-free-first';
 const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
 const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
 const pushingAlarms = new Set();

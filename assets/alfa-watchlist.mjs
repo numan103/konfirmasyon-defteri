@@ -73,6 +73,15 @@ export class ChartWatchlist {
     $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
     $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
+    $('watch-list-add').onclick = () => this.openListCreator();
+    const inlineForm = $('watch-inline-add');
+    if (inlineForm) inlineForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const input = $('watch-inline-input');
+      const ref = this.resolveInlineSymbol(input?.value);
+      if (!ref) return;
+      if (this.add(ref, { sectionId: $('watch-inline-section')?.value || '' }) && input) input.value = '';
+    });
     const scope = $('watch-scope');
     if (scope) {
       ['Kırmızı', 'Turuncu', 'Yeşil', 'Mavi', 'Mor'].forEach((name, i) => scope.add(new Option(name, FLAG_COLORS[i + 1])));
@@ -252,15 +261,61 @@ export class ChartWatchlist {
     return true;
   }
   select(ref) { if (this.valid(ref)) { this.onSelect(ref); this.render(); } }
-  add(ref) {
+  resolveInlineSymbol(raw) {
+    let value = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!value) return '';
+    value = value.replace('/', '');
+    if (value.includes(':')) return value;
+    if (this.marketIndex?.has(value)) return value;
+    if (value === 'XAUUSD') return 'FX:XAUUSD';
+    return /^[A-Z0-9.]+$/.test(value) ? value : '';
+  }
+  add(ref, { sectionId = '' } = {}) {
     this.account();
-    if (this.allSymbols().includes(ref) && this.symbols.includes(ref)) return;
-    if (this.allSymbols().length >= WATCHLIST_LIMIT) { this.onStatus('İzleme listesi en fazla 200 sembol içerebilir.', 'error'); return; }
-    if (!this.valid(ref)) return;
     const list = activeList(this.doc);
+    const already = this.symbols.includes(ref);
+    if (already && !sectionId) return true;
+    if (!already && this.allSymbols().length >= WATCHLIST_LIMIT) { this.onStatus('İzleme listesi en fazla 200 sembol içerebilir.', 'error'); return false; }
+    if (!this.valid(ref)) return false;
     if (list && !list.symbols.includes(ref)) list.symbols.push(ref);
+    if (sectionId && list) {
+      const section = (list.sections || []).find(item => item.id === sectionId);
+      if (section) {
+        for (const item of list.sections) item.symbols = item.symbols.filter(symbol => symbol !== ref);
+        section.symbols.push(ref);
+      }
+    }
     this.doc.symbols = [...this.symbols];
     this.save(); this.render(); this.renderPicker?.(); this.refreshQuotes();
+    return true;
+  }
+  createList(name, color) {
+    const base = String(name || '').trim().slice(0, 60) || 'Yeni liste';
+    const root = watchlistGroupKey(base);
+    let id = root, n = 2;
+    while (this.list(id)) id = `${root}-${n++}`.slice(0, 40);
+    this.doc.lists.push({ id, name: base, symbols: [], color: color || '#7da4ff', collapsed: false });
+    this.doc.activeListId = id;
+    this.doc.symbols = [];
+    return id;
+  }
+  openListCreator() {
+    this.modal?.close();
+    const modal = this.modal = chartDialog(`<h3>Yeni liste</h3>
+      <form id="watch-new-list-form"><label>Liste adı <input id="watch-new-list-name" maxlength="60" required autocomplete="off" placeholder="Örn. Kripto takip"></label>
+      <label>Renk <input id="watch-new-list-color" type="color" value="#7da4ff"></label>
+      <button type="submit">Oluştur</button></form>`, 'watchlist-settings-dialog');
+    modal.box.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const name = modal.box.querySelector('#watch-new-list-name').value.trim();
+      if (!name) return;
+      const id = this.createList(name, modal.box.querySelector('#watch-new-list-color').value);
+      if (!this.save()) return;
+      this.render(); this.refreshQuotes();
+      this.onStatus?.(`${this.list(id)?.name || name} listesi eklendi`, 'ok');
+      modal.close();
+    };
+    modal.box.querySelector('#watch-new-list-name').focus();
   }
   remove(symbol) { this.symbols = this.symbols.filter(s => s !== symbol); this.save(); this.render(); }
   setActiveList(id) {
@@ -351,6 +406,17 @@ export class ChartWatchlist {
       }
       listSelect.value = this.doc.activeListId;
     }
+    const inlineSection = $('watch-inline-section');
+    if (inlineSection) {
+      const previous = inlineSection.value;
+      const sections = active?.sections || [];
+      inlineSection.replaceChildren(new Option('Genel', ''));
+      sections.forEach(section => inlineSection.add(new Option(section.name, section.id)));
+      inlineSection.hidden = !sections.length;
+      if (sections.some(section => section.id === previous)) inlineSection.value = previous;
+    }
+    const inlineInput = $('watch-inline-input');
+    if (inlineInput) inlineInput.setAttribute('aria-label', (active?.name || 'İzleme listesi') + ' listesine sembol ekle');
     const filter = $('watch-scope')?.value;
     const visible = sortWatchlistRefs(filteredWatchlistRefs(this.symbols, this.search), this.settings, this.quotes).filter(ref => {
       if (!filter) return true;
@@ -1010,13 +1076,8 @@ export class ChartWatchlist {
       };
       body.querySelector('#ws-list').onchange = e => { selectedId = e.target.value; render(); };
       body.querySelector('#ws-add').onclick = () => {
-        const base = String(body.querySelector('#ws-name').value || 'Yeni liste').trim().slice(0, 60) || 'Yeni liste';
-        const root = watchlistGroupKey(base);
-        let id = root, n = 2;
-        while (this.list(id)) id = `${root}-${n++}`.slice(0, 40);
-        this.doc.lists.push({ id, name: base, symbols: [], color: body.querySelector('#ws-color').value || '#7da4ff', collapsed: false });
-        this.doc.activeListId = id; this.doc.symbols = []; selectedId = id;
-        commit(`${base} listesi eklendi.`);
+        selectedId = this.createList(body.querySelector('#ws-name').value, body.querySelector('#ws-color').value);
+        commit(`${this.list(selectedId)?.name || 'Yeni liste'} listesi eklendi.`);
       };
       body.querySelector('#ws-save').onclick = () => {
         if (!selected) return;

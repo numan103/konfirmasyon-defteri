@@ -77,7 +77,7 @@ test('Eğitim sayfası poster yerine okunabilir müfredat ve kompakt görsel kur
   assert.doesNotMatch(css, /\.eduplans-art img \{[^}]*object-fit: cover/);
   assert.doesNotMatch(css, /\.eduplans-art img \{ aspect-ratio: (4\/3|16\/9)/);
   assert.match(html, /\/assets\/edu-plans\.css\?v=11/);
-  assert.match(html, /\/assets\/edu-plans\.mjs\?v=19/);
+  assert.match(html, /\/assets\/edu-plans\.mjs\?v=20/);
 });
 test('home education card sends visitors to the education page with free lessons first', () => {
   const client = fs.readFileSync(new URL('../assets/edu-plans.mjs', import.meta.url), 'utf8');

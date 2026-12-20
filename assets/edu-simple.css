@@ -183,6 +183,20 @@ body[data-page="egitim"] #edu-magazine-reading .hint { margin: 0 0 4px; font-siz
 body[data-page="egitim"] #edu-magazine-reading .btn.solid { margin-top: 10px; }
 body[data-page="egitim"] #edu-magazine-reading .article-prose { max-width: none; margin: 14px 0 0; font-size: 14px; line-height: 1.8; }
 
+body[data-page="egitim"] .edu-interest { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+body[data-page="egitim"] .edu-interest-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+body[data-page="egitim"] .edu-interest-head b { font-size: 13.5px; color: var(--text); }
+body[data-page="egitim"] .edu-interest-head span { font-size: 11.5px; color: var(--text-3); }
+body[data-page="egitim"] .edu-interest-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+body[data-page="egitim"] .edu-interest-chips button { min-height: 34px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-2); color: var(--text-2); font-size: 12px; font-weight: 600; cursor: pointer; }
+body[data-page="egitim"] .edu-interest-chips button:hover { color: var(--text); border-color: var(--pc); }
+body[data-page="egitim"] .edu-interest-chips button.on { background: var(--pc); border-color: var(--pc); color: #14120d; font-weight: 800; }
+body[data-page="egitim"] .edu-interest-note { margin: 9px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--text-3); }
+body[data-page="egitim"] .edu-mentorship-cta { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 34px 0 8px; padding: 22px 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
+body[data-page="egitim"] .edu-mentorship-cta h2 { margin: 6px 0; font-size: clamp(18px, 2.4vw, 23px); letter-spacing: -.025em; }
+body[data-page="egitim"] .edu-mentorship-cta p { max-width: 60ch; margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+body[data-page="egitim"] .edu-mentorship-cta .btn { flex: 0 0 auto; min-height: 42px; }
+
 @media (max-width: 980px) {
   body[data-page="egitim"] #edu-hero .edu-hero-grid { grid-template-columns: 1fr; gap: 20px; }
   body[data-page="egitim"] #edu-hero .edu-hero-media { min-height: 0; }
@@ -225,6 +239,10 @@ body[data-page="egitim"] #edu-magazine-reading .article-prose { max-width: none;
   body[data-page="egitim"] .edu-starter-title { font-size: 13px; }
   body[data-page="egitim"] .edu-starter-topic { margin-bottom: 6px; }
   body[data-page="egitim"] .edu-starter-cta { padding-top: 0; border-top: 0; }
+  body[data-page="egitim"] .edu-interest { padding: 12px; }
+  body[data-page="egitim"] .edu-interest-chips button { min-height: 40px; padding: 8px 12px; }
+  body[data-page="egitim"] .edu-mentorship-cta { padding: 16px; }
+  body[data-page="egitim"] .edu-mentorship-cta .btn { width: 100%; justify-content: center; }
   body[data-page="egitim"] #edu-catalog { margin-top: 30px; padding-top: 20px; }
   body[data-page="egitim"] .edu-access-tabs { width: 100%; }
   body[data-page="egitim"] .edu-access-tabs button { flex: 1 1 0; justify-content: center; }

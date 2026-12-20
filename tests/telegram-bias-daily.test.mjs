@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { biasSlotFor, biasTarget, biasSymbols, runBiasDaily } from '../lib/telegram-bias-daily.mjs';
+import { biasSlotFor, biasWeekend, biasTarget, biasSymbols, runBiasDaily } from '../lib/telegram-bias-daily.mjs';
 import { coinalyzePressure } from '../lib/coinalyze.mjs';
 import { biasDailyCaption } from '../lib/telegram-bias-chart.mjs';
 
@@ -44,6 +44,28 @@ test('daily slots are Istanbul 09:00 and 16:00, independent of host timezone', (
   assert.equal(biasSlotFor(new Date('2026-12-01T13:00:00Z')), '16:00');
   assert.equal(biasSlotFor(new Date('2026-12-01T09:00:00Z')), null);
   assert.equal(biasSlotFor(new Date('2026-12-01T14:00:00Z')), null);
+});
+
+test('weekend is Saturday and Sunday in Istanbul time, regardless of UTC day', () => {
+  assert.equal(biasWeekend(new Date('2026-12-18T20:59:00Z')), false); // Cuma 23:59 TSİ
+  assert.equal(biasWeekend(new Date('2026-12-18T21:00:00Z')), true); // Cumartesi 00:00 TSİ
+  assert.equal(biasWeekend(new Date('2026-12-20T20:59:00Z')), true); // Pazar 23:59 TSİ
+  assert.equal(biasWeekend(new Date('2026-12-20T21:00:00Z')), false); // Pazartesi 00:00 TSİ
+});
+
+test('weekend bias is skipped even when forced, without fetching or sending', async () => {
+  const calls = [];
+  const out = await runBiasDaily({
+    enabled: true, force: true, slot: '09:00',
+    now: new Date('2026-12-20T06:00:00Z'), // Pazar 09:00 TSİ
+    symbols: ['BTC'],
+    target: { chat: '@public', thread: 4, ready: true },
+    getCandlesFn: async () => { throw new Error('must not fetch'); },
+    sendPhotoFn: async (...args) => { calls.push(args); return { ok: true }; },
+  });
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.skipped, ['weekend']);
+  assert.equal(calls.length, 0);
 });
 
 test('legacy workflow is manual only, so automation cannot duplicate its 09:00/16:00 posts', () => {
@@ -141,7 +163,8 @@ test('outside the scheduled window nothing is sent unless forced', async () => {
 
 test('a missing target fails closed before any network send', async () => {
   const out = await runBiasDaily({
-    enabled: true, slot: '10:00', target: { chat: '', thread: 4, ready: false },
+    enabled: true, slot: '10:00', now: new Date('2026-12-01T07:00:00Z'),
+    target: { chat: '', thread: 4, ready: false },
     sendPhotoFn: async () => { throw new Error('must not send'); },
   });
   assert.equal(out.ok, false);
@@ -151,6 +174,7 @@ test('a missing target fails closed before any network send', async () => {
 test('scheduled M2 gate skips without a confirmed plan, even when forced', async () => {
   const out = await runBiasDaily({
     enabled: true, force: true, slot: '09:00', symbols: ['BTC'],
+    now: new Date('2026-12-01T06:00:00Z'),
     requireM2: true, target: { chat: '@public', thread: 4, ready: true },
     getCandlesFn: async () => candles(), buildModelFn: () => model(),
     renderFn: () => assert.fail('must not render'),
@@ -208,6 +232,7 @@ test('an oversized chart is skipped before Telegram upload', async () => {
   const calls = [];
   const out = await runBiasDaily({
     enabled: true, slot: '10:00', symbols: ['BTC'],
+    now: new Date('2026-12-01T07:00:00Z'),
     target: { chat: '@public', thread: 4, ready: true },
     getCandlesFn: async () => candles(), buildModelFn: () => model(),
     renderFn: () => Buffer.alloc(2 * 1024 * 1024 + 1),
@@ -222,6 +247,7 @@ test('one broken symbol does not block the other and rejected sends are reported
   const calls = [];
   const out = await runBiasDaily({
     enabled: true, slot: '16:00', symbols: ['BTC', 'ETH'],
+    now: new Date('2026-12-01T13:00:00Z'),
     target: { chat: '@public', thread: 4, ready: true },
     getCandlesFn: async symbol => symbol === 'BTC' ? { candles: null } : candles(),
     buildModelFn: ({ symbol }) => ({ ...model(), symbol }),
@@ -235,6 +261,7 @@ test('one broken symbol does not block the other and rejected sends are reported
 
   const rejected = await runBiasDaily({
     enabled: true, slot: '16:00', symbols: ['BTC'],
+    now: new Date('2026-12-01T13:00:00Z'),
     target: { chat: '@public', thread: 4, ready: true },
     getCandlesFn: async () => candles(), buildModelFn: () => model(), renderFn: () => Buffer.from('x'),
     sendPhotoFn: async () => ({ ok: false, http: 400 }),

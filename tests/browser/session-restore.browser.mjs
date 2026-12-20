@@ -165,5 +165,50 @@ try {
     assert.deepEqual(errors, []);
     await ctx.close();
   }
-  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true, oneSupabaseClientPerPage: true, embedPanesLocalOnly: true }));
+  // 7) Site güncellemesi algılanınca otomatik yenileme oturumu düşürmemeli.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { where: 'local' });
+    await ctx.addInitScript(() => {
+      const original = window.setInterval.bind(window);
+      window.__autoReloadTicks = [];
+      window.setInterval = (fn, ms, ...rest) => {
+        if (ms === 120000 && !window.__autoReloadTicks.includes(fn)) window.__autoReloadTicks.push(fn);
+        return original(fn, ms, ...rest);
+      };
+      window.__runAutoReloadTick = () => {
+        const tick = window.__autoReloadTicks.find(fn => String(fn).includes('defter-sw-last'));
+        if (!tick) throw new Error('auto reload tick bulunamadı');
+        return tick();
+      };
+    });
+    await page.route('**/sw.js*', route => route.fulfill({
+      contentType: 'application/javascript',
+      body: "const CACHE = 'alfa-v999-update';\nconst BUILD_ID = 'b999-site-update';\n"
+    }));
+    try {
+      await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+      await waitAuthed(page);
+      await page.locator('#user-badge').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => window.__autoReloadTicks.length > 0), true, 'otomatik yenileme zamanlayıcısı yakalanmalı');
+      await page.evaluate(() => {
+        window.__beforeUpdateReload = true;
+        window.__runAutoReloadTick();
+      });
+      await page.waitForFunction(() => !window.__beforeUpdateReload, null, { timeout: 20000 });
+      await waitAuthed(page);
+      await page.locator('#user-badge').waitFor({ state: 'visible' });
+      assert.equal(await page.evaluate(() => document.body.classList.contains('landed')), false, 'güncelleme yenilemesi landing ekranına düşürmemeli');
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('defter-sw-last')), 'b999-site-update');
+      await page.evaluate(() => {
+        window.__secondUpdateReload = true;
+        window.__runAutoReloadTick();
+      });
+      await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(() => window.__secondUpdateReload), true, 'aynı güncelleme için ikinci kez yenilenmemeli');
+      assert.deepEqual(errors, []);
+    } finally {
+      await ctx.close();
+    }
+  }
+  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true, oneSupabaseClientPerPage: true, embedPanesLocalOnly: true, siteUpdateKeepsSession: true }));
 } finally { await browser.close(); }

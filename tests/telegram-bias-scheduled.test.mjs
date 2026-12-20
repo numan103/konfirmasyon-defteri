@@ -113,7 +113,7 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
   Object.assign(process.env, { BIAS_CRON_SECRET: 'unit-cron', TG_BOT_TOKEN: 'unit-bot', SUPABASE_SERVICE_ROLE: 'unit-store', TG_THREAD: '434' });
   t.after(() => { for (const key of keys) { if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key]; } });
   const claimed = new Set();
-  let sends = 0, writes = 0, recordedState, failStore = false, instant = new Date('2026-12-06T06:00:00Z');
+  let sends = 0, writes = 0, recordedState, failStore = false, instant = new Date('2026-12-07T06:00:00Z');
   const handler = makeBiasScheduledHandler({
     now: () => instant,
     request: async (url, opts) => {
@@ -156,18 +156,50 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
   assert.equal(recordedState, 'sent');
   assert.equal((await call('unit-cron')).body.skipped, 'already_claimed');
   assert.equal(sends, 1);
-  instant = new Date('2026-12-06T13:00:00Z');
+  instant = new Date('2026-12-07T13:00:00Z');
   assert.equal((await call('unit-cron')).status, 200);
   assert.equal(recordedState, 'skipped');
   assert.equal(sends, 2);
-  instant = new Date('2026-12-06T15:32:00Z');
+  instant = new Date('2026-12-07T15:32:00Z');
   assert.equal((await call('unit-cron')).status, 200);
   assert.equal((await call('unit-cron')).body.skipped, 'already_claimed');
-  instant = new Date('2026-12-06T07:11:00Z');
+  instant = new Date('2026-12-07T07:11:00Z');
   assert.equal((await call('unit-cron')).body.skipped, 'outside_slot');
-  instant = new Date('2026-12-07T06:26:00Z');
+  instant = new Date('2026-12-08T06:26:00Z');
   assert.equal((await call('unit-cron')).body.skipped, 'outside_slot');
-  instant = new Date('2026-12-07T06:00:00Z'); failStore = true;
+  instant = new Date('2026-12-08T06:00:00Z'); failStore = true;
   assert.equal((await call('unit-cron')).status, 503);
   assert.equal(sends, 3, 'database claim failure must not send or duplicate a message');
+});
+
+test('weekend scans return before claiming or running the bias job', async t => {
+  const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE'];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, { BIAS_CRON_SECRET: 'unit-cron', TG_BOT_TOKEN: 'unit-bot', SUPABASE_SERVICE_ROLE: 'unit-store' });
+  t.after(() => { for (const key of keys) { if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key]; } });
+  let writes = 0, runs = 0, instant = new Date('2026-12-19T06:00:00Z'); // Cumartesi 09:00 TSİ
+  const handler = makeBiasScheduledHandler({
+    now: () => instant,
+    request: async () => { writes++; return Response.json([]); },
+    run: async () => { runs++; return { ok: true, sent: [{ symbol: 'BTC', messageId: 1 }] }; },
+  });
+  const call = async () => {
+    let status, body;
+    const res = { setHeader() {}, status(n) { status = n; return this; }, json(data) { body = data; return this; } };
+    await handler({ method: 'POST', query: {}, headers: { 'x-bias-cron-secret': 'unit-cron' } }, res);
+    return { status, body };
+  };
+  for (const stamp of ['2026-12-19T06:00:00Z', '2026-12-20T13:00:00Z', '2026-12-20T15:32:00Z']) {
+    instant = new Date(stamp);
+    const res = await call();
+    assert.equal(res.status, 200);
+    assert.equal(res.body.ok, true);
+    assert.equal(res.body.skipped, 'weekend');
+  }
+  assert.equal(writes, 0);
+  assert.equal(runs, 0);
+  instant = new Date('2026-12-21T06:00:00Z'); // Pazartesi 09:00 TSİ
+  const monday = await call();
+  assert.notEqual(monday.body.skipped, 'weekend');
+  assert.equal(runs, 1);
 });

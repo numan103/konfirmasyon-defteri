@@ -74,8 +74,16 @@ test('candidate is a photo with conditional levels, fresh flow and no order appr
   const none = { ...opts, loadScanFn:async()=>({'15m':{candles:[]}}), renderFn:()=>Buffer.from('png'),
     collectPressureFn:async()=>{ throw new Error('offline'); } };
   assert.equal((await runBiasDaily(none)).skipped[0].reason,'no_new_setup');
-  assert.equal((await runBiasDaily({...none,slot:'09:00'})).sent.length,1);
-  assert.match(sent[1][1],/Akış teyidi yok/);
+  const quiet = await runBiasDaily({...none,slot:'09:00'});
+  assert.deepEqual(quiet.skipped, [{ symbol: 'BTC', reason: 'no_new_setup' }]);
+  assert.equal(quiet.sent.length, 0);
+  assert.equal(sent.length, 1, 'saat başı özeti kurulum olmadan kanala gönderilmez');
+
+  const weekend = Date.parse('2026-12-19T15:30:00Z'); // Cumartesi 18:30 TSİ
+  const holiday = await runBiasDaily({ ...opts, now: new Date(weekend + 120000), slot: '18:30',
+    loadScanFn: async () => { throw new Error('must not load scan'); },
+    sendPhotoFn: async () => { throw new Error('must not send'); } });
+  assert.deepEqual(holiday.skipped, ['weekend']);
 });
 
 test('mixed exchange fallback is not used for fib anchors', async () => {
