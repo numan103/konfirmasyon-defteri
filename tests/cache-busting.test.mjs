@@ -13,7 +13,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 // keep reaching the broken path.
 const expected = {
   'index.html': { 'edu-plans.mjs': 19, 'site-guide.mjs': 15, 'site-features.mjs': 7, 'edu-feedback.js': 5, 'edu-application.mjs': 7, 'site-partners.mjs': 3,
-    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 5, 'chart-checklist-embed.mjs': 2,
+    'education-crm.mjs': 6, 'my-portfolio.mjs': 6, 'content-workspace.css': 4, 'edu-simple.css': 6, 'chart-checklist-embed.mjs': 2,
     'mentorship-trades.mjs':16,'mentor-results-preview.mjs':13,'mentor-before-after.mjs':9,'mentor-before-after.css':4 },
   'assets/mentor-before-after.mjs':{'mentor-curve.mjs':10},
   'assets/mentor-results-preview.mjs':{'mentor-curve.mjs':10,'mentor-before-after.mjs':9},
