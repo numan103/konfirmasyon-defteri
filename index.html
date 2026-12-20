@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=8">
-  <script type="module" src="/assets/site-guide.mjs?v=16"></script>
+  <script type="module" src="/assets/site-guide.mjs?v=17"></script>
   <script type="module" src="/assets/site-features.mjs?v=7"></script>
   <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
@@ -5760,7 +5760,6 @@
     </a>
     <div class="nav-links">
       <a href="?page=home" class="nav-link on" id="tab-home" data-nav aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
-      <a href="/alfa-charts.html" class="nav-link" id="tab-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span><i class="new-badge" data-new-feature="charts-members" data-i18n="ui.new">YENİ</i></a>
       <a href="?page=alfatrading" class="nav-link" id="tab-alfatrading" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
       <a href="?page=portfoy&portfoyTab=alpha" class="nav-link" id="tab-portfoy" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span id="portfoy-label">Alfa Portföy</span></a>
       <a href="?page=eduplans" class="nav-link" id="tab-eduplans" data-nav><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim</span></a>
@@ -5809,7 +5808,6 @@
     <div class="nav-mobile-body">
       <div id="nav-mobile-account"></div>
       <a href="?page=home" class="mnav-link" data-nav data-mnav="home" aria-current="page"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-6H9v6H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="app.home">Ana Menü</span></a>
-      <a href="/alfa-charts.html" class="mnav-link" data-mnav="alfacharts" id="mnav-alfacharts" style="display:none"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span data-i18n="tv.alfaCharts">ALFA CHARTS</span><i class="new-badge" data-new-feature="charts-members" data-i18n="ui.new">YENİ</i></a>
       <a href="?page=alfatrading" class="mnav-link" data-nav data-mnav="alfatrading" id="mnav-alfatrading"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2m4-5v8m4-11v14m4-10v6m4-8v10"/></svg><span>İşlem Kanalı</span></a>
       <a href="?page=portfoy&portfoyTab=alpha" class="mnav-link" data-nav data-mnav="portfoy" id="mnav-portfoy"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 16l4-5 3 3 5-7"/></svg><span id="mnav-portfoy-label">Alfa Portföy</span></a>
       <a href="?page=eduplans" class="mnav-link" data-nav data-mnav="eduplans"><svg class="alfa-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5zM6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg><span data-i18n="edu.plansNav">Eğitim</span></a>
@@ -12836,6 +12834,7 @@ function renderEk() {
   const grid = document.getElementById('ek-grid');
   if (!grid) return;
   const cards = [
+    { icon: '📈', href: '/alfa-charts.html', title: 'Alfa Charts', desc: 'Grafik terminali, çizimler, replay ve izleme listesi' },
     { icon: '⛓️', page: 'onchain', title: 'Onchain', desc: 'Zincir üstü veri analizi' },
     { icon: '📊', page: 'review', title: 'Haftalık Değerlendirme', desc: 'Haftalık performans ve strateji retrospektifi' },
     { icon: '📉', page: 'trading', title: 'Trading Terminali', desc: 'Trading terminali ve grafik' },
@@ -12862,11 +12861,12 @@ function renderEk() {
     { icon: '🎨', page: 'designer', title: 'Alfa Designer', desc: 'Kart ve görsel tasarım' },
   ];
   grid.innerHTML = cards.map(c => {
-    const canOpen = (typeof siteCanOpen === 'function') ? siteCanOpen(c.page) : true;
-    const need = (typeof sitePageTier === 'function') ? sitePageTier(c.page) : 'free';
+    const external = !!c.href, href = c.href || ('?page=' + c.page);
+    const canOpen = external || ((typeof siteCanOpen === 'function') ? siteCanOpen(c.page) : true);
+    const need = external ? 'free' : ((typeof sitePageTier === 'function') ? sitePageTier(c.page) : 'free');
     const lockText = need === 'admin' ? '🔒 Yönetici erişimi' : '🔒 Giriş ile açılır';
     const isNew = c.page === 'review' || c.page === 'pano';
-    return '<a href="?page=' + c.page + '" data-nav onclick="event.preventDefault();showPage(\'' + c.page + '\')" style="display:block;padding:18px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:box-shadow .15s,border-color .15s;">' +
+    return '<a href="' + href + '" data-nav' + (external ? '' : ' onclick="event.preventDefault();showPage(\'' + c.page + '\')"') + ' style="display:block;padding:18px 16px;border-radius:14px;background:var(--card);border:1px solid var(--border);text-decoration:none;color:var(--text);transition:box-shadow .15s,border-color .15s;">' +
       '<div style="font-size:26px;margin-bottom:8px;">' + c.icon + '</div>' +
       '<div style="font-weight:600;font-size:14px;margin-bottom:4px;">' + c.title + (isNew ? ' <i class="new-badge" data-new-feature="' + c.page + '" data-i18n="ui.new" data-i18n-title="ui.newTitle" title="Yeni: Kişisel Çalışma Panosu ve Haftalık Değerlendirme kayıtlı üyelere açık">YENİ</i>' : '') + '</div>' +
       '<div style="font-size:11.5px;color:var(--dim);line-height:1.45;">' + c.desc + '</div>' +
@@ -13568,7 +13568,7 @@ function sitePageTier(page) { return PAGE_TIER[page] || 'free'; }
 
 function siteCanOpen(page) {
   if (page === 'influencer') return siteIsOwner();
-  if (page === 'ek') return siteIsOwner();
+  if (page === 'ek') return siteIsOwner() || !!AUTH.user?.id;
   if (page === 'alfacharts') {
     return !!AUTH.user?.id;
   }
@@ -13722,7 +13722,7 @@ function applyTierUi() {
       ok = need === 'free' || (need === 'ref' ? ref : isAdmin);
     }
     if (p === 'eduplans' && isAdmin) ok = false; // Yönetici menüsünde doğrudan İçerik Stüdyosu.
-    if (p === 'ek') ok = siteIsOwner(); // Ek yalnız site sahibine görünür.
+    if (p === 'ek') ok = siteCanOpen('ek'); // Ek: sahibi + Charts erişimi olan üyeler.
     if (p === 'influencer') ok = siteIsOwner();
     ['tab-', 'mnav-'].forEach(function (pre) {
       const el = document.getElementById(pre + p);

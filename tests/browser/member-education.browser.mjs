@@ -37,8 +37,8 @@ try {
       }));
       const admin = ['owner', 'admin'].includes(role);
       assert.equal(state.adminHidden, !admin, `${width}/${role}: admin menu must be admin-only`);
-      assert.equal(state.extrasHidden, role !== 'owner', `${width}/${role}: Extras is owner-only`);
-      assert.equal(state.mobileExtrasHidden, role !== 'owner');
+      assert.equal(state.extrasHidden, role === 'guest', `${width}/${role}: Ek follows Charts access`);
+      assert.equal(state.mobileExtrasHidden, role === 'guest');
       assert.deepEqual(state.mobileAdminLinks, [!admin, !admin, !admin]);
       assert.equal(state.lessonGate, admin, 'navigation changes do not grant studio access');
       for (const theme of ['light', 'dark']) {

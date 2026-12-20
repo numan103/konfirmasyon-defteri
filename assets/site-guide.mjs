@@ -38,7 +38,7 @@ const GLOBAL = [
   c('#nav-live', 'Şu an sitede kaç kişi olduğunu gösterir.', 'right'),
   c('#economic-news-trigger', 'Ekonomik takvim ve yüksek etkili haberleri açar.', 'right'),
   c('#tab-portfoy', 'Portföy menüsünü açar: Alfa Portföy ve kendi Portföyüm.', 'left'),
-  c('#tab-alfacharts', 'Grafikler, pariteye bağlı hesaplayıcı ve kişisel checklist.', 'left'),
+  c('#ek-grid a[href="/alfa-charts.html"]', 'Grafikler, pariteye bağlı hesaplayıcı ve kişisel checklist.', 'left'),
   c('#tab-ek', 'Diğer modüllere giden kısayol kartları.', 'left'),
   c('#tab-erisim', 'Kayıt durumu, mentorship daveti ve yönetici onay paneli.', 'left'),
   c('#tab-analitik', 'Ziyaretçi ve ürün metrikleri; yöneticiye açıktır.', 'left'),

@@ -30,22 +30,21 @@ try {
     applyTierUi();
   }, granted);
   await apply(false);
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), false, 'anonymous navigation stays signed-out');
+  assert.equal(await page.locator('#tab-ek').isVisible(), false, 'anonymous navigation stays signed-out');
   await page.evaluate(() => { AUTH.user = { id: 'fixture-tester', email: 'tester@example.test' }; });
   await apply(false);
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), true, 'all signed-in members have Charts');
+  assert.equal(await page.locator('#tab-ek').isVisible(), true, 'members reach Charts through Ek');
+  assert.equal(await page.locator('[data-mnav="ek"]').isVisible(), true);
+  assert.equal(await page.locator('#tab-alfacharts').count(), 0, 'Charts is no longer a primary link');
+  assert.equal(await page.locator('#mnav-alfacharts').count(), 0);
   await apply(true);
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), true);
-  assert.equal(await page.locator('#mnav-alfacharts').isVisible(), true);
-  assert.equal(await page.locator('#tab-alfacharts').evaluate(el => el.parentElement.classList.contains('nav-links')), true,
-    'Charts is a direct primary link, not a one-item Trader dropdown');
+  assert.equal(await page.locator('#tab-ek').isVisible(), true);
   assert.equal(await page.locator('#tab-edustudio').isVisible(), false);
-  assert.equal(await page.locator('#tab-ek').isVisible(), false, 'Extras does not clutter non-admin navigation');
   assert.equal(await page.evaluate(() => siteIsAdmin()), false);
   assert.equal(await page.evaluate(() => siteCanOpen('trading')), false);
   await page.evaluate(() => { AUTH.user = { id: 'fixture-other', email: 'other@example.test' }; applyTierUi(); });
-  assert.equal(await page.locator('#tab-alfacharts').isVisible(), true, 'another signed-in member also has Charts');
+  assert.equal(await page.locator('#tab-ek').isVisible(), true, 'another signed-in member also reaches Charts');
   await apply(false);
-  assert.equal(await page.locator('#mnav-alfacharts').isVisible(), true);
+  assert.equal(await page.locator('[data-mnav="ek"]').isVisible(), true);
   console.log(JSON.stringify({ passed: true, scopedTesterDesktopAndMobile: true, noAdminUpgrade: true, accountIsolation: true, realMemberLogin: false }));
 } finally { await browser.close(); }

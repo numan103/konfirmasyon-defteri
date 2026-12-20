@@ -32,7 +32,7 @@ const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
   assert.ok(html.includes('/assets/site-guide.css?v=8'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=16'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=17'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));
@@ -95,8 +95,8 @@ test('tüm buton seçicileri gerçek kaynakta geçiyor', () => {
 });
 
 test('cache/build kimliği aktif sürüm için güncellendi', () => {
-  assert.ok(sw.includes("const CACHE = 'alfa-v170-brush-magnet'"));
-  assert.ok(sw.includes("const BUILD_ID = 'b223-brush-magnet'"));
+  assert.ok(sw.includes("const CACHE = 'alfa-v171-ek-charts'"));
+  assert.ok(sw.includes("const BUILD_ID = 'b224-ek-charts'"));
   assert.ok(!sw.includes('platform-tour'));
 });
 
