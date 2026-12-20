@@ -41,6 +41,12 @@ async function openSeeded(browser, seed) {
       const cached = seed.expired ? { ...session, expires_at: 1 } : session;
       if (seed.where === 'session') sessionStorage.setItem(KEY, JSON.stringify(cached));
       if (seed.where === 'local') localStorage.setItem(KEY, JSON.stringify(cached));
+      if (seed.quotaFallback) {
+        localStorage.setItem(KEY, JSON.stringify({ ...session, refresh_token: 'stale-refresh', expires_at: 1 }));
+        sessionStorage.setItem(KEY, JSON.stringify({ ...session, refresh_token: 'fresh-refresh' }));
+        sessionStorage.setItem('alfa-auth-quota-fallback:v1', '1');
+        localStorage.setItem('alfa-login-rem', JSON.stringify({ email: 'ahmetnuman20@gmail.com' }));
+      }
       if (seed.legacy) localStorage.setItem(LEGACY_KEY, JSON.stringify({ access_token: 'stale-old-project-token' }));
     } catch (e) {}
     window.__createClientCalls = 0;
@@ -210,5 +216,21 @@ try {
       await ctx.close();
     }
   }
-  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true, oneSupabaseClientPerPage: true, embedPanesLocalOnly: true, siteUpdateKeepsSession: true }));
+  // 8) Kota nedeniyle sessionStorage'a düşen taze oturum, "Beni hatırla" açıksa
+  // localStorage'a geri taşınır; eski localStorage kopyası taze sanılmaz.
+  {
+    const { ctx, page, errors } = await openSeeded(browser, { quotaFallback: true });
+    await page.goto(origin + '/?page=home', { waitUntil: 'domcontentloaded' });
+    await waitAuthed(page);
+    const stored = await page.evaluate(({ KEY }) => ({
+      local: localStorage.getItem(KEY), session: sessionStorage.getItem(KEY),
+      marker: sessionStorage.getItem('alfa-auth-quota-fallback:v1')
+    }), { KEY });
+    assert.match(stored.local, /fresh-refresh/, 'taze oturum kalıcı depoya taşınır');
+    assert.equal(stored.session, null);
+    assert.equal(stored.marker, null);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+  console.log(JSON.stringify({ passed: true, sessionStorageRestored: true, localStorageRestored: true, legacyKeyCleaned: true, portfolioEditControlsVisible: true, oneSupabaseClientPerPage: true, embedPanesLocalOnly: true, siteUpdateKeepsSession: true, quotaFallbackRecovered: true }));
 } finally { await browser.close(); }

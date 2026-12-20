@@ -9679,6 +9679,26 @@ function authStorageWithSession() {
   // Oturum "Beni hatirla" secimine gore localStorage'da da sessionStorage'da da
   // olabilir. Acilista hangi depoda oturum varsa istemci onu okumali; aksi halde
   // sessionStorage oturumu her yenilemide kaybolur ve kullanici girise duser.
+  try {
+    if (window.sessionStorage.getItem(AUTH_FALLBACK_MARKER) === '1' &&
+        authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY).length) {
+      // localStorage doldugunda en yeni token sessionStorage'a yazilmisti.
+      // Eski localStorage kopyasi taze sanilip okunmamali.
+      if (window.localStorage.getItem('alfa-login-rem')) {
+        const moved = quotaSafeAuthStorage(window.localStorage);
+        for (const k of authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY)) {
+          const value = window.sessionStorage.getItem(k);
+          if (value != null) {
+            moved.setItem(k, value);
+            if (window.localStorage.getItem(k) === value) window.sessionStorage.removeItem(k);
+          }
+        }
+        if (!authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY).length) window.sessionStorage.removeItem(AUTH_FALLBACK_MARKER);
+        if (authSessionKeys(window.localStorage, AUTH_STORAGE_KEY).length) return moved;
+      }
+      return quotaSafeAuthStorage(window.sessionStorage);
+    }
+  } catch (e) {}
   if (authSessionKeys(window.localStorage, AUTH_STORAGE_KEY).length) return quotaSafeAuthStorage(window.localStorage);
   if (authSessionKeys(window.sessionStorage, AUTH_STORAGE_KEY).length) return quotaSafeAuthStorage(window.sessionStorage);
   return quotaSafeAuthStorage(window.localStorage);
@@ -9700,6 +9720,14 @@ function quotaSafeAuthStorage(base) {
   const safeSet = (store, k, v) => { try { store.setItem(k, v); return true; } catch (e) { return false; } };
   const safeRemove = (store, k) => { try { if (store) store.removeItem(k); } catch (e) {} };
   const fallbackActive = () => !!secondary && safeGet(secondary, AUTH_FALLBACK_MARKER) === '1';
+  const freeSpace = () => {
+    if (base !== window.localStorage) return;
+    // Yeniden uretilebilir buyuk onbellekler: katalog sunucudan, kanal onbellegi
+    // API'den geri gelir. Cizimler ve ayarlar korunur.
+    for (const key of ['alfa-spot-catalog:v1', 'alfa-channels:v1']) {
+      try { window.localStorage.removeItem(key); } catch (e) {}
+    }
+  };
   const wrapped = {
     getItem(k) {
       if (authMemoryStore.has(k)) return authMemoryStore.get(k);
@@ -9711,11 +9739,15 @@ function quotaSafeAuthStorage(base) {
     },
     setItem(k, v) {
       const value = String(v);
-      if (secondary && fallbackActive()) {
-        if (safeSet(secondary, k, value)) { authMemoryStore.delete(k); return; }
-        authMemoryStore.set(k, value);
+      if (safeSet(base, k, value)) {
+        authMemoryStore.delete(k);
+        if (secondary && fallbackActive()) {
+          safeRemove(secondary, k);
+          if (!authSessionKeys(secondary, AUTH_STORAGE_KEY).length) safeRemove(secondary, AUTH_FALLBACK_MARKER);
+        }
         return;
       }
+      freeSpace();
       if (safeSet(base, k, value)) { authMemoryStore.delete(k); return; }
       authMemoryStore.set(k, value);
       if (secondary && safeSet(secondary, k, value)) safeSet(secondary, AUTH_FALLBACK_MARKER, '1');
@@ -30813,7 +30845,7 @@ function sfxStart() {
   initSfxDrag();
   sfxLoop();
 }
-const APP_BUILD = 'b192-podcast1';
+const APP_BUILD = 'b225-auth-quota';
 function initAutoReload() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   setInterval(async () => {
