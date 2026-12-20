@@ -56,6 +56,23 @@ try {
     assert.equal(await state(() => document.querySelectorAll('a[href*="tradingview.com"]').length), 0);
     await shot('workspace-desktop');
   });
+  await test('command palette searches and runs actions without stealing input focus', async () => {
+    await page.focus('#watch-inline-input');
+    await page.keyboard.press('Control+k');
+    assert.equal(await page.locator('#command-input').count(), 0, 'metin alanında Ctrl+K komutu çalmaz');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Control+k');
+    await page.locator('#command-input').waitFor();
+    await page.fill('#command-input', 'yüzde');
+    assert.match(await page.locator('#command-results .command-item').first().innerText(), /Yüzde/);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]') && window.__alfaDebug.chart.priceScale('right').options().mode === 2);
+    await page.keyboard.press('Control+k');
+    await page.locator('#command-input').waitFor();
+    await page.fill('#command-input', 'normal');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]') && window.__alfaDebug.chart.priceScale('right').options().mode === 0);
+  });
   await test('all indicators, FVG, sessions and MTF share one searchable, favoritable catalogue', async () => {
     await catalogue();
     for (const id of ['ema', 'rsi', 'macd', 'fvg', 'structure', 'sessions', 'levels', 'mtf']) assert.equal(await page.locator(`[data-add="${id}"]`).count(), 1, id);

@@ -4941,6 +4941,103 @@ document.addEventListener('keydown', event => {
   if (!action) return;
   event.preventDefault(); handleChartAction(action);
 });
+// Ctrl/Cmd+K opens a searchable action list. Text inputs and open dialogs keep
+// their focus; the palette never stacks on top of another modal.
+const COMMAND_TOOL_NAMES = { trend: 'Trend çizgisi', ray: 'Işın', horizontal: 'Yatay çizgi', vertical: 'Dikey çizgi',
+  rectangle: 'Dikdörtgen', brush: 'Fırça', arrow: 'Ok', fibonacci: 'Fibonacci düzeltmesi',
+  long: 'Long pozisyon', short: 'Short pozisyon', anchoredVwap: 'Sabitlenmiş VWAP', profile: 'Hacim profili',
+  ruler: 'Ölçüm cetveli', text: 'Metin', label: 'Etiket' };
+function chartCommands() {
+  const out = [], add = (label, keywords, run, hint = '') => out.push({ label, keywords, run, hint });
+  for (const [label, value] of Object.entries(TIMEFRAMES)) add(`Zaman dilimi: ${label}`, `timeframe interval ${value}`, () => {
+    if (multiChart?.active) chooseInterval(value);
+    else if (value !== interval) { interval = value; loadMarket(); saveLayout(); }
+  }, value);
+  for (const [value, label] of Object.entries(CHART_TYPE_LABELS)) add(`Grafik türü: ${label}`, `chart type ${value}`, () => applyChartType(value));
+  for (const [label, range] of [['Son 1 gün', '86400'], ['Son 5 gün', '432000'], ['Son 1 ay', '2592000'], ['Son 3 ay', '7776000'], ['Tüm geçmiş', 'all']])
+    add(`Aralık: ${label}`, `range ${range}`, () => document.querySelector(`#range-menu [data-range="${range}"]`)?.click());
+  add('Fiyat ölçeği: Normal', 'price scale normal', () => setPriceScaleMode('normal'));
+  add('Fiyat ölçeği: Yüzde', 'price scale percent', () => setPriceScaleMode('percent'));
+  add("Fiyat ölçeği: 100'e endeksle", 'price scale indexed', () => setPriceScaleMode('indexed'));
+  add('Fiyat ölçeği: Logaritmik', 'price scale log', () => setLogScale(true));
+  add('Ters fiyat ölçeği: Aç / kapat', 'invert price scale', () => setInvertScale(!invertScale));
+  add('Otomatik fiyat ölçeği: Aç / kapat', 'auto scale', () => setAutoScale(!autoScale));
+  for (const [label, key] of [['Izgara çizgileri', 'grid'], ['Fiyat ekseni etiketleri', 'axisLabels'], ['Sade mod', 'clean']])
+    add(`${label}: Aç / kapat`, `view ${key}`, () => setViewOption(key, !viewConfig[key]));
+  for (const [label, keywords, id] of [
+    ['Gösterge ekle / yönet', 'indicator studies', 'indicators-manage'],
+    ['Alarm kur', 'alarm alert', 'alarm-toggle'],
+    ['Bar Replay', 'replay', 'replay-toggle'],
+    ['Çoklu grafik', 'multi chart layout', 'multi-toggle'],
+    ['Grafik ayarları', 'settings chart', 'chart-settings'],
+    ['Tüm ayarlar', 'settings all', 'all-settings'],
+    ['Klavye kısayolları', 'shortcuts help', 'account-shortcuts'],
+    ['Grafik saat dilimi', 'timezone time zone', 'chart-timezone'],
+    ['İzleme listesine sembol ekle', 'watchlist symbol', 'watch-add'],
+    ['Yeni izleme listesi', 'watchlist list', 'watch-list-add'],
+    ['Görünümü sığdır', 'fit view', 'fit'],
+    ['Son muma dön', 'live realtime', 'live'],
+    ['Tam ekran', 'fullscreen', 'fullscreen'],
+  ]) add(label, `${keywords} ${id}`, () => document.getElementById(id)?.click());
+  add('Mıknatıs seviyesi: değiştir', 'magnet snap', () => document.getElementById('magnet-toggle')?.click());
+  add('Çizimleri gizle / göster', 'drawings hide show', () => document.getElementById('drawings-toggle')?.click());
+  add('Ekran görüntüsünü indir', 'screenshot download', () => {
+    document.getElementById('screenshot')?.click();
+    document.querySelector('#shot-menu [data-shot="download"]')?.click();
+  });
+  for (const group of TOOL_GROUPS) for (const tool of group.tools) {
+    add(`Çizim aracı: ${COMMAND_TOOL_NAMES[tool] || tool}`, `drawing tool ${group.name} ${tool}`, () => drawings.setTool(tool));
+  }
+  return out;
+}
+function openCommandPalette() {
+  if (document.querySelector('dialog[open]')) return;
+  const modal = chartDialog(`<h3 class="sr-only">Komut ara</h3><div class="command-palette">
+    <input id="command-input" type="text" placeholder="Komut ara: gösterge, 15m, çizim…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="command-results" aria-autocomplete="list" aria-label="Komut ara">
+    <div id="command-results" class="command-results" role="listbox" aria-label="Komutlar"></div>
+    <div class="command-hint"><span><kbd>↑</kbd><kbd>↓</kbd> gez</span><span><kbd>Enter</kbd> çalıştır</span><span><kbd>Esc</kbd> kapat</span></div>
+  </div>`, 'command-palette-dialog');
+  const input = modal.box.querySelector('#command-input'), results = modal.box.querySelector('#command-results');
+  const actions = chartCommands();
+  let filtered = actions, active = 0;
+  const norm = value => String(value || '').toLocaleLowerCase('tr');
+  const run = action => { modal.close(); setTimeout(() => { try { action.run(); } catch (e) {} }, 0); };
+  const paint = () => {
+    results.replaceChildren();
+    filtered.forEach((action, i) => {
+      const row = document.createElement('div');
+      row.id = 'command-option-' + i;
+      row.className = 'command-item' + (i === active ? ' on' : '');
+      row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(i === active));
+      const label = document.createElement('span'); label.textContent = action.label; row.appendChild(label);
+      if (action.hint) { const hint = document.createElement('kbd'); hint.textContent = action.hint; row.appendChild(hint); }
+      row.addEventListener('mousedown', event => { event.preventDefault(); run(action); });
+      results.appendChild(row);
+    });
+    if (!filtered.length) { const empty = document.createElement('div'); empty.className = 'command-empty'; empty.textContent = 'Eşleşen komut yok.'; results.appendChild(empty); }
+    input.setAttribute('aria-activedescendant', filtered.length ? 'command-option-' + active : '');
+    results.querySelector('.command-item.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const update = () => {
+    const q = norm(input.value);
+    filtered = !q ? actions : actions.filter(action => norm(action.label + ' ' + action.keywords).includes(q));
+    active = 0; paint();
+  };
+  input.addEventListener('input', update);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown') { event.preventDefault(); active = Math.min(active + 1, filtered.length - 1); paint(); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); active = Math.max(active - 1, 0); paint(); }
+    else if (event.key === 'Enter') { event.preventDefault(); if (filtered[active]) run(filtered[active]); }
+  });
+  update();
+  input.focus();
+}
+document.addEventListener('keydown', event => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'k') return;
+  if (event.target.closest('input,textarea,select,[contenteditable=true]') || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  openCommandPalette();
+});
 // Bare numbers prefer minutes; 4, for example, falls back to the offered 4H.
 const TF_SHORTCUTS = Object.freeze({ 1: '1m', 2: '2h', 3: '3m', 4: '4h', 5: '5m', 6: '6h', 12: '12h', 15: '15m',
   30: '30m', 60: '1h', 120: '2h', 240: '4h', 360: '6h', 720: '12h' });
@@ -5121,6 +5218,7 @@ $('cloud-conflict')?.addEventListener('click', openSettingsConflict);
       ['Alt+R', 'Grafik görünümünü sıfırla'], ['Alt+F', 'Görünümü sığdır'],
       ['Alt+L', 'Son muma dön'], ['Alt+S', 'Grafik ayarları'],
       ['3, 4, 15, 4H, 1D…', 'Zaman dilimi · numara veya süre yaz'],
+      ['Ctrl+K', 'Komut arama'],
       ['Ctrl+Z / Ctrl+Shift+Z', 'Çizimi geri al / yinele'],
       ['+ / −', 'Yakınlaştır'], ['← / →', 'Zaman ekseninde kaydır'],
       ['Esc', 'Açık menüleri kapat']
