@@ -3,36 +3,36 @@ import { TIMEFRAMES, isMarketSymbol, isMarketIndexRef, STREAM_ORIGINS, fetchHist
 import { ALARM_SOUNDS, ALARM_CONDITIONS, ALARM_REPEATS, normalizeAlarmSettings, normalizeAlarm,
   shouldFire, markAlarmFired, alarmMessage, alarmConditionLabel, alarmPayload, alarmLevel, playAlarmSound, postAlarmWebhook,
   createPriceTracker, isAlarmMuted, muteAlarmIds, unmuteAlarmIds, recordAlarmTrigger } from './alfa-alerts.mjs?v=4';
-import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=59';
+import { DrawingEngine, TOOL_GROUPS, drawingIcon } from './alfa-drawings.mjs?v=60';
 import { CloudChartAlarms } from './alfa-cloud-alarms.mjs?v=3';
 import { initMobileAlarmCrosshair, bindMobileTap } from './alfa-charts-mobile.mjs?v=1';
-import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=37';
+import { ChartWatchlist, formatMarketPrice, marketBadge } from './alfa-watchlist.mjs?v=38';
 import { IndicatorManager, INDICATOR_CATALOG } from './alfa-indicators.mjs?v=15';
 import { SessionLevelsManager } from './alfa-session-levels.mjs?v=5';
-import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=13';
+import { SessionBoxesManager } from './alfa-session-boxes.mjs?v=14';
 import { MarketStructureManager } from './alfa-market-structure.mjs?v=2';
 import { FvgManager } from './alfa-fvg.mjs?v=2';
-import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=28';
+import { ChartStudies, defaultStudyState } from './alfa-chart-studies.mjs?v=29';
 import { initChartNews } from './alfa-chart-news.mjs?v=1';
-import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=12';
+import { icon, hydrateIcons, chartDialog, escapeHTML } from './alfa-chart-ui.mjs?v=13';
 import { MtfManager } from './alfa-mtf.mjs?v=7';
 import { ReplayEngine, candleCloseTime } from './alfa-replay-model.mjs?v=3';
 import { replayRange } from './alfa-replay-data.mjs?v=6';
 import { DrawingHistory, emptyDocument, TOOLS } from './alfa-drawings-model.mjs?v=20';
 import { PublicStudiesManager } from './alfa-public-studies.mjs?v=15';
-import { initMultiChart } from './alfa-multichart.mjs?v=24';
+import { initMultiChart } from './alfa-multichart.mjs?v=25';
 import { initRightPanel, runSandboxedScript, SCRIPT_BAR_LIMIT } from './alfa-right-panel.mjs?v=11';
 import { normalizeChartSnapshot } from './alfa-share-state.mjs?v=1';
 import { readEnvelope, createMessageGate, quantize, PANE_VIEW_ACTIONS } from './alfa-multichart-sync.mjs?v=6';
 import { ChartSettingsStore, readSettingsConflict, preserveSettingsConflict } from './alfa-chart-settings-store.mjs?v=6';
-import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=3';
+import { openCloudConflict } from './alfa-cloud-conflict.mjs?v=4';
 import { readStudyBundle, resolveStudyBundle, writeStudyBundle } from './alfa-study-persistence.mjs?v=4';
 import { PaperTradingPanel } from './alfa-paper.mjs?v=10';
 import { ResearchPanel } from './alfa-research.mjs?v=12';
 import { packetBars,validatePacket } from './alfa-research-model.mjs?v=8';
 import { CHART_TIME_ZONES, normalizeChartTimeZone, chartTimeZoneKey, readChartTimeZone, writeChartTimeZone, createChartTimeFormatters } from './alfa-chart-time.mjs?v=2';
 import { FloatingToolbar } from './alfa-floating-toolbar.mjs?v=3';
-import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=5';
+import { initChartTradeTools } from './alfa-chart-trade-tools.mjs?v=6';
 
 const $ = id => document.getElementById(id);
 const AUTH_KEY = 'sb-fssrtlpjqbavzomynwmg-auth-token';
@@ -1090,6 +1090,8 @@ function syncSeriesData(barsArr) {
   line.setData(lineData(d));
   area.setData(lineData(d));
   volume.setData(volumeData(candlesData));
+  countdownBar = candlesData.at(-1) || null;
+  paintCandleCountdown();
   queueFutureTicks();
   scheduleSavedScript();
 }
@@ -1103,6 +1105,8 @@ function syncSeriesUpdate(c, allBars) {
   const lv = { time: c.time, value: c.close };
   line.update(lv); area.update(lv);
   volume.update(volumeData([c])[0]);
+  countdownBar = d.at(-1) || c;
+  paintCandleCountdown();
 }
 function activePriceSeries() {
   if (isMarketIndexRef(symbol)) return line;
@@ -1964,6 +1968,22 @@ function updateQuoteTime() {
   const c = history.at(-1);
   if (c) $('price-time').textContent = `Mum: ${chartTimeFormats.dateTime(c.time)} · ${CHART_TIME_ZONES[chartTimeZone]}`;
 }
+// Remaining time on the open candle. A stale bar (market closed, old cache,
+// replay) must not show a misleading live countdown.
+let countdownBar = null;
+function paintCandleCountdown() {
+  const node = $('candle-countdown');
+  if (!node) return;
+  if (replayMode || !countdownBar || !Number.isFinite(countdownBar.time)) { node.hidden = true; return; }
+  let step;
+  try { step = candleCloseTime(0, interval); } catch { node.hidden = true; return; }
+  const left = Math.floor(candleCloseTime(countdownBar.time, interval) - Date.now() / 1000);
+  if (left <= 0 || left > step) { node.hidden = true; return; }
+  const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+  node.textContent = 'Kapanışa ' + (h ? h + 's ' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  node.hidden = false;
+}
+setInterval(paintCandleCountdown, 1000);
 function setData(data, resetView) {
   history = data;
   seriesBars = data;
@@ -2625,6 +2645,8 @@ $('chart-type').addEventListener('change', e => { applyChartType(e.target.value)
 }
 let logScale = false;
 let autoScale = true;
+let priceScaleMode = 'normal';
+let invertScale = false;
 const DEFAULT_VIEW_CONFIG = { grid: true, axisLabels: false, clean: false };
 let viewConfig = { ...DEFAULT_VIEW_CONFIG };
 try {
@@ -2759,11 +2781,26 @@ if (isMobile) {
   });
   syncThemeButtons();
 }
-function setLogScale(next, persist = true) {
-  logScale = !!next;
-  chart.priceScale('right').applyOptions({ mode: logScale ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal });
+const PRICE_SCALE_MODES = Object.freeze({
+  normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic,
+  percent: PriceScaleMode.Percentage, indexed: PriceScaleMode.IndexedTo100
+});
+function setPriceScaleMode(next = 'normal', persist = true) {
+  priceScaleMode = Object.hasOwn(PRICE_SCALE_MODES, next) ? next : 'normal';
+  logScale = priceScaleMode === 'log';
+  chart.priceScale('right').applyOptions({ mode: PRICE_SCALE_MODES[priceScaleMode] });
   const button = $('log-scale');
   if (button) { button.setAttribute('aria-pressed', String(logScale)); button.textContent = logScale ? 'Log✓' : 'Log'; }
+  const select = $('price-scale-mode');
+  if (select) select.value = priceScaleMode;
+  if (persist) saveLayout();
+}
+function setLogScale(next, persist = true) { setPriceScaleMode(next ? 'log' : 'normal', persist); }
+function setInvertScale(next, persist = true) {
+  invertScale = !!next;
+  chart.priceScale('right').applyOptions({ invertScale });
+  const box = $('price-scale-invert');
+  if (box) box.checked = invertScale;
   if (persist) saveLayout();
 }
 function setAutoScale(next = true, persist = true) {
@@ -2778,6 +2815,8 @@ function setAutoScale(next = true, persist = true) {
 }
 $('log-scale').addEventListener('click', () => setLogScale(!logScale));
 $('auto-scale').addEventListener('click', () => setAutoScale(!autoScale));
+$('price-scale-mode')?.addEventListener('change', event => setPriceScaleMode(event.target.value));
+$('price-scale-invert')?.addEventListener('change', event => setInvertScale(event.target.checked));
 let chartProfile = null;
 let refreshChartProfile;
 function shareDisplayName() {
@@ -4237,7 +4276,7 @@ function overlayConfigs() {
 }
 function layoutSettings() {
   return structuredClone({
-    chartType: type, logScale, autoScale, view: viewConfig, indicators: indicators.toJSON(),
+    chartType: type, logScale, autoScale, priceScaleMode, invertScale, view: viewConfig, indicators: indicators.toJSON(),
     ...overlayConfigs(), studies: studiesUI.toJSON()
   });
 }
@@ -4359,7 +4398,7 @@ function saveLayout() {
   if (isEmbed && paneStudyRef) {
     try {
       localStorage.setItem(paneViewKey(currentUserKey()), JSON.stringify({
-        chartType: type, logScale, autoScale, view: viewConfig
+        chartType: type, logScale, autoScale, priceScaleMode, invertScale, view: viewConfig
       }));
     } catch { $('drawing-status').textContent = 'Panel görünümü kaydedilemedi'; }
     return;
@@ -4398,7 +4437,7 @@ async function loadLayout(reuseWorkspace = false) {
   // Scale and view options are workspace choices, not per-pair memory: when
   // switching pairs mid-session, a stale layout saved for the incoming pair
   // must not silently flip log/auto scale or the grid/clean view back.
-  const carriedView = reuseWorkspace && !isEmbed ? { logScale, autoScale, view: structuredClone(viewConfig) } : null;
+  const carriedView = reuseWorkspace && !isEmbed ? { logScale, autoScale, priceScaleMode, invertScale, view: structuredClone(viewConfig) } : null;
   let localLayout = null, cloudLayout = null;
   try {
     localLayout = JSON.parse(localStorage.getItem(layoutKey()) || 'null');
@@ -4412,6 +4451,8 @@ async function loadLayout(reuseWorkspace = false) {
       if (typeof raw.chartType === 'string') applyChartType(raw.chartType);
       if (typeof raw.logScale === 'boolean') setLogScale(raw.logScale, false);
       if (typeof raw.autoScale === 'boolean') setAutoScale(raw.autoScale, false);
+      if (typeof raw.priceScaleMode === 'string') setPriceScaleMode(raw.priceScaleMode, false);
+      if (typeof raw.invertScale === 'boolean') setInvertScale(raw.invertScale, false);
       if (raw.view) applyViewSettings(raw.view);
     }
   } catch {}
@@ -4421,7 +4462,9 @@ async function loadLayout(reuseWorkspace = false) {
     if (cloud && cloud.settings) {
       const s = cloud.settings; cloudLayout = s;
       if (typeof s.chartType === 'string') applyChartType(s.chartType);
-      if (typeof s.logScale === 'boolean') setLogScale(s.logScale, false); if (typeof s.autoScale === 'boolean') setAutoScale(s.autoScale, false); if (s.view) applyViewSettings(s.view);
+      if (typeof s.logScale === 'boolean') setLogScale(s.logScale, false); if (typeof s.autoScale === 'boolean') setAutoScale(s.autoScale, false);
+      if (typeof s.priceScaleMode === 'string') setPriceScaleMode(s.priceScaleMode, false); if (typeof s.invertScale === 'boolean') setInvertScale(s.invertScale, false);
+      if (s.view) applyViewSettings(s.view);
       cloudRevision = cloud.revision || 0;
       try { $('drawing-status').textContent = 'Bulut: yüklendi'; } catch {}
     }
@@ -4448,6 +4491,8 @@ async function loadLayout(reuseWorkspace = false) {
     if (typeof saved?.chartType === 'string') applyChartType(saved.chartType);
     if (typeof saved?.logScale === 'boolean') setLogScale(saved.logScale, false);
     if (typeof saved?.autoScale === 'boolean') setAutoScale(saved.autoScale, false);
+    if (typeof saved?.priceScaleMode === 'string') setPriceScaleMode(saved.priceScaleMode, false);
+    if (typeof saved?.invertScale === 'boolean') setInvertScale(saved.invertScale, false);
     if (saved?.view) applyViewSettings(saved.view);
   }
   if (sharedChartSnapshot && !sharedStateApplied) {
@@ -4458,6 +4503,8 @@ async function loadLayout(reuseWorkspace = false) {
   if (carriedView) {
     setLogScale(carriedView.logScale, false);
     setAutoScale(carriedView.autoScale, false);
+    if (carriedView.priceScaleMode) setPriceScaleMode(carriedView.priceScaleMode, false);
+    if (typeof carriedView.invertScale === 'boolean') setInvertScale(carriedView.invertScale, false);
     applyViewSettings(carriedView.view);
   }
   if (cloudConflicts.has(conflictContext(requestOwner, symbol, interval))) {
@@ -4499,6 +4546,8 @@ function openSettingsConflict() {
       if (settings.chartType) applyChartType(settings.chartType);
       if (typeof settings.logScale === 'boolean') setLogScale(settings.logScale, false);
       if (typeof settings.autoScale === 'boolean') setAutoScale(settings.autoScale, false);
+      if (typeof settings.priceScaleMode === 'string') setPriceScaleMode(settings.priceScaleMode, false);
+      if (typeof settings.invertScale === 'boolean') setInvertScale(settings.invertScale, false);
       if (settings.view) applyViewSettings(settings.view);
       if (settings.palette) applyPaletteSettings(settings.palette);
       applyOverlayConfigs(settings);
@@ -4662,7 +4711,8 @@ function resetChartView() {
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, history.length - count), to: history.length + 18 });
   }
   setAutoScale(true, false);
-  setLogScale(false, false);
+  setPriceScaleMode('normal', false);
+  setInvertScale(false, false);
   viewConfig = { ...DEFAULT_VIEW_CONFIG };
   applyViewConfig(); persistViewConfig(); saveLayout(); clearViewport();
   connection('Grafik görünümü sıfırlandı', 'ok');
@@ -4735,7 +4785,7 @@ function openChartSettingsModal() {
     const intervalChanged = Object.values(TIMEFRAMES).includes(nextInterval) && nextInterval !== interval;
     if (intervalChanged) interval = nextInterval;
     applyChartType(String(data.get('type')));
-    setLogScale(data.has('logScale'), false);
+    if (data.has('logScale') !== logScale) setLogScale(data.has('logScale'), false);
     applyViewSettings({ grid: data.has('grid'), axisLabels: data.has('axisLabels'), clean: data.has('clean') });
     applyPaletteForm(data);
     setAutoScale(data.has('autoScale'), false);

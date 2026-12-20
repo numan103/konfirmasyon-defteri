@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/assets/ios-pwa.css">
   <link rel="stylesheet" href="/assets/morning-checkin.css?v=4">
-  <link rel="stylesheet" href="/assets/alfa-charts.css?v=140">
+  <link rel="stylesheet" href="/assets/alfa-charts.css?v=141">
   <link rel="stylesheet" href="/assets/alfa-charts-mobile.css?v=20">
   <link rel="stylesheet" href="/assets/alfa-chart-trade-tools.css?v=3">
 </head>
@@ -117,6 +117,17 @@
             <label><input id="view-axis-labels" type="checkbox"> Fiyat ekseni etiketleri</label>
             <label><input id="view-clean" type="checkbox"> Sade mod <small>İndikatörleri geçici gizle</small></label>
             <hr>
+            <div class="menu-heading">FİYAT EKSENİ</div>
+            <label>Ölçek
+              <select id="price-scale-mode">
+                <option value="normal">Normal</option>
+                <option value="percent">Yüzde</option>
+                <option value="indexed">100'e endeksle</option>
+                <option value="log">Logaritmik</option>
+              </select>
+            </label>
+            <label><input id="price-scale-invert" type="checkbox"> Ters ölçek</label>
+            <hr>
             <button id="fit" type="button"><span data-icon="fit"></span>Görünümü sığdır</button>
             <button id="live" type="button"><span data-icon="live"></span>Son muma dön</button>
             <button id="fullscreen" type="button"><span data-icon="fullscreen"></span>Tam ekran</button>
@@ -188,7 +199,7 @@
               <strong id="market-title" role="button" tabindex="0" aria-label="Parite listesini aç">BTCUSDT · 1H</strong>
               <span class="venue-tag">BINANCE <span class="live-dot"></span></span>
             </div>
-            <span id="ohlc"></span>
+            <span id="ohlc"></span><span id="candle-countdown" class="candle-countdown" role="timer" aria-live="off" hidden></span>
             <div id="study-legend" aria-label="Grafikteki indikatörler"></div>
           </div>
           <div id="mobile-candle-readout" class="mobile-candle-readout" role="status" aria-live="polite" hidden></div>
@@ -630,7 +641,7 @@
     </section>
     <button type="button" class="mc-chip-btn hidden" id="mc-chip" aria-label="Ruh hali check-in'ini aç">☀️ <span id="mc-chip-label">Ruh hali</span></button>
   </div>
-  <script type="module" src="/assets/alfa-charts.mjs?v=194"></script>
+  <script type="module" src="/assets/alfa-charts.mjs?v=195"></script>
   <script type="module" src="/assets/morning-checkin.mjs?v=8"></script>
 </body>
 </html>

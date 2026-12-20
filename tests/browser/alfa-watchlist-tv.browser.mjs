@@ -230,6 +230,10 @@ try {
     assert.ok((await state(page)).symbols.includes('ETHUSDT'), 'yazılan sembol aktif listeye eklendi');
     assert.equal(await page.inputValue('#watch-inline-input'), '', 'ekleme sonrası alan temizlenir');
     await page.click('#watch-list-add');
+    assert.equal(await page.evaluate(() => {
+      const dialog = document.querySelector('dialog[open]'), id = dialog?.getAttribute('aria-labelledby');
+      return id ? document.getElementById(id)?.textContent.trim() : dialog?.getAttribute('aria-label');
+    }), 'Yeni liste', 'diyalog kendi başlığıyla adlandırılır');
     await page.fill('#watch-new-list-name', 'Hızlı Liste');
     await page.click('#watch-new-list-form button[type="submit"]');
     await page.waitForFunction(() => document.querySelector('#watch-list option:checked')?.textContent === 'Hızlı Liste');

@@ -49,7 +49,7 @@ try {
     assert.equal(await state(() => window.__alfaDebug.marketStructure.priceLines.length), 0);
     assert.equal(await state(() => window.__alfaDebug.sessionLevels.lines.length), 0);
     const geometry = await state(() => ({ toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, chart: document.querySelector('#chart').clientHeight, overflow: document.documentElement.scrollWidth > innerWidth }));
-    assert.equal(geometry.toolbar, 54); assert.ok(geometry.chart > 700); assert.equal(geometry.overflow, false);
+    assert.equal(geometry.toolbar, 52); assert.ok(geometry.chart > 700); assert.equal(geometry.overflow, false);
     assert.equal(await page.locator('#message').isHidden(), true);
     assert.equal((await page.locator('#message').textContent()).trim(), '');
     assert.doesNotMatch(await page.locator('body').innerText(), /Lightweight Charts|by TradingView/i);
@@ -158,7 +158,21 @@ try {
     assert.equal(await state(() => window.__alfaDebug.fvg.enabled), false);
     await page.uncheck('#view-clean'); await page.uncheck('#view-axis-labels'); await page.check('#view-grid');
     assert.equal(await state(() => window.__alfaDebug.chart.panes().length), 2);
+    await page.selectOption('#price-scale-mode', 'percent');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 2, 'yüzde ölçeği uygulanır');
+    await page.check('#price-scale-invert');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().invertScale), true, 'ters ölçek uygulanır');
+    await page.selectOption('#price-scale-mode', 'normal');
+    await page.uncheck('#price-scale-invert');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 0);
     await page.keyboard.press('Escape');
+  });
+  await test('open candle countdown tracks the live bar and hides without one', async () => {
+    await page.waitForFunction(() => {
+      const node = document.getElementById('candle-countdown');
+      return node && !node.hidden && /^Kapanışa /.test(node.textContent);
+    }, null, { timeout: 15000 });
+    assert.match(await page.locator('#candle-countdown').innerText(), /^Kapanışa (?:\d+s )?\d{2}:\d{2}$/);
   });
   await test('auto scale is a real on/off toggle', async () => {
     const scaleAuto = () => state(() => window.__alfaDebug.chart.priceScale('right').options().autoScale);
@@ -183,6 +197,9 @@ try {
     await page.mouse.click(x + 50, y - 15, { button: 'right' });
     await page.mouse.click(plot.x + plot.width * .1, plot.y + plot.height * .65);
     await page.mouse.click(x + 50, y - 15);
+    // The selection toolbar swallows clicks for 400ms so a double-click can
+    // never activate Sil by accident.
+    await page.waitForTimeout(450);
     await page.locator('#drawing-selection [aria-label="Seçili çizimi sil"]').click();
     assert.equal(await state(() => window.__alfaDebug.drawings.history.doc.drawings.length), 0);
     await page.keyboard.press('Control+z');
@@ -334,10 +351,21 @@ try {
   await test('layout, hidden states and UTC overrides survive reload', async () => {
     const ema = await state(() => window.__alfaDebug.indicators.items.find(i => i.type === 'ema').id);
     await page.click(`#study-legend [data-study-eye="${ema}"]`);
+    await page.click('#view-menu > summary');
+    await page.selectOption('#price-scale-mode', 'percent');
+    await page.check('#price-scale-invert');
+    await page.click('#view-menu > summary');
     await page.reload(); await ready();
     assert.equal(await state(() => window.__alfaDebug.indicators.items.find(i => i.type === 'ema').visible), false);
     assert.deepEqual(await state(() => window.__alfaDebug.sessionBoxes.config.utc.asia), { start: '01:00', end: '06:00' });
     assert.equal(await state(() => window.__alfaDebug.studiesUI.state.structure.added), true);
+    await page.click('#view-menu > summary');
+    assert.equal(await page.locator('#price-scale-mode').inputValue(), 'percent', 'fiyat ölçeği modu yeniden yüklenir');
+    assert.equal(await page.locator('#price-scale-invert').isChecked(), true, 'ters ölçek yeniden yüklenir');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 2);
+    await page.selectOption('#price-scale-mode', 'normal');
+    await page.uncheck('#price-scale-invert');
+    await page.click('#view-menu > summary');
   });
   await test('empty drawing favorites stay empty; star editor adds a persisted favorite', async () => {
     await page.evaluate(() => localStorage.setItem('alfa-draw-fav:v1', '[]'));

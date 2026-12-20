@@ -337,6 +337,8 @@ body[data-conn-state=waiting] .live-dot,body[data-conn-state=quote] .live-dot{ba
 body[data-conn-state=replay] .live-dot{background:#ffb74d;box-shadow:0 0 8px #ffb74d66}
 #ohlc:empty{display:none}
 #ohlc{font-size:10px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#99a9c2;margin-top:1px}
+.candle-countdown{margin-left:8px;font-size:10px;font-variant-numeric:tabular-nums;color:#7f93b3;white-space:nowrap}
+.candle-countdown[hidden]{display:none}
 #study-legend{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:0;max-height:min(18vh,112px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;min-height:14px;max-width:min(100%,420px);padding-right:2px}
 #study-legend::-webkit-scrollbar{display:none}
 #study-legend:empty{display:none}

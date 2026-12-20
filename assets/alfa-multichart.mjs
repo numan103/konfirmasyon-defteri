@@ -1,8 +1,8 @@
-import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=12';
+import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=13';
 import { TIMEFRAMES, isMarketSymbol, parseMarketRef } from './alfa-charts-data.mjs?v=21';
 import { readEnvelope, normalizePayload, createEchoLedger, createMessageGate, rememberCommand, isRecentEcho } from './alfa-multichart-sync.mjs?v=6';
 import { watchlistRefsFromDocument } from './alfa-watchlist-model.mjs?v=17';
-import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=1';
+import { WorkspacePersistence } from './alfa-workspace-persistence.mjs?v=2';
 
 const $ = id => document.getElementById(id);
 const LAYOUTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16];
