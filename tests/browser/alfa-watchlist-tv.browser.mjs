@@ -222,6 +222,25 @@ try {
     assert.equal(snapshot.doc.settings.showQuotes, false);
   });
 
+  await test('inline: yeni liste oluşturma ve TradingView bölümüne doğrudan sembol ekleme', async () => {
+    await page.selectOption('#watch-list', 'tv-classic');
+    await page.fill('#watch-inline-input', 'eth/usdt');
+    await page.click('#watch-inline-submit');
+    await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].some(b => b.dataset.symbol === 'ETHUSDT'));
+    assert.ok((await state(page)).symbols.includes('ETHUSDT'), 'yazılan sembol aktif listeye eklendi');
+    assert.equal(await page.inputValue('#watch-inline-input'), '', 'ekleme sonrası alan temizlenir');
+    await page.click('#watch-list-add');
+    await page.fill('#watch-new-list-name', 'Hızlı Liste');
+    await page.click('#watch-new-list-form button[type="submit"]');
+    await page.waitForFunction(() => document.querySelector('#watch-list option:checked')?.textContent === 'Hızlı Liste');
+    assert.equal(await page.locator('#watchlist-title').innerText(), 'Hızlı Liste');
+    await page.fill('#watch-inline-input', 'SOLUSDT');
+    await page.press('#watch-inline-input', 'Enter');
+    await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].some(b => b.dataset.symbol === 'SOLUSDT'));
+    assert.deepEqual((await state(page)).symbols, ['SOLUSDT']);
+    await shot(page, 'watchlist-inline-add');
+  });
+
   await test('Bybit and gold catalogue rows disclose anonymous access and source', async () => {
     await page.evaluate(() => window.__alfaDebug.watchlist.openPicker());
     await page.selectOption('#symbol-venue', 'BYBIT');

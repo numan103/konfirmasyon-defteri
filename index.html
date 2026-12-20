@@ -48,7 +48,7 @@
 <script type="module" src="/assets/site-partners.mjs?v=3"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=6"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=19"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=20"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
 <script type="module" src="/assets/education-crm.mjs?v=6"></script>
 <script type="module" src="/assets/edu-application.mjs?v=7"></script>
@@ -67,8 +67,8 @@
   <link rel="stylesheet" href="/assets/site-new.css?v=7">
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
-  <link rel="stylesheet" href="/assets/site-guide.css?v=7">
-  <script type="module" src="/assets/site-guide.mjs?v=15"></script>
+  <link rel="stylesheet" href="/assets/site-guide.css?v=8">
+  <script type="module" src="/assets/site-guide.mjs?v=16"></script>
   <script type="module" src="/assets/site-features.mjs?v=7"></script>
   <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
@@ -5314,7 +5314,7 @@
   })();
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=4">
-<link rel="stylesheet" href="/assets/edu-simple.css?v=6">
+<link rel="stylesheet" href="/assets/edu-simple.css?v=7">
 
 <style id="home-simplify">
   /* Homepage simplification: only video + taken trades/results + education */
@@ -6833,7 +6833,6 @@
           <div class="edu-hero-actions">
             <button type="button" class="btn solid edu-hero-main" id="edu-start-cta">Ücretsiz derse başla →</button>
             <button type="button" class="btn" id="edu-browse" data-i18n="edu.browse">Kursları keşfet →</button>
-            <a href="?page=eduplans" data-nav class="edu-hero-plans" data-i18n="edu.heroPlans">Breakout / Mentorship →</a>
             <button type="button" class="btn hidden" id="edu-continue" data-i18n="edu.continue">Kaldığın yerden devam et</button>
             <button type="button" class="btn hidden" id="edu-studio">✎ Eğitmen Stüdyosu</button>
           </div>
@@ -6870,6 +6869,18 @@
       <div class="edu-start-head edu-starter-head">
         <div><h2>İlk derslerin</h2>
         <p>Her bölümden bir başlangıç videosu. Karta dokun, ders hemen açılsın.</p></div>
+      </div>
+      <div class="edu-interest" id="edu-interest">
+        <div class="edu-interest-head"><b>Ne öğrenmek istiyorsun?</b><span>Seç; sana uygun ücretsiz videolar öne gelsin.</span></div>
+        <div class="edu-interest-chips" id="edu-interest-chips" role="group" aria-label="İlgi alanına göre ücretsiz ders seç">
+          <button type="button" data-interest="all" aria-pressed="true">Hepsi</button>
+          <button type="button" data-interest="teknik" aria-pressed="false">Grafik okumak</button>
+          <button type="button" data-interest="temel" aria-pressed="false">Temel analiz</button>
+          <button type="button" data-interest="psikoloji" aria-pressed="false">Psikoloji</button>
+          <button type="button" data-interest="onchain" aria-pressed="false">Onchain</button>
+          <button type="button" data-interest="islem" aria-pressed="false">İşlem planı</button>
+        </div>
+        <p class="edu-interest-note" id="edu-interest-note"></p>
       </div>
       <div id="edu-starter-grid" class="edu-starter-grid"></div>
     </section>
@@ -6915,6 +6926,14 @@
         </div>
       </div>
       <section id="edu-magazine-reading" class="magazine-reading" aria-label="Alfa Edu eğitim yazıları" hidden></section>
+    </section>
+    <section class="edu-mentorship-cta" id="edu-mentorship-cta">
+      <div>
+        <span class="edu-kicker">BİRLİKTE İLERLEMEK İSTERSEN</span>
+        <h2>Mentorship: canlı yayın ve işlem kontrolü</h2>
+        <p>Temel eğitim ücretsiz kalır. Düzenli geri bildirim ve canlı analiz istiyorsan Mentorship ve katılım koşulları burada.</p>
+      </div>
+      <a href="?page=eduplans" data-nav class="btn" data-i18n="edu.heroPlans">Mentorship ve koşullar →</a>
     </section>
     <button type="button" class="edu-manage-toggle hidden" id="edu-manage-toggle" data-i18n-title="edu.manage" title="İçerik yönetimi">⚙</button>
     <div class="eg-course hidden" id="eg-old-course">
@@ -23226,6 +23245,8 @@ function pfLegendHtml(items) {
 const EGITIM_KEY = 'defter-egitim-v1';
 const EG_SECTIONS = { teknik: 'Teknik Analiz', temel: 'Temel Analiz', psikoloji: 'Trade Psikolojisi', islem: 'İşlem & Backtest', onchain: 'Onchain Analizi' };
 const EDU_FREE_SECTIONS = ['teknik', 'temel', 'psikoloji', 'onchain'];
+const EDU_INTERESTS = ['teknik', 'temel', 'psikoloji', 'onchain', 'islem'];
+const EDU_INTEREST_KEY = 'alfa-edu-interest:v1';
 const EG_LEVELS = ['temel', 'orta', 'ileri'];
 const EG_SEED_PLAYLIST = 'PLSvAYYLAIh0PKVsqa7LqR6R1oU_qn8DEe';
 const EG_SEED_VER = 5;
@@ -23465,10 +23486,12 @@ function renderEgitim() {
   const studio = document.getElementById('edu-studio');
   if (studio) studio.classList.toggle('hidden', !chIsAdmin());
   const startEl = document.getElementById('edu-start');
+  const mentorCta = document.getElementById('edu-mentorship-cta');
   if (channelOpen) {
     if (hero) hero.classList.add('hidden');
     if (startEl) startEl.classList.add('hidden');
     if (catalog) catalog.classList.add('hidden');
+    if (mentorCta) mentorCta.classList.add('hidden');
     if (chView) chView.classList.remove('hidden');
     if (chFormEl) chFormEl.classList.toggle('hidden', !chForm.mode);
     if (chProfEl) chProfEl.classList.toggle('hidden', !chProfMode);
@@ -23478,6 +23501,7 @@ function renderEgitim() {
   if (hero) hero.classList.remove('hidden');
   if (startEl) startEl.classList.remove('hidden');
   if (catalog) catalog.classList.remove('hidden');
+  if (mentorCta) mentorCta.classList.remove('hidden');
   if (chView) chView.classList.add('hidden');
   renderEduCatalog();
   if (window.EduFeedback) window.EduFeedback.clear();
@@ -23743,6 +23767,7 @@ let chDeep = null;        // derin bağlantı (?ch=&sec=&t=&v=) bekliyorsa burad
 let chProg = null;        // legacy shim; gerçek ilerleme EduProgress/guest cache içindedir
 let eduFilter = 'all';    // katalog bölüm filtresi
 let eduAccessView = 'mine'; // 'mine' = sana açık, 'package' = pakete özel
+let eduInterest = 'all';  // ücretsiz başlangıç videoları ilgi alanı filtresi
 
 function chUid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function chUserEmail() { return (AUTH && AUTH.user && AUTH.user.email) ? String(AUTH.user.email).toLowerCase() : ''; }
@@ -24241,23 +24266,45 @@ function eduOpenStarter(traderId, topicId, vidId) {
   try { localStorage.setItem('alfa-edu-last', JSON.stringify({ ch: traderId, sec: chSec })); } catch (e) {}
   renderEgitim();
 }
+function eduInterestTitle(id) {
+  return EG_SECTIONS[id] || '';
+}
+function eduInterestOrder(id) {
+  const order = EDU_FREE_SECTIONS.concat(['islem']);
+  const i = order.indexOf(id);
+  return i === -1 ? order.length : i;
+}
 function renderEduStarter(courses) {
   const grid = document.getElementById('edu-starter-grid');
   if (!grid) return;
+  document.querySelectorAll('#edu-interest-chips [data-interest]').forEach(button => {
+    const on = button.dataset.interest === eduInterest;
+    button.classList.toggle('on', on);
+    button.setAttribute('aria-pressed', String(on));
+  });
   const picked = [];
   const seen = Object.create(null);
   (courses || []).forEach(c => {
-    if (!EDU_FREE_SECTIONS.includes(c.sec.id)) return;
-    const key = c.t.id + ':' + c.sec.id;
+    const secId = c.sec.id;
+    if (eduInterest === 'all' ? !EDU_FREE_SECTIONS.includes(secId) : secId !== eduInterest) return;
+    const key = c.t.id + ':' + secId;
     if (seen[key]) return;
     const item = (c.items || []).find(x => !chItemLocked(x.video));
     if (!item) return;
     seen[key] = 1;
     picked.push({ c, item });
   });
-  picked.sort((a, b) => EDU_FREE_SECTIONS.indexOf(a.c.sec.id) - EDU_FREE_SECTIONS.indexOf(b.c.sec.id));
+  picked.sort((a, b) => eduInterestOrder(a.c.sec.id) - eduInterestOrder(b.c.sec.id));
   const firstTraderId = picked.length ? picked[0].c.t.id : null;
   const list = picked.filter(p => p.c.t.id === firstTraderId);
+  const note = document.getElementById('edu-interest-note');
+  if (note) {
+    note.textContent = eduInterest === 'all'
+      ? 'Her bölümden bir başlangıç dersi gösteriliyor.'
+      : list.length
+        ? eduInterestTitle(eduInterest) + ' seçimin için ' + list.length + ' ücretsiz video öne alındı.'
+        : eduInterestTitle(eduInterest) + ' için henüz açık ders yok; diğer başlangıç derslerine göz atabilirsin.';
+  }
   grid.replaceChildren();
   if (!list.length) {
     const empty = document.createElement('div');
@@ -24298,9 +24345,13 @@ window.eduOpenFreeTopic = async function (id) {
   await loadChannels();
   if (currentPage !== 'egitim') return;
   channelOpen = null; eduAccessView = 'mine'; eduFilter = 'free';
+  if (EDU_INTERESTS.includes(id)) {
+    eduInterest = id;
+    try { localStorage.setItem(EDU_INTEREST_KEY, id); } catch (e) {}
+  }
   const search = document.getElementById('edu-search'); if (search) search.value = '';
-  renderChannelView();
-  document.getElementById('edu-catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  renderEgitim();
+  document.getElementById('edu-interest')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 let homeEduSelected = null;
@@ -26089,6 +26140,21 @@ function bindChannelsPage() {
   });
   const search = g('edu-search');
   if (search) search.addEventListener('input', renderEduCatalog);
+  const interestChips = g('edu-interest-chips');
+  if (interestChips) {
+    try {
+      const saved = localStorage.getItem(EDU_INTEREST_KEY);
+      if (saved && (saved === 'all' || EDU_INTERESTS.includes(saved))) eduInterest = saved;
+    } catch (e) {}
+    interestChips.addEventListener('click', e => {
+      const button = e.target.closest('[data-interest]'); if (!button) return;
+      const id = button.dataset.interest;
+      eduInterest = id === 'all' || EDU_INTERESTS.includes(id) ? id : 'all';
+      try { localStorage.setItem(EDU_INTEREST_KEY, eduInterest); } catch (e) {}
+      if (channelsLoaded) renderEduStarter(eduCourses());
+      else loadChannels().then(() => renderEduStarter(eduCourses())).catch(() => {});
+    });
+  }
   const startCta = g('edu-start-cta');
   if (startCta) startCta.addEventListener('click', () => {
     const target = g('edu-starter-grid');

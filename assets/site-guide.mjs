@@ -4,51 +4,6 @@
    Rehber kapalıyken hiçbir DOM değişikliği yapılmaz. */
 
 const STORAGE_KEY = 'alfa.siteGuide.v1';
-const WELCOME_STORAGE_KEY = 'alfa.siteGuide.welcome.v1';
-
-/* İlk kez gelen ziyaretçiye sitenin ana duraklarını gösteren kısa tur.
-   Adımlar yalnızca var olan sayfalara ve Alfa Charts adresine götürür. */
-const TOUR_STEPS = [
-  {
-    title: "Alfa'ya birkaç adımda alış",
-    body: 'Bu kısa turda sitenin ana duraklarını tek tek göstereceğim. İstediğin an kapatabilirsin; Rehber düğmesiyle dilediğinde tekrar açabilirsin.',
-    points: [
-      'İşlem Kanalı: günlük akış ve paylaşımlar',
-      'Alfa Charts: grafik, indikatör ve çizim araçları',
-      'Eğitim: açık dersler ve kurslar',
-      'Portföy: özet ve kendi kayıtların'
-    ],
-    actionLabel: 'Tura başla'
-  },
-  {
-    title: '1 · İşlem Kanalına bak',
-    body: 'Giriş yaptıktan sonra akışı buradan takip edersin. Üyeliğin ücretsizdir; tam akış fon durumuna göre açılır, diğer üyeler günlük seçili işlemi görür.',
-    points: [],
-    actionLabel: 'İşlem Kanalını aç',
-    page: 'alfatrading'
-  },
-  {
-    title: '2 · Grafiğini aç',
-    body: 'Pariteyi ve zaman dilimini seç, indikatörlerini ekle ve çizimlerini kaydet. Misafir olarak da grafiğe devam edebilirsin.',
-    points: [],
-    actionLabel: 'Alfa Chartsı aç',
-    href: '/alfa-charts.html'
-  },
-  {
-    title: '3 · Eğitimden başla',
-    body: 'Kurs kataloğunda seviyene uygun açık derslerden başla; kaldığın yerden devam et.',
-    points: [],
-    actionLabel: 'Eğitimleri gör',
-    page: 'egitim'
-  },
-  {
-    title: 'Son adım · Rutinini kur',
-    body: 'Ana Menüde günlük görevler ve haberler durur. Ücretsiz eğitime Eğitim sayfasından başlayabilirsin; bir sayfayı daha yakından öğrenmek istersen üstteki Rehber düğmesi o sayfanın ipuçlarını açar.',
-    points: [],
-    actionLabel: 'Ana menüye dön',
-    page: 'home'
-  }
-];
 
 let enabled = false;
 let renderedPage = null;
@@ -70,11 +25,6 @@ let hideTimer = null;
 let touchTimer = null;
 let touchStart = null;
 let tipSeq = 0;
-let tourNode = null;
-let tourRefs = null;
-let tourIndex = 0;
-let tourAutoTimer = null;
-let tourObserver = null;
 
 /* Kısa tanımlar: c(selector, tip, side) ve p(title, intro, points, foot, controls). */
 function c(selector, tip, side = 'right') { return { selector, tip, side }; }
@@ -876,220 +826,6 @@ function writePref(patch) {
   return next;
 }
 
-function readWelcomePref() {
-  try {
-    const raw = localStorage.getItem(WELCOME_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed && typeof parsed === 'object') {
-      return { seen: parsed.seen === true, updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : null };
-    }
-  } catch (e) { /* localStorage kapalı olabilir */ }
-  return { seen: false, updatedAt: null };
-}
-
-function writeWelcomePref(patch) {
-  const next = Object.assign(readWelcomePref(), patch, { updatedAt: new Date().toISOString() });
-  try { localStorage.setItem(WELCOME_STORAGE_KEY, JSON.stringify(next)); } catch (e) {}
-  return next;
-}
-
-function setTourProgress(pct) {
-  if (!tourRefs || !tourRefs.fill) return;
-  try { tourRefs.fill.style.width = pct + '%'; }
-  catch (e) { try { tourRefs.fill.setAttribute('style', 'width:' + pct + '%'); } catch (e2) {} }
-}
-
-function goTourAction(step) {
-  if (!step) return;
-  try {
-    if (step.href) { window.location.href = step.href; return; }
-    if (!step.page) return;
-    try { if (window.hideLanding) window.hideLanding(); } catch (e) {}
-    if (window.showPage) { window.showPage(step.page); return; }
-    const link = (document.querySelectorAll('[data-nav][href*="page=' + step.page + '"]') || [])[0];
-    if (link && typeof link.click === 'function') { link.click(); return; }
-    window.location.href = '/?page=' + step.page;
-  } catch (e) {}
-}
-
-function disconnectTourObserver() {
-  try { if (tourObserver) tourObserver.disconnect(); } catch (e) {}
-  tourObserver = null;
-}
-
-function closeTour(markSeen = true) {
-  try { clearTimeout(tourAutoTimer); } catch (e) {}
-  tourAutoTimer = null;
-  if (markSeen) disconnectTourObserver();
-  if (tourNode && tourNode.parentNode) {
-    try { tourNode.parentNode.removeChild(tourNode); } catch (e) {}
-  }
-  tourNode = null;
-  tourRefs = null;
-  if (markSeen) writeWelcomePref({ seen: true });
-}
-
-function advanceTour() {
-  if (tourIndex >= TOUR_STEPS.length - 1) { closeTour(true); return; }
-  tourIndex += 1;
-  renderTour();
-}
-
-function backTour() {
-  if (tourIndex <= 0) return;
-  tourIndex -= 1;
-  renderTour();
-}
-
-function renderTour() {
-  const step = TOUR_STEPS[tourIndex] || TOUR_STEPS[0];
-  if (!step) return false;
-
-  if (!tourNode) {
-    tourNode = node('section', 'sg-tour');
-    tourNode.setAttribute('role', 'dialog');
-    tourNode.setAttribute('aria-label', 'Site turu');
-    tourNode.setAttribute('aria-live', 'polite');
-
-    const head = node('div', 'sg-tour-head');
-    head.appendChild(node('span', 'sg-tour-kicker', 'Başlangıç turu'));
-    const count = node('span', 'sg-tour-count');
-    head.appendChild(count);
-    const close = node('button', 'sg-tour-close', '✕');
-    close.type = 'button';
-    close.setAttribute('aria-label', 'Turu kapat');
-    close.onclick = () => closeTour(true);
-    head.appendChild(close);
-
-    const track = node('div', 'sg-tour-track');
-    const fill = node('div', 'sg-tour-fill');
-    track.appendChild(fill);
-    tourNode.appendChild(head);
-    tourNode.appendChild(track);
-
-    const title = node('h2', 'sg-tour-title');
-    const body = node('p', 'sg-tour-body');
-    const list = node('ul', 'sg-tour-points');
-    tourNode.appendChild(title);
-    tourNode.appendChild(body);
-    tourNode.appendChild(list);
-
-    const actions = node('div', 'sg-tour-actions');
-    const skip = node('button', 'sg-tour-btn is-quiet', 'Atla');
-    skip.type = 'button';
-    skip.onclick = () => closeTour(true);
-    const back = node('button', 'sg-tour-btn', 'Geri');
-    back.type = 'button';
-    back.onclick = backTour;
-    const spacer = node('span', 'sg-tour-spacer');
-    const go = node('button', 'sg-tour-btn', '');
-    go.type = 'button';
-    go.onclick = () => {
-      const current = TOUR_STEPS[tourIndex];
-      const isLast = tourIndex >= TOUR_STEPS.length - 1;
-      goTourAction(current);
-      if (isLast) closeTour(true);
-      else advanceTour();
-    };
-    const next = node('button', 'sg-tour-btn is-primary', 'Sonraki →');
-    next.type = 'button';
-    next.onclick = advanceTour;
-    actions.appendChild(skip);
-    actions.appendChild(back);
-    actions.appendChild(spacer);
-    actions.appendChild(go);
-    actions.appendChild(next);
-    tourNode.appendChild(actions);
-
-    tourRefs = { count, fill, title, body, list, back, skip, go, next };
-  }
-
-  if (!tourNode.parentNode || tourNode.parentNode !== document.body) {
-    try { document.body.appendChild(tourNode); } catch (e) { return false; }
-  }
-
-  const showGo = !!(step.page || step.href);
-  tourRefs.count.textContent = 'Adım ' + (tourIndex + 1) + ' / ' + TOUR_STEPS.length;
-  setTourProgress(Math.round(((tourIndex + 1) / TOUR_STEPS.length) * 100));
-  tourRefs.title.textContent = step.title || '';
-  tourRefs.body.textContent = step.body || '';
-  while (tourRefs.list.firstChild) tourRefs.list.removeChild(tourRefs.list.firstChild);
-  for (const point of step.points || []) tourRefs.list.appendChild(node('li', undefined, point));
-  tourRefs.list.className = 'sg-tour-points' + ((step.points && step.points.length) ? '' : ' is-empty');
-  try { tourRefs.back.disabled = tourIndex === 0; } catch (e) {}
-  try { tourRefs.back.setAttribute('aria-disabled', String(tourIndex === 0)); } catch (e) {}
-  tourRefs.go.textContent = step.actionLabel || 'Aç';
-  tourRefs.go.classList.toggle('is-hidden', !showGo);
-  tourRefs.next.textContent = tourIndex >= TOUR_STEPS.length - 1 ? 'Bitir' : (showGo ? 'Sonraki →' : 'Tura başla');
-
-  try { if (tourRefs.next && typeof tourRefs.next.focus === 'function') tourRefs.next.focus(); } catch (e) {}
-  return true;
-}
-
-function startTour(force = false) {
-  if (tourNode) { renderTour(); return true; }
-  if (!force && readWelcomePref().seen) return false;
-  if (enabled) setEnabled(false);
-  tourIndex = 0;
-  return renderTour();
-}
-
-/* Tur giriş/tanıtım (landing) ekranında değil; kayıt/giriş sonrası
-   uygulamanın içinde, Ana Menü'de ya da gezilen sayfada bir kez açılır. */
-function landingOpen() {
-  try {
-    const landing = document.getElementById('landing');
-    if (landing && landing.classList && landing.classList.contains('open')) return true;
-    const gate = document.getElementById('auth-gate');
-    if (gate && gate.classList && gate.classList.contains('open')) return true;
-    if (document.body && document.body.classList && document.body.classList.contains('landed')) return true;
-  } catch (e) {}
-  return false;
-}
-
-function tourSignedIn() {
-  try {
-    const badge = document.getElementById('user-badge');
-    if (badge && badge.classList && !badge.classList.contains('hidden')) return true;
-  } catch (e) {}
-  return false;
-}
-
-function welcomeReady() {
-  return !readWelcomePref().seen && !enabled && !landingOpen() && tourSignedIn();
-}
-
-function attemptWelcome() {
-  tourAutoTimer = null;
-  if (!welcomeReady()) return;
-  disconnectTourObserver();
-  startTour(false);
-}
-
-function queueWelcomeAttempt(delay = 600) {
-  try {
-    clearTimeout(tourAutoTimer);
-    tourAutoTimer = window.setTimeout(attemptWelcome, delay);
-  } catch (e) {}
-}
-
-function scheduleWelcomeTour() {
-  try {
-    if (readWelcomePref().seen || readPref().enabled || !window.setTimeout) return;
-    queueWelcomeAttempt(900);
-    if (window.MutationObserver && document.body && !tourObserver) {
-      tourObserver = new window.MutationObserver(() => {
-        if (welcomeReady()) queueWelcomeAttempt(500);
-      });
-      const opts = { attributes: true, attributeFilter: ['class'] };
-      for (const id of ['landing', 'auth-gate', 'user-badge', 'nav-login-app']) {
-        const el = document.getElementById(id);
-        if (el) tourObserver.observe(el, opts);
-      }
-    }
-  } catch (e) {}
-}
-
 function pageName() {
   try {
     const viaBody = document.body && document.body.dataset && document.body.dataset.page;
@@ -1426,7 +1162,6 @@ function onTouchEnd() {
 
 function onKeyDown(event) {
   if (event.key !== 'Escape') return;
-  if (tourNode) { closeTour(true); return; }
   if (!detailCard) return;
   detailPinned = false;
   hideDetail(true);
@@ -1605,7 +1340,6 @@ function closeMobileNav() {
 
 function setEnabled(next) {
   enabled = next === true;
-  closeTour(false);
   closeMobileNav();
   writePref({ enabled });
   apply();
@@ -1642,14 +1376,6 @@ window.AlfaSiteGuide = Object.freeze({
   detailData: DETAILS,
   globalControls: GLOBAL,
   render: queueRender,
-  startTour,
-  closeTour,
-  tourSteps: TOUR_STEPS,
-  tourNodeForTest: () => tourNode,
-  tourIndexForTest: () => tourIndex,
-  landingOpenForTest: landingOpen,
-  signedInForTest: tourSignedIn,
-  welcomeReadyForTest: welcomeReady,
   addTipForTest: addTip,
   showDetailForTest: showDetail,
   detailCardForTest: () => detailCard,
@@ -1659,4 +1385,3 @@ window.AlfaSiteGuide = Object.freeze({
 enabled = readPref().enabled;
 bind();
 apply();
-scheduleWelcomeTour();

@@ -33,7 +33,7 @@ function renderEducation() {
   const hero = section('education-start', text('Öğren. Uygula. Birlikte geliştir.', 'Learn. Practise. Grow together.'), 'eduplans-hero');
   hero.firstElementChild.replaceWith(el('h1', text('Öğren. Uygula. Birlikte geliştir.', 'Learn. Practise. Grow together.')));
   hero.prepend(el('span', 'ALFA EDU', 'eduplans-kicker'));
-  hero.append(el('p', text('Ücretsiz videolarla başla. Birlikte ilerlemek istersen Mentorship, haftada 1 canlı yayın ve işlem kontrolüyle yanında.', 'Start with free videos. If you want to grow together, Mentorship pairs a weekly live session with trade reviews.'), 'eduplans-lead'));
+  hero.append(el('p', text('Ücretsiz videolarla başla: teknik, temel, psikoloji ve onchain. İhtiyacına göre seç, izle ve grafikte uygula.', 'Start with free videos: technical, fundamental, psychology and onchain. Pick what you need, watch and apply it on the chart.'), 'eduplans-lead'));
   root.appendChild(hero);
 
   const free = section('education-free', text('Ücretsiz Eğitim', 'Free Education'), 'eduplans-free');
@@ -127,7 +127,6 @@ function renderEducation() {
     card.appendChild(cta); grid.appendChild(card);
   });
   paid.appendChild(grid);
-  root.appendChild(paid);
 
 
 
@@ -150,6 +149,8 @@ function renderEducation() {
     originals.appendChild(image);
   }
   alumni.appendChild(originals); root.appendChild(alumni);
+  // Mentorship is the last stop: free education and curriculum come first.
+  root.appendChild(paid);
 }
 function renderHome() {
   const root = document.getElementById('home-education-entry'); if (!root) return;

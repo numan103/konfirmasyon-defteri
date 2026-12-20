@@ -88,6 +88,25 @@ try {
   await page.evaluate(() => closeChannel());
   await page.locator('#edu-grid [data-course="free"]').waitFor();
 
+  // Interest matcher: a need filters the free starter videos and persists.
+  assert.equal(await page.locator('#edu-hero .edu-hero-plans').count(), 0, 'Mentorship hero eylemlerinde değil');
+  await page.locator('#edu-interest-chips [data-interest="onchain"]').click();
+  await page.waitForFunction(() => document.querySelector('#edu-interest-chips [data-interest="onchain"]')?.getAttribute('aria-pressed') === 'true');
+  assert.match(await page.locator('#edu-interest-note').innerText(), /Onchain/);
+  assert.equal(await page.locator('#edu-starter-grid .edu-starter-card').count(), 1, 'ilgi alanı yalnız eşleşen videoyu gösterir');
+  assert.match(await page.locator('#edu-starter-grid').innerText(), /Akışlar/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('alfa-edu-interest:v1')), 'onchain');
+  assert.equal(await page.evaluate(() => {
+    const cta = document.getElementById('edu-mentorship-cta'), catalog = document.getElementById('edu-catalog');
+    return !!(cta && catalog && cta.getBoundingClientRect().top > catalog.getBoundingClientRect().top);
+  }), true, 'Mentorship katalogdan sonra gelir');
+  await page.locator('#edu-interest-chips [data-interest="all"]').click();
+  await page.waitForFunction(() => document.querySelectorAll('#edu-starter-grid .edu-starter-card').length > 1);
+  await page.setViewportSize({ width: 390, height: 900 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'eğitim sayfası mobilde taşmaz');
+  assert.equal(await page.locator('#edu-interest-chips [data-interest="onchain"]').isVisible(), true, 'ilgi düğmeleri mobilde görünür');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
   // Opening Alfa Edu shows one combined topic list (no per-section tabs for the free four).
   await page.locator('#edu-grid [data-course="free"]').click();
   await page.waitForFunction(() => document.querySelector('#ch-view-name')?.textContent.includes('Alfa Edu'));
