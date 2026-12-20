@@ -28654,6 +28654,10 @@ function migrateLegacyLocal() {
 async function onAuthed(user) {
   AUTH.user = user;
   AUTH.ns = 'u:' + user.id + ':';
+  // A restored session is already authenticated. Cloud content must not keep
+  // the login/landing screen open while journal and access requests complete.
+  hideGate();
+  hideLanding();
   // Buluttan bu kullanıcının verisini çek
   let data = null;
   try {
@@ -28787,7 +28791,15 @@ function bootAuth() {
   const callbackError = new URLSearchParams(window.location.hash.replace(/^#/, '')).has('error') || new URLSearchParams(window.location.search).has('error');
   migrateLegacyAuthStorage();
   const bootStorage = authStorageWithSession();
-  AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: bootStorage, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
+  AUTH.storage = bootStorage;
+  // Keep one refresh client and its auth-state subscription when Remember me
+  // changes. Only the persistence destination switches.
+  const sessionStorageAdapter = {
+    getItem: key => AUTH.storage.getItem(key),
+    setItem: (key, value) => AUTH.storage.setItem(key, value),
+    removeItem: key => AUTH.storage.removeItem(key),
+  };
+  AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: sessionStorageAdapter, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
   // Chart modules must reuse this single refreshing client; a second client
   // rotating the same refresh token signs the whole site out.
   window.alfaAuthClient = AUTH.client;
@@ -29008,8 +29020,6 @@ function bootAuth() {
         try { Object.keys(drop).filter(k => k.indexOf('sb-') === 0).forEach(k => drop.removeItem(k)); } catch (e3) {}
         try { window.sessionStorage.removeItem(AUTH_FALLBACK_MARKER); } catch (e3) {}
         if (AUTH.storage !== keep) {
-          AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: keep, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
-          window.alfaAuthClient = AUTH.client;
           AUTH.storage = keep;
         }
         const { data, error } = await AUTH.client.auth.signInWithPassword({ email, password: pass });
