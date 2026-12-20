@@ -7,13 +7,14 @@ test('primary desktop and phone navigation keep Charts and move secondary tools 
   const desktop = html.slice(html.indexOf('<div class="nav-links">'), html.indexOf('<div class="nav-contact"'));
   const mobile = html.slice(html.indexOf('<div class="nav-mobile-body">'), html.indexOf('<div class="mnav-contact">'));
   for (const nav of [desktop, mobile]) {
-    assert.match(nav, /alfa-charts\.html/);
+    assert.ok(!nav.includes('alfa-charts.html'), 'Charts moved from the primary navigation to the Ek hub');
     for (const page of ['butce', 'defter', 'review', 'pano', 'calc', 'zaman', 'strateji']) {
       assert.ok(!nav.includes('?page=' + page), page + ' is not a primary navigation item');
     }
     assert.ok(!nav.includes('?page=influencer'), 'Influencer left the primary navigation for the Ek hub');
   }
   const extras = html.slice(html.indexOf('function renderEk()'), html.indexOf('const INF_CHECK_KEY'));
+  assert.ok(extras.includes("href: '/alfa-charts.html', title: 'Alfa Charts'"), 'Ek hub carries the Charts entry');
   for (const page of ['review', 'pano', 'zaman', 'strateji', 'butce', 'influencer']) assert.ok(extras.includes("page: '" + page + "'"));
   assert.ok(html.includes('id="page-butce"'), 'budget data/legacy route remains intact');
   assert.match(html, /ek: 'free'/, 'Extras is a navigable directory, not an admin-only gate for member tools');

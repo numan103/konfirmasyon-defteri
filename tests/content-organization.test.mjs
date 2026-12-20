@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import { sanitizePurchase } from '../lib/education-crm.mjs';
 import { projectChannels } from '../lib/edu-access.mjs';
 const html = fs.readFileSync('index.html', 'utf8');
-test('Extras requires owner identity, not a generic admin flag', () => {
-  assert.match(html, /if \(page === 'ek'\) return siteIsOwner\(\)/);
-  assert.match(html, /if \(p === 'ek'\) ok = siteIsOwner\(\)/);
+test('Ek follows Charts access instead of a generic admin flag', () => {
+  assert.match(html, /if \(page === 'ek'\) return siteIsOwner\(\) \|\| !!AUTH\.user\?\.id/);
+  assert.match(html, /if \(p === 'ek'\) ok = siteCanOpen\('ek'\)/);
 });
 test('retired personal portfolio stays inaccessible without deleting stored records', () => {
   const source = fs.readFileSync('assets/my-portfolio.mjs', 'utf8');

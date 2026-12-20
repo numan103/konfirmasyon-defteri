@@ -297,9 +297,10 @@ test('chart page uses the vendored open-source library and no TradingView iframe
   assert.match(read('assets/vendor/lightweight-charts-5.0.9/LICENSE.txt'), /Apache License/);
 });
 
-test('alfa charts is reachable from the existing site navigation', () => {
+test('alfa charts is reachable from the Ek hub', () => {
   const html = read('index.html');
-  assert.match(html, /href="\/alfa-charts\.html"[^>]*>[\s\S]*?<span data-i18n="tv\.alfaCharts">ALFA CHARTS<\/span>/);
+  assert.ok(!html.includes('id="tab-alfacharts"'), 'Charts left the primary nav');
+  assert.match(html, /href: '\/alfa-charts\.html', title: 'Alfa Charts'/);
   assert.match(html, /'tv\.alfaCharts': \{ tr: 'ALFA CHARTS', en: 'ALFA CHARTS' \}/);
 });
 

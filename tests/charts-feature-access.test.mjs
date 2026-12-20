@@ -76,7 +76,8 @@ test('every signed-in account sees Charts but no admin products are granted', ()
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
   ctx.siteApplyAccess({ user_id: member.id, tier: 'free', features: { alfacharts: true } });
   assert.equal(ctx.siteCanOpen('alfacharts'), true);
-  for (const page of ['trading', 'edustudio', 'ek']) assert.equal(ctx.siteCanOpen(page), false, page);
+  for (const page of ['trading', 'edustudio']) assert.equal(ctx.siteCanOpen(page), false, page);
+  assert.equal(ctx.siteCanOpen('ek'), true, 'Ek follows Charts access for signed-in members');
   assert.equal(ctx.siteCanOpen('pano'), true, 'signed-in member opens pano without exchange verification');
   ctx.AUTH.user = { id: 'someone-else', email: 'someone@example.test' };
   assert.equal(ctx.siteCanOpen('alfacharts'), true, 'new member also receives Charts access');
@@ -100,11 +101,11 @@ test('site admin list covers the requested and live Fjor accounts', () => {
   ctx.AUTH.user = { id: 'other-id', email: 'other@example.test' };
   assert.equal(ctx.siteIsAdminEmail(), false);
 });
-test('Extras is owner-only even when another account has admin privileges', () => {
+test('Ek follows Charts access for members instead of owner-only identity', () => {
   const ctx = client();
   ctx.SITE.admin = true;
   ctx.AUTH.user = { id: 'other-admin', email: 'other@example.test' };
-  assert.equal(ctx.siteCanOpen('ek'), false);
+  assert.equal(ctx.siteCanOpen('ek'), true, 'a signed-in account reaches the shared hub');
   ctx.AUTH.user = { id: 'fixture-owner', email: 'ADMIN@example.test' };
   assert.equal(ctx.siteCanOpen('ek'), true);
   ctx.AUTH.user = null;

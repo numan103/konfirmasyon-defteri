@@ -11,12 +11,10 @@ test('trading terminal and Alfa Charts default to admin-only page tiers', () => 
   assert.match(tiers, /alfacharts:\s*'admin'/);
 });
 
-test('Alfa Charts keeps admin-gated nav links hidden in markup', () => {
-  for (const id of ['tab-alfacharts', 'mnav-alfacharts']) {
-    const tag = html.match(new RegExp('<a[^>]*id="' + id + '"[^>]*>'));
-    assert.ok(tag, 'missing link: ' + id);
-    assert.match(tag[0], /style="display:\s*none"/);
-  }
+test('Alfa Charts left the primary navigation and lives on the Ek page', () => {
+  assert.ok(!html.includes('id="tab-alfacharts"'), 'desktop Charts link removed from the navbar');
+  assert.ok(!html.includes('id="mnav-alfacharts"'), 'mobile Charts link removed from the menu');
+  assert.ok(html.includes("{ icon: '📈', href: '/alfa-charts.html', title: 'Alfa Charts'"), 'Ek page carries the Charts entry');
 });
 
 test('Trading Terminal is gone from top navigation and home shortcuts', () => {
@@ -28,10 +26,10 @@ test('Trading Terminal is gone from top navigation and home shortcuts', () => {
   assert.ok(!tierUi.includes('[data-admin-only]'));
 });
 
-test('Trading Terminal lives in the admin-only Ek grid', () => {
+test('Trading Terminal and Alfa Charts live in the shared Ek grid', () => {
   const ek = html.slice(html.indexOf('function renderEk()'), html.indexOf('function init()'));
   assert.match(ek, /page: 'trading', title: 'Trading Terminali'/);
-  assert.ok(!/alfa-charts/i.test(ek));
+  assert.match(ek, /href: '\/alfa-charts\.html', title: 'Alfa Charts'/);
 });
 
 test('Trader dropdown label uses the same color as other nav links', () => {

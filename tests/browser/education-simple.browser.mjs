@@ -32,14 +32,14 @@ try {
         hideLanding(); showLanding = () => {}; applyTierUi(); showPage('eduplans', true);
       }, role);
       const state = await page.evaluate(() => ({
-        charts: document.getElementById('tab-alfacharts').style.display !== 'none',
-        mobileCharts: document.getElementById('mnav-alfacharts').style.display !== 'none',
+        ek: document.getElementById('tab-ek').style.display !== 'none',
+        mobileEk: document.querySelector('[data-mnav="ek"]').style.display !== 'none',
         influencer: !!document.getElementById('tab-influencer'),
         canInfluencer: siteCanOpen('influencer'),
         portfolio: document.getElementById('tab-portfoy').tagName,
       }));
-      assert.equal(state.charts, role !== 'guest');
-      assert.equal(state.mobileCharts, role !== 'guest');
+      assert.equal(state.ek, role !== 'guest', `${width}/${role}: Ek follows Charts access`);
+      assert.equal(state.mobileEk, role !== 'guest');
       assert.equal(state.influencer, false, 'influencer left the main nav for every role; it lives in the Ek hub');
       assert.equal(state.canInfluencer, role === 'owner');
       assert.equal(state.portfolio, 'A');
