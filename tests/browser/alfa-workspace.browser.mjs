@@ -48,13 +48,35 @@ try {
     assert.equal(await page.locator('#drawing-favorites-edit').isVisible(), true, 'favorites stay editable from the rail');
     assert.equal(await state(() => window.__alfaDebug.marketStructure.priceLines.length), 0);
     assert.equal(await state(() => window.__alfaDebug.sessionLevels.lines.length), 0);
-    const geometry = await state(() => ({ toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, chart: document.querySelector('#chart').clientHeight, overflow: document.documentElement.scrollWidth > innerWidth }));
-    assert.equal(geometry.toolbar, 54); assert.ok(geometry.chart > 700); assert.equal(geometry.overflow, false);
+    const geometry = await state(() => ({ toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, chart: document.querySelector('#chart').clientHeight, overflow: document.documentElement.scrollWidth > innerWidth,
+      badge: (() => { const b = document.getElementById('chart-brand-bl')?.getBoundingClientRect(), c = document.getElementById('chart')?.getBoundingClientRect(); return b && c ? { x: b.x - c.x, y: b.y - c.y, w: b.width, h: b.height, cw: c.width, ch: c.height } : null; })() }));
+    assert.equal(geometry.toolbar, 52); assert.ok(geometry.chart > 700); assert.equal(geometry.overflow, false);
+    assert.ok(geometry.badge, 'Alfa Charts rozeti var');
+    assert.ok(geometry.badge.x >= 0 && geometry.badge.x < 80, 'rozet grafiğin solunda');
+    assert.ok(geometry.badge.y > geometry.badge.ch * .75, 'rozet grafiğin alt bölgesinde');
+    assert.ok(geometry.badge.w < 140 && geometry.badge.h < 30, 'rozet küçük ve sade');
     assert.equal(await page.locator('#message').isHidden(), true);
     assert.equal((await page.locator('#message').textContent()).trim(), '');
     assert.doesNotMatch(await page.locator('body').innerText(), /Lightweight Charts|by TradingView/i);
     assert.equal(await state(() => document.querySelectorAll('a[href*="tradingview.com"]').length), 0);
     await shot('workspace-desktop');
+  });
+  await test('command palette searches and runs actions without stealing input focus', async () => {
+    await page.focus('#watch-inline-input');
+    await page.keyboard.press('Control+k');
+    assert.equal(await page.locator('#command-input').count(), 0, 'metin alanında Ctrl+K komutu çalmaz');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Control+k');
+    await page.locator('#command-input').waitFor();
+    await page.fill('#command-input', 'yüzde');
+    assert.match(await page.locator('#command-results .command-item').first().innerText(), /Yüzde/);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]') && window.__alfaDebug.chart.priceScale('right').options().mode === 2);
+    await page.keyboard.press('Control+k');
+    await page.locator('#command-input').waitFor();
+    await page.fill('#command-input', 'normal');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('dialog[open]') && window.__alfaDebug.chart.priceScale('right').options().mode === 0);
   });
   await test('all indicators, FVG, sessions and MTF share one searchable, favoritable catalogue', async () => {
     await catalogue();
@@ -158,7 +180,21 @@ try {
     assert.equal(await state(() => window.__alfaDebug.fvg.enabled), false);
     await page.uncheck('#view-clean'); await page.uncheck('#view-axis-labels'); await page.check('#view-grid');
     assert.equal(await state(() => window.__alfaDebug.chart.panes().length), 2);
+    await page.selectOption('#price-scale-mode', 'percent');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 2, 'yüzde ölçeği uygulanır');
+    await page.check('#price-scale-invert');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().invertScale), true, 'ters ölçek uygulanır');
+    await page.selectOption('#price-scale-mode', 'normal');
+    await page.uncheck('#price-scale-invert');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 0);
     await page.keyboard.press('Escape');
+  });
+  await test('open candle countdown tracks the live bar and hides without one', async () => {
+    await page.waitForFunction(() => {
+      const node = document.getElementById('candle-countdown');
+      return node && !node.hidden && /^Kapanışa /.test(node.textContent);
+    }, null, { timeout: 15000 });
+    assert.match(await page.locator('#candle-countdown').innerText(), /^Kapanışa (?:\d+s )?\d{2}:\d{2}$/);
   });
   await test('auto scale is a real on/off toggle', async () => {
     const scaleAuto = () => state(() => window.__alfaDebug.chart.priceScale('right').options().autoScale);
@@ -183,13 +219,29 @@ try {
     await page.mouse.click(x + 50, y - 15, { button: 'right' });
     await page.mouse.click(plot.x + plot.width * .1, plot.y + plot.height * .65);
     await page.mouse.click(x + 50, y - 15);
+    // The selection toolbar swallows clicks for 400ms so a double-click can
+    // never activate Sil by accident.
+    await page.waitForTimeout(450);
     await page.locator('#drawing-selection [aria-label="Seçili çizimi sil"]').click();
     assert.equal(await state(() => window.__alfaDebug.drawings.history.doc.drawings.length), 0);
     await page.keyboard.press('Control+z');
     assert.equal(await state(() => window.__alfaDebug.drawings.history.doc.drawings.length), 1);
   });
-  await test('right click adds price alarm and opens the full TradingView-style chart menu', async () => {
-    const r = await page.locator('#chart').boundingBox();
+  await test('text tool types inline on the chart and commits with Enter', async () => {
+    await page.click('#drawing-tools [data-group=notes]');
+    await page.click('.tool-flyout [data-tool=text]');
+    const plot = await state(() => { const d = window.__alfaDebug.drawings, r = d.host.getBoundingClientRect(); return { x: r.x, y: r.y, ...d.dimensions() }; });
+    await page.mouse.click(plot.x + plot.width * .4, plot.y + plot.height * .4);
+    await page.locator('#drawing-inline-text').waitFor();
+    await page.fill('#drawing-inline-text', 'Merhaba grafik');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.some(d => d.type === 'text' && d.text === 'Merhaba grafik'));
+    assert.equal(await page.locator('#drawing-inline-text').count(), 0, 'düzenleyici kapanır');
+    await page.waitForTimeout(450);
+    await page.locator('#drawing-selection [aria-label="Seçili çizimi sil"]').click();
+    await page.waitForFunction(() => !window.__alfaDebug.drawings.history.doc.drawings.some(d => d.type === 'text'));
+  });
+  await test('right click adds price alarm and opens the full TradingView-style chart menu', async () => {    const r = await page.locator('#chart').boundingBox();
     await page.mouse.click(r.x + r.width * .5, r.y + r.height * .55, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
     assert.match(labels[0], /Grafik görünümü sıfırla/, 'reset-view must be the first menu row');
@@ -334,10 +386,21 @@ try {
   await test('layout, hidden states and UTC overrides survive reload', async () => {
     const ema = await state(() => window.__alfaDebug.indicators.items.find(i => i.type === 'ema').id);
     await page.click(`#study-legend [data-study-eye="${ema}"]`);
+    await page.click('#view-menu > summary');
+    await page.selectOption('#price-scale-mode', 'percent');
+    await page.check('#price-scale-invert');
+    await page.click('#view-menu > summary');
     await page.reload(); await ready();
     assert.equal(await state(() => window.__alfaDebug.indicators.items.find(i => i.type === 'ema').visible), false);
     assert.deepEqual(await state(() => window.__alfaDebug.sessionBoxes.config.utc.asia), { start: '01:00', end: '06:00' });
     assert.equal(await state(() => window.__alfaDebug.studiesUI.state.structure.added), true);
+    await page.click('#view-menu > summary');
+    assert.equal(await page.locator('#price-scale-mode').inputValue(), 'percent', 'fiyat ölçeği modu yeniden yüklenir');
+    assert.equal(await page.locator('#price-scale-invert').isChecked(), true, 'ters ölçek yeniden yüklenir');
+    assert.equal(await state(() => window.__alfaDebug.chart.priceScale('right').options().mode), 2);
+    await page.selectOption('#price-scale-mode', 'normal');
+    await page.uncheck('#price-scale-invert');
+    await page.click('#view-menu > summary');
   });
   await test('empty drawing favorites stay empty; star editor adds a persisted favorite', async () => {
     await page.evaluate(() => localStorage.setItem('alfa-draw-fav:v1', '[]'));

@@ -95,8 +95,8 @@ test('tüm buton seçicileri gerçek kaynakta geçiyor', () => {
 });
 
 test('cache/build kimliği aktif sürüm için güncellendi', () => {
-  assert.ok(sw.includes("const CACHE = 'alfa-v167-edu-free-first'"));
-  assert.ok(sw.includes("const BUILD_ID = 'b220-edu-free-first'"));
+  assert.ok(sw.includes("const CACHE = 'alfa-v169-drawing-text'"));
+  assert.ok(sw.includes("const BUILD_ID = 'b222-drawing-text'"));
   assert.ok(!sw.includes('platform-tour'));
 });
 

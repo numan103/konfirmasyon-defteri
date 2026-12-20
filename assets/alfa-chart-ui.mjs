@@ -78,14 +78,23 @@ export function hydrateIcons(root = document) {
 export function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 }
+let chartDialogSeq = 0;
 export function chartDialog(html, className = '') {
   const previous = document.activeElement;
   const dialog = document.createElement('dialog');
   dialog.className = `chart-dialog ${className}`;
-  dialog.setAttribute('aria-label', 'Grafik ayarları');
   const box = document.createElement('div');
   box.className = 'dialog-content';
   box.innerHTML = html;
+  // Each dialog is named by its own visible heading; a shared generic label
+  // made screen readers announce every modal as "Grafik ayarları".
+  const heading = box.querySelector('h1, h2, h3, h4');
+  if (heading) {
+    if (!heading.id) heading.id = 'chart-dialog-title-' + (++chartDialogSeq);
+    dialog.setAttribute('aria-labelledby', heading.id);
+  } else {
+    dialog.setAttribute('aria-label', 'Grafik ayarları');
+  }
   dialog.append(box);
   (document.fullscreenElement || document.body).append(dialog);
   const close = () => dialog.close();

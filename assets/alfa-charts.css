@@ -337,6 +337,8 @@ body[data-conn-state=waiting] .live-dot,body[data-conn-state=quote] .live-dot{ba
 body[data-conn-state=replay] .live-dot{background:#ffb74d;box-shadow:0 0 8px #ffb74d66}
 #ohlc:empty{display:none}
 #ohlc{font-size:10px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#99a9c2;margin-top:1px}
+.candle-countdown{margin-left:8px;font-size:10px;font-variant-numeric:tabular-nums;color:#7f93b3;white-space:nowrap}
+.candle-countdown[hidden]{display:none}
 #study-legend{display:flex;flex-direction:column;align-items:flex-start;gap:1px;margin-top:0;max-height:min(18vh,112px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;min-height:14px;max-width:min(100%,420px);padding-right:2px}
 #study-legend::-webkit-scrollbar{display:none}
 #study-legend:empty{display:none}
@@ -491,6 +493,8 @@ body.mobile-shell #chart-palette-open,body.embed-chart #chart-palette-open{displ
 .drawing-handle{pointer-events:all;cursor:crosshair}
 .drawing-text-hit{pointer-events:all;cursor:text}
 .drawing-user-text{pointer-events:all;cursor:text}
+.drawing-inline-text{position:absolute;z-index:60;min-width:180px;max-width:min(340px,80%);min-height:38px;padding:4px 6px;border:1px solid #6f8cff;border-radius:6px;background:#0f1420f2;color:#e8eefc;font-family:Inter,sans-serif;line-height:1.35;resize:both;outline:none;box-shadow:0 8px 24px #000a}
+.drawing-inline-text:focus{box-shadow:0 0 0 2px #6f8cff44,0 8px 24px #000a}
 .selected .drawing-hit{stroke-opacity:.09}
 #chart[data-drawing-tool]:not([data-drawing-tool=cursor]){cursor:crosshair;touch-action:none}
 #drawing-manager{position:absolute;right:8px;top:64px;bottom:66px;width:300px;max-width:calc(100vw - 65px);z-index:35;overflow-y:auto;overscroll-behavior:contain;padding:14px;background:#171f2e;border:1px solid #2e2e2e;border-radius:10px;box-shadow:0 14px 45px #0008}
@@ -563,6 +567,19 @@ body.mobile-shell .chart-alarm-toast{bottom:calc(118px + env(safe-area-inset-bot
 .dialog-header button{background:transparent;border:0}
 .studies-dialog{width:min(840px,calc(100vw - 28px))}
 .studies-dialog .dialog-content{padding:0}
+.command-palette-dialog{width:min(560px,calc(100vw - 24px))}
+.command-palette-dialog .dialog-content{padding:0}
+.command-palette{display:flex;flex-direction:column;max-height:min(440px,70dvh)}
+#command-input{width:100%;min-height:48px;padding:12px 16px;border:0;border-bottom:1px solid var(--line);background:#101620;color:#e6edf9;font-size:14px;outline:0}
+#command-input::placeholder{color:#6e82a5}
+.command-results{flex:1;min-height:0;overflow:auto;padding:6px}
+.command-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:7px;color:#b9c7dc;font-size:12px;cursor:pointer}
+.command-item.on{background:#253553;color:#eaf2ff}
+.command-item kbd{flex:none;padding:2px 6px;border:1px solid #384660;border-radius:5px;background:#151d29;color:#91a6c8;font-size:10px}
+.command-empty{padding:18px 12px;color:#7f93b3;font-size:12px;text-align:center}
+.command-hint{display:flex;gap:14px;flex-wrap:wrap;padding:9px 14px;border-top:1px solid var(--line);color:#7f93b3;font-size:10px}
+.command-hint kbd{margin-right:3px;padding:1px 5px;border:1px solid #384660;border-radius:4px;background:#151d29;font-size:10px}
+@media(max-width:600px){#command-input{font-size:16px}}
 .studies-dialog .dialog-header{padding:24px 24px 18px;margin:0}
 .study-search{display:flex;align-items:center;gap:10px;margin:0 24px 18px;padding:0 12px;border:1px solid #384660;border-radius:7px;background:#101620;color:#6e82a5}
 .study-search input{flex:1;min-width:0;padding:12px 0;background:transparent;border:0;outline:0;font-size:12px}
@@ -1812,17 +1829,18 @@ body.chart-first .watch-quote :is(.watch-price,.watch-abschange) { font-size: 10
    indicator catalogue, tiled drawing-tool icons, a permanently visible
    bottom-left Alfa Charts badge, and â˜…â˜…â˜… news bubbles on the time axis.
    Layout, hit targets and every behaviour stay exactly as before. */
-.chart-brand-bl{gap:8px;padding:5px 12px 5px 5px;border:1px solid #2b4a8a;border-radius:999px;background:linear-gradient(135deg,#0d1526,#090b10 70%);box-shadow:0 6px 18px #000a,inset 0 0 0 1px #2962ff26;color:#dce8ff}
-.chart-brand-bl .brand-mark{width:26px;height:26px;border-radius:9px;border:0;background:linear-gradient(145deg,#4d7dff,#1d47c9);font-size:15px;color:#fff;box-shadow:0 3px 10px #2962ff66}
-.chart-brand-bl .chart-brand-bl-text{max-width:none;opacity:1;margin-left:0;font-size:11px;letter-spacing:1.2px}
-.chart-brand-bl:hover{color:#fff;border-color:#4d7dff;transform:translateY(-1px)}
-.chart-brand-bl{transition:transform .15s ease,border-color .15s ease,color .15s ease}
+.chart-brand-bl{gap:5px;padding:3px 7px 3px 3px;border:1px solid #ffffff14;border-radius:7px;background:#0b0b0b99;box-shadow:none;color:#8fa1bd;backdrop-filter:blur(6px);transition:color .15s ease,border-color .15s ease}
+.chart-brand-bl .brand-mark{display:grid;place-items:center;width:16px;height:16px;border-radius:4px;border:0;background:#ffffff0d;font-size:10px;color:#c3d0e4;box-shadow:none}
+.chart-brand-bl .brand-mark svg{display:block;width:12px;height:12px}
+.chart-brand-bl .chart-brand-bl-text{max-width:none;opacity:1;margin-left:0;font-size:9px;letter-spacing:.8px;font-weight:700}
+.chart-brand-bl:hover{color:#fff;border-color:#ffffff2e;transform:none}
 @media(min-width:601px){.chart-brand-bl:hover .chart-brand-bl-text,.chart-brand-bl:focus-visible .chart-brand-bl-text{max-width:none;margin-left:0}}
-body.chart-first .chart-brand-bl{width:var(--chart-brand-width);padding:5px 12px 5px 5px;border-radius:999px}
+body.chart-first .chart-brand-bl{width:auto;left:56px;bottom:40px;padding:3px 7px 3px 3px;border-radius:7px}
 @media(max-width:600px){
   footer .chart-brand-bl{display:inline-flex!important;align-items:center}
-  .chart-brand-bl .chart-brand-bl-text{display:block;font-size:10px}
-  .chart-brand-bl .brand-mark{width:20px;height:20px;font-size:12px;border-radius:7px}
+  body.chart-first .chart-brand-bl{left:10px;bottom:40px}
+  .chart-brand-bl .chart-brand-bl-text{display:block;font-size:9px}
+  .chart-brand-bl .brand-mark{width:16px;height:16px;border-radius:4px}
 }
 
 .pair-explorer-dialog .pair-explorer-head{margin:2px 12px 0;padding:8px 12px;border:1px solid var(--chrome-border);border-radius:10px 10px 0 0;background:#14161a}
