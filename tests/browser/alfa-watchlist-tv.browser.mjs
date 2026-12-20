@@ -229,6 +229,10 @@ try {
     await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].some(b => b.dataset.symbol === 'ETHUSDT'));
     assert.ok((await state(page)).symbols.includes('ETHUSDT'), 'yazılan sembol aktif listeye eklendi');
     assert.equal(await page.inputValue('#watch-inline-input'), '', 'ekleme sonrası alan temizlenir');
+    await page.click('#watch-more');
+    await page.click('#watch-forex');
+    await page.waitForFunction(() => [...document.querySelectorAll('#watch-rows [data-symbol]')].some(b => b.dataset.symbol === 'OANDA:EURUSD'));
+    assert.ok((await state(page)).symbols.includes('FOREXCOM:XAUUSD'), 'forex preset listesi eklenir');
     await page.click('#watch-list-add');
     assert.equal(await page.evaluate(() => {
       const dialog = document.querySelector('dialog[open]'), id = dialog?.getAttribute('aria-labelledby');

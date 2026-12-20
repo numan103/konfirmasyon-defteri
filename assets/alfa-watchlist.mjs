@@ -7,6 +7,10 @@ import { spotMarkets, cleanWatchlist, parseWatchlistText, importPreview, trading
 import { chartDialog, icon, escapeHTML as esc } from './alfa-chart-ui.mjs?v=13';
 const $ = id => document.getElementById(id);
 const CATALOG_KEY = 'alfa-spot-catalog:v1';
+// Forex pairs from the owner's TradingView list 84359879, all served by the
+// existing foreign-market adapters.
+const FOREX_WATCHLIST = Object.freeze(['FX_IDC:GBPAUD', 'OANDA:EURUSD', 'OANDA:NZDUSD', 'OANDA:USDJPY', 'OANDA:AUDUSD',
+  'FOREXCOM:XAUUSD', 'FX:GBPUSD', 'OANDA:XAGUSD', 'FX:USDCHF', 'OANDA:USDCAD', 'FX:NZDCAD', 'FX:AUDCHF', 'FX:AUDCAD']);
 const readJSON = value => { try { return JSON.parse(value || 'null'); } catch { return null; } };
 const marketMarks = {
   btc: '₿',
@@ -72,6 +76,7 @@ export class ChartWatchlist {
     $('watch-export').onclick = () => { this.closeWatchOverflow(); this.export(); };
     $('watch-share').onclick = () => { this.closeWatchOverflow(); this.share(); };
     $('watch-settings').onclick = () => { this.closeWatchOverflow(); this.openSettings(); };
+    $('watch-forex').onclick = () => { this.closeWatchOverflow(); this.addForexPreset(); };
     $('watch-list').onchange = e => this.setActiveList(e.target.value);
     $('watch-list-add').onclick = () => this.openListCreator();
     const inlineForm = $('watch-inline-add');
@@ -289,8 +294,7 @@ export class ChartWatchlist {
     this.save(); this.render(); this.renderPicker?.(); this.refreshQuotes();
     return true;
   }
-  createList(name, color) {
-    const base = String(name || '').trim().slice(0, 60) || 'Yeni liste';
+  createList(name, color) {    const base = String(name || '').trim().slice(0, 60) || 'Yeni liste';
     const root = watchlistGroupKey(base);
     let id = root, n = 2;
     while (this.list(id)) id = `${root}-${n++}`.slice(0, 40);
@@ -298,6 +302,19 @@ export class ChartWatchlist {
     this.doc.activeListId = id;
     this.doc.symbols = [];
     return id;
+  }
+  addForexPreset() {
+    const list = activeList(this.doc);
+    if (!list) return;
+    const missing = FOREX_WATCHLIST.filter(ref => !this.allSymbols().includes(ref));
+    if (this.allSymbols().length + missing.length > WATCHLIST_LIMIT) {
+      this.onStatus?.('İzleme listesi en fazla 200 sembol içerebilir.', 'error'); return;
+    }
+    for (const ref of missing) if (!list.symbols.includes(ref)) list.symbols.push(ref);
+    this.doc.symbols = [...this.symbols];
+    if (!this.save()) return;
+    this.render(); this.refreshQuotes();
+    this.onStatus?.(missing.length ? `${missing.length} forex paritesi eklendi` : 'Forex pariteleri zaten listende', 'ok');
   }
   openListCreator() {
     this.modal?.close();

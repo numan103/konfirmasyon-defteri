@@ -178,7 +178,9 @@ export class DrawingEngine {
       const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('[data-id]');
       if (hit) {
         e.preventDefault(); e.stopImmediatePropagation();
-        this.openSettingsModal(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.drawing-user-text') ? 'text' : null);
+        const d = this.history.doc.drawings.find(x => x.id === hit.dataset.id);
+        if (d && ['text', 'label'].includes(d.type)) { this.selected = d.id; this.openTextEditor(d); }
+        else this.openSettingsModal(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.drawing-user-text') ? 'text' : null);
       }
     }, options);
     // The selection toolbar appears on the first click of a double-click; a
@@ -257,7 +259,7 @@ export class DrawingEngine {
     // the closest bar in X first, so a wick a few pixels farther along the
     // time axis but right under the pointer was silently skipped.
     const tool = this.drag?.handle ? this.drag.original.type : this.tool;
-    const wickMode = this.magnetLevel === 2 && ['rectangle','fibonacci'].includes(tool);
+    const wickMode = this.magnetLevel === 2 && tool === 'fibonacci';
     let result = point, bestScore = Infinity;
     const consider = (bar, dx) => {
       const distanceX = Math.abs(dx);
@@ -267,8 +269,9 @@ export class DrawingEngine {
         if (candidateY == null) continue;
         const distanceY = Math.abs(candidateY - y);
         if (distanceY > MAGNET_Y_PX) continue;
-        // For swing anchors favour a nearby wick when two candle targets compete.
-        // Keep the same capture radius; an exact body hit must still be usable.
+        // For Fibonacci swing anchors favour a nearby wick when two candle
+        // targets compete. Rectangles keep plain nearest-OHLC snapping so a
+        // corner can stick to the candle close.
         const wick = price === bar.high || price === bar.low;
         const distance = Math.hypot(distanceX, distanceY);
         const score = distance + (wickMode && !wick && distance > 2 ? 6 : 0);
@@ -889,7 +892,8 @@ export class DrawingEngine {
       if (last?.id === d.id && now - last.at < 450 &&
           Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24) {
         this.lastDrawingPress = null;
-        this.openSettingsModal(e.target.closest?.('.drawing-user-text') ? 'text' : null);
+        if (['text', 'label'].includes(d.type)) this.openTextEditor(d);
+        else this.openSettingsModal(e.target.closest?.('.drawing-user-text') ? 'text' : null);
         return;
       }
       this.lastDrawingPress = { id: d.id, at: now, x: e.clientX, y: e.clientY };
@@ -1067,7 +1071,55 @@ export class DrawingEngine {
     // finished line can be resized or moved immediately.
     if (d.type === 'brush') this.clearDraft(); else this.cancel();
     this.commit(next);
-    if (d.type === 'text' || d.type === 'label') { this.openSettingsModal(); $('drawing-text').focus(); }
+    if (d.type === 'text' || d.type === 'label') this.openTextEditor(d);
+  }
+  // Type directly on the chart instead of hunting through the properties
+  // panel. Enter commits, Shift+Enter adds a line, Escape cancels.
+  openTextEditor(d = this.current()) {
+    if (!d || d.locked || !['text', 'label'].includes(d.type)) return false;
+    this.closeTextEditor();
+    const p = this.project(d.points[0]);
+    if (!p) return false;
+    const size = d.fontSize || 14;
+    const editor = document.createElement('textarea');
+    editor.id = 'drawing-inline-text';
+    editor.className = 'drawing-inline-text';
+    editor.value = d.text || '';
+    editor.maxLength = 600;
+    editor.rows = Math.max(1, Math.min(6, String(d.text || '').split('\n').length));
+    editor.setAttribute('aria-label', 'Çizim metni');
+    editor.style.left = Math.max(4, p.x) + 'px';
+    editor.style.top = Math.max(4, p.y - size) + 'px';
+    editor.style.fontSize = size + 'px';
+    editor.style.color = d.textColor || '#e8eefc';
+    this.host.appendChild(editor);
+    this.textEditor = editor;
+    editor.focus(); editor.select();
+    let done = false;
+    const finish = commit => {
+      if (done) return; done = true;
+      const value = editor.value.trim();
+      editor.remove(); this.textEditor = null;
+      if (!commit) return;
+      const next = clone(this.history.doc);
+      const target = next.drawings.find(x => x.id === d.id);
+      if (!target) return;
+      target.text = value || ({ label: 'Etiket', text: 'Metin' })[target.type] || '';
+      this.selected = d.id;
+      this.commit(next);
+    };
+    editor.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finish(true); }
+    });
+    editor.addEventListener('blur', () => finish(true));
+    return true;
+  }
+  closeTextEditor() {
+    if (!this.textEditor) return;
+    const editor = this.textEditor;
+    this.textEditor = null;
+    editor.remove();
   }
   commit(next) {
     try { if (this.history.commit(next)) this.changed(); return true; }

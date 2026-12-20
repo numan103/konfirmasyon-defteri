@@ -48,8 +48,13 @@ try {
     assert.equal(await page.locator('#drawing-favorites-edit').isVisible(), true, 'favorites stay editable from the rail');
     assert.equal(await state(() => window.__alfaDebug.marketStructure.priceLines.length), 0);
     assert.equal(await state(() => window.__alfaDebug.sessionLevels.lines.length), 0);
-    const geometry = await state(() => ({ toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, chart: document.querySelector('#chart').clientHeight, overflow: document.documentElement.scrollWidth > innerWidth }));
+    const geometry = await state(() => ({ toolbar: document.querySelector('.toolbar').getBoundingClientRect().height, chart: document.querySelector('#chart').clientHeight, overflow: document.documentElement.scrollWidth > innerWidth,
+      badge: (() => { const b = document.getElementById('chart-brand-bl')?.getBoundingClientRect(), c = document.getElementById('chart')?.getBoundingClientRect(); return b && c ? { x: b.x - c.x, y: b.y - c.y, w: b.width, h: b.height, cw: c.width, ch: c.height } : null; })() }));
     assert.equal(geometry.toolbar, 52); assert.ok(geometry.chart > 700); assert.equal(geometry.overflow, false);
+    assert.ok(geometry.badge, 'Alfa Charts rozeti var');
+    assert.ok(geometry.badge.x >= 0 && geometry.badge.x < 80, 'rozet grafiğin solunda');
+    assert.ok(geometry.badge.y > geometry.badge.ch * .75, 'rozet grafiğin alt bölgesinde');
+    assert.ok(geometry.badge.w < 140 && geometry.badge.h < 30, 'rozet küçük ve sade');
     assert.equal(await page.locator('#message').isHidden(), true);
     assert.equal((await page.locator('#message').textContent()).trim(), '');
     assert.doesNotMatch(await page.locator('body').innerText(), /Lightweight Charts|by TradingView/i);
@@ -222,8 +227,21 @@ try {
     await page.keyboard.press('Control+z');
     assert.equal(await state(() => window.__alfaDebug.drawings.history.doc.drawings.length), 1);
   });
-  await test('right click adds price alarm and opens the full TradingView-style chart menu', async () => {
-    const r = await page.locator('#chart').boundingBox();
+  await test('text tool types inline on the chart and commits with Enter', async () => {
+    await page.click('#drawing-tools [data-group=notes]');
+    await page.click('.tool-flyout [data-tool=text]');
+    const plot = await state(() => { const d = window.__alfaDebug.drawings, r = d.host.getBoundingClientRect(); return { x: r.x, y: r.y, ...d.dimensions() }; });
+    await page.mouse.click(plot.x + plot.width * .4, plot.y + plot.height * .4);
+    await page.locator('#drawing-inline-text').waitFor();
+    await page.fill('#drawing-inline-text', 'Merhaba grafik');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__alfaDebug.drawings.history.doc.drawings.some(d => d.type === 'text' && d.text === 'Merhaba grafik'));
+    assert.equal(await page.locator('#drawing-inline-text').count(), 0, 'düzenleyici kapanır');
+    await page.waitForTimeout(450);
+    await page.locator('#drawing-selection [aria-label="Seçili çizimi sil"]').click();
+    await page.waitForFunction(() => !window.__alfaDebug.drawings.history.doc.drawings.some(d => d.type === 'text'));
+  });
+  await test('right click adds price alarm and opens the full TradingView-style chart menu', async () => {    const r = await page.locator('#chart').boundingBox();
     await page.mouse.click(r.x + r.width * .5, r.y + r.height * .55, { button: 'right' });
     const labels = await page.locator('.chart-context-menu button').allTextContents();
     assert.match(labels[0], /Grafik görünümü sıfırla/, 'reset-view must be the first menu row');
