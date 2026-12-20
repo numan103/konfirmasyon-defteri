@@ -5314,7 +5314,7 @@
   })();
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=4">
-<link rel="stylesheet" href="/assets/edu-simple.css?v=5">
+<link rel="stylesheet" href="/assets/edu-simple.css?v=6">
 
 <style id="home-simplify">
   /* Homepage simplification: only video + taken trades/results + education */
@@ -6824,10 +6824,16 @@
         <div class="edu-hero-copy">
           <div class="edu-kicker" data-i18n="edu.kicker">ALFA EDU · KURS KÜTÜPHANESİ</div>
           <h1 id="edu-hero-title" data-i18n="edu.heroTitle">İzle. Öğren. Uygula.</h1>
-          <p id="edu-hero-sub" data-i18n="edu.heroSub">Teknik analizden psikolojiye, onchain veriden makro okumaya kadar tüm eğitimler tek yerde. Kursu seç, ilk derse direkt başla.</p>
+          <p id="edu-hero-sub" data-i18n="edu.heroSub">Teknik analiz, temel analiz, psikoloji ve onchain — dört bölüm tek kursta, tamamen ücretsiz. Bir derse tıkla, hemen izlemeye başla.</p>
+          <div class="edu-hero-pills" aria-label="Eğitimin kısa özeti">
+            <span>4 bölüm tek kursta</span>
+            <span>Ücretsiz erişim</span>
+            <span>Kredi kartı gerekmez</span>
+          </div>
           <div class="edu-hero-actions">
-            <button type="button" class="btn solid" id="edu-browse" data-i18n="edu.browse">Kursları keşfet →</button>
-            <a href="?page=eduplans" data-nav class="btn" data-i18n="edu.plansNav">Eğitim</a>
+            <button type="button" class="btn solid edu-hero-main" id="edu-start-cta">Ücretsiz derse başla →</button>
+            <button type="button" class="btn" id="edu-browse" data-i18n="edu.browse">Kursları keşfet →</button>
+            <a href="?page=eduplans" data-nav class="edu-hero-plans" data-i18n="edu.heroPlans">Breakout / Mentorship →</a>
             <button type="button" class="btn hidden" id="edu-continue" data-i18n="edu.continue">Kaldığın yerden devam et</button>
             <button type="button" class="btn hidden" id="edu-studio">✎ Eğitmen Stüdyosu</button>
           </div>
@@ -6835,6 +6841,7 @@
         </div>
         <div class="edu-hero-media">
           <img class="edu-hero-img" src="assets/edu-technical.jpg" alt="Alfa Edu teknik analiz eğitim görseli" loading="lazy">
+          <div class="edu-hero-caption"><b>Alfa Edu</b><span>Teknik · Temel · Psikoloji · Onchain</span></div>
         </div>
       </div>
     </section>
@@ -6842,39 +6849,39 @@
       <div class="edu-start-head">
         <span class="edu-kicker">YENİ MİSİN?</span>
         <h2>Yeniysen buradan başla</h2>
-        <p>Alfa Edu tek kursta toplandı: Teknik Analiz, Temel Analiz, Trade Psikolojisi ve Onchain Analizi tamamen ücretsiz. Sırayla gitmek zorunda değilsin; her bölümden bir ilk ders seç, izle ve kaldığın yerden devam et.</p>
+        <p>Dört bölüm tek kursta ve ücretsiz. Sırayla gitmek zorunda değilsin; ilk derslerinden birini seç, izle ve kaldığın yerden devam et.</p>
       </div>
       <div class="edu-steps">
-        <div class="edu-step"><span class="edu-step-n">1</span><b>Alfa Edu'yu aç</b><span>Dört bölüm tek kursta, tamamen ücretsiz. Kredi kartı veya üyelik gerekmez.</span></div>
-        <div class="edu-step"><span class="edu-step-n">2</span><b>İlk dersini izle</b><span>Her bölümün başlangıç videosu aşağıda. Birini seç, ▶ düğmesine dokun ve başla.</span></div>
-        <div class="edu-step"><span class="edu-step-n">3</span><b>Not al, grafikte uygula</b><span>Derste gördüğün yapıyı kendi grafiğinde bul. Öğrenme, izlerken değil uygularken olur.</span></div>
-        <div class="edu-step"><span class="edu-step-n">4</span><b>İlerlemeni işaretle</b><span>Bitirdiğin dersi işaretle; sayfa kaldığın yeri hatırlar, bir sonraki hedefi gösterir.</span></div>
+        <div class="edu-step"><span class="edu-step-n">1</span><b>Bölümünü seç</b><span>Teknik, temel, psikoloji veya onchain. Hepsi ücretsiz, kredi kartı gerekmez.</span></div>
+        <div class="edu-step"><span class="edu-step-n">2</span><b>İlk dersi izle</b><span>Her bölümün başlangıç videosu aşağıda. ▶ düğmesine dokun, ders hemen açılsın.</span></div>
+        <div class="edu-step"><span class="edu-step-n">3</span><b>Grafikte uygula</b><span>Dersteki yapıyı kendi grafiğinde bul. Öğrenme, uygularken oturur.</span></div>
+        <div class="edu-step"><span class="edu-step-n">4</span><b>İlerlemeni işaretle</b><span>Bitirdiğin dersi işaretle; sayfa kaldığın yeri ve sıradaki hedefi hatırlar.</span></div>
       </div>
-      <div class="edu-start-head">
+      <div class="edu-start-head edu-benefits-head">
         <h2>Bu eğitim sana ne kazandırır?</h2>
         <p>Hedef; tek bir indikatör ezberlemek değil, piyasayı okuyup kendi planınla sakin işlem alabilmek.</p>
       </div>
       <div class="edu-benefits">
-        <div class="edu-benefit"><span class="edu-benefit-ico">🎯</span><b>Piyasayı okumayı öğrenirsin</b><span>Market yapısı, likidite ve trend bölgelerini görmeyi; destek/dirençte acele etmemeyi.</span></div>
-        <div class="edu-benefit"><span class="edu-benefit-ico">🧭</span><b>Kendi planını kurarsın</b><span>Giriş, risk ve hedefi önceden tanımlayan; sinyalle değil planla işlem alan bir düzen.</span></div>
-        <div class="edu-benefit"><span class="edu-benefit-ico">🧠</span><b>Duygularını yönetirsin</b><span>Psikoloji bölümünde FOMO, panik ve aşırı güvenle başa çıkma rutinleri.</span></div>
-        <div class="edu-benefit"><span class="edu-benefit-ico">⛓️</span><b>Veriyle karar verirsin</b><span>Onchain akışlar ve makro verilerle grafiğin arkasındaki hikâyeyi birlikte okuma.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></span><b>Piyasayı okumayı öğrenirsin</b><span>Market yapısı, likidite ve trend bölgelerini gör; destek ve dirençte acele etme.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><b>Kendi planını kurarsın</b><span>Giriş, risk ve hedefi önceden yaz; sinyalle değil planla işlem al.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.35-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.65 12 20 12 20z"/></svg></span><b>Duygularını yönetirsin</b><span>FOMO, panik ve aşırı güvene karşı psikoloji rutinleriyle sakin kal.</span></div>
+        <div class="edu-benefit"><span class="edu-benefit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 15l6-6"/><path d="M10.5 7.5l1.2-1.2a3.5 3.5 0 0 1 5 5l-1.2 1.2"/><path d="M13.5 16.5l-1.2 1.2a3.5 3.5 0 0 1-5-5l1.2-1.2"/></svg></span><b>Veriyle karar verirsin</b><span>Onchain akışlar ve makro verilerle grafiğin arkasındaki hikâyeyi oku.</span></div>
       </div>
       <div class="edu-start-head edu-starter-head">
-        <h2>İlk derslerin</h2>
-        <p>Her bölümden bir başlangıç videosu. Karta dokun, ders hemen açılsın.</p>
+        <div><h2>İlk derslerin</h2>
+        <p>Her bölümden bir başlangıç videosu. Karta dokun, ders hemen açılsın.</p></div>
       </div>
       <div id="edu-starter-grid" class="edu-starter-grid"></div>
     </section>
     <section id="edu-catalog">
       <div class="edu-access-head">
         <div>
-          <span class="daily-kicker" id="edu-access-kicker">ALFA EDU · SANA AÇIK</span>
-          <h2 id="edu-access-title">Benim eğitimlerim</h2>
+          <span class="daily-kicker" id="edu-access-kicker">ALFA EDU · KURS KÜTÜPHANESİ</span>
+          <h2 id="edu-access-title">Kurs kütüphanesi</h2>
           <p id="edu-access-note">Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.</p>
         </div>
         <div class="edu-access-tabs" id="edu-access-tabs" role="group" aria-label="Eğitim görünümü">
-          <button type="button" data-access="mine" aria-pressed="true">Sana açık <b id="edu-open-count">0</b></button>
+          <button type="button" data-access="mine" aria-pressed="true">Açık dersler <b id="edu-open-count">0</b></button>
           <button type="button" data-access="package" aria-pressed="false">Pakete özel <b id="edu-package-count">0</b></button>
         </div>
       </div>
@@ -6882,14 +6889,17 @@
         <input type="search" id="edu-search" class="edu-search" data-i18n-ph="edu.searchPh" placeholder="Kurs veya konu ara…" autocomplete="off">
         <div id="edu-chips" class="edu-chips"></div>
       </div>
-      <div class="edu-toolbar edu-rename-bar hidden" id="edu-rename-bar">
-        <select id="edu-rename-section" class="edu-rename-select" aria-label="Düzenlenecek bölüm"></select>
-        <button type="button" class="btn" id="edu-rename-btn">Bölüm adını düzenle</button>
-      </div>
+      <details class="edu-admin-tools hidden" id="edu-rename-bar">
+        <summary>Bölüm adını düzenle</summary>
+        <div class="edu-rename-row">
+          <select id="edu-rename-section" class="edu-rename-select" aria-label="Düzenlenecek bölüm"></select>
+          <button type="button" class="btn" id="edu-rename-btn">Bölüm adını düzenle</button>
+        </div>
+      </details>
       <div id="edu-grid" class="edu-grid"></div>
       <section id="edu-package-section" class="edu-package-section hidden" aria-label="Breakout ve paket eğitimleri">
         <div class="edu-package-head">
-          <div><span class="daily-kicker">ALFA EDU · PAKETE ÖZEL</span><h2>Breakout ve paket videoları</h2><p>Ücretsiz dersler yukarıda; pakete özel içerikler burada.</p></div>
+          <div><span class="daily-kicker">ALFA EDU · PAKETE ÖZEL</span><h2>Breakout ve paket videoları</h2><p>Ücretsiz dersler yukarıda; pakete özel içerikler burada. Breakout hesabı veya Mentorship ile açılır.</p></div>
           <button type="button" class="btn" id="edu-package-open">Pakete özel sekmeyi aç →</button>
         </div>
         <div id="edu-package-grid" class="edu-grid"></div>
@@ -23440,13 +23450,13 @@ function renderEgitim() {
   const heroSub = document.getElementById('edu-hero-sub');
   if (member) {
     if (heroTitle) { heroTitle.removeAttribute('data-i18n'); heroTitle.textContent = 'Eğitimlerin hazır.'; }
-    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.'; }
+    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Ücretsiz dersler açık. Kaldığın yerden devam et ya da yeni bir bölüme başla; Breakout ve paket videoları altta.'; }
   }
   const accessKicker = document.getElementById('edu-access-kicker');
   const accessTitle = document.getElementById('edu-access-title');
   const accessNote = document.getElementById('edu-access-note');
-  if (accessKicker) accessKicker.textContent = member ? 'ALFA EDU · SANA AÇIK' : 'ALFA EDU · ÜCRETSİZ EĞİTİMLER';
-  if (accessTitle) accessTitle.textContent = member ? 'Benim eğitimlerim' : 'Ücretsiz eğitimler';
+  if (accessKicker) accessKicker.textContent = member ? 'ALFA EDU · KURS KÜTÜPHANESİ' : 'ALFA EDU · ÜCRETSİZ EĞİTİMLER';
+  if (accessTitle) accessTitle.textContent = member ? 'Kurslarım' : 'Ücretsiz eğitimler';
   if (accessNote) accessNote.textContent = 'Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.';
   if (oldCourse) oldCourse.classList.add('hidden');
   if (egAddForm) egAddForm.classList.add('hidden');
@@ -24050,15 +24060,15 @@ function eduAdvancedCard() {
   const img = document.createElement('img');
   img.src = 'assets/edu-advanced.jpg'; img.alt = eduT('edu.plansNav', 'Eğitim'); img.loading = 'lazy';
   const lock = document.createElement('span'); lock.className = 'edu-lock';
-  lock.textContent = eduT('edu.plansNav', 'Eğitim');
+  lock.textContent = 'PAKET';
   const tag = document.createElement('span'); tag.className = 'edu-thumb-tag';
   tag.textContent = 'ALFA EDU';
   thumb.append(img, lock, tag);
   const body = document.createElement('div'); body.className = 'edu-card-body';
   const title = document.createElement('div'); title.className = 'edu-card-title';
-  title.textContent = eduT('edu.plansNav', 'Eğitim');
+  title.textContent = 'Breakout / Mentorship';
   const sub = document.createElement('div'); sub.className = 'edu-card-sub';
-  sub.textContent = eduT('edu.plansEntry', 'Video, canlı grup ve birebir eğitim');
+  sub.textContent = 'Paket videoları, canlı yayın ve katılım koşulları';
   const foot = document.createElement('div'); foot.className = 'edu-card-foot';
   const note = document.createElement('span'); note.className = 'edu-card-foot-note';
   note.textContent = eduT('edu.plansCompare', 'Paketleri karşılaştır →');
@@ -24199,7 +24209,8 @@ function renderEduCatalog() {
   if (overall) {
     overall.replaceChildren();
     const label = document.createElement('span');
-    label.textContent = (refUnlocked() ? 'Eğitimlerin' : 'Açık dersler') + ': ' + done + '/' + openTotal;
+    const pct = openTotal ? Math.round(done / openTotal * 100) : 0;
+    label.textContent = (refUnlocked() ? 'İlerlemen' : 'Açık dersler') + ': ' + done + ' / ' + openTotal + ' ders' + (done ? ' · %' + pct : '');
     const bar = document.createElement('span'); bar.className = 'edu-bar';
     const fill = document.createElement('span'); fill.style.width = (openTotal ? Math.round(done / openTotal * 100) : 0) + '%'; bar.appendChild(fill);
     overall.append(label, bar);
@@ -24269,7 +24280,7 @@ function renderEduStarter(courses) {
     img.loading = 'lazy';
     img.addEventListener('error', () => { if (img.src.indexOf('ytimg') !== -1) img.src = eduThumb(c.sec.id); }, { once: true });
     const play = document.createElement('span'); play.className = 'edu-play'; play.textContent = '▶';
-    const tag = document.createElement('span'); tag.className = 'edu-thumb-tag'; tag.textContent = c.sec.title;
+    const tag = document.createElement('span'); tag.className = 'edu-thumb-tag'; tag.textContent = 'Ücretsiz başlangıç';
     thumb.append(img, play, tag);
     const body = document.createElement('div'); body.className = 'edu-starter-body';
     const sec = document.createElement('span'); sec.className = 'edu-starter-sec'; sec.textContent = c.sec.title;
@@ -26078,6 +26089,11 @@ function bindChannelsPage() {
   });
   const search = g('edu-search');
   if (search) search.addEventListener('input', renderEduCatalog);
+  const startCta = g('edu-start-cta');
+  if (startCta) startCta.addEventListener('click', () => {
+    const target = g('edu-starter-grid');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   const browse = g('edu-browse');
   if (browse) browse.addEventListener('click', () => {
     const target = g('edu-catalog');
@@ -28654,6 +28670,10 @@ function migrateLegacyLocal() {
 async function onAuthed(user) {
   AUTH.user = user;
   AUTH.ns = 'u:' + user.id + ':';
+  // A restored session is already authenticated. Cloud content must not keep
+  // the login/landing screen open while journal and access requests complete.
+  hideGate();
+  hideLanding();
   // Buluttan bu kullanıcının verisini çek
   let data = null;
   try {
@@ -28787,7 +28807,15 @@ function bootAuth() {
   const callbackError = new URLSearchParams(window.location.hash.replace(/^#/, '')).has('error') || new URLSearchParams(window.location.search).has('error');
   migrateLegacyAuthStorage();
   const bootStorage = authStorageWithSession();
-  AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: bootStorage, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
+  AUTH.storage = bootStorage;
+  // Keep one refresh client and its auth-state subscription when Remember me
+  // changes. Only the persistence destination switches.
+  const sessionStorageAdapter = {
+    getItem: key => AUTH.storage.getItem(key),
+    setItem: (key, value) => AUTH.storage.setItem(key, value),
+    removeItem: key => AUTH.storage.removeItem(key),
+  };
+  AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: sessionStorageAdapter, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
   // Chart modules must reuse this single refreshing client; a second client
   // rotating the same refresh token signs the whole site out.
   window.alfaAuthClient = AUTH.client;
@@ -29008,8 +29036,6 @@ function bootAuth() {
         try { Object.keys(drop).filter(k => k.indexOf('sb-') === 0).forEach(k => drop.removeItem(k)); } catch (e3) {}
         try { window.sessionStorage.removeItem(AUTH_FALLBACK_MARKER); } catch (e3) {}
         if (AUTH.storage !== keep) {
-          AUTH.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storage: keep, storageKey: AUTH_STORAGE_KEY, autoRefreshToken: true, detectSessionInUrl: false } });
-          window.alfaAuthClient = AUTH.client;
           AUTH.storage = keep;
         }
         const { data, error } = await AUTH.client.auth.signInWithPassword({ email, password: pass });
@@ -31733,8 +31759,9 @@ loadSfx();
     'edu.plansEntry': { tr: '🎓 Alfa Edu · Video, canlı grup ve birebir eğitim paketleri →', en: '🎓 Alfa Edu · Video, live group and private training packages →' },
     'edu.kicker': { tr: 'ALFA EDU · KURS KÜTÜPHANESİ', en: 'ALFA EDU · COURSE LIBRARY' },
     'edu.heroTitle': { tr: 'İzle. Öğren. Uygula.', en: 'Watch. Learn. Apply.' },
-    'edu.heroSub': { tr: 'Teknik analizden psikolojiye, onchain veriden makro okumaya kadar tüm eğitimler tek yerde. Kursu seç, ilk derse direkt başla.', en: 'From technical analysis to psychology, onchain data to macro reading — all training in one place. Pick a course and start the first lesson instantly.' },
+    'edu.heroSub': { tr: 'Teknik analiz, temel analiz, psikoloji ve onchain — dört bölüm tek kursta, tamamen ücretsiz. Bir derse tıkla, hemen izlemeye başla.', en: 'Technical analysis, fundamental analysis, psychology and onchain — four sections in one free course. Tap a lesson and start watching.' },
     'edu.browse': { tr: 'Kursları keşfet →', en: 'Explore courses →' },
+    'edu.heroPlans': { tr: 'Breakout / Mentorship →', en: 'Breakout / Mentorship →' },
     'edu.continue': { tr: 'Kaldığın yerden devam et', en: 'Continue where you left off' },
     'edu.searchPh': { tr: 'Kurs veya konu ara…', en: 'Search a course or topic…' },
     'edu.empty': { tr: 'Eşleşen kurs bulunamadı.', en: 'No matching course found.' },

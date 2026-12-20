@@ -19,10 +19,15 @@ const base=arg('url')||'http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
 try {
   const page=await browser.newPage({viewport:{width:1440,height:1000}});
+  await page.addInitScript(() => {
+    // A previous login chose tab-only persistence; switching to Remember me
+    // must not create another refresh client on the same page.
+    sessionStorage.setItem('sb-fssrtlpjqbavzomynwmg-auth-token', '{"synthetic":true}');
+  });
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js/,route=>route.fulfill({contentType:'text/javascript',body:`
-    window.__authCalls=[];window.__authCase='verify';
-    window.supabase={createClient(){return {auth:{
+    window.__authCalls=[];window.__authCase='verify';window.__authClientCount=0;
+    window.supabase={createClient(url,key,options){window.__authClientCount++;window.__authStorage=options.auth.storage;return {auth:{
       onAuthStateChange(){return {data:{subscription:{unsubscribe(){}}}}},
       async getSession(){return {data:{session:window.__hasSession?{user:{id:'test-user'}}:null}}},
       async updateUser(){window.__authCalls.push({type:'password'});return {data:{user:{id:'test-user'}}}},
@@ -52,6 +57,7 @@ try {
   assert.equal(await page.locator('#au-name').evaluate(n=>n===document.activeElement),true,'register focuses first visible field');
   if(arg('auth-screenshot')) await page.screenshot({path:arg('auth-screenshot')});
   await page.locator('#au-name').fill('Test Kullanıcı');
+  await page.locator('#au-chart-nickname').fill('fixture-trader');
   await page.locator('#au-email').fill('fixture@example.test');
   await page.locator('#au-pass').fill('test-password-123');
   await page.locator('#au-submit').click();
@@ -68,6 +74,14 @@ try {
   await page.locator('#au-pass').fill('test-password-123');
   await page.locator('#au-submit').click();
   await page.getByText('E-postan henüz onaylanmamış. Gelen kutunu kontrol et.',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>window.__authClientCount),1,'remember preference must reuse the refreshing auth client');
+  assert.deepEqual(await page.evaluate(() => {
+    const key = 'sb-fssrtlpjqbavzomynwmg-auth-token';
+    window.__authStorage.setItem(key, 'synthetic-session');
+    const result = {local: localStorage.getItem(key), tab: sessionStorage.getItem(key)};
+    window.__authStorage.removeItem(key);
+    return result;
+  }), {local:'synthetic-session',tab:null}, 'the existing client writes to the newly selected persistence store');
   assert.equal(await page.locator('#resend-verify').isVisible(),true);
   await page.locator('#forgot-link').click();
   assert.equal(await page.locator('#f-pass').isVisible(),false);
@@ -94,7 +108,10 @@ try {
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   const box=await page.locator('.auth-box').boundingBox();
   assert.ok(box.width<=390&&box.x>=0);
+  fs.mkdirSync('.qa-reports/auth-startup', {recursive:true});
+  await page.screenshot({path:'.qa-reports/auth-startup/mobile-auth.png'});
   await page.locator('#auth-close').click();
+  await page.setViewportSize({width:1440,height:1000});
   await page.evaluate(()=>{
     AUTH.user={id:'test-user'};window.__hasSession=true;hideLanding();
     document.getElementById('user-badge').classList.remove('hidden');
@@ -102,6 +119,7 @@ try {
   });
   await page.locator('#btn-password').click();
   await page.getByText('Açık oturumundan şifreni belirleyebilirsin. Yeni e-posta gönderilmeyecek.',{exact:true}).waitFor();
+  await page.screenshot({path:'.qa-reports/auth-startup/desktop-session.png'});
   assert.equal(await page.locator('#f-email').isVisible(),false);
   await page.locator('#au-pass').fill('new-test-password-123');
   await page.locator('#au-submit').click();
