@@ -259,7 +259,7 @@ export class DrawingEngine {
     // the closest bar in X first, so a wick a few pixels farther along the
     // time axis but right under the pointer was silently skipped.
     const tool = this.drag?.handle ? this.drag.original.type : this.tool;
-    const wickMode = this.magnetLevel === 2 && tool === 'fibonacci';
+    const wickMode = this.magnetLevel === 2 && ['fibonacci', 'brush'].includes(tool);
     let result = point, bestScore = Infinity;
     const consider = (bar, dx) => {
       const distanceX = Math.abs(dx);
@@ -305,9 +305,9 @@ export class DrawingEngine {
     const time = logicalToTime(logical, this.getBars(), this.step());
     if (time <= 0) return null;
     const point = { time, price };
-    // Freehand brush strokes follow the finger/pointer exactly; the magnet
-    // must not bend them onto OHLC levels.
-    const snapped = (this.tool === 'brush' || this.brushing) ? point : this.snapPoint(point, { x, y, logical });
+    // Freehand strokes also honour the magnet: with it on, points near an OHLC
+    // level stick to the candle instead of drifting past the wick.
+    const snapped = this.snapPoint(point, { x, y, logical });
     this.snapPreview = snapped !== point ? snapped : null;
     return snapped;
   }

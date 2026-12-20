@@ -1,5 +1,5 @@
-const CACHE = 'alfa-v169-drawing-text';
-const BUILD_ID = 'b222-drawing-text';
+const CACHE = 'alfa-v170-brush-magnet';
+const BUILD_ID = 'b223-brush-magnet';
 const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
 const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
 const pushingAlarms = new Set();
