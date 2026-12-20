@@ -98,8 +98,9 @@ try {
   assert.match(await page.locator('#edu-grid').innerText(), /Alfa Edu/);
   assert.match(await page.locator('#edu-grid').innerText(), /Teknik Analiz/);
   await page.evaluate(() => showPage('home', true));
-  assert.match(await page.locator('#home-education-entry').innerText(), /25K.*100/s);
-  assert.match(await page.locator('#home-education-entry').innerText(), /30 video.*Haftada 1 canlı|haftada 1 canlı/is);
+  assert.match(await page.locator('#home-education-entry').innerText(), /Eğitim sayfası \(önerilen\)/);
+  assert.match(await page.locator('#home-education-entry').innerText(), /Ücretsiz eğitimle başla|Ücretsiz videolar doğrudan/i);
+  assert.equal(await page.locator('#home-education-entry a.btn.primary').getAttribute('href'), '?page=egitim');
   assert.match(await page.locator('#home-trading-conditions').innerText(), /400\.000 USD.*10K.*Breakout.*Propr/s);
   assert.equal(await page.locator('.site-partners-footer [data-partner="propr"]').first().getAttribute('href'), 'https://app.propr.xyz/r/TRADERAHMET');
   await page.screenshot({ path: '.qa-reports/education-simple/home.png', fullPage: true });

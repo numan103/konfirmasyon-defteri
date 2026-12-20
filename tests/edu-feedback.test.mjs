@@ -273,6 +273,10 @@ test('Edu paket kartı herkese açık karşılaştırmaya gider; ders veya eriş
   assert.ok(!block.includes('card.disabled = true'));
   assert.ok(html.includes('if (packageView) grid.appendChild(eduAdvancedCard());'));
   assert.ok(html.indexOf('if (packageView) grid.appendChild(eduAdvancedCard());') < html.indexOf('grid.appendChild(eduCard(c, i, packageView))'));
+  assert.ok(html.includes('id="edu-package-section"'));
+  assert.ok(html.includes('id="edu-package-grid"'));
+  assert.ok(html.includes('displayLocked.forEach((c, i) => packageGrid.appendChild(eduCard(c, i, true)));'));
+  assert.ok(html.indexOf('id="edu-grid"') < html.indexOf('id="edu-package-section"'), 'paket kartları ücretsiz kartların altında olmalı');
   for (const leak of ['href', 'location', 'fetch(', 'accessCode', 't.me', 'http', '?page=']) {
     assert.ok(!block.toLowerCase().includes(leak.toLowerCase()), leak + ' kilitli kartta sızdı');
   }

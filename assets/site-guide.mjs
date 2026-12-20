@@ -11,7 +11,7 @@ const WELCOME_STORAGE_KEY = 'alfa.siteGuide.welcome.v1';
 const TOUR_STEPS = [
   {
     title: "Alfa'ya birkaç adımda alış",
-    body: 'Bu kısa turda sitenin ana duraklarını tek tek göstereceğim. İstediğin an kapatabilirsin; Ana Menüdeki Başlangıç rehberinden turu tekrar başlatabilirsin.',
+    body: 'Bu kısa turda sitenin ana duraklarını tek tek göstereceğim. İstediğin an kapatabilirsin; Rehber düğmesiyle dilediğinde tekrar açabilirsin.',
     points: [
       'İşlem Kanalı: günlük akış ve paylaşımlar',
       'Alfa Charts: grafik, indikatör ve çizim araçları',
@@ -43,7 +43,7 @@ const TOUR_STEPS = [
   },
   {
     title: 'Son adım · Rutinini kur',
-    body: 'Ana Menüde günlük görevler, haberler ve Başlangıç rehberi durur. Bir sayfayı daha yakından öğrenmek istersen üstteki Rehber düğmesi o sayfanın ipuçlarını açar.',
+    body: 'Ana Menüde günlük görevler ve haberler durur. Ücretsiz eğitime Eğitim sayfasından başlayabilirsin; bir sayfayı daha yakından öğrenmek istersen üstteki Rehber düğmesi o sayfanın ipuçlarını açar.',
     points: [],
     actionLabel: 'Ana menüye dön',
     page: 'home'
@@ -149,9 +149,6 @@ const PAGES = {
       c('#home-find', 'Sayfa ve konu aramasını açar.'),
       c('#home-quick', 'Hızlı erişim kartlarını gösterir.'),
       c('#ht-cta', 'Portföy özetinden ilgili detay sayfasına geçer.'),
-      c('#home-guide', '5 adımlı başlangıç kontrol listesini gösterir.'),
-      c('#hg-tour', 'İlk kullanıcı turunu adım adım başlatır.'),
-      c('#hg-steps .hg-step', 'Başlangıç adımını açar veya ilgili sayfaya götürür.'),
       c('#home-top', 'Sayfanın en üstüne döner.')
     ]),
   influencer: p('Alfa Influencer',
@@ -700,15 +697,6 @@ d('#dt-remind', 'Görev hatırlatıcısı', 'Günlük görevler için saatli hat
 d('#home-find', 'Hızlı arama', 'Sayfa, konu ve eğitim arar. Yazmaya başla, sonuçlardan birini seç.', []);
 d('#home-quick', 'Hızlı erişim kartları', 'En çok kullanılan modüllere kısayol içerir; kartlara dokunarak ilgili sayfaya git.', []);
 d('#economic-news-trigger', 'Ekonomik takvim', 'Yüksek etkili makro olayları ve açıklanan sonuçları gösterir.', []);
-d('#home-guide', 'Başlangıç rehberi', 'Siteyi kullanmaya başlamak için beş adımlı kontrol listesi. Adımlar tamamlandıkça çubuk dolar.', [
-  'Giriş yap veya ücretsiz üye ol.',
-  'İşlem Kanalına bak ve grafiğini aç.',
-  'Eğitimlerden birine göz at.',
-  'Portföyünü kur.',
-  'İstersen Kısa tur düğmesiyle beş adımlık turu baştan izle.'
-]);
-d('#hg-tour', 'Kısa turu başlat', 'Ana durakları sırayla gösterir; her adımda ilgili sayfayı açan bir düğme vardır.', []);
-d('#hg-steps .hg-step', 'Başlangıç adımı', 'Adıma dokunduğunda ilgili yere gider: giriş, İşlem Kanalı, grafikler, eğitim veya portföy.', []);
 d('#home-top', 'Yukarı çık', 'Uzun sayfalarda başa dönmek için kullanılır.', []);
 
 /* Gelir / Gider */
@@ -960,7 +948,7 @@ function renderTour() {
   if (!tourNode) {
     tourNode = node('section', 'sg-tour');
     tourNode.setAttribute('role', 'dialog');
-    tourNode.setAttribute('aria-label', 'Başlangıç rehberi turu');
+    tourNode.setAttribute('aria-label', 'Site turu');
     tourNode.setAttribute('aria-live', 'polite');
 
     const head = node('div', 'sg-tour-head');

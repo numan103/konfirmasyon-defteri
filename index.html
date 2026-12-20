@@ -48,7 +48,7 @@
 <script type="module" src="/assets/site-partners.mjs?v=3"></script>
 <link rel="stylesheet" href="/assets/admin-preview.css?v=3">
 <script type="module" src="/assets/admin-preview.mjs?v=6"></script>
-<script type="module" src="/assets/edu-plans.mjs?v=18"></script>
+<script type="module" src="/assets/edu-plans.mjs?v=19"></script>
 <link rel="stylesheet" href="/assets/education-crm.css?v=3">
 <script type="module" src="/assets/education-crm.mjs?v=6"></script>
 <script type="module" src="/assets/edu-application.mjs?v=7"></script>
@@ -68,7 +68,7 @@
   <link rel="stylesheet" href="/assets/content-badges.css?v=1">
   <script type="module" src="/assets/content-badges.mjs?v=1"></script>
   <link rel="stylesheet" href="/assets/site-guide.css?v=7">
-  <script type="module" src="/assets/site-guide.mjs?v=14"></script>
+  <script type="module" src="/assets/site-guide.mjs?v=15"></script>
   <script type="module" src="/assets/site-features.mjs?v=7"></script>
   <script type="module" src="/assets/site-new.mjs?v=6"></script>
 <script type="module" src="/assets/signup-funnel.mjs?v=1"></script>
@@ -90,7 +90,7 @@
 <script src="/assets/portfolio-recovery.js?v=1"></script>
 <link rel="stylesheet" href="/assets/my-portfolio.css?v=6">
 <script type="module" src="/assets/my-portfolio.mjs?v=6"></script>
-<link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=2">
+<link rel="stylesheet" href="/assets/alfa-ui-refactor.css?v=3">
 <style id="alfa-ui-v2-global">
   /* Rev2: common navigation and brand shell. Kept here so pilot CSS stays scoped. */
   :root { --alfa-gold: #B89A64; --alfa-ink: #101318; --alfa-surface: #191E26; --alfa-line-2: #303640; }
@@ -516,21 +516,6 @@
   .hf-btn.solid { background:var(--pc); border-color:var(--pc); color:#fff; }
   .hf-btn.solid:hover { filter:brightness(1.08); color:#fff; }
   @media (max-width:640px) { .home-focus { grid-template-columns:1fr; } .hf-actions { justify-content:flex-start; } }
-  .home-guide { max-width:980px; margin:0 auto 18px; padding:14px 16px; border:1px solid var(--border); border-radius:16px; background:var(--card); box-shadow:var(--shadow); }
-  .hg-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
-  .hg-head h2 { margin:0; font-size:14.5px; font-weight:800; }
-  .hg-head-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
-  .hg-tour-btn { display:inline-flex; align-items:center; gap:5px; border:1px solid var(--border); background:var(--card); color:var(--text); border-radius:999px; padding:6px 11px; font:800 11px 'Inter',sans-serif; cursor:pointer; white-space:nowrap; transition:border-color .12s,color .12s,transform .12s; }
-  .hg-tour-btn:hover { border-color:var(--pc); color:var(--pc); transform:translateY(-1px); }
-  .hg-count { font-size:11px; font-weight:800; color:var(--pc); background:var(--pc-soft); border-radius:999px; padding:3px 9px; }
-  .hg-track { height:6px; border-radius:99px; background:var(--bg2); overflow:hidden; margin-bottom:12px; }
-  .hg-fill { height:100%; width:0; border-radius:99px; background:linear-gradient(90deg,var(--pc),var(--green)); transition:width .35s ease; }
-  .hg-steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:8px; }
-  .hg-step { display:flex; align-items:center; gap:9px; padding:9px 11px; border:1px solid var(--border); border-radius:11px; background:var(--bg2); font-size:12px; color:var(--text-2); text-decoration:none; transition:border-color .12s; }
-  .hg-step:hover { border-color:var(--pc); color:var(--text); }
-  .hg-dot { width:20px; height:20px; flex:none; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:800; background:var(--card); border:1px solid var(--border); color:var(--text-3); }
-  .hg-step.done .hg-dot { background:var(--green); border-color:var(--green); color:#fff; }
-  .hg-step.done { color:var(--text); }
   .home-top { position:fixed; right:18px; bottom:18px; z-index:60; width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--card); color:var(--text-2); box-shadow:var(--shadow); cursor:pointer; font-size:16px; display:none; }
   .home-top.on { display:block; }
   .home-section { max-width: 980px; margin: 0 auto 22px; }
@@ -1859,6 +1844,10 @@
   .edu-group-head { grid-column: 1 / -1; margin-top: 10px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pc); }
   .edu-group-head:first-child { margin-top: 0; }
   .edu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 16px; }
+  .edu-package-section { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .edu-package-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .edu-package-head h2 { margin: 6px 0 4px; font-size: 20px; letter-spacing: -.02em; }
+  .edu-package-head p { margin: 0; color: var(--text-2); font-size: 12.5px; }
   .edu-card { display: flex; flex-direction: column; overflow: hidden; text-align: left; padding: 0; border: 1px solid var(--border); border-radius: 16px; background: var(--card); color: var(--text); font-family: 'Inter', sans-serif; cursor: pointer; box-shadow: var(--shadow); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
   .edu-card:hover { transform: translateY(-3px); border-color: var(--pc); box-shadow: 0 14px 34px rgba(15,18,40,.16); }
   .edu-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(circle at 30% 20%, var(--pc-soft), #0d0f16 70%); }
@@ -5325,7 +5314,7 @@
   })();
   </script>
 <link rel="stylesheet" href="/assets/content-workspace.css?v=4">
-<link rel="stylesheet" href="/assets/edu-simple.css?v=4">
+<link rel="stylesheet" href="/assets/edu-simple.css?v=5">
 
 <style id="home-simplify">
   /* Homepage simplification: only video + taken trades/results + education */
@@ -6039,11 +6028,6 @@
          </div>
        </section>
        <section id="home-member-video" class="member-video" aria-label="Son YouTube videosu" hidden></section>
-      <section class="home-guide" id="home-guide" aria-label="Başlangıç rehberi">
-        <div class="hg-head"><h2 data-i18n="home.guide.title">🚀 Başlangıç rehberi</h2><div class="hg-head-actions"><button type="button" class="hg-tour-btn" id="hg-tour" data-i18n="home.guide.tour">▶ Kısa turu başlat</button><span class="hg-count" id="hg-count">0 / 5</span></div></div>
-        <div class="hg-track"><div class="hg-fill" id="hg-fill"></div></div>
-        <div class="hg-steps" id="hg-steps"></div>
-      </section>
       <section id="daily-tasks-panel" class="panel dt-panel" aria-label="Günlük görevler">
         <span class="new-corner" data-new-feature="daily-tasks" hidden>YENİ</span>
         <div class="dt-head">
@@ -6878,7 +6862,7 @@
       </div>
       <div class="edu-start-head edu-starter-head">
         <h2>İlk derslerin</h2>
-        <p>Her bölümden bir başlangıç videosu. Karta dokun, ders Alfa Edu kursunda açılsın.</p>
+        <p>Her bölümden bir başlangıç videosu. Karta dokun, ders hemen açılsın.</p>
       </div>
       <div id="edu-starter-grid" class="edu-starter-grid"></div>
     </section>
@@ -6887,7 +6871,7 @@
         <div>
           <span class="daily-kicker" id="edu-access-kicker">ALFA EDU · SANA AÇIK</span>
           <h2 id="edu-access-title">Benim eğitimlerim</h2>
-          <p id="edu-access-note">Açık dersler önce. Pakete özel içerikler ayrı bir sekmede.</p>
+          <p id="edu-access-note">Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.</p>
         </div>
         <div class="edu-access-tabs" id="edu-access-tabs" role="group" aria-label="Eğitim görünümü">
           <button type="button" data-access="mine" aria-pressed="true">Sana açık <b id="edu-open-count">0</b></button>
@@ -6903,6 +6887,13 @@
         <button type="button" class="btn" id="edu-rename-btn">Bölüm adını düzenle</button>
       </div>
       <div id="edu-grid" class="edu-grid"></div>
+      <section id="edu-package-section" class="edu-package-section hidden" aria-label="Breakout ve paket eğitimleri">
+        <div class="edu-package-head">
+          <div><span class="daily-kicker">ALFA EDU · PAKETE ÖZEL</span><h2>Breakout ve paket videoları</h2><p>Ücretsiz dersler yukarıda; pakete özel içerikler burada.</p></div>
+          <button type="button" class="btn" id="edu-package-open">Pakete özel sekmeyi aç →</button>
+        </div>
+        <div id="edu-package-grid" class="edu-grid"></div>
+      </section>
       <div class="edu-photo-note" data-i18n="edu.photoNote">Fotoğraflar temsilidir.</div>
       <div id="edu-empty" class="edu-empty hidden" data-i18n="edu.empty">Eşleşen kurs bulunamadı.</div>
       <div id="edu-manage" class="edu-manage hidden">
@@ -19255,7 +19246,6 @@ function homeFocusRender() {
   const L = k => (typeof t === 'function' ? t(k) : k);
   const sub = document.getElementById('hf-sub');
   if (sub) sub.textContent = L('home.focus.sub');
-  const authed = !!(typeof AUTH !== 'undefined' && AUTH.user);
   const unlocked = typeof refUnlocked === 'function' && refUnlocked();
   const cta = document.getElementById('hf-cta');
   if (cta) {
@@ -19264,46 +19254,6 @@ function homeFocusRender() {
   }
   const news = document.getElementById('hf-news');
   if (news) news.onclick = () => { const el = document.getElementById('economic-news-trigger'); if (el) el.click(); };
-
-  const tourBtn = document.getElementById('hg-tour');
-  if (tourBtn && !tourBtn.dataset.bound) {
-    tourBtn.dataset.bound = '1';
-    tourBtn.addEventListener('click', function () {
-      try {
-        if (window.AlfaSiteGuide && window.AlfaSiteGuide.startTour) window.AlfaSiteGuide.startTour(true);
-        else if (window.AlfaSiteGuide && window.AlfaSiteGuide.setEnabled) window.AlfaSiteGuide.setEnabled(true);
-      } catch (e) {}
-    });
-  }
-
-  const steps = document.getElementById('hg-steps');
-  if (steps) {
-    const items = [
-      { done: authed, label: L(authed ? 'home.guide.welcome' : 'home.guide.login'), sub: L('home.guide.loginSub'), auth: true },
-      { done: authed, label: L('home.guide.trade'), sub: L('home.guide.tradeSub'), page: 'alfatrading' },
-      { done: false, label: L('home.guide.charts'), sub: L('home.guide.chartsSub'), href: '/alfa-charts.html' },
-      { done: false, label: L('home.guide.learn'), sub: L('home.guide.learnSub'), page: 'egitim' },
-      { done: unlocked, label: L(unlocked ? 'home.guide.portfolioReady' : 'home.guide.portfolio'), sub: L('home.guide.portfolioSub'), page: 'portfoy' }
-    ];
-    steps.innerHTML = items.map((it, i) =>
-      '<a href="' + (it.href || '#') + '" class="hg-step' + (it.done ? ' done' : '') + '" data-step="' + i + '">' +
-      '<span class="hg-dot">' + (it.done ? '✓' : (i + 1)) + '</span><span>' + it.label +
-      (it.sub ? '<br><small style="font-size:10px;color:var(--text-3)">' + it.sub + '</small>' : '') + '</span></a>'
-    ).join('');
-    steps.querySelectorAll('.hg-step').forEach((a, i) => {
-      a.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        const it = items[i];
-        if (it.href) { window.location.href = it.href; return; }
-        if (it.scroll) { const el = document.getElementById(it.scroll); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-        if (it.auth) { if (typeof openAuth === 'function') openAuth('login'); return; }
-        if (it.page) showPage(it.page);
-      });
-    });
-    const done = items.filter(x => x.done).length;
-    const cnt = document.getElementById('hg-count'); if (cnt) cnt.textContent = done + ' / ' + items.length;
-    const fill = document.getElementById('hg-fill'); if (fill) fill.style.width = (done / items.length * 100) + '%';
-  }
 }
 function initHomeExtras() {
   if (!_homeExtrasBound) {
@@ -23490,16 +23440,14 @@ function renderEgitim() {
   const heroSub = document.getElementById('edu-hero-sub');
   if (member) {
     if (heroTitle) { heroTitle.removeAttribute('data-i18n'); heroTitle.textContent = 'Eğitimlerin hazır.'; }
-    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Açık eğitimler önce. Pakete özel dersler ayrı sekmede — istersen oraya da geç.'; }
+    if (heroSub) { heroSub.removeAttribute('data-i18n'); heroSub.textContent = 'Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.'; }
   }
   const accessKicker = document.getElementById('edu-access-kicker');
   const accessTitle = document.getElementById('edu-access-title');
   const accessNote = document.getElementById('edu-access-note');
   if (accessKicker) accessKicker.textContent = member ? 'ALFA EDU · SANA AÇIK' : 'ALFA EDU · ÜCRETSİZ EĞİTİMLER';
   if (accessTitle) accessTitle.textContent = member ? 'Benim eğitimlerim' : 'Ücretsiz eğitimler';
-  if (accessNote) accessNote.textContent = member
-    ? 'Açık eğitimler burada. Pakete özel içerikler ayrı sekmede.'
-    : 'Herkese açık dersler burada. Pakete özel içerikler ayrı sekmede.';
+  if (accessNote) accessNote.textContent = 'Ücretsiz videolar önce, doğrudan izlenebilir. Breakout ve paket içerikleri altta.';
   if (oldCourse) oldCourse.classList.add('hidden');
   if (egAddForm) egAddForm.classList.add('hidden');
   if (adminControls) adminControls.classList.toggle('hidden', !channelOpen || !chCanEditCur());
@@ -24189,6 +24137,24 @@ function renderEduCatalog() {
     button.setAttribute('aria-pressed', String(isPackage === packageView));
     button.classList.toggle('hidden', isPackage && !displayLocked.length);
   });
+
+  const packageSection = document.getElementById('edu-package-section');
+  const packageGrid = document.getElementById('edu-package-grid');
+  const packageOpen = document.getElementById('edu-package-open');
+  if (packageSection && packageGrid) {
+    const showPreview = !packageView && displayLocked.length > 0;
+    packageSection.classList.toggle('hidden', !showPreview);
+    if (showPreview) {
+      packageGrid.replaceChildren();
+      displayLocked.forEach((c, i) => packageGrid.appendChild(eduCard(c, i, true)));
+      packageGrid.appendChild(eduAdvancedCard());
+      if (packageOpen) packageOpen.onclick = () => {
+        eduAccessView = 'package';
+        renderEduCatalog();
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    }
+  }
 
   const searchEl = document.getElementById('edu-search');
   const q = ((searchEl && searchEl.value) || '').trim().toLocaleLowerCase();
@@ -31704,24 +31670,6 @@ loadSfx();
     'home.focus.news': { tr: '📅 Haberler', en: '📅 News' },
     'home.focus.cta': { tr: 'Borsanı bağla →', en: 'Connect exchange →' },
     'home.focus.panel': { tr: 'Panele git →', en: 'Go to dashboard →' },
-    'home.guide.title': { tr: '🚀 Başlangıç rehberi', en: '🚀 Getting started' },
-    'home.guide.tour': { tr: '▶ Kısa turu başlat', en: '▶ Start guided tour' },
-    'home.guide.login': { tr: 'Giriş yap', en: 'Sign in' },
-    'home.guide.loginSub': { tr: 'Ücretsiz üye ol', en: 'Join free' },
-    'home.guide.welcome': { tr: 'Hoş geldin', en: 'Welcome' },
-    'home.guide.trade': { tr: 'İşlem Kanalını gör', en: 'Open the trade channel' },
-    'home.guide.tradeSub': { tr: 'Günlük akış burada', en: 'Daily flow lives here' },
-    'home.guide.charts': { tr: 'Grafiğini aç', en: 'Open your chart' },
-    'home.guide.chartsSub': { tr: 'Parite ve indikatörler', en: 'Symbols and indicators' },
-    'home.guide.connect': { tr: 'Borsanı bağla', en: 'Connect exchange' },
-    'home.guide.connected': { tr: 'Bağlandın', en: 'Connected' },
-    'home.guide.learn': { tr: 'Eğitimlere göz at', en: 'Browse the courses' },
-    'home.guide.learnSub': { tr: 'Açık derslerden başla', en: 'Start with open lessons' },
-    'home.guide.portfolio': { tr: 'Portföyünü kur', en: 'Set up your portfolio' },
-    'home.guide.portfolioReady': { tr: 'Portföyüne git', en: 'Go to your portfolio' },
-    'home.guide.portfolioSub': { tr: 'Özet ve kendi portföyün', en: 'Summary and your portfolio' },
-    'home.guide.tools': { tr: 'Araçları keşfet', en: 'Explore the tools' },
-    'home.guide.toolsSub': { tr: 'Hızlı erişime göz at', en: 'Browse quick access' },
     'home.find.ph': { tr: 'Araç, sayfa veya konu ara…', en: 'Search tools, pages or topics…' },
     'home.find.empty': { tr: 'Eşleşen araç bulunamadı. Farklı bir kelime dene.', en: 'No matching tools. Try another word.' },
     'app.trader': { tr: 'Trader', en: 'Trader' },

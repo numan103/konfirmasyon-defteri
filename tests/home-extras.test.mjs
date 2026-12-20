@@ -29,17 +29,19 @@ test('Ek menü sonda kalır, Alfa Influencer üst menüden Ek kartına taşını
   assert.match(html, /\{\s*icon: '📣', page: 'influencer'/);
 });
 
-test('ana sayfa odak ve rehber kontrolleri mevcuttur (dergi kaldırıldı)', () => {
-  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-cta', 'home-guide', 'hg-tour', 'hg-count', 'hg-fill', 'hg-steps', 'home-top']) {
+test('ana sayfa odak kontrolleri kalır, başlangıç rehberi bloğu kaldırılır (dergi kaldırıldı)', () => {
+  for (const id of ['home-focus', 'hf-date', 'hf-sub', 'hf-news', 'hf-cta', 'home-top']) {
     assert.ok(html.includes(`id="${id}"`), `${id} eksik`);
   }
-  assert.ok(!html.includes('id="hf-note"'), 'günlük not kısayolu kaldırılmalı');
-  assert.ok(!html.includes('body[data-page="home"] #home-guide'), 'başlangıç rehberi ana sayfada görünür olmalı');
-  assert.ok(!html.includes('id="hmr-collapse"'), 'dergi kontrolleri kaldırılmalı');
-  for (const key of ['home.focus.sub', 'home.guide.title', 'home.guide.tour', 'home.guide.trade', 'home.guide.charts']) {
-    assert.ok(html.includes(`'${key}':`), `${key} çevirisi eksik`);
+  for (const id of ['home-guide', 'hg-tour', 'hg-count', 'hg-fill', 'hg-steps']) {
+    assert.ok(!html.includes(`id="${id}"`), `${id} kalmamalı`);
   }
+  assert.ok(!html.includes('home.guide.'), 'kullanılmayan rehber çevirileri kaldırılmalı');
+  assert.ok(!html.includes('Başlangıç rehberi'), 'rehber başlığı kalmamalı');
+  assert.ok(!html.includes('id="hf-note"'), 'günlük not kısayolu kaldırılmalı');
+  assert.ok(!html.includes('id="hmr-collapse"'), 'dergi kontrolleri kaldırılmalı');
+  assert.ok(html.includes(`'home.focus.sub':`), 'home.focus.sub çevirisi eksik');
   assert.match(html, /function homeFocusRender\(\)/);
   assert.match(html, /function initHomeExtras\(\)/);
-  assert.match(html, /if \(it\.auth\) \{ if \(typeof openAuth === 'function'\) openAuth\('login'\); return; \}/);
+  assert.doesNotMatch(html, /const tourBtn = document\.getElementById\('hg-tour'\)/);
 });

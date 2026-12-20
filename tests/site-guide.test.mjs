@@ -32,7 +32,7 @@ const sourceText = html + collectSources('assets') + collectSources('ayna');
 
 test('eski üst menü turu kaldırıldı, yeni rehber varlıkları bağlandı', () => {
   assert.ok(html.includes('/assets/site-guide.css?v=7'));
-  assert.ok(html.includes('/assets/site-guide.mjs?v=14'));
+  assert.ok(html.includes('/assets/site-guide.mjs?v=15'));
   assert.ok(!html.includes('platform-tour'));
   assert.ok(!html.includes('pt-restart'));
   assert.ok(!html.includes('platform-tour-welcome'));
@@ -100,7 +100,7 @@ test('cache/build kimliği aktif sürüm için güncellendi', () => {
   assert.ok(!sw.includes('platform-tour'));
 });
 
-test('ilk ziyaret turu ana durakları ve güncel ana sayfa kontrol listesini bağlar', () => {
+test('ilk ziyaret turu ana durakları bağlar; ana sayfa rehber bloğu yok', () => {
   assert.ok(moduleSrc.includes("const WELCOME_STORAGE_KEY = 'alfa.siteGuide.welcome.v1'"));
   assert.ok(moduleSrc.includes('const TOUR_STEPS = ['));
   assert.ok(moduleSrc.includes("page: 'alfatrading'"));
@@ -117,20 +117,17 @@ test('ilk ziyaret turu ana durakları ve güncel ana sayfa kontrol listesini ba�
   assert.ok(guideCss.includes('.sg-tour {'));
   assert.ok(guideCss.includes('.sg-tour-actions'));
   assert.ok(guideCss.includes('.sg-tour-btn.is-hidden'));
-  assert.ok(html.includes('id="hg-tour"'));
-  assert.ok(html.includes('0 / 5'));
-  for (const key of ['home.guide.tour', 'home.guide.trade', 'home.guide.charts', 'home.guide.portfolio']) {
-    assert.ok(html.includes("'" + key + "':"), key + ' çevirisi eksik');
-  }
-  assert.ok(html.includes("page: 'alfatrading'"), 'ana sayfa listesinde İşlem Kanalı adımı olmalı');
-  assert.ok(html.includes("href: '/alfa-charts.html'"), 'ana sayfa listesinde grafik adımı olmalı');
+  assert.ok(!html.includes('id="home-guide"'), 'ana sayfa rehber bloğu kaldırılmalı');
+  assert.ok(!moduleSrc.includes('#hg-tour') && !moduleSrc.includes('#hg-steps'), 'kaldırılan blok için rehber ipuçları kalmamalı');
+  assert.ok(!moduleSrc.includes('Ana Menüdeki Başlangıç rehberinden'), 'tur metni kaldırılan bloğu işaret etmemeli');
+  assert.ok(!moduleSrc.includes('Başlangıç rehberi turu'), 'tur erişilebilir adı güncel olmalı');
 });
 
 test('detay kartı verisi 35 sayfayı ve kritik akışları kapsıyor', () => {
   const details = [...moduleSrc.matchAll(/\bd\('([^']+)',\s*'([^']+)'/g)];
   assert.ok(details.length >= 60, 'beklenenden az detay tanımı: ' + details.length);
   for (const selector of [
-    '#mc-card', '#hg-steps .hg-step', '#bd-quick-save', '[data-bedit]', '[data-bdel]',
+    '#mc-card', '#bd-quick-save', '[data-bedit]', '[data-bdel]',
     '#bd-import-commit', '#eduplans-root', '.eduplan[data-plan]',
     '[data-edu-apply][data-edu-route]', '.eduplans-term summary',
     '.edu-card[data-course]', '#d-save', '#btn-logtrade', '#acc-submit',
