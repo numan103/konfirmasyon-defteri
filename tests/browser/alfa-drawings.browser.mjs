@@ -201,8 +201,12 @@ try {
   await test('Horizontal Line draws and moves with a real pointer drag', async () => {
     horizontal = await create('horizontal', [[.3, .52]]);
     const r = await plot();
-    await page.mouse.move(r.x + r.width * .4, r.y + r.height * .52);
-    await page.mouse.down(); await page.mouse.move(r.x + r.width * .4, r.y + r.height * .44, { steps: 10 }); await page.mouse.up();
+    const at = await debug(id => {
+      const e = window.__alfaDebug.drawings;
+      return e.project(e.history.doc.drawings.find(d => d.id === id).points[0]);
+    }, horizontal.id);
+    await page.mouse.move(r.x + r.width * .4, r.y + at.y);
+    await page.mouse.down(); await page.mouse.move(r.x + r.width * .4, r.y + at.y - 40, { steps: 10 }); await page.mouse.up();
     const after = (await documentState()).drawings.find(d => d.id === horizontal.id);
     assert.notEqual(after.points[0].price, horizontal.points[0].price);
     assert.ok(after.points[0].price > horizontal.points[0].price);
@@ -216,25 +220,39 @@ try {
   await test('Magnet snaps near OHLC but leaves distant anchors free', async () => {
     const result = await debug(() => {
       const e = window.__alfaDebug.drawings;
-      const original = e.magnet;
+      const original = e.magnet, originalTool = e.tool;
       e.setMagnet(true);
       const bar = e.getBars().at(-20);
-      const y = e.project({ time: bar.time, price: bar.close }).y;
-      const nearPrice = e.series.coordinateToPrice(y + 3);
-      const farPrice = e.series.coordinateToPrice(y + 80);
+      const projected = e.project({ time: bar.time, price: bar.close });
+      const nearPrice = e.series.coordinateToPrice(projected.y + 3);
+      const farPrice = e.series.coordinateToPrice(projected.y + 80);
       // Keep the real chart projection but use one fixed OHLC candidate, so
       // a live candle's wick cannot accidentally coincide with the far probe.
       const getBars = e.getBars;
+      let near, far;
       try {
         e.getBars = () => [{ ...bar, open: bar.close, high: bar.close, low: bar.close }];
-        const near = e.snapPoint({ time: bar.time, price: nearPrice });
-        const far = e.snapPoint({ time: bar.time, price: farPrice });
-        return { bar: { time: bar.time, close: bar.close }, near, far, farInput: farPrice };
-      } finally { e.getBars = getBars; e.setMagnet(original); }
+        near = e.snapPoint({ time: bar.time, price: nearPrice });
+        far = e.snapPoint({ time: bar.time, price: farPrice });
+      } finally { e.getBars = getBars; }
+      const px = e.project({ time: bar.time, price: bar.close });
+      const host = e.host.getBoundingClientRect();
+      const payload = { clientX: host.left + px.x + 2, clientY: host.top + px.y + 7 };
+      e.tool = 'brush';
+      e.setMagnetLevel(0);
+      const brushFree = e.unproject(payload);
+      e.setMagnetLevel(2);
+      const brushSnapped = e.unproject(payload);
+      e.tool = originalTool;
+      e.setMagnet(original);
+      return { bar: { time: bar.time, close: bar.close, ohlc: [bar.open, bar.high, bar.low, bar.close] }, near, far, farInput: farPrice, brushFree, brushSnapped };
     });
     assert.equal(result.near.time, result.bar.time);
     assert.equal(result.near.price, result.bar.close, 'OHLC near the pointer must still snap');
     assert.equal(result.far.price, result.farInput, 'a distant magnet candidate must not yank the anchor');
+    assert.notEqual(result.brushSnapped.price, result.brushFree.price, 'magnet changes the brush anchor');
+    assert.ok(result.bar.ohlc.includes(result.brushSnapped.price), 'brush snaps to an OHLC level');
+    assert.equal(result.brushSnapped.time, result.bar.time);
     assert.equal(result.far.time, result.bar.time);
     await debug(() => window.__alfaDebug.drawings.setMagnetLevel(0));
     await page.click('#magnet-toggle');

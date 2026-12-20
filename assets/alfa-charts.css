@@ -1829,18 +1829,18 @@ body.chart-first .watch-quote :is(.watch-price,.watch-abschange) { font-size: 10
    indicator catalogue, tiled drawing-tool icons, a permanently visible
    bottom-left Alfa Charts badge, and â˜…â˜…â˜… news bubbles on the time axis.
    Layout, hit targets and every behaviour stay exactly as before. */
-.chart-brand-bl{gap:5px;padding:3px 7px 3px 3px;border:1px solid #ffffff14;border-radius:7px;background:#0b0b0b99;box-shadow:none;color:#8fa1bd;backdrop-filter:blur(6px);transition:color .15s ease,border-color .15s ease}
-.chart-brand-bl .brand-mark{display:grid;place-items:center;width:16px;height:16px;border-radius:4px;border:0;background:#ffffff0d;font-size:10px;color:#c3d0e4;box-shadow:none}
-.chart-brand-bl .brand-mark svg{display:block;width:12px;height:12px}
+.chart-brand-bl{gap:5px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#7f93b3;text-shadow:0 1px 2px #000;backdrop-filter:none;transition:color .15s ease}
+.chart-brand-bl .brand-mark{display:grid;place-items:center;width:14px;height:14px;border-radius:0;border:0;background:transparent;font-size:10px;color:#aebdd4;box-shadow:none}
+.chart-brand-bl .brand-mark svg{display:block;width:13px;height:13px}
 .chart-brand-bl .chart-brand-bl-text{max-width:none;opacity:1;margin-left:0;font-size:9px;letter-spacing:.8px;font-weight:700}
-.chart-brand-bl:hover{color:#fff;border-color:#ffffff2e;transform:none}
+.chart-brand-bl:hover{color:#fff;transform:none}
 @media(min-width:601px){.chart-brand-bl:hover .chart-brand-bl-text,.chart-brand-bl:focus-visible .chart-brand-bl-text{max-width:none;margin-left:0}}
-body.chart-first .chart-brand-bl{width:auto;left:56px;bottom:40px;padding:3px 7px 3px 3px;border-radius:7px}
+body.chart-first .chart-brand-bl{width:auto;left:56px;bottom:72px;padding:0;border-radius:0}
 @media(max-width:600px){
   footer .chart-brand-bl{display:inline-flex!important;align-items:center}
-  body.chart-first .chart-brand-bl{left:10px;bottom:40px}
+  body.chart-first .chart-brand-bl{left:10px;bottom:72px}
   .chart-brand-bl .chart-brand-bl-text{display:block;font-size:9px}
-  .chart-brand-bl .brand-mark{width:16px;height:16px;border-radius:4px}
+  .chart-brand-bl .brand-mark{width:14px;height:14px;border-radius:0}
 }
 
 .pair-explorer-dialog .pair-explorer-head{margin:2px 12px 0;padding:8px 12px;border:1px solid var(--chrome-border);border-radius:10px 10px 0 0;background:#14161a}
