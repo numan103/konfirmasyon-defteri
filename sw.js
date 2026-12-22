@@ -1,5 +1,5 @@
-const CACHE = 'alfa-v174-entry-fold';
-const BUILD_ID = 'b227-entry-fold';
+const CACHE = 'alfa-v175-entry-collapse';
+const BUILD_ID = 'b228-entry-collapse';
 const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
 const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
 const pushingAlarms = new Set();

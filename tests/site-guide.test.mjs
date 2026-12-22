@@ -95,8 +95,8 @@ test('tüm buton seçicileri gerçek kaynakta geçiyor', () => {
 });
 
 test('cache/build kimliği aktif sürüm için güncellendi', () => {
-  assert.ok(sw.includes("const CACHE = 'alfa-v174-entry-fold'"));
-  assert.ok(sw.includes("const BUILD_ID = 'b227-entry-fold'"));
+  assert.ok(sw.includes("const CACHE = 'alfa-v175-entry-collapse'"));
+  assert.ok(sw.includes("const BUILD_ID = 'b228-entry-collapse'"));
   assert.ok(!sw.includes('platform-tour'));
 });
 
