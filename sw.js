@@ -1,5 +1,5 @@
-const CACHE = 'alfa-v172-auth-quota';
-const BUILD_ID = 'b225-auth-quota';
+const CACHE = 'alfa-v173-monthly-images';
+const BUILD_ID = 'b226-monthly-images';
 const ALARM_CACHE = 'alfa-chart-alarm-push:v1';
 const alarmOwnerKey = new URL('/__alfa_alarm_owner__', self.location.origin).href;
 const pushingAlarms = new Set();

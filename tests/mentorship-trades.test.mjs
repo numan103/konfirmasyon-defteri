@@ -122,6 +122,10 @@ test('all history is the default and month filters preserve the net all-time cur
       assert.equal(out.data.allTimeSummary.grossR, 3);
       assert.equal(out.data.allTimeSummary.count, 3);
       assert.equal(out.data.more, false);
+      assert.deepEqual(out.data.monthly, [
+        { month: '2026-12', netR: 0.88, count: 1, wins: 1, losses: 0, flat: 0 },
+        { month: '2026-11', netR: 1.76, count: 2, wins: 1, losses: 1, flat: 0 },
+      ], 'ay ay net R özeti');
     }
     const november = await f.request(token, { month: '2026-11' });
     assert.equal(november.status, 200);
