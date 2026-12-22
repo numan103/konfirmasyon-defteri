@@ -85,3 +85,9 @@ body[data-mentor-access="results"] #page-alfatrading :is(#at-filters,#at-feed,.a
 .mentor-media-details[hidden] { display: none; }
 .mentor-media-toggle[aria-pressed="false"] { color: var(--text-3); }
 @media(max-width:650px) { .mentor-monthly { padding: 13px; } .mentor-monthly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mentor-trade-fold { width:26px; height:26px; flex:none; border:1px solid var(--border); border-radius:7px; background:var(--bg2,var(--panel-alt)); color:var(--text-3); font-size:14px; line-height:1; cursor:pointer; transition:transform .15s ease,color .15s ease; }
+.mentor-trade-fold:hover { color:var(--text); border-color:var(--pc); }
+.mentor-trade-fold[aria-expanded="false"] { transform:rotate(-90deg); }
+.mentor-trade.collapsed { padding-bottom:8px; }
+.mentor-trade.collapsed .mentor-trade-body { display:none; }
+.mentor-entries-toggle[aria-pressed="false"] { color:var(--text-3); }
