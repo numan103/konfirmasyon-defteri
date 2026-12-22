@@ -6,9 +6,9 @@ const root = document.createElement('section'); root.className = 'mentor-trades'
 page?.insertBefore(root, page.querySelector('.at-filters') || page.querySelector('#at-feed') || null);
 let owner = '', generation = 0, loading = false, lastLoad = 0, index = 0, urls = [];
 let category = 'all', coin = '', month = 'all', observers = [], imageQueue = [], inFlight = 0;
-const IMAGES_KEY = 'alfa-mentor-images:v1';
-let imagesHidden = false;
-try { imagesHidden = localStorage.getItem(IMAGES_KEY) === '0'; } catch {}
+const ENTRIES_KEY = 'alfa-mentor-entries:v1';
+let entriesCollapsed = false;
+try { entriesCollapsed = localStorage.getItem(ENTRIES_KEY) === '1'; } catch {}
 const monthLabel = key => {
   if (key === 'all') return 'Tüm geçmiş';
   const [y, m] = String(key).split('-').map(Number);
@@ -128,19 +128,19 @@ async function load(force = false) {
       const apply = () => { coin = input.value.trim().toUpperCase().slice(0,20); index = 0; load(true); };
       input.onkeydown = event => { if (event.key === 'Enter') apply(); };
       filters.append(input, btn('Ara', apply));
-      const mediaToggle = btn('Görseller: ' + (imagesHidden ? 'Kapalı' : 'Açık'), () => {
-        imagesHidden = !imagesHidden;
-        try { localStorage.setItem(IMAGES_KEY, imagesHidden ? '0' : '1'); } catch {}
-        mediaToggle.textContent = 'Görseller: ' + (imagesHidden ? 'Kapalı' : 'Açık');
-        mediaToggle.setAttribute('aria-pressed', String(!imagesHidden));
-        root.querySelectorAll('details.mentor-media-details').forEach(details => {
-          details.hidden = imagesHidden;
-          if (!imagesHidden) details.open = true;
+      const entriesToggle = btn('Kayıtları: ' + (entriesCollapsed ? 'Kapalı' : 'Açık'), () => {
+        entriesCollapsed = !entriesCollapsed;
+        try { localStorage.setItem(ENTRIES_KEY, entriesCollapsed ? '1' : '0'); } catch {}
+        entriesToggle.textContent = 'Kayıtları: ' + (entriesCollapsed ? 'Kapalı' : 'Açık');
+        entriesToggle.setAttribute('aria-pressed', String(!entriesCollapsed));
+        root.querySelectorAll('.mentor-trade').forEach(card => {
+          card.classList.toggle('collapsed', entriesCollapsed);
+          card.querySelector('.mentor-trade-fold')?.setAttribute('aria-expanded', String(!entriesCollapsed));
         });
       });
-      mediaToggle.setAttribute('aria-pressed', String(!imagesHidden));
-      mediaToggle.className = 'btn mentor-media-toggle';
-      filters.appendChild(mediaToggle);
+      entriesToggle.setAttribute('aria-pressed', String(!entriesCollapsed));
+      entriesToggle.className = 'btn mentor-entries-toggle';
+      filters.appendChild(entriesToggle);
     } else {
       const upsell = el('a', 'Tam işlem akışı için Breakout veya Propr’dan 10K ve üzeri fonunu doğrulat →');
       upsell.href = '?page=eduplans'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
@@ -167,23 +167,31 @@ async function load(force = false) {
     status.textContent = data.records.length ? '' : daily ? 'Bugün gösterilecek ücretsiz işlem yok.' : (data.month === 'all' ? 'Bu kategoride henüz paylaşım yok.' : monthLabel(data.month || currentMonthKey()) + ' içinde bu kategoride henüz paylaşım yok.');
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
     for (const record of data.records) {
-      const card = el('article', undefined, 'mentor-trade'); card.dataset.mentorTrade = record.id;
+      const card = el('article', undefined, 'mentor-trade' + (entriesCollapsed ? ' collapsed' : '')); card.dataset.mentorTrade = record.id;
       if (Number.isFinite(record.date)) card.dataset.contentPublishedAt = new Date(record.date * 1000).toISOString();
       const top = el('div', undefined, 'mentor-trade-title');
       const kind = mentorCategory(record);
       const name = el('div'); name.append(el('h3', record.coin), el('span', kind === 'result' ? 'Sonuç' : labels[kind], 'mentor-category'));
-      top.append(name, kind === 'result' ? el('strong', signedR(record.r), record.r >= 0 ? 'positive' : 'negative') : el('span', kind === 'trade' ? 'Aktif' : 'Analiz', 'mentor-category'));
+      const fold = document.createElement('button');
+      fold.type = 'button'; fold.className = 'mentor-trade-fold'; fold.setAttribute('aria-expanded', String(!entriesCollapsed));
+      fold.setAttribute('aria-label', 'Kaydı aç veya kapat'); fold.textContent = '⌄';
+      fold.onclick = () => {
+        card.classList.toggle('collapsed');
+        fold.setAttribute('aria-expanded', String(!card.classList.contains('collapsed')));
+      };
+      top.append(name, kind === 'result' ? el('strong', signedR(record.r), record.r >= 0 ? 'positive' : 'negative') : el('span', kind === 'trade' ? 'Aktif' : 'Analiz', 'mentor-category'), fold);
       card.append(top, el('small', new Date(record.date * 1000).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }) + ' · TSİ'));
-      if (record.needsReview) card.appendChild(el('p', 'İlk işlem eşleşmesi teyit bekliyor. Bu sonuç otomatik olarak başka bir işleme bağlanmadı.', 'mentor-trade-review'));
+      const body = el('div', undefined, 'mentor-trade-body'); card.appendChild(body);
+      if (record.needsReview) body.appendChild(el('p', 'İlk işlem eşleşmesi teyit bekliyor. Bu sonuç otomatik olarak başka bir işleme bağlanmadı.', 'mentor-trade-review'));
       const description = (member || daily) ? mentorDescription(record) : '';
-      if (description) card.appendChild(el('p', description, 'mentor-trade-text'));
+      if (description) body.appendChild(el('p', description, 'mentor-trade-text'));
       const imageCount = (member || daily) ? Math.min(2, record.imageCount || 0) : 0;
       if (imageCount) {
         const media = el('div', undefined, 'mentor-trade-media');
         const mediaDetails = el('details', undefined, 'mentor-media-details');
-        mediaDetails.open = !imagesHidden; mediaDetails.hidden = imagesHidden;
+        mediaDetails.open = true;
         mediaDetails.append(el('summary', 'Görseller (' + imageCount + ')'), media);
-        card.appendChild(mediaDetails);
+        body.appendChild(mediaDetails);
         for (let i = 0; i < imageCount; i++) {
           const figure = el('figure');
           if (i) {
@@ -194,7 +202,7 @@ async function load(force = false) {
       }
       const link = el('a', 'Telegram kaynağı ↗');
       // Only exact allowlisted source URLs are navigable.
-      if ((member || daily) && /^https:\/\/t\.me\/alfakasim\/6\/\d+$/.test(record.link)) { link.href = record.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; card.appendChild(link); }
+      if ((member || daily) && /^https:\/\/t\.me\/alfakasim\/6\/\d+$/.test(record.link)) { link.href = record.link; link.target = '_blank'; link.rel = 'noopener noreferrer'; body.appendChild(link); }
       grid.appendChild(card);
     }
     if (!daily) {
