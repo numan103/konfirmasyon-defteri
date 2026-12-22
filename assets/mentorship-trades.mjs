@@ -6,6 +6,9 @@ const root = document.createElement('section'); root.className = 'mentor-trades'
 page?.insertBefore(root, page.querySelector('.at-filters') || page.querySelector('#at-feed') || null);
 let owner = '', generation = 0, loading = false, lastLoad = 0, index = 0, urls = [];
 let category = 'all', coin = '', month = 'all', observers = [], imageQueue = [], inFlight = 0;
+const IMAGES_KEY = 'alfa-mentor-images:v1';
+let imagesHidden = false;
+try { imagesHidden = localStorage.getItem(IMAGES_KEY) === '0'; } catch {}
 const monthLabel = key => {
   if (key === 'all') return 'Tüm geçmiş';
   const [y, m] = String(key).split('-').map(Number);
@@ -125,6 +128,19 @@ async function load(force = false) {
       const apply = () => { coin = input.value.trim().toUpperCase().slice(0,20); index = 0; load(true); };
       input.onkeydown = event => { if (event.key === 'Enter') apply(); };
       filters.append(input, btn('Ara', apply));
+      const mediaToggle = btn('Görseller: ' + (imagesHidden ? 'Kapalı' : 'Açık'), () => {
+        imagesHidden = !imagesHidden;
+        try { localStorage.setItem(IMAGES_KEY, imagesHidden ? '0' : '1'); } catch {}
+        mediaToggle.textContent = 'Görseller: ' + (imagesHidden ? 'Kapalı' : 'Açık');
+        mediaToggle.setAttribute('aria-pressed', String(!imagesHidden));
+        root.querySelectorAll('details.mentor-media-details').forEach(details => {
+          details.hidden = imagesHidden;
+          if (!imagesHidden) details.open = true;
+        });
+      });
+      mediaToggle.setAttribute('aria-pressed', String(!imagesHidden));
+      mediaToggle.className = 'btn mentor-media-toggle';
+      filters.appendChild(mediaToggle);
     } else {
       const upsell = el('a', 'Tam işlem akışı için Breakout veya Propr’dan 10K ve üzeri fonunu doğrulat →');
       upsell.href = '?page=eduplans'; upsell.className = 'mentor-preview-cta'; upsell.dataset.nav = ''; root.appendChild(upsell);
@@ -161,13 +177,20 @@ async function load(force = false) {
       if (record.needsReview) card.appendChild(el('p', 'İlk işlem eşleşmesi teyit bekliyor. Bu sonuç otomatik olarak başka bir işleme bağlanmadı.', 'mentor-trade-review'));
       const description = (member || daily) ? mentorDescription(record) : '';
       if (description) card.appendChild(el('p', description, 'mentor-trade-text'));
-      const media = el('div', undefined, 'mentor-trade-media'); card.appendChild(media);
-      for (let i = 0; (member || daily) && i < Math.min(2, record.imageCount || 0); i++) {
-        const figure = el('figure');
-        if (i) {
-          const details = el('details'); details.append(el('summary', 'İlk işlem görselini göster'), figure); media.appendChild(details);
-        } else media.appendChild(figure);
-        lazyImage(figure, record, i, valid);
+      const imageCount = (member || daily) ? Math.min(2, record.imageCount || 0) : 0;
+      if (imageCount) {
+        const media = el('div', undefined, 'mentor-trade-media');
+        const mediaDetails = el('details', undefined, 'mentor-media-details');
+        mediaDetails.open = !imagesHidden; mediaDetails.hidden = imagesHidden;
+        mediaDetails.append(el('summary', 'Görseller (' + imageCount + ')'), media);
+        card.appendChild(mediaDetails);
+        for (let i = 0; i < imageCount; i++) {
+          const figure = el('figure');
+          if (i) {
+            const details = el('details'); details.append(el('summary', 'İlk işlem görselini göster'), figure); media.appendChild(details);
+          } else media.appendChild(figure);
+          lazyImage(figure, record, i, valid);
+        }
       }
       const link = el('a', 'Telegram kaynağı ↗');
       // Only exact allowlisted source URLs are navigable.
@@ -239,6 +262,25 @@ async function load(force = false) {
       const curve = el('div', undefined, 'mentor-curve mentor-trades-cumulative');
       renderMentorCurve(curve, data.allTimeSummary || data.summary);
       root.appendChild(curve);
+    }
+    if (data.monthly?.length) {
+      const box = el('section', undefined, 'mentor-monthly');
+      box.append(el('h3', 'Aylık net R', 'mentor-monthly-title'));
+      const grid = el('div', undefined, 'mentor-monthly-grid');
+      for (const row of data.monthly) {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'mentor-monthly-row' + (row.month === data.month ? ' on' : '');
+        item.append(el('span', monthLabel(row.month), 'mentor-monthly-name'),
+          el('strong', signedR(row.netR), row.netR >= 0 ? 'positive' : 'negative'),
+          el('small', row.count + ' sonuç · ' + row.wins + 'A / ' + row.losses + 'E'));
+        item.setAttribute('aria-label', monthLabel(row.month) + ' ' + signedR(row.netR) + ' net R, listeyi filtrele');
+        item.onclick = () => { month = row.month === month ? 'all' : row.month; index = 0; load(true); };
+        grid.appendChild(item);
+      }
+      box.appendChild(grid);
+      box.appendChild(el('p', 'Net R: aktarılan ve eşleşmesi teyitli sonuçlar; işlem başına komisyon düşülür. Eksiksiz işlem geçmişi değildir.', 'mentor-monthly-note'));
+      root.appendChild(box);
     }
     lastLoad = Date.now();
   } catch (error) {
