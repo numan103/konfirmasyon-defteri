@@ -19,6 +19,20 @@ const imageControllers = new Set();
 const labels = { all: 'Tümü', trade: 'İşlemler', bias: 'Bias görüşleri', result: 'Sonuçlar', post: 'Analiz / Onchain' };
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const btn = (text, action) => { const n = el('button', text, 'btn'); n.type = 'button'; n.onclick = action; return n; };
+function applyEntries() {
+  const grid = root.querySelector('.mentor-trades-grid'), pager = root.querySelector('.mentor-trades-pager');
+  if (grid) grid.hidden = entriesCollapsed;
+  if (pager) pager.hidden = entriesCollapsed;
+  root.querySelectorAll('.mentor-entries-toggle').forEach(button => {
+    button.textContent = entriesCollapsed ? 'Kayıtları göster ▾' : 'Kayıtları gizle ▴';
+    button.setAttribute('aria-expanded', String(!entriesCollapsed));
+  });
+}
+function toggleEntries() {
+  entriesCollapsed = !entriesCollapsed;
+  try { localStorage.setItem(ENTRIES_KEY, entriesCollapsed ? '1' : '0'); } catch {}
+  applyEntries();
+}
 function userId() { try { return AUTH.user?.id || ''; } catch { return ''; } }
 function active() { return !!userId() && document.body.dataset.page === 'alfatrading' && !document.body.classList.contains('landed'); }
 function clear() {
@@ -128,18 +142,9 @@ async function load(force = false) {
       const apply = () => { coin = input.value.trim().toUpperCase().slice(0,20); index = 0; load(true); };
       input.onkeydown = event => { if (event.key === 'Enter') apply(); };
       filters.append(input, btn('Ara', apply));
-      const entriesToggle = btn('Kayıtları: ' + (entriesCollapsed ? 'Kapalı' : 'Açık'), () => {
-        entriesCollapsed = !entriesCollapsed;
-        try { localStorage.setItem(ENTRIES_KEY, entriesCollapsed ? '1' : '0'); } catch {}
-        entriesToggle.textContent = 'Kayıtları: ' + (entriesCollapsed ? 'Kapalı' : 'Açık');
-        entriesToggle.setAttribute('aria-pressed', String(!entriesCollapsed));
-        root.querySelectorAll('.mentor-trade').forEach(card => {
-          card.classList.toggle('collapsed', entriesCollapsed);
-          card.querySelector('.mentor-trade-fold')?.setAttribute('aria-expanded', String(!entriesCollapsed));
-        });
-      });
-      entriesToggle.setAttribute('aria-pressed', String(!entriesCollapsed));
+      const entriesToggle = btn('', () => toggleEntries());
       entriesToggle.className = 'btn mentor-entries-toggle';
+      entriesToggle.setAttribute('aria-expanded', String(!entriesCollapsed));
       filters.appendChild(entriesToggle);
     } else {
       const upsell = el('a', 'Tam işlem akışı için Breakout veya Propr’dan 10K ve üzeri fonunu doğrulat →');
@@ -167,7 +172,7 @@ async function load(force = false) {
     status.textContent = data.records.length ? '' : daily ? 'Bugün gösterilecek ücretsiz işlem yok.' : (data.month === 'all' ? 'Bu kategoride henüz paylaşım yok.' : monthLabel(data.month || currentMonthKey()) + ' içinde bu kategoride henüz paylaşım yok.');
     const grid = el('div', undefined, 'mentor-trades-grid'); root.appendChild(grid);
     for (const record of data.records) {
-      const card = el('article', undefined, 'mentor-trade' + (entriesCollapsed ? ' collapsed' : '')); card.dataset.mentorTrade = record.id;
+      const card = el('article', undefined, 'mentor-trade'); card.dataset.mentorTrade = record.id;
       if (Number.isFinite(record.date)) card.dataset.contentPublishedAt = new Date(record.date * 1000).toISOString();
       const top = el('div', undefined, 'mentor-trade-title');
       const kind = mentorCategory(record);
@@ -206,7 +211,7 @@ async function load(force = false) {
       grid.appendChild(card);
     }
     if (!daily) {
-      const pager = el('div', undefined, 'mentor-trades-head');
+      const pager = el('div', undefined, 'mentor-trades-head mentor-trades-pager');
       const prev = btn('← Önceki', () => { index--; load(true); }); prev.disabled = index === 0;
       const next = btn('Sonraki →', () => { index++; load(true); }); next.disabled = !data.more;
       pager.append(prev, el('small', 'Liste sayfası ' + (index + 1) + ' · Kümülatif sonuç listenin altında.'), next);
@@ -273,7 +278,13 @@ async function load(force = false) {
     }
     if (data.monthly?.length) {
       const box = el('section', undefined, 'mentor-monthly');
-      box.append(el('h3', 'Aylık net R', 'mentor-monthly-title'));
+      const monthHead = el('div', undefined, 'mentor-monthly-head');
+      monthHead.append(el('h3', 'Aylık net R', 'mentor-monthly-title'));
+      const monthToggle = btn('', () => toggleEntries());
+      monthToggle.className = 'btn mentor-entries-toggle';
+      monthToggle.setAttribute('aria-expanded', String(!entriesCollapsed));
+      monthHead.appendChild(monthToggle);
+      box.appendChild(monthHead);
       const grid = el('div', undefined, 'mentor-monthly-grid');
       for (const row of data.monthly) {
         const item = document.createElement('button');
@@ -290,6 +301,7 @@ async function load(force = false) {
       box.appendChild(el('p', 'Net R: aktarılan ve eşleşmesi teyitli sonuçlar; işlem başına komisyon düşülür. Eksiksiz işlem geçmişi değildir.', 'mentor-monthly-note'));
       root.appendChild(box);
     }
+    applyEntries();
     lastLoad = Date.now();
   } catch (error) {
     if (valid()) status.textContent = /\(401\)/.test(String(error?.message || ''))

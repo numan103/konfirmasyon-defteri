@@ -91,3 +91,7 @@ body[data-mentor-access="results"] #page-alfatrading :is(#at-filters,#at-feed,.a
 .mentor-trade.collapsed { padding-bottom:8px; }
 .mentor-trade.collapsed .mentor-trade-body { display:none; }
 .mentor-entries-toggle[aria-pressed="false"] { color:var(--text-3); }
+.mentor-trades-grid[hidden], .mentor-trades-pager[hidden] { display:none; }
+.mentor-monthly-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.mentor-monthly-head .mentor-monthly-title { margin:0; }
+.mentor-monthly-head .btn { min-height:30px; padding:4px 10px; font-size:11px; }
