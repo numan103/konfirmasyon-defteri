@@ -67,6 +67,7 @@ test('Hyblock aligns by closed candle, excludes open bar and requires continuous
   rows.at(-5).cvd=200;
   const caption=reportCaption(rows,slot(now));
   assert.match(caption,/Agresif alımlar baskındı/);
+  assert.match(caption,/Yön eğilimi: [^\n]*(bullish|bearish|nötr)/);
   assert.match(caption,/Son 1 saatte ise satış/);
   assert.match(caption,/09:00’dan beri: net akış satış/);
   assert.doesNotMatch(reportCaption(rows,{clock:'09:00'}),/09:00’dan beri/);
