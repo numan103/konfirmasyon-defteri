@@ -203,3 +203,56 @@ test('weekend scans return before claiming or running the bias job', async t => 
   assert.notEqual(monday.body.skipped, 'weekend');
   assert.equal(runs, 1);
 });
+
+test('TP result replies with a photo to the original before post once', async t => {
+  const old = Object.fromEntries(['BIAS_CRON_SECRET','TG_BOT_TOKEN','SUPABASE_SERVICE_ROLE']
+    .map(k => [k, process.env[k]]));
+  Object.assign(process.env, { BIAS_CRON_SECRET:'unit', TG_BOT_TOKEN:'mock', SUPABASE_SERVICE_ROLE:'mock' });
+  t.after(() => { for (const k of Object.keys(old)) { if (old[k] === undefined) delete process.env[k]; else process.env[k] = old[k]; } });
+  const chat = { id:-1003939737954, username:'alfatraderspublic', is_forum:true };
+  const claims = new Set();
+  let sends = 0, replyOption = null, stored = null;
+  const handler = makeBiasScheduledHandler({
+    checkChat: async () => chat,
+    sendPhoto: async (_, caption, target, thread, options) => {
+      assert.equal(target, '@alfatraderspublic'); assert.equal(thread, 4);
+      replyOption = options?.replyTo;
+      return { ok:true, result:{ message_id:88, message_thread_id:4, chat, photo:[{}],
+        reply_to_message:{ message_id:options?.replyTo }, caption } };
+    },
+    request: async (url, opts) => {
+      if (opts.method === 'GET') {
+        assert.match(String(url), /id=like\.bias_chart_/);
+        return Response.json([
+          { data:{ state:'sent', symbol:'SUIUSDT', thread:4, messageId:2849 } },
+          { data:{ state:'deleted', symbol:'SUIUSDT', thread:4, messageId:2846 } },
+        ]);
+      }
+      if (opts.method === 'POST') {
+        const { id } = JSON.parse(opts.body);
+        if (claims.has(id)) return Response.json({}, { status:409 });
+        claims.add(id); return Response.json([JSON.parse(opts.body)]);
+      }
+      stored = JSON.parse(opts.body).data;
+      return Response.json([]);
+    }
+  });
+  const call = (replyTo) => {
+    const res = { setHeader(){}, status(code){ this.code = code; return this; }, json(data){ return { ...data, code:this.code }; } };
+    return handler({ method:'POST', query:{ chartPhoto:'result' }, headers:{'x-bias-cron-secret':'unit'},
+      body:{ symbol:'SUIUSDT', chartAt:Date.now()-60000, caption:'SUIUSDT TP 0,59462',
+        png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+        replyTo } }, res);
+  };
+  assert.equal((await call(2846)).code, 409);
+  assert.equal((await call('2849')).code, 400);
+  const out = await call(2849);
+  assert.equal(out.code, 200);
+  assert.equal(out.messageId, 88);
+  assert.equal(out.replyTo, 2849);
+  assert.equal(replyOption, 2849);
+  assert.equal(stored.kind, 'tp_result');
+  assert.equal(++sends, 1);
+  assert.equal((await call(2849)).skipped, 'already_claimed');
+  assert.equal(sends, 1);
+});
