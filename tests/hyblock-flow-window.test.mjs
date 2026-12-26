@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { hyblockFlowWindow, hyblockArchiveSlot } from '../lib/hyblock-flow-window.mjs';
 
 const instant = time => Date.parse(`2026-12-26T${time}:00Z`);
@@ -22,4 +23,9 @@ test('new connection-only triggers do not duplicate existing archive/report call
   assert.equal(hyblockArchiveSlot(instant('06:02')), true);
   assert.equal(hyblockArchiveSlot(instant('12:32')), true);
   assert.equal(hyblockArchiveSlot(instant('06:44')), false);
+});
+
+test('Hyblock consumes only one Cloudflare free-tier cron trigger', () => {
+  const config = readFileSync(new URL('../cron/hyblock/wrangler.toml', import.meta.url), 'utf8');
+  assert.match(config, /^crons = \["\* \* \* \* \*"\]$/m);
 });
