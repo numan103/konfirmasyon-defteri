@@ -35,3 +35,22 @@ server). They depend on that session and its workspace being available. If
 the app/session is unavailable, missed scans do not become fabricated signals.
 Local reservation files protect against repeated sends in this workflow; they
 are not a global transaction with every other possible Telegram client.
+
+## Server-side candidate (not live)
+
+`cron/altcoin/` contains a Cloudflare scheduled Worker prototype. It is
+**disabled** (`ALTCOIN_AUTO_ENABLED = "0"`), and a dry-run bundle is not a
+deployment. It uses the existing Telegram bot, OKX closed candles and
+Supabase `edu_shared` claims. It must not replace the agent-run workflow yet:
+
+1. Validate the conservative automated 4H/1H/15M review against real historical
+   setups and false positives. A numerical filter is not the same as the
+   human-reviewed accumulation/liquidity story; do not call it equivalent.
+2. Verify `edu_shared` claim/receipt behavior and original-message replies in
+   a safe preview, with no public Telegram sends. Compare rendered before/after
+   images to the approved original style.
+3. Coordinate the local automation before enabling any server sender to avoid
+   two independent publishers. Preserve the 2/day cap across both.
+4. The existing `docs/alfa-charts-release-readiness.md` production gate is
+   `BLOCKED / NO-GO`; do not change or bypass it. No production rollout until
+   the owner explicitly changes the gate and reviews the release plan.
