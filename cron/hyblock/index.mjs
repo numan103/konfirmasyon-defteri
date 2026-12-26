@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { flowSession,topics } from '../../lib/hyblock-flow.mjs';
+import { hyblockArchiveSlot, hyblockFlowWindow } from '../../lib/hyblock-flow-window.mjs';
 
 const url='https://alfa-trader.com/api/ai?hyblock=1';
 
@@ -12,6 +13,17 @@ export class BybitStream extends DurableObject {
       archived:await this.ctx.storage.get('archived')};
   }
   async ensure() {
+    if (!hyblockFlowWindow(Date.now())) {
+      if (this.socket) {
+        const socket = this.socket;
+        this.socket = null;
+        this.ready = false;
+        clearInterval(this.timer);
+        try { socket.close(); } catch {}
+      }
+      await this.ctx.storage.deleteAlarm();
+      return;
+    }
     await this.ctx.storage.setAlarm(Date.now()+60000);
     if(this.socket || this.opening) return;
     this.opening=true;
@@ -30,16 +42,20 @@ export class BybitStream extends DurableObject {
         this.ready=false;
         clearInterval(timer);
         try {ws.close();} catch {}
-        this.ctx.waitUntil(this.ctx.storage.setAlarm(Date.now()+5000));
+        this.ctx.waitUntil(hyblockFlowWindow(Date.now())
+          ? this.ctx.storage.setAlarm(Date.now()+5000)
+          : this.ctx.storage.deleteAlarm());
       };
       const timer=setInterval(()=>{
         try {
+          if (!hyblockFlowWindow(Date.now())) return close();
           if(++ticks>15 && !(book&&ack))return close();
           if(ticks%18===0)ws.send('{"op":"ping"}');
           const row=session.sample(Date.now());
           if(row)this.ctx.waitUntil(this.archive(row));
         } catch {close();}
       },1000);
+      this.timer=timer;
       ws.addEventListener('close',close);
       ws.addEventListener('error',close);
       ws.addEventListener('message',event=>{
@@ -77,7 +93,9 @@ export default {
   },
   async scheduled(event, env, ctx) {
     if (!env.HYBLOCK_CRON_SECRET || Date.now()-event.scheduledTime>600000) return;
-    ctx.waitUntil(env.FLOW.getByName('BTCUSDT').ensure());
+    if (hyblockFlowWindow(event.scheduledTime))
+      ctx.waitUntil(env.FLOW.getByName('BTCUSDT').ensure());
+    if (!hyblockArchiveSlot(event.scheduledTime)) return;
     const response=await fetch(url,{
       method:'POST',redirect:'manual',headers:{'x-hyblock-secret':env.HYBLOCK_CRON_SECRET},
       signal:AbortSignal.timeout(100000)

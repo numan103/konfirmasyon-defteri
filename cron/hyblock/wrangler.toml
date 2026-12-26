@@ -13,4 +13,4 @@ tag = "v1"
 new_sqlite_classes = ["BybitStream"]
 
 [triggers]
-crons = ["2,17,32,47 * * * *"]
+crons = ["2,17,32,47 * * * *", "44 5 * * *", "14 12 * * *"]
