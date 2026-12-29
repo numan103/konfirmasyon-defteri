@@ -41,7 +41,7 @@ const load=(skip=false,offline=false)=>collect(end,'mock',async (url,opts)=>{
     if(offline&&u.hostname==='fapi.binance.com')return new Response(null,{status:503});
     if(u.pathname.includes('long-short-'))return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'3'])});
     if(u.hostname==='www.okx.com')return Response.json({data:sample.map(r=>[(r.openDate+900)*1000,'500','30'])});
-    if(u.hostname==='api.bybit.com')return Response.json({result:{list:sample.map(r=>({timestamp:(r.openDate+900)*1000,singleOpenInterest:'20',openInterest:'40'}))}});
+    if(u.hostname==='api.bybit.com'||u.hostname==='api.bytick.com')return Response.json({result:{list:sample.map(r=>({timestamp:(r.openDate+900)*1000,singleOpenInterest:'20',openInterest:'40'}))}});
     return Response.json(sample.map(r=>({timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'})));
   }
   assert.equal(u.searchParams.get('timeframe'),'15m');
@@ -111,4 +111,117 @@ test('Hyblock gates delivery, keeps the claim after an ambiguous Telegram timeou
   at=Date.parse('2026-12-20T06:02Z');
   assert.deepEqual((await call()).deliveries.map(d=>[d.thread,d.messageId]),[[2594,22],[2322,22]]);
   assert.equal(sends,4);
+});
+
+// Upstream mock where Bybit responses are supplied per attempt.
+function marketRequest(bybitReply, baseEnd=end) {
+  const bybitCalls=[];
+  const bars=Array.from({length:98},(_,i)=>({openDate:baseEnd-i*900,close:100+i,volumeDelta:2,whaleRetailDelta:i,longPct:60,fundingRate:0}));
+  const request=async (url,opts)=>{
+    const u=new URL(url);
+    assert.equal(opts.redirect,'manual');
+    if(u.hostname==='api.bybit.com'||u.hostname==='api.bytick.com'){
+      bybitCalls.push(u.hostname);
+      return bybitReply(bybitCalls.length,u.hostname);
+    }
+    if(u.hostname==='www.okx.com'){
+      if(u.pathname.includes('open-interest-history'))return Response.json({data:bars.map(r=>[(r.openDate+900)*1000,'500','30'])});
+      if(u.pathname.includes('long-short-'))return Response.json({data:bars.map(r=>[(r.openDate+900)*1000,'3'])});
+    }
+    if(u.hostname==='fapi.binance.com'){
+      return Response.json(bars.map(r=>({timestamp:(r.openDate+900)*1000,sumOpenInterest:'100',longAccount:'0.6'})));
+    }
+    if(u.hostname==='api.hyblockcapital.com'){
+      return Response.json({metadata:{exchanges:u.searchParams.get('exchange').split(',')},data:bars});
+    }
+    throw Error('unexpected url '+url);
+  };
+  return {request,bybitCalls,bars};
+}
+const bybitOk=bars=>Response.json({result:{list:bars.map(r=>({timestamp:(r.openDate+900)*1000,singleOpenInterest:'20',openInterest:'40'}))}});
+
+test('Bybit OI retries api.bybit.com and falls back to api.bytick.com without changing OI math',async()=>{
+  // Attempt 1 fails with 403, attempt 2 succeeds on api.bybit.com.
+  const a=marketRequest((n,host)=>n===1?new Response('forbidden',{status:403}):bybitOk(a.bars));
+  const waits=[];
+  const rowsA=await collect(end,'mock',a.request,async ms=>{waits.push(ms);});
+  assert.deepEqual(a.bybitCalls,['api.bybit.com','api.bybit.com']);
+  assert.deepEqual(waits,[2150,300]);
+  assert.equal(rowsA.at(-1).oi,150);
+  assert.equal(rowsA.at(-1).positionsVenue,'Binance');
+
+  // Both api.bybit.com attempts fail -> official mirror api.bytick.com succeeds.
+  const b=marketRequest((n,host)=>host==='api.bybit.com'?new Response('blocked',{status:403}):bybitOk(b.bars));
+  const waitsB=[];
+  const rowsB=await collect(end,'mock',b.request,async ms=>{waitsB.push(ms);});
+  assert.deepEqual(b.bybitCalls,['api.bybit.com','api.bybit.com','api.bytick.com']);
+  assert.deepEqual(waitsB,[2150,300,300]);
+  assert.deepEqual(rowsB.map(r=>r.oi),rowsA.map(r=>r.oi));
+
+  // Block/challenge HTML 200 with invalid shape also retries instead of crashing alignment.
+  const c=marketRequest((n,host)=>n<3?new Response('<html>challenge</html>',{status:200}):bybitOk(c.bars));
+  const rowsC=await collect(end,'mock',c.request,async()=>{});
+  assert.equal(rowsC.at(-1).oi,150);
+});
+
+test('Bybit failure surfaces status detail and writes no archive/claim before retry slots recover',async t=>{
+  const config={HYBLOCK_CRON_SECRET:'abc',HYBLOCK_API_KEY:'mock',SUPABASE_SERVICE_ROLE:'mock',HYBLOCK_PUBLISH:'1'};
+  for(const k of Object.keys(config)){
+    const old=process.env[k];
+    t.after(()=>{if(old===undefined) delete process.env[k];else process.env[k]=old;});
+  }
+  Object.assign(process.env,config);
+  let at=Date.parse('2026-12-20T06:02:00Z'); // 09:02 TSİ publish tick
+  let bybitDown=true,sends=0;
+  const ids=new Set(),saves=[];
+  const m=marketRequest(()=>bybitDown?new Response('forbidden',{status:403}):bybitOk(m.bars),slot(at).end);
+  const origWarn=console.warn;
+  console.warn=()=>{};t.after(()=>{console.warn=origWarn;});
+  const handler=makeHandler({
+    load:(e,key)=>collect(e,key,m.request,async()=>{}),
+    now:()=>at,render:()=>Buffer.from('mock'),
+    chat:async target=>({username:target.slice(1),is_forum:true,id:-100}),
+    request:async(url,opts)=>{
+      if(opts.method!=='POST')return {ok:true,json:async()=>[]};
+      const {id}=JSON.parse(opts.body);
+      saves.push(id);
+      if(ids.has(id))return {status:409,ok:false};
+      ids.add(id);
+      return {ok:true,status:200};
+    },
+    send:async(_,caption,chat,thread)=>{
+      sends++;
+      return {ok:true,result:{message_id:100+sends,photo:[{}],chat:{id:-100},message_thread_id:thread}};
+    }});
+
+  const call=()=>handler({method:'POST',headers:{'x-hyblock-secret':'abc'},query:{}},
+    {setHeader(){},status(code){this.code=code;return this;},json(data){return {...data,code:this.code};}});
+
+  // 06:02 primary attempt fails in market stage -> nothing claimed, nothing sent.
+  const first=await call();
+  assert.equal(first.code,503);
+  assert.equal(first.ok,false);
+  assert.equal(first.stage,'market');
+  assert.equal(first.metric,'bybit');
+  assert.equal(first.detail,'bybit:403');
+  assert.equal(sends,0);
+  assert.ok(!saves.some(id=>id.startsWith('hyblock_report_')));
+  assert.ok(!saves.some(id=>id.startsWith('hyblock_btc_')));
+
+  // 06:05 retry lands in the same 15m bucket (same end, clock, publish) and delivers both threads once.
+  bybitDown=false;
+  at=Date.parse('2026-12-20T06:05:00Z');
+  assert.equal(slot(at).end,slot(Date.parse('2026-12-20T06:02:00Z')).end);
+  assert.equal(slot(at).publish,true);
+  const retry=await call();
+  assert.equal(retry.code,200);
+  assert.deepEqual(retry.deliveries.map(d=>[d.thread,d.messageId]),[[2594,101],[2322,102]]);
+  assert.equal(sends,2);
+
+  // 06:10 third chance is a no-op for channels already claimed (no duplicate Telegram posts).
+  at=Date.parse('2026-12-20T06:10:00Z');
+  const again=await call();
+  assert.equal(again.code,200);
+  assert.ok(again.deliveries.every(d=>d.skipped==='already_claimed'));
+  assert.equal(sends,2);
 });
