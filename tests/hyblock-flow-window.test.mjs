@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hyblockFlowWindow, hyblockArchiveSlot } from '../lib/hyblock-flow-window.mjs';
+import { hyblockFlowWindow, hyblockArchiveSlot, hyblockReportRetrySlot } from '../lib/hyblock-flow-window.mjs';
+import { slot } from '../lib/hyblock.mjs';
 
 const instant = time => Date.parse(`2026-12-26T${time}:00Z`);
 
@@ -28,4 +29,28 @@ test('new connection-only triggers do not duplicate existing archive/report call
 test('Hyblock consumes only one Cloudflare free-tier cron trigger', () => {
   const config = readFileSync(new URL('../cron/hyblock/wrangler.toml', import.meta.url), 'utf8');
   assert.match(config, /^crons = \["\* \* \* \* \*"\]$/m);
+});
+
+test('report retry minutes stay inside the publish buckets and outside archive/flow windows', () => {
+  assert.equal(hyblockReportRetrySlot(instant('06:05')), true);
+  assert.equal(hyblockReportRetrySlot(instant('06:10')), true);
+  assert.equal(hyblockReportRetrySlot(instant('12:35')), true);
+  assert.equal(hyblockReportRetrySlot(instant('12:40')), true);
+  for (const time of ['05:05', '06:02', '06:04', '06:15', '12:32', '12:45', '13:05']) {
+    assert.equal(hyblockReportRetrySlot(instant(time)), false, time);
+  }
+  assert.equal(hyblockReportRetrySlot(NaN), false);
+
+  const dayStart = Date.parse('2026-12-26T00:00:00Z');
+  for (let m = 0; m < 1440; m++) {
+    const ms = dayStart + m * 60000;
+    if (!hyblockReportRetrySlot(ms)) continue;
+    assert.equal(hyblockArchiveSlot(ms), false);
+    assert.equal(hyblockFlowWindow(ms), false);
+    const s = slot(ms);
+    const primary = slot(Date.parse(`2026-12-26T${s.clock === '09:00' ? '06:02' : '12:32'}:00Z`));
+    assert.equal(s.publish, true);
+    assert.equal(s.end, primary.end);
+    assert.equal(s.clock, primary.clock);
+  }
 });

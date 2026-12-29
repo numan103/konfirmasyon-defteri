@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import { flowSession,topics } from '../../lib/hyblock-flow.mjs';
-import { hyblockArchiveSlot, hyblockFlowWindow } from '../../lib/hyblock-flow-window.mjs';
+import { hyblockArchiveSlot, hyblockFlowWindow, hyblockReportRetrySlot } from '../../lib/hyblock-flow-window.mjs';
 
 const url='https://alfa-trader.com/api/ai?hyblock=1';
 
@@ -95,13 +95,16 @@ export default {
     if (!env.HYBLOCK_CRON_SECRET || Date.now()-event.scheduledTime>600000) return;
     if (hyblockFlowWindow(event.scheduledTime))
       ctx.waitUntil(env.FLOW.getByName('BTCUSDT').ensure());
-    if (!hyblockArchiveSlot(event.scheduledTime)) return;
+    if (!hyblockArchiveSlot(event.scheduledTime) && !hyblockReportRetrySlot(event.scheduledTime)) return;
     const response=await fetch(url,{
       method:'POST',redirect:'manual',headers:{'x-hyblock-secret':env.HYBLOCK_CRON_SECRET},
       signal:AbortSignal.timeout(100000)
     });
     const result=await response.json().catch(()=>({}));
-    if (!response.ok || !result.ok) throw Error(`Hyblock ${response.status} ${result.stage||''} ${result.metric||''}`);
+    if (!response.ok || !result.ok) {
+      const delErr=Array.isArray(result.deliveries)?result.deliveries.filter(d=>d.error).map(d=>`${d.thread}:${d.error}`).join(','):'';
+      throw Error(`Hyblock ${response.status} ${result.stage||''} ${result.metric||''}${result.detail?` (${result.detail})`:''}${delErr?` [${delErr}]`:''}`.trim());
+    }
     if (result.deliveries) console.log('Hyblock reports',result.deliveries);
   }
 };
