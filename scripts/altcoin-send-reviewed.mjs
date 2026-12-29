@@ -2,7 +2,7 @@
 // Invoke through altcoin-send-reviewed.ps1 (DPAPI secret stays out of argv/logs).
 import fs from 'node:fs';
 import path from 'node:path';
-import { altcAdmission, altcDay } from '../lib/altcoin-delivery-policy.mjs';
+import { altcAdmission, altcDay, isReservationFile, reservationRowOrNull } from '../lib/altcoin-delivery-policy.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const reports = path.join(root, '.qa-reports');
@@ -49,9 +49,9 @@ for (const name of fs.readdirSync(reports)) {
   previous.push({at,symbol:m[2]+'USDT'});
 }
 for(const name of fs.readdirSync(reservations)) {
-  if(!name.endsWith('.json')) continue;
-  const row=JSON.parse(fs.readFileSync(path.join(reservations,name),'utf8'));
-  previous.push(row);
+  if(!isReservationFile(name)) continue;
+  const row=reservationRowOrNull(JSON.parse(fs.readFileSync(path.join(reservations,name),'utf8')));
+  if(row) previous.push(row);
 }
 const deduped=[...new Map(previous.map(p=>[`${altcDay(p.at)}:${p.symbol}`,p])).values()];
 const admission=altcAdmission(now,symbol,deduped);
