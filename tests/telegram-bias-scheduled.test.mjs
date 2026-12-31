@@ -106,6 +106,63 @@ test('replaces a missing chart post without leaving a duplicate', async t => {
   assert.equal(++sent,1);
 });
 
+test('result photo edit updates the existing reply in place and never reposts on failure', async t => {
+  const old = Object.fromEntries(['BIAS_CRON_SECRET','TG_BOT_TOKEN','SUPABASE_SERVICE_ROLE']
+    .map(k => [k, process.env[k]]));
+  Object.assign(process.env, { BIAS_CRON_SECRET:'unit', TG_BOT_TOKEN:'mock', SUPABASE_SERVICE_ROLE:'mock' });
+  t.after(() => { for (const k of Object.keys(old)) { if (old[k] === undefined) delete process.env[k]; else process.env[k] = old[k]; } });
+  const chat = { id:-1003939737954, username:'alfatraderspublic', is_forum:true };
+  const storedRow = { id:'bias_result_2026-12-31_AAVEUSDT_2997',
+    data:{ state:'sent', symbol:'AAVEUSDT', thread:4, messageId:3009, replyTo:2997, kind:'tp_result' } };
+  let sends = 0, deletes = 0, edits = 0, patched = null, failEdit = false;
+  const handler = makeBiasScheduledHandler({
+    checkChat: async () => chat,
+    editPhoto: async (_, caption, chatId, messageId, thread) => {
+      edits++;
+      assert.equal(chatId, chat.id); assert.equal(messageId, 3009); assert.equal(thread, 4);
+      if (failEdit) return { ok:false, error_code:400, description:'Bad Request: message to edit not found' };
+      return { ok:true, result:{ message_id:messageId, message_thread_id:4, chat, photo:[{}], caption } };
+    },
+    sendPhoto: async () => { sends++; throw new Error('result edit must never send a new photo'); },
+    deleteMessage: async () => { deletes++; throw new Error('result edit must never delete'); },
+    request: async (url, opts) => {
+      if (opts.method === 'GET') {
+        assert.match(String(url), /bias_result_/);
+        return Response.json([{ id:storedRow.id, data:storedRow.data }]);
+      }
+      if (opts.method === 'PATCH') { patched = JSON.parse(opts.body); return { ok:true }; }
+      throw new Error('result edit must never claim a new slot');
+    }
+  });
+  const call = body => {
+    const res = { setHeader(){}, status(code){ this.code = code; return this; }, json(data){ return { ...data, code:this.code }; } };
+    return handler({ method:'POST', query:{ chartPhoto:'edit' }, headers:{ 'x-bias-cron-secret':'unit' },
+      body:{ symbol:'AAVEUSDT', messageId:3009, replyTo:2997, chartAt:Date.now()-60000,
+        caption:'AAVEUSDT | TP oldu · +2,50R\n\nÖnceki paylaşım: t.me/alfatraderspublic/4/2997\n\nTakip senaryosu sonucu',
+        png:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', ...body } }, res);
+  };
+  assert.equal((await call({ messageId:3008 })).code, 409);
+  assert.equal((await call({ replyTo:2998 })).code, 400);
+  assert.equal((await call({ caption:'AAVEUSDT wrong caption' })).code, 400);
+  assert.equal(edits, 0);
+
+  const ok = await call({});
+  assert.equal(ok.code, 200);
+  assert.equal(ok.state, 'edited');
+  assert.equal(ok.messageId, 3009);
+  assert.equal(ok.replyTo, 2997);
+  assert.equal(patched.data.messageId, 3009);
+  assert.equal(patched.data.replyTo, 2997);
+  assert.equal(patched.data.state, 'sent');
+
+  failEdit = true;
+  const failed = await call({});
+  assert.equal(failed.code, 502);
+  assert.equal(failed.error, 'result_edit_unconfirmed');
+  assert.equal(sends, 0);
+  assert.equal(deletes, 0);
+});
+
 test('scheduled BTC bias requires its own secret, uses Public Charts and claims each slot once', async t => {
   const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE', 'TG_THREAD', 'BIAS_M2_EVIDENCE'];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
