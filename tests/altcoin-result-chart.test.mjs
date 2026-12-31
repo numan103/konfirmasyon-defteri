@@ -65,24 +65,15 @@ function outcomeFixture(kind, dir) {
 }
 
 for (const [kind, dir] of [['tp', 'long'], ['tp', 'short'], ['stop', 'long'], ['stop', 'short']]) {
-  test(`after chart: ${dir} ${kind} has zero brush/curves/arrowheads, color-shift band + straight dashed path to exact level and clean tags`, () => {
-    const { receipt, outcome, bars, hitPrice } = outcomeFixture(kind, dir);
+  test(`after chart: ${dir} ${kind} has zero brush/curves/arrowheads/dashed path, flat outcome band and clean tags`, () => {
+    const { receipt, outcome, bars } = outcomeFixture(kind, dir);
     const model = buildAltcoinResultModel({ receipt, outcome, bars });
     const svg = renderAltcoinResultSvg(model);
-    assert.ok(!/data-brush|stroke="#fff"|stroke="#ffffff"|stroke="#eee"|marker-end|<circle|<path[^>]*[CQ]/.test(svg), 'no brush, arrowhead, white stroke, circles or curves');
-    const expectedAccent = kind === 'tp' ? '#26a69a' : '#ef5350';
-    assert.ok(svg.includes(`stop-color="${expectedAccent}" stop-opacity="0.46"`), 'band shifts to outcome color at the hit');
+    assert.ok(!/data-brush|stroke="#fff"|stroke="#ffffff"|stroke="#eee"|marker-end|<circle|stroke-dasharray|data-path-line/.test(svg), 'no brush, arrowhead, white stroke, circles or dashed path');
+    assert.ok(!/<path[^>]*[CQ]/.test(svg.replace(/<path d="M[^"]+ [\d.]+ V[\d.]+"/g, '').replace(/<path d="M[\d.]+ [\d.]+ H1380"/g, '')), 'no curve paths');
+    const expectedBand = kind === 'tp' ? '#4C4C4C' : '#5A242B';
+    assert.ok(svg.includes(`data-path-band="1"`) && svg.includes(`fill="${expectedBand}"`), 'flat outcome band uses reference tone');
     assert.ok(svg.includes('fill="#3C171A"') && svg.includes('fill="#313131"'), 'maroon stop and neutral gray TP bases');
-    const lineTag = svg.match(/<path data-path-line="1"[^>]+>/)[0];
-    assert.match(lineTag, /stroke-dasharray="8 5"/);
-    assert.match(lineTag, /stroke="url\(#pathStroke\)"/);
-    const d = lineTag.match(/d="([^"]+)"/)[1];
-    assert.match(d, /^M[\d.]+ [\d.]+ L[\d.]+ [\d.]+$/);
-    const nums = d.match(/[\d.]+/g).map(Number);
-    assert.ok(Math.abs(nums[1] - model.y(receipt.entry)) < 0.2, 'starts at entry price');
-    assert.ok(Math.abs(nums[3] - model.y(hitPrice)) < 0.2, 'ends at exact TP/STOP level');
-    assert.ok(nums[2] < 1375, 'path never touches right axis');
-    assert.ok(svg.includes('data-path-band="1"'));
     const tags = [...svg.matchAll(/data-price-tag="(TP|ENTRY|STOP)" x="1382" y="([\d.]+)"/g)].map(t => ({ label: t[1], y: +t[2] })).sort((a, b) => a.y - b.y);
     assert.equal(tags.length, 3);
     assert.deepEqual(tags.map(t => t.label), model.tags.slice().sort((a, b) => a.y - b.y).map(t => t.label));
@@ -92,10 +83,11 @@ for (const [kind, dir] of [['tp', 'long'], ['tp', 'short'], ['stop', 'long'], ['
   });
 }
 
-test('same-bar outcome renders a short straight segment and never crashes', () => {
+test('same-bar outcome renders a band and never crashes (no dashed path)', () => {
   const { receipt, outcome, bars } = outcomeFixture('tp', 'long');
   outcome.entryAt = outcome.at;
   const model = buildAltcoinResultModel({ receipt, outcome, bars });
   const svg = renderAltcoinResultSvg(model);
-  assert.ok(svg.includes('data-path-line="1"'));
+  assert.ok(svg.includes('data-path-band="1"'));
+  assert.ok(!svg.includes('data-path-line="1"'));
 });
