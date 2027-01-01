@@ -86,6 +86,38 @@ test('candidate is a photo with conditional levels, fresh flow and no order appr
   assert.deepEqual(holiday.skipped, ['weekend']);
 });
 
+test('published BTC candidate levels are recorded for outcome tracking only on live public posts', async () => {
+  const candidate = scanReversal(candles, at);
+  assert.ok(candidate?.levels);
+  const publishedMs = at + 120000;
+  const baseOpts = { now:new Date(publishedMs), enabled:true, slot:'18:30', symbols:['BTC'], scan:true,
+    target:{ ready:true, chat:'@alfatraderspublic', thread:4 },
+    loadScanFn: async () => ({ '15m':{ candles, quote:{ at: publishedMs } } }),
+    buildModelFn: () => ({ symbol:'BTC', timeframe:'15m', view:'compact', source:'test', bars:candles,
+      price:111, lastClosedAt:at, ema:[], strategy:{approved:false}, htf:{h1:'aşağı',h4:'aşağı'}, bias:'bearish' }),
+    collectPressureFn: async () => ({ pressureData:{at:at/1000,flowShare:.04,oiGrowthPct:2,priceChangePct:1,lsr:{ratio:1.1,markets:3}} }),
+    claimDeliveryFn: async () => true,
+    renderFn: () => Buffer.from('png'),
+    sendPhotoFn: async () => ({ok:true,result:{chat:{username:'alfatraderspublic'},message_thread_id:4,message_id:2980,date:Math.floor(publishedMs/1000)}}),
+  };
+  const recorded = [];
+  const recordSignalFn = async s => { recorded.push(s); return { ok: true }; };
+  const live = await runBiasDaily({ ...baseOpts, recordSignalFn });
+  assert.equal(live.errors.length, 0);
+  assert.equal(recorded.length, 1);
+  assert.equal(recorded[0].messageId, 2980);
+  assert.equal(recorded[0].dir, candidate.levels.direction);
+  assert.equal(recorded[0].entry, candidate.levels.entry);
+  assert.equal(recorded[0].stop, candidate.levels.stop);
+  assert.equal(recorded[0].tp, candidate.levels.tp);
+  assert.equal(recorded[0].signalAt, Math.floor(publishedMs / 1000) * 1000);
+
+  await runBiasDaily({ ...baseOpts, replay: true, recordSignalFn });
+  await runBiasDaily({ ...baseOpts, target: { ready: true, chat: '@mock', thread: 4 }, recordSignalFn });
+  await runBiasDaily({ ...baseOpts, target: { ready: true, chat: '@alfatraderspublic', thread: 5 }, recordSignalFn });
+  assert.equal(recorded.length, 1, 'replay, non-public chat and other topics never register public BTC tracking');
+});
+
 test('mixed exchange fallback is not used for fib anchors', async () => {
   await assert.rejects(biasCandles(at,async (_,tf)=>{
     const d={'15m':step,'1h':4*step,'4h':16*step}[tf];

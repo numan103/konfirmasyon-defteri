@@ -83,6 +83,16 @@ for (const [kind, dir] of [['tp', 'long'], ['tp', 'short'], ['stop', 'long'], ['
   });
 }
 
+test('venue defaults to OKX and honours receipt venue (Bybit for BTC)', () => {
+  const { receipt, outcome, bars } = outcomeFixture('tp', 'long');
+  const okx = buildAltcoinResultModel({ receipt, outcome, bars });
+  assert.equal(okx.venue, 'OKX');
+  assert.ok(renderAltcoinResultSvg(okx).includes('Perpetual · 15M · OKX'));
+  const bybit = buildAltcoinResultModel({ receipt: { ...receipt, venue: 'Bybit' }, outcome, bars });
+  assert.equal(bybit.venue, 'Bybit');
+  assert.ok(renderAltcoinResultSvg(bybit).includes('Perpetual · 15M · Bybit'));
+});
+
 test('same-bar outcome renders a band and never crashes (no dashed path)', () => {
   const { receipt, outcome, bars } = outcomeFixture('tp', 'long');
   outcome.entryAt = outcome.at;
