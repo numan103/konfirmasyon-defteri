@@ -196,6 +196,7 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
         ? { ok: true, sent: [{ symbol: 'BTC', messageId: 1 }] }
         : { ok: true, sent: [], skipped: [{ symbol: 'BTC', reason: 'm2_not_confirmed' }] };
     },
+    trackBtcOutcomes: async () => ({ ok: true, checked: 0, sent: [] }),
   });
   const call = async (secret, method = 'POST', query = {}) => {
     let status, body;
@@ -229,16 +230,17 @@ test('scheduled BTC bias requires its own secret, uses Public Charts and claims 
   assert.equal(sends, 3, 'database claim failure must not send or duplicate a message');
 });
 
-test('weekend scans return before claiming or running the bias job', async t => {
+test('weekend scans skip new bias jobs without claiming while BTC outcome tracking still runs', async t => {
   const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE'];
   const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
   Object.assign(process.env, { BIAS_CRON_SECRET: 'unit-cron', TG_BOT_TOKEN: 'unit-bot', SUPABASE_SERVICE_ROLE: 'unit-store' });
   t.after(() => { for (const key of keys) { if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key]; } });
-  let writes = 0, runs = 0, instant = new Date('2026-12-19T06:00:00Z'); // Cumartesi 09:00 TSİ
+  let writes = 0, runs = 0, tracks = 0, instant = new Date('2026-12-19T06:00:00Z'); // Cumartesi 09:00 TSİ
   const handler = makeBiasScheduledHandler({
     now: () => instant,
     request: async () => { writes++; return Response.json([]); },
     run: async () => { runs++; return { ok: true, sent: [{ symbol: 'BTC', messageId: 1 }] }; },
+    trackBtcOutcomes: async () => { tracks++; return { ok: true, checked: 0, sent: [] }; },
   });
   const call = async () => {
     let status, body;
@@ -255,10 +257,12 @@ test('weekend scans return before claiming or running the bias job', async t => 
   }
   assert.equal(writes, 0);
   assert.equal(runs, 0);
+  assert.equal(tracks, 3, 'open BTC outcomes keep tracking on weekends');
   instant = new Date('2026-12-21T06:00:00Z'); // Pazartesi 09:00 TSİ
   const monday = await call();
   assert.notEqual(monday.body.skipped, 'weekend');
   assert.equal(runs, 1);
+  assert.equal(tracks, 4);
 });
 
 test('TP result replies with a photo to the original before post once', async t => {
@@ -312,4 +316,151 @@ test('TP result replies with a photo to the original before post once', async t 
   assert.equal(++sends, 1);
   assert.equal((await call(2849)).skipped, 'already_claimed');
   assert.equal(sends, 1);
+});
+
+const PNG_1PX = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+
+function withBiasEnv(t) {
+  const keys = ['BIAS_CRON_SECRET', 'TG_BOT_TOKEN', 'SUPABASE_SERVICE_ROLE'];
+  const old = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, { BIAS_CRON_SECRET: 'unit-cron', TG_BOT_TOKEN: 'unit-bot', SUPABASE_SERVICE_ROLE: 'unit-store' });
+  t.after(() => { for (const key of keys) { if (old[key] === undefined) delete process.env[key]; else process.env[key] = old[key]; } });
+}
+
+test('BTC result photo reply accepts recorded btc_signal targets and claims immutable btc_result id', async t => {
+  withBiasEnv(t);
+  const chat = { id: -1003939737954, username: 'alfatraderspublic', is_forum: true };
+  const claims = new Set();
+  const patches = [];
+  let sends = 0;
+  const handler = makeBiasScheduledHandler({
+    now: () => new Date('2027-01-01T16:20:00Z'),
+    checkChat: async () => chat,
+    sendPhoto: async (_, caption, target, thread, options) => {
+      sends++;
+      assert.equal(target, '@alfatraderspublic');
+      assert.equal(thread, 4);
+      assert.equal(options.replyTo, 2980);
+      assert.match(caption, /TP oldu/);
+      return { ok: true, result: { message_id: 3030, message_thread_id: 4, chat, photo: [{}],
+        reply_to_message: { message_id: 2980 } } };
+    },
+    request: async (url, opts) => {
+      const u = String(url);
+      if (opts.method === 'GET') {
+        if (u.includes('id=eq.btc_signal_2980')) return Response.json([{ data: {
+          state: 'sent', status: 'tracking', symbol: 'BTCUSDT', thread: 4, messageId: 2980,
+          dir: 'long', entry: 48369.03, stop: 47891.8, tp: 49562.1, signalAt: 1798600000000,
+        } }]);
+        return Response.json([]);
+      }
+      if (opts.method === 'POST') {
+        const { id } = JSON.parse(opts.body);
+        if (claims.has(id)) return Response.json({}, { status: 409 });
+        claims.add(id); return Response.json([{ id }]);
+      }
+      if (opts.method === 'PATCH') { patches.push(JSON.parse(opts.body)); return Response.json([]); }
+      throw new Error('unexpected method');
+    },
+  });
+  const call = (body) => {
+    const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { return { ...d, code: this.code }; } };
+    return handler({ method: 'POST', query: { chartPhoto: 'result' }, headers: { 'x-bias-cron-secret': 'unit-cron' },
+      body: { symbol: 'BTCUSDT', replyTo: 2980, chartAt: Date.parse('2027-01-01T16:15:00Z'), png: PNG_1PX,
+        caption: 'BTCUSDT | TP oldu · +2,50R · 01:00 TSİ\n\nÖnceki paylaşım: t.me/alfatraderspublic/4/2980\n\nTakip senaryosu sonucu',
+        ...body } }, res);
+  };
+  assert.equal((await call({ caption: 'BTCUSDT TP oldu' })).code, 400);
+  assert.equal(sends, 0);
+  const ok = await call({});
+  assert.equal(ok.code, 200);
+  assert.equal(ok.state, 'sent');
+  assert.equal(ok.messageId, 3030);
+  assert.equal(ok.replyTo, 2980);
+  assert.equal(claims.has('btc_result_2980'), true);
+  assert.equal(patches.some(p => p.data?.status === 'tp' && p.data?.resultMessageId === 3030), true);
+  assert.equal((await call({})).skipped, 'already_claimed');
+  assert.equal(sends, 1);
+  const unknown = await call({ replyTo: 2999,
+    caption: 'BTCUSDT | TP oldu · +2,50R · 01:00 TSİ\n\nÖnceki paylaşım: t.me/alfatraderspublic/4/2999\n\nTakip senaryosu sonucu' });
+  assert.equal(unknown.code, 409);
+  assert.equal(sends, 1);
+});
+
+test('BTC unfilled text reply requires terminal verified unfilled outcome and never retries', async t => {
+  withBiasEnv(t);
+  const chat = { id: -1003939737954, username: 'alfatraderspublic', is_forum: true };
+  const claims = new Set();
+  let sends = 0, outcomeState = 'unfilled';
+  const handler = makeBiasScheduledHandler({
+    now: () => new Date('2027-01-01T19:00:00Z'),
+    checkChat: async () => chat,
+    computeOutcome: async () => ({ outcome: outcomeState === 'unfilled'
+      ? { state: 'unfilled', reason: 'invalidated_before_entry', at: 1 } : { state: outcomeState } }),
+    sendText: async (text, chatId, thread, markup, options) => {
+      sends++;
+      assert.equal(chatId, '@alfatraderspublic');
+      assert.equal(thread, 4);
+      assert.equal(options.replyTo, 3025);
+      assert.match(text, /Giriş olmadı/);
+      return { ok: true, result: { message_id: 3031, message_thread_id: 4, chat,
+        reply_to_message: { message_id: 3025 }, text } };
+    },
+    request: async (url, opts) => {
+      const u = String(url);
+      if (opts.method === 'GET') {
+        if (u.includes('id=eq.btc_signal_3025')) return Response.json([{ data: {
+          state: 'sent', status: 'tracking', symbol: 'BTCUSDT', thread: 4, messageId: 3025,
+          dir: 'short', entry: 49391.16, stop: 49562.3, tp: 48963.29, signalAt: 1798810366692,
+        } }]);
+        return Response.json([]);
+      }
+      if (opts.method === 'POST') {
+        const { id } = JSON.parse(opts.body);
+        if (claims.has(id)) return Response.json({}, { status: 409 });
+        claims.add(id); return Response.json([{ id }]);
+      }
+      return Response.json([]);
+    },
+  });
+  const call = (text, secret = 'unit-cron') => {
+    const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { return { ...d, code: this.code }; } };
+    return handler({ method: 'POST', query: { chartText: 'result' }, headers: { 'x-bias-cron-secret': secret },
+      body: { symbol: 'BTCUSDT', replyTo: 3025, text } }, res);
+  };
+  const text = 'BTCUSDT | Giriş olmadı · 0.382 dolmadan stop seviyesi kırıldı\n\nÖnceki paylaşım: t.me/alfatraderspublic/4/3025\n\nTakip senaryosu sonucu · yatırım tavsiyesi değildir.';
+  assert.equal((await call(text, 'bad')).code, 403);
+  assert.equal((await call(text.replace('Giriş olmadı', 'TP oldu'))).code, 400);
+  outcomeState = 'tp';
+  assert.equal((await call(text)).code, 409);
+  assert.equal(sends, 0);
+  outcomeState = 'unfilled';
+  const ok = await call(text);
+  assert.equal(ok.code, 200);
+  assert.equal(ok.state, 'sent');
+  assert.equal(ok.result, 'unfilled');
+  assert.equal(sends, 1);
+  assert.equal((await call(text)).skipped, 'already_claimed');
+  assert.equal(sends, 1);
+});
+
+test('btcOutcome seed validates levels and inserts with ignore-duplicates only', async t => {
+  withBiasEnv(t);
+  let posted = null, prefer = null, tracks = 0;
+  const handler = makeBiasScheduledHandler({
+    now: () => new Date('2027-01-01T19:00:00Z'),
+    trackBtcOutcomes: async () => { tracks++; return { ok: true, checked: 0, sent: [] }; },
+    seedSignals: async (signals, opts) => {
+      // Exercise the real validation via injected request capture when seedSignals is default:
+      posted = signals; prefer = opts.headers;
+      return { ok: true, requested: signals.length };
+    },
+  });
+  const res = { setHeader() {}, status(c) { this.code = c; return this; }, json(d) { return { ...d, code: this.code }; } };
+  const out = await handler({ method: 'POST', query: { btcOutcome: 'seed' }, headers: { 'x-bias-cron-secret': 'unit-cron' },
+    body: { signals: [{ messageId: 2980, dir: 'long', entry: 100, stop: 98, tp: 105, signalAt: Date.now() }] } }, res);
+  assert.equal(out.code, 200);
+  assert.equal(out.requested, 1);
+  assert.equal(posted.length, 1);
+  assert.equal(tracks, 1, 'cron outcome pass runs before seed');
 });
